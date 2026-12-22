@@ -35,6 +35,9 @@ class QuestLog final {
     void   addEntry (std::string_view name, std::string_view entry);
     /// the journal shows the newest topic first: LOG_MoveToTop of the mods makes a topic the newest
     void   moveToTop(std::string_view name);
+    // "OrderedLogs": a topic is unread from a new entry on until it is opened; not part of the savegame
+    bool   isUnread(std::string_view name) const;
+    void   markRead(std::string_view name) const;
 
     void   save(Serialize &fout);
     void   load(Serialize &fin);
@@ -46,5 +49,6 @@ class QuestLog final {
   private:
     Quest* find(std::string_view name);
 
+    mutable std::vector<std::string> unread;
     std::vector<Quest> quests;
   };

@@ -62,6 +62,9 @@ class InventoryMenu : public Tempest::Widget {
     bool  ransack(Npc& pl,Npc& tr);
     void  open(Npc& pl,Interactive& chest);
     State isOpen() const;
+    // Feed of what quick loot has taken: the icons float to the left side of the screen
+    void  addLoot(size_t item, size_t count);
+    bool  hasLoot() const { return !loot.empty(); }
     bool  isActive() const;
     void  onWorldChanged();
 
@@ -130,6 +133,13 @@ class InventoryMenu : public Tempest::Widget {
     size_t                    controllerDropCell = size_t(-1);
     LootMode                  lootMode   =LootMode::Normal;
     InventoryRenderer         renderer;
+    struct Loot {
+      size_t   item  = 0;
+      size_t   count = 0;
+      uint64_t born  = 0;
+      };
+    std::vector<Loot>         loot;
+    void                      paintLoot(Tempest::PaintEvent& e);
 
     size_t                    columsCount = 5;
     int32_t                   scrollDelta = 0;

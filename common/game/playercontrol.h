@@ -78,6 +78,9 @@ class PlayerControl final {
   private:
     bool  sprintHeld    = false;
     bool  sprintApplied = false;
+    bool  sprintWarned  = false;
+    std::vector<Npc*> sprintParty;
+    void  sprintCompanions(Npc& pl, bool on);
     void  tickSprint(Npc& pl);
 
     enum WeaponAction : uint8_t {

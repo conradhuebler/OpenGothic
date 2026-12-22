@@ -28,10 +28,20 @@ void QuestLog::setStatus(std::string_view name, QuestLog::Status s) {
 void QuestLog::addEntry(std::string_view name, std::string_view entry) {
   if(auto m = find(name)) {
     m->entry.emplace_back(entry);
+    if(!isUnread(name))
+      unread.emplace_back(name);
     // "OrderedLogs" (Ninja patch by szapp): the topic with the newest entry is listed first
     if(Gothic::settingsGetI("PATCHES","orderedLog")!=0)
       moveToTop(name);
     }
+  }
+
+bool QuestLog::isUnread(std::string_view name) const {
+  return std::find(unread.begin(),unread.end(),name)!=unread.end();
+  }
+
+void QuestLog::markRead(std::string_view name) const {
+  std::erase_if(unread,[&](const std::string& s){ return s==name; });
   }
 
 void QuestLog::moveToTop(std::string_view name) {
@@ -61,6 +71,7 @@ void QuestLog::load(Serialize &fin) {
   uint32_t sz=0;
   fin.read(sz);
   quests.resize(sz);
+  unread.clear();
 
   for(auto& i:quests){
     fin.read(i.name,reinterpret_cast<uint8_t&>(i.section),reinterpret_cast<uint8_t&>(i.status),i.entry);

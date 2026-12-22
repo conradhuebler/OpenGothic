@@ -517,10 +517,57 @@ int InventoryMenu::headerHeight() const {
   return int(34*Gothic::interfaceScale(this));
   }
 
-void InventoryMenu::paintEvent(PaintEvent &e) {
-  if(player==nullptr || state==State::Closed)
+void InventoryMenu::addLoot(size_t item, size_t count) {
+  loot.push_back({item,count,Application::tickCount()});
+  if(loot.size()>8)
+    loot.erase(loot.begin());
+  }
+
+void InventoryMenu::paintLoot(PaintEvent& e) {
+  static const float slide = 450, stay = 3500, fade = 600; // milliseconds
+  const auto now = Application::tickCount();
+  std::erase_if(loot,[&](const Loot& l){ return float(now-l.born)>slide+stay; });
+  auto pl = Gothic::inst().player();
+  if(pl==nullptr) {
+    loot.clear();
     return;
+    }
+  if(loot.empty())
+    return;
+
+  Painter     p(e);
+  const float scale = Gothic::interfaceScale(this);
+  const int   size  = int(56*scale);
+  for(size_t i=0; i<loot.size(); ++i) {
+    auto* item = const_cast<Inventory&>(pl->inventory()).getItem(loot[i].item);
+    if(item==nullptr)
+      continue;
+    const float age = float(now-loot[i].born);
+    float       t   = std::min(1.f,age/slide);
+    t = 1.f-(1.f-t)*(1.f-t); // ease out
+    // from beside the centre of the screen to its place at the left
+    const int left = int(12*scale);
+    const int top  = h()/3 + int(i)*(size+int(4*scale));
+    const int x    = int(float(w()*2/5) + (float(left)-float(w()*2/5))*t);
+    const int y    = int(float(h()/2)   + (float(top)-float(h()/2))*t);
+    renderer.drawItem(x,y,size,size,*item);
+
+    auto fnt = Resources::font(scale);
+    fnt.fade(std::clamp((slide+stay-age)/fade, 0.f, 1.f));
+    string_frm txt(item->displayName()," x",int(loot[i].count));
+    fnt.drawText(p,x+size+int(8*scale),y+size/2+fnt.pixelSize()/2,txt);
+    }
+  update();
+  }
+
+void InventoryMenu::paintEvent(PaintEvent &e) {
   renderer.reset();
+  if(state==State::Closed) {
+    paintLoot(e);
+    return;
+    }
+  if(player==nullptr)
+    return;
 
   Painter p(e);
   drawAll(p,*player,DrawPass::Back);

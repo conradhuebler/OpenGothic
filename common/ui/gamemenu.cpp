@@ -1,4 +1,5 @@
 #include "gamemenu.h"
+#include <charconv>
 #include "safearea.h"
 #include "utils/feedback.h"
 
@@ -1019,6 +1020,18 @@ void GameMenu::drawSlider(Painter& p, Item& it, int x, int y, int sw, int sh) {
              0,0,p.brush().w(),p.brush().h());
   }
 
+// [PATCHES] logColor=RRGGBB, empty or "off" for none
+static bool unreadColor(Tempest::Color& color) {
+  if(Gothic::settingsGetI("PATCHES","orderedLog")==0)
+    return false;
+  const auto hex = Gothic::settingsGetS("PATCHES","logColor");
+  uint32_t   rgb = 0;
+  if(hex.size()!=6 || std::from_chars(hex.data(),hex.data()+hex.size(),rgb,16).ptr!=hex.data()+hex.size())
+    return false;
+  color = Tempest::Color(float((rgb>>16)&0xFF)/255.f, float((rgb>>8)&0xFF)/255.f, float(rgb&0xFF)/255.f, 1.f);
+  return true;
+  }
+
 void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
                              const QuestLog& log, QuestStat st) {
   int     itY       = y;
@@ -1047,7 +1060,10 @@ void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
       break;
       }
 
-    fnt.drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,quest.name,Tempest::AlignLeft);
+    Tempest::Color color;
+    if(log.isUnread(quest.name) && unreadColor(color))
+      fnt.tinted(color).drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,quest.name,Tempest::AlignLeft); else
+      fnt.drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,quest.name,Tempest::AlignLeft);
     itY+=sz.h;
     }
 
@@ -1121,6 +1137,7 @@ void GameMenu::showQuest() {
       if(entry>0) text+="\n---\n";
       text+=quest.entry[entry];
       }
+    log->markRead(quest.name);
     journalContent=content;
     journalContentWasVisible=content->visible;
     content->visible=true;

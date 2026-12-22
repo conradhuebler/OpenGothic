@@ -24,10 +24,13 @@ from pathlib import Path
 
 PATCHES = {
     "xpBar": "XP-Leiste",
-    "sprint": "Dauerhaftes Rennen (rechte Umschalttaste halten, ab 40 Stärke)",
-    "quickLoot": "Quickloot (Taste G)",
-    "orderedLog": "Questlog: zuletzt geänderte Einträge zuerst",
+    "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
+    "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
+    "orderedLog": "Questlog: neue Einträge zuerst und farbig",
 }
+
+# Settings of the patches with their defaults
+VALUES = {"sprintStrength": 40, "logColor": "FFC040"}
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "opengothic" / "modstarter.json"
 
@@ -49,6 +52,7 @@ def load_config():
         "games": [],
         "spine": [],
         "patches": {name: True for name in PATCHES},
+        "values": dict(VALUES),
     }
     if CONFIG.exists():
         cfg.update(json.loads(CONFIG.read_text()))
@@ -182,7 +186,7 @@ def start(cfg, mod, extra=()):
     work = Path(cfg["workdir"]) / mod.key
     work.mkdir(parents=True, exist_ok=True)
     switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
-    write_section(work / "Gothic.ini", "PATCHES", switches)
+    write_section(work / "Gothic.ini", "PATCHES", switches | {**VALUES, **cfg["values"]})
     args = [str(binary), "-g", str(mod.game)]
     # the last overlay wins, so the mod comes after the patches
     for folder in patch_folders(cfg):
@@ -197,7 +201,7 @@ def start(cfg, mod, extra=()):
 
 
 def window(cfg):
-    from PySide6 import QtCore, QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
 
     app = QtWidgets.QApplication(sys.argv)
     win = QtWidgets.QWidget()
@@ -222,6 +226,30 @@ def window(cfg):
         box.setChecked(bool(cfg["patches"].get(name)))
         box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save_config(cfg)))
         switches.addWidget(box)
+    row = QtWidgets.QHBoxLayout()
+    strength = QtWidgets.QSpinBox()
+    strength.setRange(0, 500)
+    strength.setValue(int(cfg["values"].get("sprintStrength", 40)))
+    strength.valueChanged.connect(lambda value: (cfg["values"].update(sprintStrength=value), save_config(cfg)))
+    row.addWidget(QtWidgets.QLabel("Stärke zum Rennen:"))
+    row.addWidget(strength)
+    colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
+
+    def show_colour(value):
+        colour.setStyleSheet(f"background-color: #{value}; color: black")
+
+    def pick_colour():
+        chosen = QtWidgets.QColorDialog.getColor(QtGui.QColor("#" + cfg["values"].get("logColor", "FFC040")), win)
+        if chosen.isValid():
+            cfg["values"]["logColor"] = chosen.name()[1:].upper()
+            save_config(cfg)
+            show_colour(cfg["values"]["logColor"])
+
+    show_colour(cfg["values"].get("logColor", "FFC040"))
+    colour.clicked.connect(pick_colour)
+    row.addWidget(colour)
+    row.addStretch()
+    switches.addLayout(row)
     layout.addWidget(group)
     buttons = QtWidgets.QHBoxLayout()
     layout.addLayout(buttons)

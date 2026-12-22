@@ -1,4 +1,6 @@
 #include "playercontrol.h"
+#include "resources.h"
+#include "utils/string_frm.h"
 #include "utils/feedback.h"
 
 #include <cmath>
@@ -612,30 +614,72 @@ void PlayerControl::setSprint(bool held) {
   sprintHeld = held;
   }
 
-// "Dauerhaftes Rennen" (Ninja patch by szapp): an animation overlay while the key is held, from 40 strength on
-void PlayerControl::tickSprint(Npc& pl) {
-  if(!sprintHeld && !sprintApplied)
-    return;
-  static const char* overlays[] = {"NINJA_SPRINT_DEFAULT.MDS", "HUMANS_SPRINT.MDS"};
-  const bool wants = sprintHeld && Gothic::settingsGetI("PATCHES","sprint")!=0 && !pl.isDown() &&
-                     pl.attribute(Attribute::ATR_STRENGTH)>=40;
-  if(wants && !sprintApplied) {
-    for(auto name:overlays) {
-      // leave the overlay of a speed potion alone
-      if(pl.hasOverlay(name))
-        return;
-      pl.addOverlay(name,0);
-      if(pl.hasOverlay(name)) {
-        sprintApplied = true;
-        break;
-        }
-      }
+// "Dauerhaftes Rennen" (Ninja patch by szapp): an animation overlay while the key is held, for companions too
+static const char* sprintOverlays[] = {"NINJA_SPRINT_DEFAULT.MDS", "HUMANS_SPRINT.MDS"};
+
+static bool addSprintOverlay(Npc& npc) {
+  for(auto name:sprintOverlays) {
+    // leave the overlay of a speed potion alone
+    if(npc.hasOverlay(name))
+      return false;
+    npc.addOverlay(name,0);
+    if(npc.hasOverlay(name))
+      return true;
     }
+  return false;
+  }
+
+static void removeSprintOverlay(Npc& npc) {
+  for(auto name:sprintOverlays)
+    npc.delOverlay(name);
+  }
+
+void PlayerControl::sprintCompanions(Npc& pl, bool on) {
+  const int AIV_PARTYMEMBER = Gothic::inst().version().game==2 ? 15 : 36;
+  pl.world().detectNpc(pl.position(), on ? 3000.f : 100000.f, [&](Npc& npc) {
+    const auto it = std::find(sprintParty.begin(),sprintParty.end(),&npc);
+    if(!on) {
+      if(it!=sprintParty.end())
+        removeSprintOverlay(npc);
+      return;
+      }
+    if(it==sprintParty.end() && &npc!=&pl && npc.isHuman() && !npc.isDead() &&
+       npc.handle().aivar[AIV_PARTYMEMBER]!=0 && addSprintOverlay(npc))
+      sprintParty.push_back(&npc);
+    });
+  if(!on)
+    sprintParty.clear();
+  }
+
+void PlayerControl::tickSprint(Npc& pl) {
+  if(!sprintHeld && !sprintApplied) {
+    sprintWarned = false;
+    return;
+    }
+  const bool enabled  = sprintHeld && Gothic::settingsGetI("PATCHES","sprint")!=0 && !pl.isDown();
+  const int  required = Gothic::settingsGetI("PATCHES","sprintStrength");
+  const bool strong   = pl.attribute(Attribute::ATR_STRENGTH)>=required;
+  if(enabled && !strong && !sprintWarned) {
+    sprintWarned = true;
+    string_frm msg("Dafür fehlt mir noch die Kraft! Nötige Stärke: ",required);
+    // the fonts of the game are cp1252
+    std::string text(msg);
+    for(size_t i; (i=text.find("\xC3\xBC"))!=std::string::npos;) text.replace(i,2,"\xFC");
+    for(size_t i; (i=text.find("\xC3\xB6"))!=std::string::npos;) text.replace(i,2,"\xF6");
+    for(size_t i; (i=text.find("\xC3\xA4"))!=std::string::npos;) text.replace(i,2,"\xE4");
+    Gothic::inst().onPrintScreen(text,-1,-1,2,Resources::font("font_old_10_white.tga",Resources::FontType::Normal,1.0));
+    }
+
+  const bool wants = enabled && strong;
+  if(wants && !sprintApplied)
+    sprintApplied = addSprintOverlay(pl);
   else if(!wants && sprintApplied && !pl.isInAir()) {
-    for(auto name:overlays)
-      pl.delOverlay(name);
+    removeSprintOverlay(pl);
+    sprintCompanions(pl,false);
     sprintApplied = false;
     }
+  if(sprintApplied)
+    sprintCompanions(pl,true);
   }
 
 // Takes everything from the dead body or the open chest in focus
@@ -668,6 +712,7 @@ void PlayerControl::quickLoot() {
     if(focus.npc!=nullptr)
       pl->addItem(id,*focus.npc,count); else
       pl->addItem(id,*focus.interactive,count);
+    inv.addLoot(id,count);
     }
   }
 
