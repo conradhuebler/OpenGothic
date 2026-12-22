@@ -33,7 +33,18 @@ class DirectMemory {
 
     static bool isRequired(zenkit::DaedalusScript& vm);
 
+    struct FreeAimShot {
+      int drawForce = 100; // percent
+      int accuracy  = 50;  // percent
+      int recoil    = 0;   // percent
+      };
+
     bool        hasFreeAim() const { return freeAimActive; }
+    void        freeAimAiming(bool aiming);
+    void        freeAimReload();
+    auto        freeAimShot(Npc& shooter) -> FreeAimShot;
+    int         freeAimBaseDamage(Npc& shooter, int damage, int damageType, float distance);
+    float       freeAimMinDistance() const;
     bool        freeAimReticle(Npc& shooter, Npc* target, int distance, FreeAimReticle& out);
 
     auto        demangleAddress(uint32_t addr) -> std::string_view;
@@ -369,6 +380,9 @@ class DirectMemory {
     void        setupHookEngine();
 
     bool        freeAimActive     = false;
+    bool        freeAimWasAiming  = false;
+    void        freeAimSet(std::string_view name, int value);
+    float       freeAimConstant(std::string_view name, float fallback) const;
     ptr32_t     freeAimReticlePtr = 0;
     void        setupFreeAim();
 

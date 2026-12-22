@@ -183,6 +183,9 @@ class World final {
     struct FreeAim {
       Tempest::Vec3 point;
       Npc*          npc = nullptr;
+      // camera position and axes, and the distance of the point from the camera
+      Tempest::Vec3 eye, forward, right, up;
+      float         distance = 0;
       };
     auto                 freeAimPoint() const -> std::optional<FreeAim>;
     Bullet&              shootBullet(const Item &itmId, const Npc& npc, const Npc* target, const Interactive* inter);

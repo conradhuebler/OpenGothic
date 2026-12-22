@@ -4778,8 +4778,24 @@ bool Npc::shootBow(Interactive* focOverride) {
       b.setHitChance(float(hnpc->hitchance[TALENT_CROSSBOW])/100.f); else
       b.setHitChance(float(hnpc->hitchance[TALENT_BOW]     )/100.f);
     }
-  if(sureHit)
+  if(sureHit) {
     b.setHitChance(1.f);
+    // the configuration of the mod sets the damage of the arrow, without dexterity; one damage type only
+    auto        dmg   = DamageCalculator::rangeDamageValue(*this);
+    const auto* wpn   = invent.activeWeapon();
+    int         types = 0, type = 0;
+    for(int i=0; wpn!=nullptr && i<int(zenkit::DamageType::NUM); ++i)
+      if(wpn->handle().damage[i]!=0) {
+        ++types;
+        type = i;
+        }
+    if(const auto aim = types==1 ? owner.freeAimPoint() : std::nullopt) {
+      const int base = wpn->handle().damage[type];
+      dmg[size_t(type)] += owner.script().dmaFreeAimBaseDamage(*this, base, type, (aim->point-centerPosition()).length()) - base;
+      b.setDamage(dmg);
+      }
+    owner.script().dmaFreeAimReload();
+    }
   return true;
   }
 

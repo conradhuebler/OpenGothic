@@ -636,6 +636,18 @@ void PlayerControl::tickFocus(bool allowAutoLock) {
 
   if(controllerTarget!=nullptr)
     currentFocus=Focus(*controllerTarget);
+
+  if(drawn && (pl->weaponState()==WeaponState::Bow || pl->weaponState()==WeaponState::CBow) && w!=nullptr &&
+     w->script().dmaFreeAim()) {
+    const auto bs = pl->bodyStateMasked();
+    if(bs==BS_AIMNEAR || bs==BS_AIMFAR) {
+      const auto aim = w->freeAimPoint();
+      currentFocus = aim && aim->npc!=nullptr ? Focus(*aim->npc) : Focus();
+      }
+    else if(Gothic::settingsGetS("GFA","showFocusWhenNotAiming")=="0") {
+      currentFocus = Focus();
+      }
+    }
   setTarget(currentFocus.npc);
 
   if(pendingInteractionUntil!=0 && w!=nullptr && pl!=nullptr) {
@@ -1331,6 +1343,7 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   const bool freeAim = (ws==WeaponState::Bow || ws==WeaponState::CBow) && w->script().dmaFreeAim();
+  w->script().dmaFreeAimAiming(freeAim && (bs==BS_AIMNEAR || bs==BS_AIMFAR));
   if(freeAim && g2Ctrl && ctrl[Action::Parade] && pl.hasAmmunition()) {
     // the hero looks where the camera does, no turning towards the focus
     pl.aimBow();

@@ -174,6 +174,11 @@ class GameScript final {
     void         dmaOverlay(std::vector<DmaOverlayItem>& out, int width, int height);
     // Free aim of a mod that embeds Gothic Free Aim
     bool         dmaFreeAim() const;
+    void         dmaFreeAimAiming(bool aiming);
+    void         dmaFreeAimReload();
+    void         dmaFreeAimShot(Npc& shooter, int& drawForce, int& accuracy, int& recoil);
+    int          dmaFreeAimBaseDamage(Npc& shooter, int damage, int damageType, float distance);
+    float        dmaFreeAimMinDistance() const;
     bool         dmaFreeAimReticle(Npc& shooter, Npc* target, int distance, std::string& texture, int& size, uint32_t& color);
 
     auto         dmaDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, bool dontKill,

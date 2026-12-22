@@ -428,6 +428,33 @@ bool GameScript::dmaFreeAim() const {
   return dma!=nullptr && dma->hasFreeAim() && Gothic::settingsGetS("GAME","freeAim")!="0";
   }
 
+void GameScript::dmaFreeAimAiming(bool aiming) {
+  if(dmaFreeAim())
+    dma->freeAimAiming(aiming);
+  }
+
+void GameScript::dmaFreeAimReload() {
+  if(dmaFreeAim())
+    dma->freeAimReload();
+  }
+
+void GameScript::dmaFreeAimShot(Npc& shooter, int& drawForce, int& accuracy, int& recoil) {
+  if(!dmaFreeAim())
+    return;
+  const auto r = dma->freeAimShot(shooter);
+  drawForce = r.drawForce;
+  accuracy  = r.accuracy;
+  recoil    = r.recoil;
+  }
+
+int GameScript::dmaFreeAimBaseDamage(Npc& shooter, int damage, int damageType, float distance) {
+  return dmaFreeAim() ? dma->freeAimBaseDamage(shooter,damage,damageType,distance) : damage;
+  }
+
+float GameScript::dmaFreeAimMinDistance() const {
+  return dmaFreeAim() ? dma->freeAimMinDistance() : 1500.f;
+  }
+
 bool GameScript::dmaFreeAimReticle(Npc& shooter, Npc* target, int distance, std::string& texture, int& size, uint32_t& color) {
   DirectMemory::FreeAimReticle r;
   if(!dmaFreeAim() || !dma->freeAimReticle(shooter,target,distance,r))

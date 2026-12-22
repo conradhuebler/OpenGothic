@@ -36,6 +36,67 @@ void DirectMemory::setupFreeAim() {
     });
   }
 
+void DirectMemory::freeAimSet(std::string_view name, int value) {
+  if(auto* s = vm.find_symbol_by_name(name); s!=nullptr && s->type()==zenkit::DaedalusDataType::INT)
+    s->set_int(value);
+  }
+
+float DirectMemory::freeAimConstant(std::string_view name, float fallback) const {
+  auto* s = vm.find_symbol_by_name(name);
+  if(s!=nullptr && s->type()==zenkit::DaedalusDataType::FLOAT)
+    return s->get_float();
+  if(s!=nullptr && s->type()==zenkit::DaedalusDataType::INT)
+    return float(s->get_int());
+  return fallback;
+  }
+
+float DirectMemory::freeAimMinDistance() const {
+  return freeAimConstant("RANGED_CHANCE_MINDIST", 1500.f);
+  }
+
+// The draw force of the configuration counts from the moment the player starts to aim
+void DirectMemory::freeAimAiming(bool aiming) {
+  if(aiming && !freeAimWasAiming)
+    freeAimSet("GFA_BOWDRAWONSET", zTimer.TOTALTIME);
+  freeAimWasAiming = aiming;
+  freeAimSet("GFA_ACTIVE", aiming ? 5 : 1);
+  }
+
+void DirectMemory::freeAimReload() {
+  // GFA_DRAWTIME_RELOAD
+  freeAimSet("GFA_BOWDRAWONSET", zTimer.TOTALTIME+1250);
+  }
+
+auto DirectMemory::freeAimShot(Npc& shooter) -> FreeAimShot {
+  FreeAimShot ret;
+  auto* weapon = shooter.activeWeapon();
+  if(!freeAimActive || weapon==nullptr)
+    return ret;
+  const int talent = shooter.handle().hitchance[weapon->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW];
+
+  auto config = [&](std::string_view name, int fallback, int min, int max) {
+    if(vm.find_symbol_by_name(name)==nullptr)
+      return fallback;
+    return std::clamp(vm.call_function<int>(name, weapon->handlePtr(), talent), min, max);
+    };
+  // order of GFA_SetupProjectile
+  ret.accuracy  = config("GFA_GETACCURACY",  50,  1, 100);
+  ret.recoil    = config("GFA_GETRECOIL",    0,   0, 100);
+  ret.drawForce = config("GFA_GETDRAWFORCE", 100, 0, 100);
+  return ret;
+  }
+
+int DirectMemory::freeAimBaseDamage(Npc& shooter, int damage, int damageType, float distance) {
+  auto* weapon = shooter.activeWeapon();
+  if(!freeAimActive || weapon==nullptr || vm.find_symbol_by_name("GFA_GETINITIALBASEDAMAGE")==nullptr)
+    return damage;
+  const int   talent = shooter.handle().hitchance[weapon->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW];
+  const float dMin   = freeAimMinDistance();
+  const float dMax   = freeAimConstant("RANGED_CHANCE_MAXDIST", 4500.f);
+  const int   dist   = std::clamp(int(100.f*(distance-dMin)/std::max(1.f,dMax-dMin)), 0, 100);
+  return std::max(0, vm.call_function<int>("GFA_GETINITIALBASEDAMAGE", damage, damageType, weapon->handlePtr(), talent, dist));
+  }
+
 bool DirectMemory::freeAimReticle(Npc& shooter, Npc* target, int distance, FreeAimReticle& out) {
   // GFA_Reticle: {zString texture; int size; int color}
   static const uint32_t stringSize = sizeof(Compatibility::zString), structSize = stringSize + 8;

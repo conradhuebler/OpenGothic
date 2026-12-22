@@ -25,6 +25,8 @@
 #include "game/serialize.h"
 #include "utils/string_frm.h"
 #include "gothic.h"
+#include "camera.h"
+#include <random>
 #include "focus.h"
 #include "resources.h"
 
@@ -867,6 +869,11 @@ auto World::freeAimPoint() const -> std::optional<FreeAim> {
   ret.npc   = hit.npcHit;
   if(hit.npcHit!=nullptr)
     ret.point = from + fwd*std::max(0.f, Tempest::Vec3::dotProduct(hit.npcHit->centerPosition()-from, fwd));
+  ret.eye      = eye;
+  ret.forward  = fwd;
+  ret.right    = Tempest::Vec3::normalize(Tempest::Vec3::crossProduct(fwd, Tempest::Vec3(0,1,0)));
+  ret.up       = Tempest::Vec3::crossProduct(ret.right, fwd);
+  ret.distance = (ret.point-eye).length();
   return ret;
   }
 
@@ -876,9 +883,38 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
 
   const bool freeAim = npc.isPlayer() && game.script()->dmaFreeAim();
   if(const auto aim = freeAim ? freeAimPoint() : std::nullopt) {
-    auto& b = wobj.shootBullet(itm, pos, aim->point-pos, 0, DynamicWorld::bulletSpeed);
-    // no gravity on the first part of the flight, little afterwards, as in GFA
-    b.setBallistics(200.f, 0.15f);
+    // The steps of GFA_SetupProjectile: scatter, recoil, gravity
+    int drawForce = 100, accuracy = 50, recoil = 0;
+    game.script()->dmaFreeAimShot(*npcPlayer, drawForce, accuracy, recoil);
+
+    const float hitDistance = (aim->point-npc.centerPosition()).length();
+    float       distance    = aim->distance;
+    if(hitDistance<140.f) // GFA_MIN_AIM_DIST
+      distance += 140.f;
+
+    // Uniform over a disc whose radius grows as the accuracy sinks; 50 cm is what still hits
+    const float a       = float(accuracy)/100.f;
+    const float minDist = game.script()->dmaFreeAimMinDistance();
+    const float scale   = hitDistance<minDist ? 1.f + (hitDistance/minDist)*(a-1.f) : a;
+    const float radius  = 50.f/std::sqrt(std::max(0.01f,scale));
+    static std::minstd_rand rnd{std::random_device{}()};
+    std::uniform_real_distribution<float> uniform(0.f,1.f);
+    float       dev     = std::sqrt(uniform(rnd))*radius;
+    const float phi     = uniform(rnd)*2.f*float(M_PI);
+    const float minDev  = 10.f + (1.f-a)*40.f;
+    if(dev>75.f)
+      dev = 75.f;
+    else if(dev<50.f && dev>minDev)
+      dev = minDev;
+    const auto target = aim->eye + aim->right*(dev*std::cos(phi)) + aim->up*(dev*std::sin(phi)) + aim->forward*distance;
+
+    auto& b = wobj.shootBullet(itm, pos, target-pos, 0, DynamicWorld::bulletSpeed);
+    // no gravity on the first part of the flight, little afterwards; more of it for a weak draw
+    b.setBallistics(float(std::max(2,drawForce*2)), drawForce<25 ? 0.45f : 0.15f);
+    if(recoil>0) {
+      if(auto camera = Gothic::inst().camera())
+        camera->onRotateMouse(Tempest::PointF(-15.f*float(recoil)/100.f, 0.f)); // GFA_MAX_RECOIL
+      }
     return b;
     }
 
