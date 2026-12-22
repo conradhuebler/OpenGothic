@@ -617,12 +617,20 @@ void PlayerControl::setSprint(bool held) {
 // "Dauerhaftes Rennen" (Ninja patch by szapp): an animation overlay while the key is held, for companions too
 static const char* sprintOverlays[] = {"NINJA_SPRINT_DEFAULT.MDS", "HUMANS_SPRINT.MDS"};
 
-static bool addSprintOverlay(Npc& npc) {
+// The overlay is part of the savegame, what the key does is not. So it runs out on its own unless it is renewed:
+// a game saved while running does not keep running for ever.
+static constexpr uint64_t sprintRenew = 500;
+
+static bool addSprintOverlay(Npc& npc, bool own=false) {
   for(auto name:sprintOverlays) {
-    // leave the overlay of a speed potion alone
-    if(npc.hasOverlay(name))
-      return false;
-    npc.addOverlay(name,0);
+    if(npc.hasOverlay(name)) {
+      // leave the overlay of a speed potion alone
+      if(!own)
+        return false;
+      npc.addOverlay(name,sprintRenew);
+      return true;
+      }
+    npc.addOverlay(name,sprintRenew);
     if(npc.hasOverlay(name))
       return true;
     }
@@ -643,6 +651,8 @@ void PlayerControl::sprintCompanions(Npc& pl, bool on) {
         removeSprintOverlay(npc);
       return;
       }
+    if(it!=sprintParty.end())
+      addSprintOverlay(npc,true);
     if(it==sprintParty.end() && &npc!=&pl && npc.isHuman() && !npc.isDead() &&
        npc.handle().aivar[AIV_PARTYMEMBER]!=0 && addSprintOverlay(npc))
       sprintParty.push_back(&npc);
@@ -671,8 +681,8 @@ void PlayerControl::tickSprint(Npc& pl) {
     }
 
   const bool wants = enabled && strong;
-  if(wants && !sprintApplied)
-    sprintApplied = addSprintOverlay(pl);
+  if(wants)
+    sprintApplied = addSprintOverlay(pl,sprintApplied);
   else if(!wants && sprintApplied && !pl.isInAir()) {
     removeSprintOverlay(pl);
     sprintCompanions(pl,false);
