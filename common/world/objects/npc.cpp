@@ -2293,6 +2293,8 @@ void Npc::commitDamage() {
     return;
   if(!fghAlgo.isInFocusAngle(*this,*currentTarget))
     return;
+  if(isPlayer() && owner.script().isFriendlyFire(*this,*currentTarget))
+    return;
   currentTarget->takeDamage(*this,nullptr);
   }
 
