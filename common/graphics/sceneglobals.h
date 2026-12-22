@@ -136,10 +136,12 @@ class SceneGlobals final {
       Tempest::Vec4                    wind = {}; // direction, phase, previous phase
       float                           waterWaves = 0; // wave_max_amplitude of the water at waterLevel
       float                           mipBias  = 0; // texture LOD bias while an upscaler reconstructs a higher resolution
-      float                           shadowDebug = 0, padding2 = 0;
+      float                           shadowDebug = 0;
+      float                           waterRipples = 0; // strength of the wind ripples and the sun glitter on water
       Tempest::Matrix4x4              viewProjectPrev; // previous frame, without jitter
       Tempest::Vec2                   jitter;          // sub-pixel offset of this frame, in NDC
-      Tempest::Vec2                   padding3;
+      float                           waterFoam = 0;   // strength of the foam on shores and wave crests
+      float                           padding3 = 0;
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -151,6 +153,8 @@ class SceneGlobals final {
     bool                              taaJitter    = false;
     uint32_t                          taaPhases    = 8; // length of the jitter sequence
     void                              setMipBias(float bias) { uboGlobalCpu.mipBias = bias; }
+    void                              setWaterRipples(float strength) { uboGlobalCpu.waterRipples = strength; }
+    void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setShadowDebug(bool on) { uboGlobalCpu.shadowDebug = on ? 1.f : 0.f; }
     bool                              shadowDebug() const { return uboGlobalCpu.shadowDebug>0; }
     uint64_t                          windPeriod = 6000;

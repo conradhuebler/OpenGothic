@@ -162,6 +162,10 @@ void Renderer::setupSettings() {
   settings.cameraObstructionDistance = Gothic::settingsGetI("ENGINE","cameraObstructionFade")!=0 && std::isfinite(fadeDistance)
                                       ? std::clamp(fadeDistance,50.f,500.f) : 0.f;
   settings.zFogRadial         = Gothic::settingsGetI("RENDERER_D3D","zFogRadial")!=0;
+  const float ripples = Gothic::settingsGetF("ENGINE","waterRipples");
+  settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
+  const float foam = Gothic::settingsGetF("ENGINE","waterFoam");
+  settings.waterFoam          = std::isfinite(foam) ? std::clamp(foam, 0.f, 3.f) : 1.f;
 #if !defined(__ANDROID__)
   settings.sunShafts          = settings.zFogRadial;
   settings.softShadows        = true;
@@ -490,6 +494,8 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   // the upscalers rebuild detail at the display resolution, so textures are sampled as sharp as there (AMD and NVIDIA guidance)
   wview.setMipBias(settings.fsrEnabled ? std::log2(settings.renderScale) - 1.f : 0.f);
   wview.setShadowDebug(settings.shadowDebug);
+  wview.setWaterRipples(settings.waterRipples);
+  wview.setWaterFoam(settings.waterFoam);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
   if(player!=nullptr && !camera.isFirstPerson() && !camera.isCutscene() && !camera.isFree()) {
@@ -2075,6 +2081,8 @@ void Renderer::drawReflections(Encoder<CommandBuffer>& cmd, const WorldView& wvi
     }
   cmd.setBinding(12, sky.viewCldLut, sky.sampler);
   cmd.setBinding(13, sky.irradianceLut);
+  cmd.setBinding(14, *scene.shadowMap[0], Resources::shadowSampler());
+  cmd.setBinding(15, *scene.shadowMap[1], Resources::shadowSampler());
   cmd.setPipeline(pso);
   if(Shaders::options().doMeshShading) {
     cmd.dispatchMeshThreads(gbufDiffuse.size());
