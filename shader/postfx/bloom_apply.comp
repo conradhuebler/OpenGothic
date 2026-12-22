@@ -1,0 +1,20 @@
+#version 450
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D result;
+layout(binding = 1) uniform sampler2D scene;
+layout(binding = 2) uniform sampler2D bloom;
+layout(push_constant, std430) uniform Push {
+  float amount;
+  } push;
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const vec3 glow = textureLod(bloom, (vec2(at)+0.5)/vec2(size), 0).rgb;
+  imageStore(result, at, vec4(texelFetch(scene, at, 0).rgb + glow*push.amount, 1));
+  }

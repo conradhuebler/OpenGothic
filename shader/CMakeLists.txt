@@ -480,6 +480,18 @@ add_shader(lightstree_dbg.frag   lighting/lightstree/lightstree_dbg.frag)
 # SMAA
 add_shader(taa.comp                  antialiasing/taa.comp)
 add_shader(taa_sharpen.comp          antialiasing/taa_sharpen.comp)
+add_shader(sharpen.frag              antialiasing/sharpen.frag)
+
+# Post effects
+add_shader(bloom_down_first.comp     postfx/bloom_down.comp -DFIRST)
+add_shader(bloom_down.comp           postfx/bloom_down.comp)
+add_shader(bloom_up.comp             postfx/bloom_up.comp)
+add_shader(bloom_apply.comp          postfx/bloom_apply.comp)
+add_shader(dof_focus.comp            postfx/dof_focus.comp)
+add_shader(dof_prefilter.comp        postfx/dof_prefilter.comp)
+add_shader(dof_tiles.comp            postfx/dof_tiles.comp)
+add_shader(dof_gather.comp           postfx/dof_gather.comp)
+add_shader(dof_apply.comp            postfx/dof_apply.comp)
 
 # FSR 2.2.1 temporal upscaler (AMD, MIT), sources in antialiasing/fsr2
 if(NOT ANDROID)

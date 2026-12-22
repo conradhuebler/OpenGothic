@@ -415,6 +415,17 @@ void Shaders::compileShaders() noexcept {
   smaaBlend                               = postEffect("triangle_uv", "smaa_blend",          RenderState::ZTestMode::Always);
   taa                                     = computeShader("taa.comp.sprv");
   taaSharpen                              = computeShader("taa_sharpen.comp.sprv");
+  sharpen                                 = postEffect("triangle_uv", "sharpen",             RenderState::ZTestMode::Always);
+
+  bloomDownFirst = computeShader("bloom_down_first.comp.sprv");
+  bloomDown      = computeShader("bloom_down.comp.sprv");
+  bloomUp        = computeShader("bloom_up.comp.sprv");
+  bloomApply     = computeShader("bloom_apply.comp.sprv");
+  dofFocus       = computeShader("dof_focus.comp.sprv");
+  dofPrefilter   = computeShader("dof_prefilter.comp.sprv");
+  dofTiles       = computeShader("dof_tiles.comp.sprv");
+  dofGather      = computeShader("dof_gather.comp.sprv");
+  dofApply       = computeShader("dof_apply.comp.sprv");
   if(motionVectors) {
     fsr2.motion     = computeShader("fsr2_motion.comp.sprv");
     fsr2.clear      = computeShader("fsr2_clear.comp.sprv");

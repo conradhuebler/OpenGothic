@@ -2406,6 +2406,7 @@ void MainWindow::render(){
     {
     CpuTrace trace("OpenGothic::record");
     auto enc = cmd.startEncoding(device,captureGpu || reportGpu);
+    renderer.setDialogFocus(dialogs.speakerPositions());
     renderer.draw(*output,enc,cmdId,uiMesh[cmdId],numMesh[cmdId],inventory,video,
                   swapchain.hdrMaxLuminance());
     if(Gothic::inst().isMarvinEnabled()) {

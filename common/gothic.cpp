@@ -257,6 +257,13 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "antiAliasing", 2);
   defaults->set("ENGINE", "globalIllumination", 1);
   defaults->set("ENGINE", "rtShadows", 0);
+  defaults->set("PATCHES", "bloom",           0);
+  defaults->set("PATCHES", "bloomStrength",   30);
+  defaults->set("PATCHES", "dof",             0);
+  defaults->set("PATCHES", "dofGameplay",     0);
+  defaults->set("PATCHES", "dofStrength",     50);
+  defaults->set("PATCHES", "sharpen",         0);
+  defaults->set("PATCHES", "sharpenStrength", 50);
 #if defined(__ANDROID__)
   defaults->set("GAME", "vibration",           1);
   defaults->set("GAME", "centerPlayerBars",    1);

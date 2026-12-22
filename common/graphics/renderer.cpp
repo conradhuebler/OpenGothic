@@ -217,6 +217,15 @@ void Renderer::setupSettings() {
                        Resources::device().properties().descriptors.nonUniformIndexing &&
                        settings.shadowMethod==ShadowMethod::ShadowMap && settings.shadowResolution>0;
 
+  const auto strength = [](const char* name) {
+    return float(std::clamp(Gothic::settingsGetI("PATCHES",name),0,100))/100.f;
+    };
+  settings.bloom       = Gothic::settingsGetI("PATCHES","bloom")!=0 ? strength("bloomStrength")*4.f : 0.f;
+  settings.dof         = Gothic::settingsGetI("PATCHES","dof")!=0;
+  settings.dofGameplay = Gothic::settingsGetI("PATCHES","dofGameplay")!=0;
+  settings.dofStrength = strength("dofStrength")*0.02f;
+  settings.sharpen     = Gothic::settingsGetI("PATCHES","sharpen")!=0 ? strength("sharpenStrength") : 0.f;
+
   switch(settings.shadowMethod) {
     case ShadowMethod::None:
       shadow.directLightPso = &shaders.directLight;
@@ -312,6 +321,10 @@ void Renderer::setGiMethod(GiMethod method) {
   Resources::device().waitIdle();
   settings.giMethod = method;
   setupSettings();
+  }
+
+void Renderer::setDialogFocus(const std::optional<std::pair<Vec3,Vec3>>& speakers) {
+  dof.speakers = speakers;
   }
 
 void Renderer::toggleGi() {
@@ -833,6 +846,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     shadowTurns.next = uint8_t((shadowTurns.next+1)%std::size(turns));
   }
   updateCamera(wview, camera);
+  postColor = nullptr;
 
   static bool updFr = true;
   if(updFr){
@@ -936,14 +950,21 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawUnderwater(cmd, wview, camera);
   drawTaa(cmd, wview);
   drawFsr2(cmd, fId, wview, camera, result.size());
+  drawDof(cmd, camera);
+  drawBloom(cmd);
 
+  const bool sharpen = settings.sharpen>0 && !settings.taaEnabled && !settings.fsrEnabled;
+  auto&      output  = sharpen ? usesAttachment(unsharpened, hdrPeakRatio>0 ? TextureFormat::RGBA16F : TextureFormat::RGBA8, result.size())
+                               : result;
   if(settings.aaEnabled) {
     cmd.setDebugMarker("Tonemapping & SMAA");
-    drawSMAA(result, cmd, wview);
+    drawSMAA(output, cmd, wview);
     } else {
     cmd.setDebugMarker("Tonemapping");
-    drawTonemapping(result, cmd, wview);
+    drawTonemapping(output, cmd, wview);
     }
+  if(sharpen)
+    drawSharpen(result, cmd);
 
   drawDbgCounters(cmd);
   //drawRayQueryDbg(cmd, wview);
@@ -980,13 +1001,173 @@ void Renderer::drawTonemapping(Attachment& result, Encoder<CommandBuffer>& cmd, 
   // Keep nearest sampling at native resolution.
   const auto sampler = (settings.vidResIndex==0 || upscaled) ? Sampler::nearest(ClampMode::ClampToEdge) :
                                                              Sampler::bilinear(ClampMode::ClampToEdge);
-  if(upscaled)
-    cmd.setBinding(1, *upscale.output, sampler); else
-  if(settings.taaEnabled && taa.valid)
-    cmd.setBinding(1, taa.output, sampler); else
-    cmd.setBinding(1, sceneLinear, sampler);
+  bindSceneColor(cmd, 1, sampler);
   cmd.setPushData(p);
   cmd.setPipeline(pso);
+  cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::bindSceneColor(Encoder<CommandBuffer>& cmd, size_t id, const Sampler& sampler) const {
+  if(postColor!=nullptr)
+    cmd.setBinding(id, *postColor, sampler);
+  else if(upscale.output!=nullptr)
+    cmd.setBinding(id, *upscale.output, sampler);
+  else if(settings.taaEnabled && taa.valid)
+    cmd.setBinding(id, taa.output, sampler);
+  else
+    cmd.setBinding(id, sceneLinear, sampler);
+  }
+
+auto Renderer::sceneColorSize() const -> Size {
+  return upscale.output!=nullptr ? upscale.output->size() : sceneLinear.size();
+  }
+
+void Renderer::drawDof(Encoder<CommandBuffer>& cmd, const Camera& camera) {
+  struct Push {
+    Vec3  clipInfo;
+    float maxRadius = 0;
+    Vec2  range;
+    float skipDepth = 0;
+    float blend     = 1;
+    } push;
+  const auto size   = sceneColorSize();
+  push.clipInfo     = clipInfo;
+  // The tiles of the foreground search cover 16 pixels of the half resolution
+  push.maxRadius    = std::min(settings.dofStrength*float(size.h), 32.f);
+
+  const auto distance = [&camera](Vec3 pos) {
+    camera.view().project(pos);
+    return std::max(pos.z, 50.f);
+    };
+  const auto player = Gothic::inst().player();
+  bool       active = settings.dof && push.maxRadius>=1.f;
+  if(dof.speakers.has_value()) {
+    const float a = distance(dof.speakers->first), b = distance(dof.speakers->second);
+    push.range = Vec2(std::max(std::min(a,b)-50.f, 25.f), std::max(a,b)+50.f);
+    }
+  else if(!camera.isCutscene()) {
+    active = active && settings.dofGameplay;
+    // The player stays sharp together with what the camera looks at
+    if(player!=nullptr && !camera.isFirstPerson() && !camera.isFree()) {
+      const float pos = distance(player->centerPosition());
+      push.range.x   = std::max(pos-100.f, 25.f);
+      push.skipDepth = pos+100.f;
+      }
+    }
+
+  if(!active) {
+    dof.active = false;
+    return;
+    }
+  const uint64_t now = Application::tickCount();
+  if(dof.active)
+    push.blend = 1.f - std::exp(-float(now-dof.lastTick)/200.f);
+  dof.active   = true;
+  dof.lastTick = now;
+
+  const Size half    = Size((size.w+1)/2, (size.h+1)/2);
+  const auto nearest = Sampler::nearest (ClampMode::ClampToEdge);
+  const auto linear  = Sampler::bilinear(ClampMode::ClampToEdge);
+  usesSsboInit(dof.focus, sizeof(Vec2));
+  usesImage2d(dof.halfRes, TextureFormat::RGBA16F, half);
+  usesImage2d(dof.tiles,   TextureFormat::R32F,    Size((half.w+15)/16, (half.h+15)/16));
+  usesImage2d(dof.back,    TextureFormat::RGBA16F, half);
+  usesImage2d(dof.front,   TextureFormat::RGBA16F, half);
+  usesImage2d(dof.color,   TextureFormat::RGBA16F, size);
+
+  cmd.setDebugMarker("Depth of field");
+  cmd.setFramebuffer({});
+  cmd.setPushData(push);
+
+  cmd.setBinding(0, dof.focus);
+  cmd.setBinding(1, zbuffer, nearest);
+  cmd.setPipeline(shaders.dofFocus);
+  cmd.dispatch(1);
+
+  cmd.setBinding(0, dof.halfRes);
+  bindSceneColor(cmd, 1, nearest);
+  cmd.setBinding(2, zbuffer, nearest);
+  cmd.setBinding(3, dof.focus);
+  cmd.setPipeline(shaders.dofPrefilter);
+  cmd.dispatchThreads(half);
+
+  cmd.setBinding(0, dof.tiles);
+  cmd.setBinding(1, dof.halfRes, nearest);
+  cmd.setPipeline(shaders.dofTiles);
+  cmd.dispatchThreads(dof.tiles.size());
+
+  cmd.setBinding(0, dof.back);
+  cmd.setBinding(1, dof.front);
+  cmd.setBinding(2, dof.halfRes, nearest);
+  cmd.setBinding(3, dof.tiles,   nearest);
+  cmd.setPipeline(shaders.dofGather);
+  cmd.dispatchThreads(half);
+
+  cmd.setBinding(0, dof.color);
+  bindSceneColor(cmd, 1, nearest);
+  cmd.setBinding(2, zbuffer,     nearest);
+  cmd.setBinding(3, dof.focus);
+  cmd.setBinding(4, dof.halfRes, nearest);
+  cmd.setBinding(5, dof.back,    nearest);
+  cmd.setBinding(6, dof.front,   linear);
+  cmd.setPipeline(shaders.dofApply);
+  cmd.dispatchThreads(size);
+  postColor = &dof.color;
+  }
+
+void Renderer::drawBloom(Encoder<CommandBuffer>& cmd) {
+  if(settings.bloom<=0)
+    return;
+
+  const auto linear = Sampler::bilinear(ClampMode::ClampToEdge);
+  const Size size   = sceneColorSize();
+  Size       level  = size;
+  size_t     count  = 0;
+
+  cmd.setDebugMarker("Bloom");
+  cmd.setFramebuffer({});
+  // The coarsest level has 8 to 15 rows, so the glow is equally wide at every resolution
+  while(count<std::size(bloom.down) && level.h>=16 && level.w>=16) {
+    level = Size(level.w/2, level.h/2);
+    cmd.setBinding(0, usesImage2d(bloom.down[count], TextureFormat::RGBA16F, level));
+    if(count==0)
+      bindSceneColor(cmd, 1, linear); else
+      cmd.setBinding(1, bloom.down[count-1], linear);
+    cmd.setPipeline(count==0 ? shaders.bloomDownFirst : shaders.bloomDown);
+    cmd.dispatchThreads(level);
+    ++count;
+    }
+  if(count==0)
+    return;
+
+  const StorageImage* glow   = &bloom.down[count-1];
+  const float         spread = 0.6f;
+  for(size_t i=count-1; i>0; --i) {
+    auto& fine = bloom.down[i-1];
+    cmd.setBinding(0, usesImage2d(bloom.up[i-1], TextureFormat::RGBA16F, fine.size()));
+    cmd.setBinding(1, fine,  linear);
+    cmd.setBinding(2, *glow, linear);
+    cmd.setPushData(spread);
+    cmd.setPipeline(shaders.bloomUp);
+    cmd.dispatchThreads(fine.size());
+    glow = &bloom.up[i-1];
+    }
+
+  cmd.setBinding(0, usesImage2d(bloom.color, TextureFormat::RGBA16F, size));
+  bindSceneColor(cmd, 1, linear);
+  cmd.setBinding(2, *glow, linear);
+  cmd.setPushData(settings.bloom);
+  cmd.setPipeline(shaders.bloomApply);
+  cmd.dispatchThreads(size);
+  postColor = &bloom.color;
+  }
+
+void Renderer::drawSharpen(Attachment& result, Encoder<CommandBuffer>& cmd) {
+  cmd.setDebugMarker("Sharpen");
+  cmd.setFramebuffer({{result, Tempest::Discard, Tempest::Preserve}});
+  cmd.setBinding(0, unsharpened, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setPushData(settings.sharpen);
+  cmd.setPipeline(shaders.sharpen);
   cmd.draw(nullptr, 0, 3);
   }
 

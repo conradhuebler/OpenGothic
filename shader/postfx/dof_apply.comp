@@ -1,0 +1,48 @@
+#version 450
+#extension GL_GOOGLE_include_directive : enable
+
+#include "postfx/dof_common.glsl"
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D result;
+layout(binding = 1) uniform sampler2D scene;
+layout(binding = 2) uniform sampler2D depth;
+layout(binding = 3, std430) readonly buffer Focus { vec2 invFocus; };
+layout(binding = 4) uniform sampler2D halfRes;
+layout(binding = 5) uniform sampler2D backLayer;
+layout(binding = 6) uniform sampler2D frontLayer;
+
+// Tent filter without the pixels of a sharp surface in front
+vec3 upsampleBack(vec2 uv) {
+  const ivec2 last = textureSize(backLayer, 0)-1;
+  const vec2  p    = uv*vec2(last+1) - 0.5;
+  const ivec2 base = ivec2(floor(p));
+
+  vec4 sum = vec4(0);
+  for(int y=-1; y<=2; ++y)
+    for(int x=-1; x<=2; ++x) {
+      const ivec2 px = clamp(base+ivec2(x,y), ivec2(0), last);
+      const vec2  b  = max(2.0-abs(vec2(base+ivec2(x,y))-p), 0.0);
+      const float w  = (b.x*b.y + 1e-3)*(clamp(texelFetch(halfRes, px, 0).a, 0.0, 1.0) + 1e-3);
+      sum += vec4(texelFetch(backLayer, px, 0).rgb, 1)*w;
+      }
+  return sum.rgb/sum.a;
+  }
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const vec2  uv    = (vec2(at)+0.5)/vec2(size);
+  const float coc   = circleOfConfusion(textureLod(depth, uv, 0).r, invFocus);
+  vec3        color = texelFetch(scene, at, 0).rgb;
+  if(coc>0.5)
+    color = mix(color, upsampleBack(uv), smoothstep(0.5, 2.0, coc));
+
+  const vec4 front = textureLod(frontLayer, uv, 0);
+  color = color*(1.0-front.a) + front.rgb;
+  imageStore(result, at, vec4(color, 1));
+  }

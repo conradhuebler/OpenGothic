@@ -34,10 +34,17 @@ PATCHES = {
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
     "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
+    "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
+    "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
+    "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
+    "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
 }
 
+# Off until switched on
+OPTIONAL = {"bloom", "dof", "dofGameplay", "sharpen"}
+
 # Settings of the patches with their defaults
-VALUES = {"sprintStrength": 40, "logColor": "FFC040"}
+VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50}
 
 # Ray traced indirect light (-gi): the engine default turns Velaya black, so it has one of its own
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
@@ -63,7 +70,7 @@ def load_config():
         "workdir": str(Path.home() / "Games" / "opengothic"),
         "games": [],
         "spine": [],
-        "patches": {name: True for name in PATCHES},
+        "patches": {name: name not in OPTIONAL for name in PATCHES},
         "values": dict(VALUES),
         "light": {},
     }

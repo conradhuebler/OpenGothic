@@ -1,0 +1,23 @@
+#version 450
+
+// Largest blur of the foreground per tile, so sharp pixels next to it know how far to search
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D result;
+layout(binding = 1) uniform sampler2D halfRes;
+
+const int TileSize = 16;
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const ivec2 last  = textureSize(halfRes, 0)-1;
+  float       front = 0;
+  for(int y=0; y<TileSize; ++y)
+    for(int x=0; x<TileSize; ++x)
+      front = max(front, -texelFetch(halfRes, min(at*TileSize + ivec2(x,y), last), 0).a);
+  imageStore(result, at, vec4(front, 0, 0, 1));
+  }

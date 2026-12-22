@@ -1,0 +1,70 @@
+#version 450
+#extension GL_GOOGLE_include_directive : enable
+
+#include "common.glsl"
+
+// Bloom pyramid, downsampling with the 13-tap filter of
+// J. Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014,
+// https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D result;
+layout(binding = 1) uniform sampler2D src;
+
+float luminance(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+  }
+
+vec3 tap(vec2 uv) {
+#if defined(FIRST)
+  // a NaN would spread over the whole pyramid
+  const vec3  c = min(max(vec3(0), textureLod(src, uv, 0).rgb), vec3(1000));
+  // Jimenez needs no threshold, but lights in Gothic are hardly brighter than lit walls: a soft one keeps the
+  // rest of the image clear. Overexposed walls are limited, or they would outshine the room
+  const float l = luminance(c);
+  return c*(l*l/((l*l + 0.5)*(1.0 + 0.5*l)));
+#else
+  return textureLod(src, uv, 0).rgb;
+#endif
+  }
+
+vec4 block(vec3 a, vec3 b, vec3 c, vec3 d, float weight) {
+  const vec3 avg = (a+b+c+d)*0.25;
+#if defined(FIRST)
+  // Single bright pixels would flicker: weights of B. Karis, "Tone mapping", 2013,
+  // https://graphicrants.blogspot.com/2013/12/tone-mapping.html
+  weight /= 1.0 + luminance(avg);
+#endif
+  return vec4(avg*weight, weight);
+  }
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const vec2 uv = (vec2(at)+0.5)/vec2(size);
+  const vec2 t  = 1.0/vec2(textureSize(src, 0));
+
+  const vec3 a = tap(uv + t*vec2(-2,-2));
+  const vec3 b = tap(uv + t*vec2( 0,-2));
+  const vec3 c = tap(uv + t*vec2( 2,-2));
+  const vec3 d = tap(uv + t*vec2(-2, 0));
+  const vec3 e = tap(uv);
+  const vec3 f = tap(uv + t*vec2( 2, 0));
+  const vec3 g = tap(uv + t*vec2(-2, 2));
+  const vec3 h = tap(uv + t*vec2( 0, 2));
+  const vec3 i = tap(uv + t*vec2( 2, 2));
+  const vec3 j = tap(uv + t*vec2(-1,-1));
+  const vec3 k = tap(uv + t*vec2( 1,-1));
+  const vec3 l = tap(uv + t*vec2(-1, 1));
+  const vec3 m = tap(uv + t*vec2( 1, 1));
+
+  vec4 sum = block(j,k,l,m, 0.5);
+  sum += block(a,b,d,e, 0.125);
+  sum += block(b,c,e,f, 0.125);
+  sum += block(d,e,g,h, 0.125);
+  sum += block(e,f,h,i, 0.125);
+  imageStore(result, at, vec4(sum.rgb/sum.a, 1));
+  }

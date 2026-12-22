@@ -1,0 +1,64 @@
+#version 450
+#extension GL_GOOGLE_include_directive : enable
+
+#include "postfx/dof_common.glsl"
+
+// Scatter-as-you-gather: a neighbor contributes if its circle of confusion reaches this pixel, with its light
+// spread over the area of the circle. Foreground and background are separate layers. After Jimenez 2014, see
+// bloom_down.comp; the limit for the background after D. Gustafsson, "Bokeh depth of field in a single pass", 2018,
+// https://blog.voxagon.se/2018/05/04/bokeh-depth-of-field-in-single-pass.html
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D backLayer;
+layout(binding = 1) uniform writeonly image2D frontLayer; // premultiplied
+layout(binding = 2) uniform sampler2D halfRes;
+layout(binding = 3) uniform sampler2D tiles;
+
+const int NumSamples = 64;
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(backLayer);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const vec4  center = texelFetch(halfRes, at, 0);
+  const ivec2 tile   = at/16;
+  float       front  = 0;
+  for(int y=-1; y<=1; ++y)
+    for(int x=-1; x<=1; ++x)
+      front = max(front, texelFetch(tiles, clamp(tile+ivec2(x,y), ivec2(0), textureSize(tiles,0)-1), 0).r);
+
+  // from here on in pixels of the half resolution
+  const float own    = center.a*0.5;
+  const float radius = max(front*0.5, max(own,0.0)*1.5);
+  if(radius<0.5) {
+    imageStore(backLayer,  at, vec4(center.rgb, 1));
+    imageStore(frontLayer, at, vec4(0));
+    return;
+    }
+
+  vec4 back = vec4(center.rgb, 1)/max(own*own, 1.0);
+  vec4 near = vec4(0);
+  for(int i=0; i<NumSamples; ++i) {
+    const vec2  offset = sunflower(i, NumSamples)*radius;
+    const vec4  s      = textureLod(halfRes, (vec2(at)+0.5+offset)/vec2(size), 0);
+    const float r      = length(offset);
+    const float coc    = s.a*0.5;
+    if(coc<0.0) {
+      const float w = smoothstep(r-0.5, r+0.5, -coc)/max(coc*coc, 1.0);
+      near += vec4(s.rgb, 1)*w;
+      }
+    else if(own>0.0) {
+      // what lies behind must not flow over a sharper surface in front of it
+      const float c = min(coc, own*1.5);
+      const float w = smoothstep(r-0.5, r+0.5, c)/max(c*c, 1.0);
+      back += vec4(s.rgb, 1)*w;
+      }
+    }
+
+  // Coverage by the foreground is one half at its outline; doubled, so its inside stays opaque
+  const float coverage = clamp(near.a*2.0*radius*radius/float(NumSamples), 0.0, 1.0);
+  imageStore(backLayer,  at, vec4(back.rgb/back.a, 1));
+  imageStore(frontLayer, at, vec4(near.rgb/max(near.a, 1e-6), 1)*coverage);
+  }

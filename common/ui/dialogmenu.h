@@ -7,6 +7,9 @@
 #include <Tempest/SoundEffect>
 #include <Tempest/SoundDevice>
 
+#include <optional>
+#include <utility>
+
 #include "game/gamescript.h"
 #include "camera.h"
 
@@ -28,6 +31,8 @@ class DialogMenu : public Tempest::Widget {
 
     bool isMobsiDialog() const;
     void dialogCamera(Camera& camera);
+    /// where the depth of field keeps the image sharp
+    auto speakerPositions() const -> std::optional<std::pair<Tempest::Vec3,Tempest::Vec3>>;
 
     void openPipe(Npc &player, Npc& npc, AiOuputPipe*& out);
     /// a character that speaks in the dialog besides the two of it (a trialog of the mods)
