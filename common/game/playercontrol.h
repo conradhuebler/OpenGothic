@@ -82,6 +82,9 @@ class PlayerControl final {
     std::vector<Npc*> sprintParty;
     void  sprintCompanions(Npc& pl, bool on);
     void  tickSprint(Npc& pl);
+    const Interactive* pickLockMob  = nullptr;
+    size_t             pickLockBest = 0;
+    void  tickPickLockHelp(Npc& pl);
 
     enum WeaponAction : uint8_t {
       WeaponClose,

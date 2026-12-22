@@ -36,6 +36,7 @@ PATCHES = {
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
+    "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
