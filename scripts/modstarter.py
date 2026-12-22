@@ -32,6 +32,11 @@ PATCHES = {
 # Settings of the patches with their defaults
 VALUES = {"sprintStrength": 40, "logColor": "FFC040"}
 
+# Ray traced indirect light (-gi): the engine default turns Velaya black, so it has one of its own
+LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
+         2: "Licht: Verfahren 2", 3: "Licht: Verfahren 3", 4: "Licht: Verfahren 4"}
+LIGHT_DEFAULTS = {"velaya": 1}
+
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "opengothic" / "modstarter.json"
 
 
@@ -53,6 +58,7 @@ def load_config():
         "spine": [],
         "patches": {name: True for name in PATCHES},
         "values": dict(VALUES),
+        "light": {},
     }
     if CONFIG.exists():
         cfg.update(json.loads(CONFIG.read_text()))
@@ -179,6 +185,10 @@ def patch_folders(cfg):
     return []
 
 
+def light_of(cfg, mod):
+    return cfg["light"].get(mod.key, LIGHT_DEFAULTS.get(mod.key))
+
+
 def start(cfg, mod, extra=()):
     binary = Path(cfg["binary"])
     if not binary.is_file():
@@ -195,6 +205,9 @@ def start(cfg, mod, extra=()):
         args += ["-overlay", str(mod.overlay)]
     if mod.ini:
         args.append(f"-game:{mod.ini}")
+    light = light_of(cfg, mod)
+    if light is not None and "-gi" not in extra:
+        args += ["-gi", str(light)]
     args += extra
     with open(work / "console.log", "wb") as log:
         return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT)
@@ -218,6 +231,10 @@ def window(cfg):
     options.addWidget(in_window)
     options.addWidget(marvin)
     options.addStretch()
+    light = QtWidgets.QComboBox()
+    for value, text in LIGHT.items():
+        light.addItem(text, value)
+    options.addWidget(light)
     layout.addLayout(options)
     group = QtWidgets.QGroupBox("Patches")
     switches = QtWidgets.QVBoxLayout(group)
@@ -268,6 +285,24 @@ def window(cfg):
             table.addTopLevelItem(item)
         for column in range(3):
             table.resizeColumnToContents(column)
+
+    def selected():
+        item = table.currentItem()
+        return item.data(0, QtCore.Qt.UserRole) if item else None
+
+    def show_light(*_):
+        mod = selected()
+        if mod:
+            light.setCurrentIndex(list(LIGHT).index(light_of(cfg, mod)))
+
+    def set_light(index):
+        mod = selected()
+        if mod:
+            cfg["light"][mod.key] = list(LIGHT)[index]
+            save_config(cfg)
+
+    table.currentItemChanged.connect(show_light)
+    light.activated.connect(set_light)
 
     def play():
         item = table.currentItem()
