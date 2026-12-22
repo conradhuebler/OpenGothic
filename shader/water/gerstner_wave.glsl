@@ -111,6 +111,61 @@ Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude
   return w;
   }
 
+// Wind ripples for shading only, too short to move the mesh: without them the surface is a mirror, since the
+// waves above slope by less than a degree. A sum of directional sines around one wind direction, each moving at
+// the speed deep water gives its length (w*w = g*k): Finch, "Effective Water Simulation from Physical Models",
+// GPU Gems (2004), ch. 1.
+const int   rippleCount = 14;
+// Slope of each ripple at full strength; all together a root mean square slope of 0.1, a light breeze
+// (Cox & Munk 1954, doi:10.1364/JOSA.44.000838: the mean square slope grows with the wind)
+const float rippleSlope = 0.038;
+
+// Ripples shorter than a pixel can not be drawn: they fade out and turn into roughness of the highlight instead
+float rippleFade(float k, float minLength) {
+  return 1.0 - smoothstep(0.6, 2.0, k*minLength);
+  }
+
+float rippleWaveNumber(int i) {
+  // 3 m down to 10 cm
+  return (2.0*M_PI/300.0) * pow(1.3, float(i));
+  }
+
+// Mean square slope of the ripples that minLength hides
+float rippleRoughness(float minLength, float strength) {
+  float lost = 0.0;
+  for(int i=0; i<rippleCount; i++) {
+    const float f = rippleFade(rippleWaveNumber(i), minLength);
+    lost += 1.0 - f*f;
+    }
+  const float s = rippleSlope*strength;
+  return 0.5*s*s*lost;
+  }
+
+// Slope of the ripples along x and z
+vec2 rippleSlopes(vec2 pos, float minLength, float strength) {
+  // Wraps without a jump: every angular speed below is a multiple of 2*pi/period
+  const float period = 512.0;
+  const float time   = float(scene.tickCount32 % 512000u)*0.001;
+
+  vec2 ret = vec2(0);
+  for(int i=0; i<rippleCount; i++) {
+    const float k    = rippleWaveNumber(i);
+    const float fade = rippleFade(k, minLength);
+    if(fade<=0.0)
+      break;
+    const float ang   = 0.6 + 1.2*sin(float(i)*2.3 + 0.7);
+    const vec2  dir   = vec2(cos(ang), sin(ang));
+    const float speed = round(sqrt(981.0*k)*period/(2.0*M_PI)) * (2.0*M_PI/period);
+    const float x     = dot(dir, pos)*k + time*speed + float(i)*1.9;
+    const float slope = rippleSlope*strength*fade;
+
+    ret += dir*(slope*cos(x));
+    // Crests sharper than troughs, the way the Gerstner sum drags its points
+    pos -= dir*(0.5*slope/k)*cos(x);
+    }
+  return ret;
+  }
+
 // The water mesh at xz: materials with waves move it the way main.tese does, still water stays at its level.
 // The waves also shift the surface sideways, so find the point that lands on xz.
 float waterSurfaceHeight(vec2 xz, float level, float materialAmplitude) {

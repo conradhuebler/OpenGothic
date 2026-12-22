@@ -11,6 +11,7 @@
 #include "world/triggers/abstracttrigger.h"
 #include "camera.h"
 #include "gothic.h"
+#include "game/gamesession.h"
 
 static bool startsWith(std::string_view str, std::string_view needle) {
   if(needle.size()>str.size())
@@ -120,7 +121,7 @@ Marvin::Marvin() {
     {"toggle wayboxes",            C_Invalid},
     {"toggle waynet",              C_Invalid},
     {"version",                    C_Invalid},
-    {"zstartrain",                 C_Invalid},
+    {"zstartrain",                 C_ToggleRain},
     {"zstartsnow",                 C_Invalid},
     {"ztimer multiplyer %f",       C_TimeMultiplyer},
     {"ztimer realtime",            C_TimeRealtime},
@@ -284,6 +285,11 @@ bool Marvin::exec(std::string_view v) {
         Gothic::inst().setGodMode(true);
         Gothic::inst().onPrintScreen("Godmode on",2,4,1,fnt);
         }
+      return true;
+      }
+    case C_ToggleRain: {
+      if(auto game = Gothic::inst().gameSession())
+        game->weather().toggleRain();
       return true;
       }
     case C_ToggleFly: {

@@ -173,6 +173,9 @@ class Renderer final {
       bool           fogHalfResolution  = false;
       float          cameraObstructionDistance = 0;
       bool           zFogRadial         = false;
+      float          waterRipples       = 1;
+      float          waterFoam          = 1;
+      float          bumpMapping        = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
       bool           fsrEnabled         = false; // FSR2 or DLSS: upscaling, or their native anti-aliasing at full resolution

@@ -73,7 +73,7 @@ class Shaders {
     Tempest::RenderPipeline  skyTransmittance, skyMultiScattering;
     Tempest::RenderPipeline  skyViewLut, skyViewCldLut, sky, skySep;
     Tempest::RenderPipeline  fog;
-    Tempest::RenderPipeline  fog3dHQ, sunShafts;
+    Tempest::RenderPipeline  fog3dHQ, sunShafts, rain;
     Tempest::ComputePipeline sunShaftsTrace;
     Tempest::RenderPipeline  sun;
     Tempest::ComputePipeline cloudsLut, fogOcclusion;

@@ -25,6 +25,10 @@ layout(binding = 5) uniform sampler2D  zbuffer;
 // 6 to 11 belong to the ray-traced scene
 layout(binding = 12) uniform sampler2D skyLUT;
 layout(binding = 13) uniform texture2D irradiance;
+layout(binding = 14) uniform sampler2D textureSm0;
+layout(binding = 15) uniform sampler2D textureSm1;
+
+#include "lighting/shadow_sampling.glsl"
 
 #include "water/water_haze.glsl"
 
@@ -124,6 +128,39 @@ vec3 sunBloom(vec3 refl) {
   float gaussianBloom = exp(-offset*50000.0)*0.5;
   float invBloom = 1.0/(0.02 + offset*300.0)*0.01;
   return vec3(gaussianBloom+invBloom);
+  }
+
+float smithG1(float cosTheta, float alpha2) {
+  return 2.0*cosTheta/(cosTheta + sqrt(alpha2 + (1.0-alpha2)*cosTheta*cosTheta));
+  }
+
+// Sunlight mirrored by the ripples, before the Fresnel factor. GGX distribution and Smith shadowing: Walter et al.,
+// "Microfacet Models for Refraction through Rough Surfaces", EGSR 2007, doi:10.2312/EGWR/EGSR07/195-206 (eq. 33, 34).
+// The ripples a pixel can not show widen the highlight (alpha^2 is twice their mean square slope, as for Beckmann):
+// that is what stretches the glitter into a path toward the horizon.
+vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal) {
+  const vec3  light = scene.sunDir;
+  const float nl    = dot(normal, light);
+  const float nv    = dot(normal, -view);
+  if(nl<=0.0 || nv<=0.0)
+    return vec3(0);
+
+  const float minLength = max(length(dFdx(pos)), length(dFdy(pos)));
+  // The sun is a disc and the surface is never perfectly smooth
+  const float alpha2    = 0.03*0.03 + 2.0*rippleRoughness(minLength, scene.waterRipples);
+
+  const float nh = dot(normal, normalize(light - view));
+  const float d  = nh*nh*(alpha2-1.0) + 1.0;
+  const float D  = alpha2/(M_PI*d*d);
+  const float G  = smithG1(nl, alpha2)*smithG1(nv, alpha2);
+
+#if defined(RAY_QUERY)
+  const float shadow = isSunBlocked(pos + normal*2.0) ? 0.0 : 1.0;
+#else
+  // Reads as lit when the shadows are not made with shadow maps
+  const float shadow = calcShadow(vec4(pos,1), 0, scene, textureSm0, textureSm1);
+#endif
+  return scene.sunColor*(D*G/(4.0*nv) * shadow * scene.waterRipples);
   }
 
 vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
@@ -295,11 +332,15 @@ void main() {
     sky = vec3(0);
     vec3 sun = sunBloom(refl) * scene.sunColor;
     sky += textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir) * scene.GSunIntensity;
+    if(scene.waterRipples>0.0)
+      sky += sunGlitter(start, view, normal);
     sky *= scene.exposure;
     }
 
   // Total internal reflection loses nothing, only a reflection above the water takes the water's tint
   vec3 r = reflection(scr.xyz/scr.w,start,refl,depth,sky) * (underWater ? vec3(1) : WaterAlbedo) * f;
+  // Foam is rough, it covers the mirror
+  r *= 1.0 - diff.r;
   // vec3  r = reflection(scr,start,refl,depth,sky);
 
   outColor = vec4(r, 0.0);

@@ -333,6 +333,18 @@ Gothic::Gothic(GameModDescriptor desc) {
   //defaults->set("ENGINE", "zEnvMappingEnabled", 0);
   //defaults->set("ENGINE", "zCloudShadowScale",  0);
   defaults->set("ENGINE", "zWindEnabled",       1);
+  // Wind ripples and sun glitter on water: 0 leaves the smooth surface, 1 is a light breeze
+  defaults->set("ENGINE", "waterRipples",       1.f);
+  // Foam where water meets the shore and on the crests of high waves, 0 for none
+  defaults->set("ENGINE", "waterFoam",          1.f);
+  // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
+  defaults->set("ENGINE", "bumpMapping",        0.f);
+  // Random weather: with weather=1 each day brings one of these with the given chance in percent, else a clear sky
+  defaults->set("PATCHES", "weather",           0);
+  defaults->set("PATCHES", "weatherOvercast",   25.f);
+  defaults->set("PATCHES", "weatherRain",       15.f);
+  defaults->set("PATCHES", "weatherStorm",      5.f);
+  defaults->set("PATCHES", "weatherFog",        10.f);
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 

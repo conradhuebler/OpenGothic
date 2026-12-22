@@ -46,10 +46,12 @@ struct SceneDesc {
   float waterWaves; // wave_max_amplitude of the water at waterLevel
   float mipBias;  // texture LOD bias while an upscaler reconstructs a higher resolution
   float shadowDebug; // tints the sun shadow cascades, "toggle shadowdebug"
-  float padding2;
+  float waterRipples; // strength of the wind ripples and the sun glitter on water, 0 for none
   mat4  viewProjectPrev; // previous frame, without jitter
   vec2  jitter;          // sub-pixel offset of this frame, in NDC
-  vec2  padding3;
+  float waterFoam;       // strength of the foam on shores and wave crests, 0 for none
+  float bumpMapping;     // depth of the relief taken from the brightness of textures, 0 for none
+  vec4  weather;         // rain, cloud cover, fog, lightning
   };
 
 struct LightSource {

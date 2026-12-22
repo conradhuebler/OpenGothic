@@ -206,6 +206,45 @@ vec4 diffuseTex() {
   }
 #endif
 
+#if defined(GBUFFER) && defined(MAT_UV) && !defined(ATEST) && (MESH_TYPE!=T_PFX)
+#define BUMP_MAPPING
+float bumpHeight(vec2 uv) {
+#if defined(BINDLESS)
+  nonuniformEXT uint tId = bucketId;
+#else
+  const         uint tId = 0;
+#endif
+  return dot(texture(sampler2D(textureMain[tId], samplerMain), uv, scene.mipBias).rgb, vec3(0.2126, 0.7152, 0.0722));
+  }
+
+// Relief for textures that come without a normal map: the brightness of the texture stands in for its height,
+// dark is deep. Perturbs the normal from screen-space derivatives, no tangents needed: Mikkelsen, "Bump Mapping
+// Unparametrized Surfaces on the GPU", Journal of Graphics, GPU, and Game Tools 15(1), 2010,
+// doi:10.1080/2151237X.2010.10390651 (listing 1 with the forward differences of listing 2).
+vec3 bumpNormal(vec3 normal, float height0) {
+  const vec2 ndc  = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
+  const vec4 pos4 = scene.viewProjectInv*vec4(ndc, gl_FragCoord.z, 1.0);
+  const vec3 pos  = pos4.xyz/pos4.w;
+
+  const vec3 sigmaS = dFdx(pos);
+  const vec3 sigmaT = dFdy(pos);
+  const vec2 uvS    = dFdx(shInp.uv);
+  const vec2 uvT    = dFdy(shInp.uv);
+
+  // The relief is as deep as a share of the texture's size on the surface, whatever the density of its texels
+  const float cmPerUv = length(sigmaS)/max(length(uvS), 1e-6);
+  const float depth   = 0.012*scene.bumpMapping*cmPerUv;
+  const float dBs     = (bumpHeight(shInp.uv + uvS) - height0)*depth;
+  const float dBt     = (bumpHeight(shInp.uv + uvT) - height0)*depth;
+
+  const vec3  r1   = cross(sigmaT, normal);
+  const vec3  r2   = cross(normal, sigmaS);
+  const float det  = dot(sigmaS, r1);
+  const vec3  grad = sign(det)*(dBs*r1 + dBt*r2);
+  return normalize(abs(det)*normal - grad);
+  }
+#endif
+
 #if defined(GBUFFER) && defined(MOTION_VECTORS)
 // Screen motion since the previous frame in NDC, without jitter
 vec2 motionVector() {
@@ -226,7 +265,13 @@ vec2 motionVector() {
 void mainGBuffer(vec4 t) {
   outDiffuse.rgb = t.rgb;
   outDiffuse.a   = encodeHintBits();
+#if defined(BUMP_MAPPING)
+  if(scene.bumpMapping>0.0)
+    outNormal    = encodeNormal(bumpNormal(normalize(shInp.normal), dot(t.rgb, vec3(0.2126, 0.7152, 0.0722)))); else
+    outNormal    = encodeNormal(shInp.normal);
+#else
   outNormal      = encodeNormal(shInp.normal);
+#endif
 #if defined(MOTION_VECTORS)
   outVelocity    = encodeVelocity(motionVector());
 #endif
@@ -297,7 +342,10 @@ vec4 underWaterColorDepth(vec3 normal) {
   const float water  = unproject(gl_FragCoord.z);
   float       dist   = (ground-water);
 
-  const vec2 p2 = (gl_FragCoord.xy*scene.screenResInv) + normal.xz * min(dist*0.01,1.0) * 0.1;
+  // The same bend of the ray shifts the picture less the farther the water is: without that, ripples smaller than
+  // a pixel scatter the bottom into noise
+  const float far = min(1.0, 2000.0/length(shInp.pos - camPos));
+  const vec2  p2  = (gl_FragCoord.xy*scene.screenResInv) + normal.xz * min(dist*0.01,1.0) * 0.1 * far;
 
   float depth2 = textureLod(gbufferDepth, p2, 0).r;
   if(depth2>gl_FragCoord.z) {
@@ -350,6 +398,76 @@ vec4 waterShading(vec4 t, const vec3 normal, const bool underWater) {
   return vec4(color,1);
   }
 
+// Hashed on integers: a float hash of world coordinates rounds differently in each corner and tears the noise
+float foamHash(ivec2 p) {
+  uint seed = uint(p.x)*73856093u ^ uint(p.y)*19349663u;
+  return float(wangHash(seed) & 0xFFFFu)/65535.0;
+  }
+
+float foamNoise(vec2 p) {
+  const ivec2 i = ivec2(floor(p));
+  const vec2  f = fract(p);
+  const vec2  u = f*f*(3.0-2.0*f);
+  return mix(mix(foamHash(i),            foamHash(i+ivec2(1,0)), u.x),
+             mix(foamHash(i+ivec2(0,1)), foamHash(i+ivec2(1,1)), u.x), u.y);
+  }
+
+// How much of the surface foam covers: where the water runs out on a shore or against anything standing in it,
+// and on the crests of high waves. Thin foam tears into drifting patches.
+vec3 waterBottom(vec2 fragCoord) {
+  const vec2  uv    = fragCoord*scene.screenResInv;
+  const float depth = textureLod(gbufferDepth, uv, 0).r;
+  const vec4  pos4  = scene.viewProjectInv*vec4(uv*2.0-vec2(1.0),depth,1.0);
+  return pos4.xyz/pos4.w;
+  }
+
+float waterFoam(float height, float amplitude) {
+  const vec3  bottom = waterBottom(gl_FragCoord.xy);
+  // Depth of the water under this point; what rises above the water tells nothing about it, so there only
+  // the place where it enters the water counts
+  float depth = shInp.pos.y - bottom.y;
+  if(depth<-5.0)
+    depth = length(bottom - shInp.pos)*3.0;
+
+  const float time = float(scene.tickCount32%10000000u)*0.001;
+  const vec2  q    = shInp.pos.xz*0.01;
+  const vec2  flow = vec2(0.13,0.09)*time;
+  const float gaps = 0.5*foamNoise(q*2.3 + flow) + 0.3*foamNoise(q*6.1 - flow*1.7) + 0.2*foamNoise(q*17.0 + flow*3.0);
+
+  // Surf: bands of foam run up the shallows, the waterline itself stays white
+  const float run   = smoothstep(0.3, 1.0, sin(depth*0.11 + time*1.4 + 2.0*sin(dot(q, vec2(0.21,0.13)))));
+  float       surf  = 1.0 - smoothstep(0.0, 130.0, depth);
+  if(surf>0.0 && depth>12.0) {
+    // Shallows have shallow water around them. A swimmer or a boat just under the surface of deep water
+    // is no shore: look a meter and a half to each side
+    const vec2 px = clamp(150.0/vec2(length(dFdx(shInp.pos)), length(dFdy(shInp.pos))), vec2(2), vec2(64));
+    float around = 0.0;
+    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(px.x,0)).y);
+    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(px.x,0)).y);
+    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(0,px.y)).y);
+    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(0,px.y)).y);
+    surf *= 1.0 - smoothstep(150.0, 300.0, around);
+    }
+  const float edge  = 0.8*(1.0 - smoothstep(2.0, 16.0, depth));
+  const float shore = max(edge, surf*surf*(0.2 + 0.7*run));
+
+  // Whitecaps need waves of some height, a harbour or a pond has none
+  const float crest = smoothstep(0.4, 0.8, height/amplitude) * smoothstep(12.0, 40.0, amplitude);
+
+  const float cover = clamp(max(shore, crest)*scene.waterFoam, 0.0, 1.0);
+  // Bubbles give the patches their grain
+  const float grain = 0.75 + 0.25*foamNoise(q*53.0 - flow*5.0);
+  return smoothstep(0.0, 0.25, cover*1.1 - gaps) * grain;
+  }
+
+// Foam scatters all light that falls on it. The water pass has no shadows, so the sun counts in shade too
+vec3 foamColor() {
+  const vec3 sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
+  const vec3 up  = scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert;
+  const vec3 sun = scene.sunColor * max(scene.sunDir.y, 0.0) * Fd_Lambert;
+  return (up + sun) * scene.exposure;
+  }
+
 void mainWater(vec4 t) {
   const float waveMaxAmplitude = bucket[bucketId].waveMaxAmplitude;
 
@@ -358,9 +476,21 @@ void mainWater(vec4 t) {
 
   Wave wx = wave(shInp.pos, minLength, waveIterationsHigh, waveAmplitude(waveMaxAmplitude));
 
+  // The bottom is seen through all the water above it, which evens out the bend of the smallest ripples
+  vec3 refrNormal = wx.normal;
+  if(scene.waterRipples>0.0) {
+    // Water without waves is a pond or a puddle: sheltered, so the breeze raises less
+    const float strength = scene.waterRipples*(waveMaxAmplitude>0.0 ? 1.0 : 0.5);
+    const vec2  slope    = rippleSlopes(shInp.pos.xz, minLength, strength);
+    const vec3  level    = wx.normal/max(wx.normal.y,0.001);
+    wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));
+    refrNormal = normalize(level - vec3(slope.x, 0, slope.y)*0.5);
+    }
+
   if(gl_FrontFacing) {
     // BROKEN: water mesh is two sided
-    wx.normal = -wx.normal;
+    wx.normal  = -wx.normal;
+    refrNormal = -refrNormal;
     }
   // Where this pixel's view starts: on the near plane, a little in front of the eye. With the camera in the surface
   // the eye can be under the water while the view starts above it
@@ -371,8 +501,15 @@ void mainWater(vec4 t) {
     wx.normal = normalize(mix(wx.normal*sign(wx.normal.y), vec3(0,1,0), 0.4));
     }
 
-  outColor       = waterShading(t,wx.normal,fromBelow);
-  outDiffuse.rgb = t.rgb;
+  outColor       = waterShading(t,fromBelow ? wx.normal : refrNormal,fromBelow);
+  float foam = 0.0;
+  if(scene.waterFoam>0.0 && !fromBelow) {
+    foam         = waterFoam(wx.offset.y, waveAmplitude(waveMaxAmplitude));
+    // Thin foam lets the water show through
+    outColor.rgb = mix(outColor.rgb, foamColor()*(0.75 + 0.25*foam), foam*0.92);
+    }
+  // The reflection pass mirrors less where foam lies
+  outDiffuse.rgb = vec3(foam);
   outDiffuse.a   = encodeHintBits();
   outNormal      = encodeNormal(wx.normal);
   }
