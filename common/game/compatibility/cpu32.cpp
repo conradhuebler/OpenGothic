@@ -1,3 +1,4 @@
+#include "gapreport.h"
 #include "cpu32.h"
 
 #include <Tempest/Log>
@@ -276,6 +277,7 @@ void Cpu32::register_stdcall_inner(ptr32_t addr, std::function<void (Cpu32&)> f)
 void Cpu32::callFunction(ptr32_t func) {
   if(func==0x1) {
     //TODO: better representation of *.dll in memory
+    GapReport::add("dll call", "function obtained by GetProcAddress");
     Log::d("ASMINT_OP_call: won't invoke function obtained by GetProcAddress ");
     eax = 0;
     st0 = 0;
@@ -294,6 +296,13 @@ void Cpu32::callFunction(ptr32_t func) {
   eax = 0;
   st0 = 0;
   stack.clear();
+
+  {
+  auto name = owner.demangleAddress(func);
+  if(name.empty())
+    GapReport::add("engine function", uint32_t(func)); else
+    GapReport::add("engine function", name);
+  }
 
   static std::unordered_set<ptr32_t> once;
   if(!once.insert(func).second)

@@ -1,3 +1,4 @@
+#include "game/compatibility/gapreport.h"
 #include "mainwindow.h"
 #include "utils/saveloadprofile.h"
 #include "utils/memoryinfo.h"
@@ -1718,6 +1719,11 @@ uint64_t MainWindow::tick() {
   if(dt<5)
     return 0;
   lastTick  = time;
+  // the game may be killed: do not keep the gaps for the end
+  if(time-lastGapFlush>10000) {
+    lastGapFlush = time;
+    GapReport::flush();
+    }
 
   auto st = Gothic::inst().checkLoading();
   if(st==Gothic::LoadState::Finalize || st==Gothic::LoadState::FailedLoad || st==Gothic::LoadState::FailedSave) {

@@ -1,3 +1,4 @@
+#include "game/compatibility/gapreport.h"
 #include "gamescript.h"
 
 #include <Tempest/Log>
@@ -149,6 +150,7 @@ GameScript::GameScript(GameSession &owner)
     const auto ret = zenkit::lenient_vm_exception_handler(v,exc,instr);
     // where the script was: the first times that every error happens, so a log is not drowned
     static std::unordered_map<std::string,int> seen;
+    GapReport::add("script error", exc.what());
     if(seen.size()<200 && ++seen[exc.what()]<=2)
       v.print_stack_trace();
     return ret;
@@ -2280,10 +2282,12 @@ void GameScript::wld_playeffect(std::string_view visual, std::shared_ptr<zenkit:
   if(isProjectile!=0 || damageType!=0 || damage!=0 || effectLevel!=0) {
     // TODO
     Log::i("effect not implemented [",visual.data(),"]");
+    GapReport::add("effect with damage", visual);
     return;
     }
   const VisualFx* vfx = Gothic::inst().loadVisualFx(visual);
   if(vfx==nullptr) {
+    GapReport::add("missing effect", visual);
     Log::i("invalid effect [",visual.data(),"]");
     return;
     }
@@ -2307,6 +2311,7 @@ void GameScript::wld_playeffect(std::string_view visual, std::shared_ptr<zenkit:
 void GameScript::wld_stopeffect(std::string_view visual) {
   const VisualFx*          vfx    = Gothic::inst().loadVisualFx(visual);
   if(vfx==nullptr) {
+    GapReport::add("missing effect", visual);
     Log::i("invalid effect [",visual.data(),"]");
     return;
     }

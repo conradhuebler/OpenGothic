@@ -6,6 +6,7 @@
   modstarter.py start <key> [args]   start one, extra args go to OpenGothic
   modstarter.py add-game <dir>       add a Gothic installation
   modstarter.py add-spine <dir>      add a Spine "mods" folder
+  modstarter.py gaps [key]           what the mods asked for and did not get while playing
 
 The comfort patches (experience bar, sprint, quick loot, ordered quest log) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
@@ -213,6 +214,26 @@ def start(cfg, mod, extra=()):
         return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT)
 
 
+def gap_report(cfg, key=None):
+    """Summary of the gaps.tsv files the engine writes into the working folders."""
+    lines = []
+    for work in sorted(Path(cfg["workdir"]).iterdir() if Path(cfg["workdir"]).is_dir() else []):
+        source = work / "gaps.tsv"
+        if (key and work.name != key) or not source.is_file():
+            continue
+        kinds = {}
+        for row in source.read_text(errors="replace").splitlines():
+            fields = row.split("\t")
+            if len(fields) >= 3 and fields[2].isdigit():
+                kinds.setdefault(fields[0], []).append((int(fields[2]), fields[1], (fields + [""])[3]))
+        lines.append(f"=== {work.name}")
+        for kind, entries in sorted(kinds.items()):
+            lines.append(f"  {kind}: {len(entries)} verschiedene")
+            for count, what, where in sorted(entries, reverse=True)[:15]:
+                lines.append(f"    {count:>8}x  {what}" + (f"   <- {where}" if where else ""))
+    return "\n".join(lines) or "Noch nichts aufgezeichnet: erst eine Mod spielen."
+
+
 def window(cfg):
     from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -330,7 +351,18 @@ def window(cfg):
 
     button("Gothic-Ordner …", lambda: add("games", "Gothic-Installation wählen"))
     button("Spine-Ordner …", lambda: add("spine", "Spine-Ordner \"mods\" wählen"))
+    def show_gaps():
+        dialog = QtWidgets.QDialog(win)
+        dialog.setWindowTitle("Was den Mods beim Spielen fehlte")
+        dialog.resize(900, 600)
+        text = QtWidgets.QPlainTextEdit(gap_report(cfg))
+        text.setReadOnly(True)
+        text.setLineWrapMode(QtWidgets.QPlainTextEdit.NoWrap)
+        QtWidgets.QVBoxLayout(dialog).addWidget(text)
+        dialog.exec()
+
     button("Spielstände/Log", open_folder)
+    button("Fehlliste", show_gaps)
     buttons.addStretch()
     button("Starten", play)
     table.itemDoubleClicked.connect(lambda *_: play())
@@ -347,6 +379,8 @@ def main(argv):
     if command == "list":
         for mod in find_mods(cfg):
             print(f"{mod.key:24} {mod.title} {mod.version}  [{mod.overlay or mod.game}]")
+    elif command == "gaps":
+        print(gap_report(cfg, rest[0] if rest else None))
     elif command == "start" and rest:
         mod = next((m for m in find_mods(cfg) if m.key == rest[0]), None)
         if mod is None:

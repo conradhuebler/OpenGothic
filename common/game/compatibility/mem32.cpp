@@ -1,3 +1,4 @@
+#include "gapreport.h"
 #include "mem32.h"
 #include "logbudget.h"
 
@@ -136,6 +137,7 @@ void Mem32::free(ptr32_t address) {
 const void* Mem32::deref(ptr32_t address, uint32_t size) {
   auto r = translate(address);
   if(r==nullptr) {
+    GapReport::add("memory access", uint32_t(address));
     if(Compatibility::logBudget("mem32:deref")) Log::e("deref: address translation failure: ", reinterpret_cast<void*>(uint64_t(address)));
     return nullptr;
     }
@@ -152,6 +154,7 @@ const void* Mem32::deref(ptr32_t address, uint32_t size) {
 void* Mem32::derefv(ptr32_t address, uint32_t size) {
   auto rgn = translate(address);
   if(rgn==nullptr) {
+    GapReport::add("memory access", uint32_t(address));
     if(Compatibility::logBudget("mem32:deref")) Log::e("deref: address translation failure: ", reinterpret_cast<void*>(uint64_t(address)));
     return nullptr;
     }
@@ -171,6 +174,7 @@ void* Mem32::derefv(ptr32_t address, uint32_t size) {
 auto Mem32::deref(ptr32_t address) -> std::tuple<void*, uint32_t> {
   auto r = translate(address);
   if(r==nullptr) {
+    GapReport::add("memory access", uint32_t(address));
     if(Compatibility::logBudget("mem32:deref")) Log::e("deref: address translation failure: ", reinterpret_cast<void*>(uint64_t(address)));
     return {nullptr,0};
     }
@@ -207,6 +211,7 @@ void Mem32::compactage() {
 void Mem32::writeInt(ptr32_t address, int32_t v) {
   auto r = translate(address);
   if(r==nullptr) {
+    GapReport::add("memory write", uint32_t(address));
     Log::e("mem_writeint: address translation failure: ", reinterpret_cast<void*>(uint64_t(address)));
     return;
     }
@@ -234,6 +239,7 @@ void Mem32::writeInt(ptr32_t address, int32_t v) {
 int32_t Mem32::readInt(ptr32_t address) {
   const auto r = translate(address);
   if(r==nullptr) {
+    GapReport::add("memory read", uint32_t(address));
     if(Compatibility::logBudget("mem32:mem_readint")) Log::e("mem_readint:  address translation failure: ", reinterpret_cast<void*>(uint64_t(address)));
     return 0;
     }
@@ -285,10 +291,12 @@ void Mem32::copyBytes(ptr32_t psrc, ptr32_t pdst, uint32_t size) {
   auto s = translate(psrc);
   auto d = translate(pdst);
   if(s==nullptr || s->status==S_Unused) {
+    GapReport::add("memory access", uint32_t(psrc));
     if(Compatibility::logBudget("mem32:mem_copybytes")) Log::e("mem_copybytes: address translation failure: ", reinterpret_cast<void*>(uint64_t(psrc)));
     return;
     }
   if(d==nullptr || d->status==S_Unused) {
+    GapReport::add("memory access", uint32_t(pdst));
     if(Compatibility::logBudget("mem32:mem_copybytes")) Log::e("mem_copybytes: address translation failure: ", reinterpret_cast<void*>(uint64_t(pdst)));
     return;
     }
@@ -365,6 +373,7 @@ Mem32::ptr32_t Mem32::realloc(ptr32_t address, uint32_t size) {
   auto src = translate(address);
   if(src==nullptr) {
     if(address!=0) {
+      GapReport::add("memory access", uint32_t(address));
       if(Compatibility::logBudget("mem32:realloc")) Log::e("realloc: address translation failure: ", reinterpret_cast<void*>(uint64_t(address)));
       compactage();
       return 0;

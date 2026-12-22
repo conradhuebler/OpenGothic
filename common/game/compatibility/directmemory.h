@@ -30,6 +30,7 @@ class DirectMemory {
       };
 
     DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm);
+    ~DirectMemory();
 
     static bool isRequired(zenkit::DaedalusScript& vm);
 

@@ -1,3 +1,4 @@
+#include "gapreport.h"
 #include "directmemory.h"
 #include "hookaddresses.h"
 #include "logbudget.h"
@@ -110,6 +111,10 @@ const std::string& DirectMemory::memory_instance::get_string(const zenkit::Daeda
 
 
 DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScript(owner), vm(vm), cpu(*this, mem32), handles(mem32) {
+  GapReport::setContext([this]() {
+    const auto* f = findSymbolByAddress(this->vm.pc());
+    return f==nullptr ? std::string() : std::string(f->name());
+    });
   if(auto v = vm.find_symbol_by_name("Ikarus_Version")) {
     const int version = v->type()==zenkit::DaedalusDataType::INT ? v->get_int() : 0;
     Log::i("DMA mod detected: Ikarus v", version);
@@ -2069,6 +2074,7 @@ void DirectMemory::setupWinapiFunctions() {
     auto [ptr, size] = mem32.deref(pname);
     auto name = std::string_view(reinterpret_cast<const char*>(ptr), size_t(size));
     Log::d("suppress LoadLibrary: ", name);
+    GapReport::add("dll", name);
     return 0x1;
     });
 
@@ -2300,6 +2306,9 @@ void DirectMemory::setupHookEngine() {
       Log::d("covered without the hook [HookEngineI] (", reinterpret_cast<void*>(uint64_t(address)), " -> ", name, ")");
       return;
       }
+    char at[32] = {};
+    std::snprintf(at,sizeof(at),"0x%x ",uint32_t(address));
+    GapReport::add("hook", std::string(at)+name);
     if(hooksUnanswered.size()<1000)
       hooksUnanswered.emplace_back(uint32_t(address),name);
     Log::d("not implemented call [HookEngineI] (", reinterpret_cast<void*>(uint64_t(address)),
@@ -2547,6 +2556,11 @@ static bool equalsNoCase(std::string_view a, std::string_view b) {
 
 /// The movers of the world are mirrored as zCMover objects: the scripts of mods find them by the name of the vob
 /// (MEM_SearchVobByName) and wait for the end of the movement by reading moverState.
+DirectMemory::~DirectMemory() {
+  GapReport::setContext(nullptr);
+  GapReport::flush();
+  }
+
 auto DirectMemory::report() -> std::string {
   char buf[256];
   std::string ret;
