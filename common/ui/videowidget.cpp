@@ -38,8 +38,9 @@ struct VideoWidget::Input : Bink::Video::Input {
   };
 
 struct VideoWidget::Sound : Tempest::SoundProducer {
+  // Always a stereo stream: the callback of Tempest counts two channels, a mono producer would be read at half speed
   Sound(SoundContext& c, uint16_t sampleRate, bool isMono)
-    :Tempest::SoundProducer(sampleRate, isMono ? 1 : 2), ctx(c), channels(isMono ? 1 : 2) {
+    :Tempest::SoundProducer(sampleRate, 2), ctx(c), channels(isMono ? 1 : 2) {
     }
   void renderSound(int16_t *out, size_t n) override;
 
@@ -84,18 +85,23 @@ struct VideoWidget::SoundContext {
   };
 
 void VideoWidget::Sound::renderSound(int16_t *out, size_t n) {
-  n = n*channels; // stereo
+  const size_t need = n*channels;
 
   std::lock_guard<std::mutex> guard(ctx.syncSamples);
   auto& s = ctx.samples;
-  if(s.size()<n)
+  if(s.size()<need) {
+    std::memset(out,0,n*2*sizeof(*out));
     return;
-  for(size_t i=0; i<n; ++i) {
-    float v = s[i];
-    out[i] = (v < -1.00004566f ? int16_t(-32768) : (v > 1.00001514f ? int16_t(32767) : int16_t(v * 32767.5f)));
     }
-  ctx.samples.erase(ctx.samples.begin(),ctx.samples.begin()+int(n));
-  ctx.processedSamples += n;
+  auto pcm = [](float v) {
+    return (v < -1.00004566f ? int16_t(-32768) : (v > 1.00001514f ? int16_t(32767) : int16_t(v * 32767.5f)));
+    };
+  for(size_t i=0; i<n; ++i) {
+    out[2*i+0] = pcm(s[i*channels]);
+    out[2*i+1] = pcm(s[i*channels+channels-1]);
+    }
+  ctx.samples.erase(ctx.samples.begin(),ctx.samples.begin()+int(need));
+  ctx.processedSamples += need;
   }
 
 struct VideoWidget::Context {
