@@ -42,6 +42,7 @@
 #include "ui/videowidget.h"
 #include "ui/menuroot.h"
 #include "ui/consolewidget.h"
+#include "ui/patchhud.h"
 #if defined(__MOBILE_PLATFORM__)
 #include "ui/touchinput.h"
 #endif
@@ -85,6 +86,8 @@ class MainWindow : public Tempest::Window {
     Tempest::Size playerBarSize() const;
     uint64_t lastGapFlush = 0;
     void paintXpBar(Tempest::Painter& p, const Npc& pl);
+    void paintPatches(Tempest::Painter& p, World& world, Npc& pl, const Focus& focus);
+    void paintBarValues(Tempest::Painter& p, const Npc& pl, bool health, bool mana, bool centered);
     void drawBar(Tempest::Painter& p, const Tempest::Texture2d *bar, int x, int y, float v, Tempest::AlignFlag flg);
     void drawDmaOverlay(Tempest::Painter& p);
     std::vector<GameScript::DmaOverlayItem> dmaOverlay;
@@ -195,6 +198,7 @@ class MainWindow : public Tempest::Window {
     DocumentMenu              document;
     ChapterScreen             chapter;
     ConsoleWidget             console;
+    PatchHud                  patchHud;
     RuntimeMode               runtimeMode = R_Normal;
 
     Tempest::Widget*          uiKeyUp=nullptr;

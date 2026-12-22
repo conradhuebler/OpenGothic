@@ -73,6 +73,8 @@ class KeyCodec final {
       K_O,     // Marvin Mode's O
       K_Del, // Settings menu
 
+      LocateItems, // patch "Item Locator"
+
       Last
       };
 
@@ -174,6 +176,7 @@ class KeyCodec final {
     KeyPair     keyInteract;
     KeyPair     keySheath;
     KeyPair     keyAutoRun;
+    KeyPair     keyLocateItems;
 
     std::vector<KeyPair*> allKeys;
 

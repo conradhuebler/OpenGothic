@@ -90,6 +90,16 @@ const Entry entries[] = {
   {"Brightness",              "Helligkeit",              "Jasność",                 "Яркость"},
   {"Contrast",                "Kontrast",                "Kontrast",                "Контраст"},
   {"Gamma",                   "Gamma",                   "Gamma",                   "Гамма"},
+
+  // From the patch SAIS
+  {"Day ",                    "Tag ",                    "Dzień ",                  "День "},
+  {"Playtime - ",             "Spielzeit - ",            "Czas gry - ",             "Время игры - "},
+  {"Level: ",                 "Stufe: ",                 "Poziom: ",                "Уров.: "},
+  {"Learning Pts.: ",         "Lernpunkte: ",            "Punkty nauki: ",          "Очки обучения: "},
+  {"XP to next Level: ",      "XP bis Aufstieg: ",       "Doświadczenie do nast. poziomu: ", "Опыта для след. уровня: "},
+  {"Quest: ",                 "Quest: ",                 "Zadanie: ",               "Квест: "},
+  {"Death Counter: ",         "Todes Counter: ",         "Licznik zgonów: ",        "Счетчик смерти: "},
+  {"Already robbed",          "Bereits bestohlen",       "Już okradziony",          "Уже обворовано"},
   };
 
 UiText::Lang                                 current = UiText::Lang::EN;

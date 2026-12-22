@@ -9,7 +9,7 @@
   modstarter.py freeze               play with a copy of the current build, unaffected by later builds
   modstarter.py gaps [key]           what the mods asked for and did not get while playing
 
-The comfort patches (experience bar, sprint, quick loot, ordered quest log) are
+The comfort patches (experience bar, sprint, quick loot, ordered quest log, stats on screen) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
 the working folder.
 
@@ -34,6 +34,9 @@ PATCHES = {
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
     "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
+    "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
+    "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
+    "compass": "Kompass oben rechts",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
@@ -44,6 +47,9 @@ PATCHES = {
 
 # Off until switched on
 OPTIONAL = {"bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping"}
+
+# Spine numbers of the patches that bring files for a switch, the first one installed is used
+PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 
 # Switches the engine reads from another section than [PATCHES]
 SECTIONS = {"bumpMapping": "ENGINE"}
@@ -200,12 +206,13 @@ def write_section(path, section, values):
 
 
 def patch_folders(cfg):
-    """Spine patches whose files the engine uses: the sprint animations."""
-    if cfg["patches"].get("sprint"):
-        for spine in map(Path, cfg["spine"]):
-            if child(spine / "330", "Data"):
-                return [spine / "330"]
-    return []
+    """Spine patches whose files the engine uses: animations and pictures."""
+    found = []
+    for switch, numbers in PATCH_FILES.items():
+        if cfg["patches"].get(switch):
+            folders = (Path(spine) / number for number in numbers for spine in cfg["spine"])
+            found += [next((f for f in folders if child(f, "Data")), None)]
+    return [f for f in found if f]
 
 
 def light_of(cfg, mod):
