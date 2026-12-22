@@ -4,8 +4,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
+#include <cmath>
 
 #include "game/questlog.h"
+#include "utils/dbgpainter.h"
 #include "utils/gthfont.h"
 #include "utils/string_frm.h"
 #include "utils/uitext.h"
@@ -190,4 +193,66 @@ std::string PatchHud::focusText(World& world, Npc& npc) {
       ret += (ret.empty() ? "" : "  ") + std::string(UiText::tr("Already robbed"));
     }
   return ret;
+  }
+
+// Color of the item's category; false if the category is switched off in the ini
+static bool locatorColor(uint32_t mainFlag, Color& color) {
+  struct Category {
+    uint32_t         mask;
+    std::string_view key;
+    uint32_t         rgb;
+    };
+  static const Category categories[] = {
+    {ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_MUN,"combat",0xCC0000},
+    {ITM_CAT_ARMOR,                    "armor", 0xFF471A},
+    {ITM_CAT_RUNE,                     "rune",  0x4747D1},
+    {ITM_CAT_MAGIC,                    "magic", 0xE6B800},
+    {ITM_CAT_FOOD,                     "food",  0x28A428},
+    {ITM_CAT_POTION,                   "potion",0x00CCFF},
+    {ITM_CAT_DOCS,                     "docs",  0xFFFF99},
+    };
+  static const Category other = {0,"other",0x808080};
+
+  const Category* cat = &other;
+  for(auto& i:categories)
+    if((mainFlag & i.mask)!=0) {
+      cat = &i;
+      break;
+      }
+
+  const auto sec = Gothic::settingsGetI("ITEMLOCATOR","useItemMapColors")!=0 && Gothic::settingsHas("ITEMMAP",cat->key)
+                   ? "ITEMMAP" : "ITEMLOCATOR";
+  const auto txt = Gothic::settingsGetS(sec,cat->key);
+  if(txt=="0" || txt=="FALSE")
+    return false;
+  uint32_t rgb = cat->rgb, val = 0;
+  if(txt.size()==7 && std::from_chars(txt.data()+1,txt.data()+7,val,16).ptr==txt.data()+7)
+    rgb = val;
+  color = Color(float((rgb>>16)&0xFF)/255.f, float((rgb>>8)&0xFF)/255.f, float(rgb&0xFF)/255.f, 1.f);
+  return true;
+  }
+
+// "Item Locator", a Ninja patch with the item colors of ItemMap by mud-freak (szapp): spheres around the items nearby
+void PatchHud::paintItemLocator(Painter& p, World& world, const Npc& pl, const Matrix4x4& vp, const View& view) {
+  static const int   segments = 24;
+  static const auto  nofocus  = 1 << 23; // ITEM_NFOCUS: in use by an npc
+  const float        radius   = Gothic::settingsGetF("ITEMLOCATOR","radius");
+  const float        size     = Gothic::settingsGetF("ITEMLOCATOR","sphereSize");
+  DbgPainter         dbg(p,vp,view.w,view.h);
+
+  world.detectItem(pl.position(),radius,[&](Item& it) {
+    Color color;
+    if((it.itemFlag() & nofocus)!=0 || !locatorColor(uint32_t(it.mainFlag()),color))
+      return;
+    dbg.setPen(Pen(color,Painter::Alpha,std::max(1.f,view.scale)));
+    const auto at = it.position();
+    for(int i=0; i<segments; ++i) {
+      const float a0 = float(2*M_PI)*float(i)/float(segments), a1 = float(2*M_PI)*float(i+1)/float(segments);
+      const float c0 = std::cos(a0)*size, s0 = std::sin(a0)*size;
+      const float c1 = std::cos(a1)*size, s1 = std::sin(a1)*size;
+      dbg.drawLine(at+Vec3(c0,s0,0),at+Vec3(c1,s1,0));
+      dbg.drawLine(at+Vec3(c0,0,s0),at+Vec3(c1,0,s1));
+      dbg.drawLine(at+Vec3(0,c0,s0),at+Vec3(0,c1,s1));
+      }
+    });
   }

@@ -1478,6 +1478,10 @@ void MainWindow::paintPatches(Painter& p, World& world, Npc& pl, const Focus& fo
   view.right = margins().right;
   view.scale = Gothic::interfaceScale(this);
 
+  auto* camera = Gothic::inst().camera();
+  if(player.isPressed(KeyCodec::LocateItems) && camera!=nullptr && Gothic::settingsGetI("PATCHES","itemLocator")!=0)
+    PatchHud::paintItemLocator(p,world,pl,camera->viewProj(),view);
+
   if(Gothic::settingsGetI("PATCHES","stats")!=0) {
     auto  left = view;
     auto& fnt  = Resources::font(view.scale);

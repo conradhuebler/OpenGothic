@@ -35,6 +35,7 @@ PATCHES = {
     "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
+    "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",

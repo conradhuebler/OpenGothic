@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Tempest/Matrix4x4>
 #include <Tempest/Painter>
 
 #include <string>
@@ -25,6 +26,8 @@ class PatchHud final {
     void        paintStats(Tempest::Painter& p, World& world, Npc& pl, bool inventory, const View& view);
     void        countDeaths(const Npc* pl);
     static bool resetDeaths();
+
+    static void paintItemLocator(Tempest::Painter& p, World& world, const Npc& pl, const Tempest::Matrix4x4& vp, const View& view);
 
     static std::string healthText(const Npc& npc);
     static std::string manaText  (const Npc& npc);

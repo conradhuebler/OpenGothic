@@ -355,6 +355,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("SAIS", "ShowAmmo",             1);
   defaults->set("SAIS", "ShowAmmoType",         2);
   defaults->set("SAIS", "ShowSprite",           1);
+  // Marking the items nearby, the keys and defaults of the patch Item Locator
+  defaults->set("ITEMLOCATOR", "radius",        1100.f);
+  defaults->set("ITEMLOCATOR", "sphereSize",    20.f);
+  defaults->set("KEYS", "keyLocateItems",       "2f00"); // V
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 

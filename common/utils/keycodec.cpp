@@ -319,6 +319,8 @@ KeyCodec::ActionMapping KeyCodec::implTr(int32_t code) const {
     return { Heal, *m };
   if(auto m = keyPotion.mapping(code))
     return { Potion, *m };
+  if(auto m = keyLocateItems.mapping(code))
+    return { LocateItems, *m };
 
   // TODO: don't use "Primary" as a placeholder here.
   return { Idle, Mapping::Primary };
@@ -521,6 +523,8 @@ void KeyCodec::setupSettings() {
   keyInteract    = setup("keyInteract");
   keySheath      = setup("keySheath");
   keyAutoRun     = setup("keyAutoRun");
+  // Not in allKeys: the presets of the game do not know this key and would clear it
+  keyLocateItems = setup("keyLocateItems");
   }
 
 KeyCodec::KeyPair KeyCodec::setup(const char* kp) {
