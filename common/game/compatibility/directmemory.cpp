@@ -125,9 +125,9 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
   setupEngineMemory();
 
   // Inline ASM
-  vm.override_function("ASMINT_Init",           [this]() { ASMINT_Init(); });
-  vm.override_function("ASMINT_MyExternal",     [](){});
-  vm.override_function("ASMINT_CallMyExternal", [this]() { ASMINT_CallMyExternal(); });
+  overrideFunction("ASMINT_Init",           [this]() { ASMINT_Init(); });
+  overrideFunction("ASMINT_MyExternal",     [](){});
+  overrideFunction("ASMINT_CallMyExternal", [this]() { ASMINT_CallMyExternal(); });
 
   // Pointers
   setupMemoryFunctions();
@@ -158,22 +158,22 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
   setupWorldFunctions();
 
   // various
-  vm.override_function("MEM_PrintStackTrace", [this](){ memPrintstacktraceImplementation(); });
-  vm.override_function("MEM_SendToSpy",       [this](int cat, std::string_view msg){ return memSendToSpy(cat,msg); });
-  vm.override_function("MEM_ReplaceFunc",     [this](zenkit::DaedalusFunction dest, zenkit::DaedalusFunction func){ memReplaceFunc(dest, func); });
+  overrideFunction("MEM_PrintStackTrace", [this](){ memPrintstacktraceImplementation(); });
+  overrideFunction("MEM_SendToSpy",       [this](int cat, std::string_view msg){ return memSendToSpy(cat,msg); });
+  overrideFunction("MEM_ReplaceFunc",     [this](zenkit::DaedalusFunction dest, zenkit::DaedalusFunction func){ memReplaceFunc(dest, func); });
   //
-  vm.override_function("MEMINT_SetupExceptionHandler",   [](){ });
-  vm.override_function("MEMINT_ReplaceSlowFunctions",    [](){ });
-  //vm.override_function("MEMINT_ReplaceLoggingFunctions", [](){ });
-  vm.override_function("MEM_InitStatArrs",               [](){ });
-  vm.override_function("MEM_InitRepeat",                 [](){ });
-  vm.override_function("MEM_GetCommandLine", [](){ return CommandLine::inst().commandLine(); });
+  overrideFunction("MEMINT_SetupExceptionHandler",   [](){ });
+  overrideFunction("MEMINT_ReplaceSlowFunctions",    [](){ });
+  //overrideFunction("MEMINT_ReplaceLoggingFunctions", [](){ });
+  overrideFunction("MEM_InitStatArrs",               [](){ });
+  overrideFunction("MEM_InitRepeat",                 [](){ });
+  overrideFunction("MEM_GetCommandLine", [](){ return CommandLine::inst().commandLine(); });
 
   auto safeOverrideFunction = [&](std::string_view name, auto hook) {
     auto f = vm.find_symbol_by_name(name);
     if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
       return;
-    vm.override_function(name, hook);
+    overrideFunction(name, hook);
     };
 
   safeOverrideFunction("_RENDER_INIT", [this]() {
@@ -220,7 +220,7 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
     auto f = vm.find_symbol_by_name(name);
     if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
       return;
-    vm.override_function(name, hook);
+    overrideFunction(name, hook);
     };
   dummyfy("WRITENOP",    [](int,int){}); // hook-related mess
   setupQuiverFunctions();
@@ -543,9 +543,9 @@ void DirectMemory::setupIkarusLoops() {
   // auto cont = vm.find_symbol_by_name("CONTINUE");
 
   // ## Control-flow ##
-  vm.override_function("repeat",   [this](zenkit::DaedalusVm& vm) { return repeat(vm);    });
-  vm.override_function("while",    [this](zenkit::DaedalusVm& vm) { return while_(vm);    });
-  vm.override_function("mem_goto", [this](zenkit::DaedalusVm& vm) { return mem_goto(vm);  });
+  overrideFunction("repeat",   [this](zenkit::DaedalusVm& vm) { return repeat(vm);    });
+  overrideFunction("while",    [this](zenkit::DaedalusVm& vm) { return while_(vm);    });
+  overrideFunction("mem_goto", [this](zenkit::DaedalusVm& vm) { return mem_goto(vm);  });
   vm.register_access_trap([this](zenkit::DaedalusSymbol& i) { return loop_trap(&i); });
 
   for(auto& i:vm.symbols()) {
@@ -1375,7 +1375,7 @@ void DirectMemory::memReplaceFunc(zenkit::DaedalusFunction dest, zenkit::Daedalu
     }
   replaced.emplace_back(destId,funcId);
 
-  vm.override_function(sd->name(),[this,destId](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction(sd->name(),[this,destId](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     for(auto& r:replaced) {
       if(r.first!=destId)
         continue;
@@ -1416,30 +1416,30 @@ void DirectMemory::ASMINT_CallMyExternal() {
   }
 
 void DirectMemory::setupMemoryFunctions() {
-  vm.override_function("MEM_GetAddress_Init",  [    ](){ });
+  overrideFunction("MEM_GetAddress_Init",  [    ](){ });
 
-  vm.override_function("MEM_PtrToInst",        [this](int address)           { return mem_ptrtoinst(ptr32_t(address)); });
-  vm.override_function("_^",                   [this](int address)           { return mem_ptrtoinst(ptr32_t(address)); });
-  vm.override_function("MEM_InstToPtr",        [this](int index)             { return mem_insttoptr(index); });
-  vm.override_function("MEM_GetIntAddress",    [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
-  vm.override_function("_@",                   [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
-  vm.override_function("MEM_GetStringAddress", [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
-  vm.override_function("_@s",                  [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
-  vm.override_function("MEM_GetFloatAddress",  [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
-  vm.override_function("_@f",                  [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
+  overrideFunction("MEM_PtrToInst",        [this](int address)           { return mem_ptrtoinst(ptr32_t(address)); });
+  overrideFunction("_^",                   [this](int address)           { return mem_ptrtoinst(ptr32_t(address)); });
+  overrideFunction("MEM_InstToPtr",        [this](int index)             { return mem_insttoptr(index); });
+  overrideFunction("MEM_GetIntAddress",    [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
+  overrideFunction("_@",                   [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
+  overrideFunction("MEM_GetStringAddress", [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
+  overrideFunction("_@s",                  [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
+  overrideFunction("MEM_GetFloatAddress",  [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
+  overrideFunction("_@f",                  [this](zenkit::DaedalusVm& vm){ return _takeref(vm);         });
 
-  vm.override_function("MEM_ReadInt",          [this](int address){ return mem_readint(address);                  });
-  vm.override_function("MEM_WriteInt",         [this](int address, int val){ mem_writeint(address, val);          });
-  vm.override_function("MEM_CopyBytes",        [this](int src, int dst, int size){ mem_copybytes(src, dst, size); });
-  vm.override_function("MEM_ReadByte",[this](int address) -> int32_t {
+  overrideFunction("MEM_ReadInt",          [this](int address){ return mem_readint(address);                  });
+  overrideFunction("MEM_WriteInt",         [this](int address, int val){ mem_writeint(address, val);          });
+  overrideFunction("MEM_CopyBytes",        [this](int src, int dst, int size){ mem_copybytes(src, dst, size); });
+  overrideFunction("MEM_ReadByte",[this](int address) -> int32_t {
     return int32_t(mem32.readByte(ptr32_t(address)));
     });
-  vm.override_function("MEM_WriteByte",[this](int address, int value) {
+  overrideFunction("MEM_WriteByte",[this](int address, int value) {
     mem32.writeByte(ptr32_t(address),uint8_t(value));
     if(!ownedStrings.empty())
       syncOwnedStrings(ptr32_t(address),1);
     });
-  vm.override_function("MEM_CompareBytes",[this](int first, int second, int count) -> int32_t {
+  overrideFunction("MEM_CompareBytes",[this](int first, int second, int count) -> int32_t {
     if(count<0)
       return 0;
     if(count==0)
@@ -1468,8 +1468,8 @@ void DirectMemory::setupMemoryFunctions() {
       }
     return 1;
     });
-  vm.override_function("MEM_ReadString",       [this](int sym){ return mem_readstring(sym);           });
-  vm.override_function("MEM_WriteString", [this](int location, std::string_view text) {
+  overrideFunction("MEM_ReadString",       [this](int sym){ return mem_readstring(sym);           });
+  overrideFunction("MEM_WriteString", [this](int location, std::string_view text) {
     const auto address = ptr32_t(location);
     if(const auto id = varSymbolAt(address); id>=0) {
       auto* sym = vm.find_symbol_by_index(uint32_t(id));
@@ -1494,13 +1494,13 @@ void DirectMemory::setupMemoryFunctions() {
       mem32.writeInt(address+offset,word);
       }
     });
-  vm.override_function("MEM_ReadStatArr",      [this](zenkit::DaedalusVm& vm){ return mem_readstatarr(vm); });
-  vm.override_function("MEM_WriteStatArr",     [this](zenkit::DaedalusVm& vm){ return mem_writestatarr(vm); });
+  overrideFunction("MEM_ReadStatArr",      [this](zenkit::DaedalusVm& vm){ return mem_readstatarr(vm); });
+  overrideFunction("MEM_WriteStatArr",     [this](zenkit::DaedalusVm& vm){ return mem_writestatarr(vm); });
 
   // ## MEM_Alloc and MEM_Free ##
-  vm.override_function("MEM_Alloc",   [this](int amount )                      { return mem_alloc(amount);               });
-  vm.override_function("MEM_Free",    [this](int address)                      { mem_free(address);                      });
-  vm.override_function("MEM_Realloc", [this](int address, int oldsz, int size) { return mem_realloc(address,oldsz,size); });
+  overrideFunction("MEM_Alloc",   [this](int amount )                      { return mem_alloc(amount);               });
+  overrideFunction("MEM_Free",    [this](int address)                      { mem_free(address);                      });
+  overrideFunction("MEM_Realloc", [this](int address, int oldsz, int size) { return mem_realloc(address,oldsz,size); });
   }
 
 auto DirectMemory::_takeref(zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
@@ -1753,12 +1753,12 @@ void DirectMemory::setupDirectFunctions() {
       }
     return nullptr;
     };
-  vm.override_function("MEM_GetFuncID",[resolve](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("MEM_GetFuncID",[resolve](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     auto* function = resolve(uint32_t(vm.pop_int()));
     vm.push_int(function!=nullptr ? int32_t(function->index()) : -1);
     return {};
     });
-  vm.override_function("MEM_Call",[this,resolve](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("MEM_Call",[this,resolve](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     auto* function = resolve(uint32_t(vm.pop_int()));
     if(function!=nullptr)
       directCall(vm,*function);
@@ -1766,7 +1766,7 @@ void DirectMemory::setupDirectFunctions() {
       Log::e("MEM_Call: invalid function reference");
     return {};
     });
-  vm.override_function("MEM_CallByString",[this](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("MEM_CallByString",[this](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     const std::string name(vm.pop_string());
     auto* function = vm.find_symbol_by_name(name);
     if(function!=nullptr && function->type()==zenkit::DaedalusDataType::FUNCTION && function->is_const())
@@ -1777,35 +1777,35 @@ void DirectMemory::setupDirectFunctions() {
     });
   // These are deliberately naked: the original void wrappers leave values
   // below the next dynamic call. Ordinary function cleanup discards them.
-  vm.override_function("MEM_PushIntParam",[](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("MEM_PushIntParam",[](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     const int32_t value = vm.pop_int();
     vm.push_int(value);
     return {};
     });
-  vm.override_function("MEM_PushStringParam",[](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("MEM_PushStringParam",[](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     const std::string value(vm.pop_string());
     vm.push_string(value);
     return {};
     });
-  vm.override_function("MEM_PushInstParam",[](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("MEM_PushInstParam",[](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     const auto id = uint32_t(vm.pop_int());
     auto* symbol = vm.find_symbol_by_index(id);
     vm.push_instance(symbol!=nullptr && symbol->type()==zenkit::DaedalusDataType::INSTANCE ? symbol->get_instance() : nullptr);
     return {};
     });
-  vm.override_function("MEM_GetFuncIdByOffset", [this](int off) { return mem_getfuncidbyoffset(off); });
-  vm.override_function("MEM_AssignInst",        [this](int index, int ptr) { mem_assigninst(index, ptr); });
+  overrideFunction("MEM_GetFuncIdByOffset", [this](int off) { return mem_getfuncidbyoffset(off); });
+  overrideFunction("MEM_AssignInst",        [this](int index, int ptr) { mem_assigninst(index, ptr); });
 
-  vm.override_function("MEM_CallByID",          [this](zenkit::DaedalusVm& vm) { return mem_callbyid(vm);         });
-  vm.override_function("MEM_CallByPtr",         [this](zenkit::DaedalusVm& vm) { return mem_callbyptr(vm);        });
+  overrideFunction("MEM_CallByID",          [this](zenkit::DaedalusVm& vm) { return mem_callbyid(vm);         });
+  overrideFunction("MEM_CallByPtr",         [this](zenkit::DaedalusVm& vm) { return mem_callbyptr(vm);        });
 
-  vm.override_function("memint_stackpushint",   [this](zenkit::DaedalusVm& vm) { return memint_stackpushint (vm); });
-  vm.override_function("memint_stackpushinst",  [this](zenkit::DaedalusVm& vm) { return memint_stackpushinst(vm); });
-  vm.override_function("memint_stackpushvar",   [this](zenkit::DaedalusVm& vm) { return memint_stackpushvar (vm); });
+  overrideFunction("memint_stackpushint",   [this](zenkit::DaedalusVm& vm) { return memint_stackpushint (vm); });
+  overrideFunction("memint_stackpushinst",  [this](zenkit::DaedalusVm& vm) { return memint_stackpushinst(vm); });
+  overrideFunction("memint_stackpushvar",   [this](zenkit::DaedalusVm& vm) { return memint_stackpushvar (vm); });
 
   // The text of a zSTRING that a call of the engine has returned by value (the place was given by CALL_RetValIsZString): the
   // original takes it with the patched code of the parser (MEMINT_StrAssign), here it is read at once. The zSTRING is freed.
-  vm.override_function("CALL_RetValAszString",[this]() -> std::string {
+  overrideFunction("CALL_RetValAszString",[this]() -> std::string {
     auto* res = vm.find_symbol_by_name("CALLINT_RESULT");
     if(res==nullptr || res->type()!=zenkit::DaedalusDataType::INT)
       return std::string();
@@ -1821,17 +1821,17 @@ void DirectMemory::setupDirectFunctions() {
       }
     return ret;
     });
-  vm.override_function("CALL_RetValAszStringPtr",[this]() -> std::string {
+  overrideFunction("CALL_RetValAszStringPtr",[this]() -> std::string {
     auto* res = vm.find_symbol_by_name("CALLINT_RESULT");
     return res!=nullptr && res->type()==zenkit::DaedalusDataType::INT && res->get_int()!=0
          ? mem_readstring(res->get_int()) : std::string();
     });
 
-  vm.override_function("memint_popstring",      [this](zenkit::DaedalusVm& vm) { return memint_popstring(vm);     });
+  overrideFunction("memint_popstring",      [this](zenkit::DaedalusVm& vm) { return memint_popstring(vm);     });
 
-  vm.override_function("mem_popintresult",      [this](zenkit::DaedalusVm& vm) { return mem_popintresult(vm);     });
-  vm.override_function("mem_popstringresult",   [this](zenkit::DaedalusVm& vm) { return mem_popstringresult(vm);  });
-  vm.override_function("mem_popinstresult",     [this](zenkit::DaedalusVm& vm) { return mem_popinstresult(vm);    });
+  overrideFunction("mem_popintresult",      [this](zenkit::DaedalusVm& vm) { return mem_popintresult(vm);     });
+  overrideFunction("mem_popstringresult",   [this](zenkit::DaedalusVm& vm) { return mem_popstringresult(vm);  });
+  overrideFunction("mem_popinstresult",     [this](zenkit::DaedalusVm& vm) { return mem_popinstresult(vm);    });
   }
 
 int DirectMemory::mem_getfuncidbyoffset(int off) {
@@ -1931,13 +1931,13 @@ auto DirectMemory::mem_popinstresult(zenkit::DaedalusVm& vm) -> zenkit::Daedalus
   }
 
 void DirectMemory::setupMathFunctions() {
-  vm.override_function("MKF",    [](int i) { return mkf(i); });
-  vm.override_function("TRUNCF", [](int i) { return truncf(i); });
-  vm.override_function("ROUNDF", [](int i) { return roundf(i); });
-  vm.override_function("ADDF",   [](int a, int b) { return addf(a,b); });
-  vm.override_function("SUBF",   [](int a, int b) { return subf(a,b); });
-  vm.override_function("MULF",   [](int a, int b) { return mulf(a,b); });
-  vm.override_function("DIVF",   [](int a, int b) { return divf(a,b); });
+  overrideFunction("MKF",    [](int i) { return mkf(i); });
+  overrideFunction("TRUNCF", [](int i) { return truncf(i); });
+  overrideFunction("ROUNDF", [](int i) { return roundf(i); });
+  overrideFunction("ADDF",   [](int a, int b) { return addf(a,b); });
+  overrideFunction("SUBF",   [](int a, int b) { return subf(a,b); });
+  overrideFunction("MULF",   [](int a, int b) { return mulf(a,b); });
+  overrideFunction("DIVF",   [](int a, int b) { return divf(a,b); });
   }
 
 int DirectMemory::mkf(int v) {
@@ -1982,7 +1982,7 @@ int DirectMemory::divf(int ia, int ib) {
 
 void DirectMemory::setupStringsFunctions() {
   // TODO: allow writes to mapped memory
-  vm.override_function("STR_SubStr", [](std::string_view str, int start, int count) -> std::string {
+  overrideFunction("STR_SubStr", [](std::string_view str, int start, int count) -> std::string {
     if(start < 0 || (count < 0)) {
       Log::e("STR_SubStr: start and count may not be negative.");
       return "";
@@ -1998,7 +1998,7 @@ void DirectMemory::setupStringsFunctions() {
 
   //NOTE: native implementation requires coherency protocol
   // const ptr32_t ZSTRING__UPPER_G2 = 4631296;
-  vm.override_function("STR_Upper", [](std::string_view str){
+  overrideFunction("STR_Upper", [](std::string_view str){
     std::string s = std::string(str);
     for(auto& c:s)
       c = char(std::toupper(c));
@@ -2006,7 +2006,7 @@ void DirectMemory::setupStringsFunctions() {
     });
 
   // LeGo immplementation requires 'rw' access to 'callback memory'
-  vm.override_function("SB_TOSTRING", [this]() -> std::string {
+  overrideFunction("SB_TOSTRING", [this]() -> std::string {
     struct StringBuilder {
       ptr32_t ptr;
       int     cln;
@@ -2140,7 +2140,7 @@ void DirectMemory::setupUtilityFunctions() {
     return output;
     });
   if(vm.find_symbol_by_name("GetParmValue")!=nullptr)
-    vm.override_function("GetParmValue",[](std::string_view name) {
+    overrideFunction("GetParmValue",[](std::string_view name) {
       return CommandLine::inst().parameterValue(name);
       });
 
@@ -2279,7 +2279,7 @@ void DirectMemory::setupUtilityFunctions() {
   }
 
 void DirectMemory::setupHookEngine() {
-  vm.override_function("HookEngineI", [this](int address, int oldInstr, zenkit::DaedalusFunction function){
+  overrideFunction("HookEngineI", [this](int address, int oldInstr, zenkit::DaedalusFunction function){
     auto sym  = function.value;
     auto name = sym==nullptr ? "" : sym->name().c_str();
     // the frame and the events of the animations are answered by tick and eventPlayAni
@@ -2315,7 +2315,7 @@ void DirectMemory::setupHookEngine() {
     });
 
   // PermMem
-  vm.override_function("LOCALS", [this](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  overrideFunction("LOCALS", [this](zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
     auto sym = findSymbolByAddress(vm.pc());
     if(sym!=nullptr) {
       auto sx = vm.find_symbol_by_index(sym->index());
@@ -2323,7 +2323,7 @@ void DirectMemory::setupHookEngine() {
       }
     return zenkit::DaedalusNakedCall();
     });
-  vm.override_function("FINAL", []() {
+  overrideFunction("FINAL", []() {
     Log::e("LeGo: 'final' is not implemented");
     return 0;
     });
@@ -2402,30 +2402,30 @@ void DirectMemory::setupzCParserFunctions() {
   }
 
 void DirectMemory::setupInitFileFunctions() {
-  vm.override_function("MEM_GetGothOpt", [](std::string_view sec, std::string_view opt) {
+  overrideFunction("MEM_GetGothOpt", [](std::string_view sec, std::string_view opt) {
     return std::string(Gothic::inst().settingsGetS(sec, opt));
     });
   // the ini of the mod: the file that the parameter -game names
-  vm.override_function("MEM_GetModOpt", [](std::string_view sec, std::string_view opt) {
+  overrideFunction("MEM_GetModOpt", [](std::string_view sec, std::string_view opt) {
     return std::string(Gothic::modSettingsGetS(sec,opt));
     });
-  vm.override_function("MEM_GothOptSectionExists", [](std::string_view sec) {
+  overrideFunction("MEM_GothOptSectionExists", [](std::string_view sec) {
     return Gothic::settingsHasSection(sec);
     });
-  vm.override_function("MEM_GothOptExists", [](std::string_view sec, std::string_view opt) {
+  overrideFunction("MEM_GothOptExists", [](std::string_view sec, std::string_view opt) {
     if(sec=="INTERNAL" && opt=="UnionActivated") {
       // Fake Union, so ikarus won't setup crazy workarounds for unpatched G2.
       return true;
       }
     return Gothic::settingsHas(sec,opt);
     });
-  vm.override_function("MEM_ModOptSectionExists", [](std::string_view sec) {
+  overrideFunction("MEM_ModOptSectionExists", [](std::string_view sec) {
     return Gothic::modSettingsHasSection(sec);
     });
-  vm.override_function("MEM_ModOptExists", [](std::string_view sec, std::string_view opt) {
+  overrideFunction("MEM_ModOptExists", [](std::string_view sec, std::string_view opt) {
     return Gothic::modSettingsHas(sec,opt);
     });
-  vm.override_function("MEM_SetGothOpt", [](std::string_view sec, std::string_view opt, std::string_view v) {
+  overrideFunction("MEM_SetGothOpt", [](std::string_view sec, std::string_view opt, std::string_view v) {
     // kept in Gothic.ini, so it stays between the games
     Gothic::settingsSetS(sec,opt,v);
     });
@@ -2446,7 +2446,7 @@ void DirectMemory::setupNpcFunctions() {
       npc->equipBestWeapon(ItmFlags(uint32_t(category)));
     });
   if(vm.find_symbol_by_name("NpcEquipBestWeaponByType")!=nullptr) {
-    vm.override_function("NpcEquipBestWeaponByType",[](std::shared_ptr<zenkit::INpc> ref, int32_t category) {
+    overrideFunction("NpcEquipBestWeaponByType",[](std::shared_ptr<zenkit::INpc> ref, int32_t category) {
       if(ref!=nullptr && ref->user_ptr!=nullptr)
         reinterpret_cast<Npc*>(ref->user_ptr)->equipBestWeapon(ItmFlags(uint32_t(category)));
       });

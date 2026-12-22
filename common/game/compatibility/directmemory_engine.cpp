@@ -130,7 +130,7 @@ void DirectMemory::setupEngineCalls() {
   auto safeOverride = [this](std::string_view name, auto fn) {
     auto* f = vm.find_symbol_by_name(name);
     if(f!=nullptr && f->type()==zenkit::DaedalusDataType::FUNCTION)
-      vm.override_function(name,fn);
+      overrideFunction(name,fn);
     };
   safeOverride("ENABLEMUSICZONE",[this](std::string_view name, int enabled) {
     if(gameScript.world().sound()->setZoneEnabled(name,enabled!=0)==0 && logBudget("music-zone-enable"))

@@ -358,6 +358,20 @@ class DirectMemory {
     void        setupWinapiFunctions();
     void        setupUtilityFunctions();
     void        setupHookEngine();
+
+    // Mods ship different versions of Ikarus and LeGo: a function that is missing or has another
+    // signature keeps its script, instead of failing the whole load.
+    template<class F>
+    void overrideFunction(std::string_view name, F hook) {
+      try {
+        vm.override_function(name, hook);
+        }
+      catch(const zenkit::DaedalusSymbolNotFound&) {
+        }
+      catch(const std::exception& e) {
+        Tempest::Log::i("DMA: not replaced: ", name, " (", e.what(), ")");
+        }
+      }
     void        setupzCParserFunctions();
     void        setupInitFileFunctions();
     // gothic-ui

@@ -697,8 +697,8 @@ void DirectMemory::setupTelekinesisFunctions() {
       }
     item->setPosition(to.x,to.y,to.z);
     };
-  vm.override_function("NEW_TELEKINESIS",move);
-  vm.override_function("SPELL_LOGIC_TELEKINESIS",[this,integer,set,bits,move](int invested) -> int {
+  overrideFunction("NEW_TELEKINESIS",move);
+  overrideFunction("SPELL_LOGIC_TELEKINESIS",[this,integer,set,bits,move](int invested) -> int {
     auto casterRef = std::dynamic_pointer_cast<zenkit::INpc>(vm.global_self()->get_instance());
     auto* caster = casterRef==nullptr ? nullptr : reinterpret_cast<Npc*>(casterRef->user_ptr);
     if(caster==nullptr)
@@ -764,13 +764,13 @@ void DirectMemory::setupTelekinesisFunctions() {
     return SPL_NEXTLEVEL;
     });
   if(auto* cast = vm.find_symbol_by_name("SPELL_CAST_TELEKINESIS"); cast!=nullptr && cast->count()==0)
-    vm.override_function("SPELL_CAST_TELEKINESIS",[this]() {
+    overrideFunction("SPELL_CAST_TELEKINESIS",[this]() {
       finishTelekinesis();
       auto ref = std::dynamic_pointer_cast<zenkit::INpc>(vm.global_self()->get_instance());
       if(ref!=nullptr && ref->aivar[20]<INT32_MAX)
         ++ref->aivar[20];
       });
-  vm.override_function("SPELL_TELEKINESIS_FOCUS_REMOVER",[this]() -> int {
+  overrideFunction("SPELL_TELEKINESIS_FOCUS_REMOVER",[this]() -> int {
     finishTelekinesis();
     auto hero = std::dynamic_pointer_cast<zenkit::INpc>(vm.global_hero()->get_instance());
     if(hero!=nullptr)
@@ -865,7 +865,7 @@ void DirectMemory::setupQuiverFunctions() {
     auto f = vm.find_symbol_by_name(name);
     if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
       return;
-    vm.override_function(name,hook);
+    overrideFunction(name,hook);
     };
 
   auto npcOf = [](const std::shared_ptr<zenkit::INpc>& ref) -> Npc* {
@@ -967,7 +967,7 @@ void DirectMemory::setupQuiverFunctions() {
     npc->setDecor(std::move(mesh),slot);
     return 1;
     });
-  safe("OCNPC_REMOVEFROMSLOT", [this,npcOf,quiverSlot](std::shared_ptr<zenkit::INpc> npcRef, std::string_view slot, int /*drop*/, int /*stopEffect*/) -> int {
+  auto removeFromSlot = [this,npcOf,quiverSlot](std::shared_ptr<zenkit::INpc> npcRef, std::string_view slot, int /*drop*/, int /*stopEffect*/) -> int {
     auto* npc = npcOf(npcRef);
     if(npc==nullptr)
       return 0;
@@ -992,7 +992,15 @@ void DirectMemory::setupQuiverFunctions() {
       return int(result);
       }
     return 0;
-    });
+    };
+  // older scripts declare it without a result
+  if(auto* f = vm.find_symbol_by_name("OCNPC_REMOVEFROMSLOT"); f!=nullptr && !f->has_return()) {
+    safe("OCNPC_REMOVEFROMSLOT", [removeFromSlot](std::shared_ptr<zenkit::INpc> npc, std::string_view slot, int drop, int stopEffect) {
+      removeFromSlot(std::move(npc), slot, drop, stopEffect);
+      });
+    } else {
+    safe("OCNPC_REMOVEFROMSLOT", removeFromSlot);
+    }
 
   cpu.register_thiscall(7566816,[](ptr32_t) {});   // oCNpc::DropAllInHand: OpenGothic drops the weapon itself (Npc::onNoHealth)
 
@@ -1089,7 +1097,7 @@ void DirectMemory::setupTrialogFunctions() {
     auto f = vm.find_symbol_by_name(name);
     if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
       return;
-    vm.override_function(name,hook);
+    overrideFunction(name,hook);
     };
   if(vm.find_symbol_by_name("TRIA_NEXT")==nullptr)
     return;

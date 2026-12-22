@@ -176,7 +176,7 @@ void DirectMemory::setupUiFunctions() {
   if(auto* show = vm.find_symbol_by_name("CRAFTINGVIEW_SHOW")) {
     // Tab switches call SHOW directly, outside eventDialogChoice. They need
     // the same temporary-recipe cleanup as a new recipe selection.
-    vm.override_function("CRAFTINGVIEW_SHOW",[this,show](int recipe, int mode, int amount) {
+    overrideFunction("CRAFTINGVIEW_SHOW",[this,show](int recipe, int mode, int amount) {
       withRecipeTemporary(uint32_t(recipe),"CRAFTINGVIEW_SHOW",[&]() {
         vm.call_function(show,recipe,mode,amount); // Deliberately run its original body.
         });
@@ -261,7 +261,7 @@ void DirectMemory::setupUiFunctions() {
   // item instance. Keep one per class, without spawning a helper NPC into a
   // nonexistent TOT waypoint or adding items to the player's inventory.
   if(vm.find_symbol_by_name("ITM_GETPTR")!=nullptr) {
-    vm.override_function("ITM_GETPTR",[this](int32_t cls) -> int32_t {
+    overrideFunction("ITM_GETPTR",[this](int32_t cls) -> int32_t {
       auto* sym = cls>0 ? vm.find_symbol_by_index(uint32_t(cls)) : nullptr;
       if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::INSTANCE)
         return 0;
