@@ -47,7 +47,7 @@ class Inventory final {
         bool        isValid() const;
 
       private:
-        Iterator(IteratorType t, const Inventory* owner, uint32_t category=0);
+        Iterator(IteratorType t, const Inventory* owner, uint32_t category=0, std::string_view name={});
         void skipHidden();
 
         IteratorType     type  = T_Inventory;
@@ -55,11 +55,12 @@ class Inventory final {
         size_t           at    = 0;
         size_t           subId = 0;
         uint32_t         category = 0;
+        std::string_view name;
       friend class Inventory;
       };
 
-    // category: a mask of item main flags, 0 for every item
-    Iterator     iterator(IteratorType t, uint32_t category=0) const;
+    // category: a mask of item main flags, 0 for every item; name: lower case text the name has to contain
+    Iterator     iterator(IteratorType t, uint32_t category=0, std::string_view name={}) const;
 
     int32_t      priceOf(size_t item) const;
     int32_t      sellPriceOf(size_t item) const;

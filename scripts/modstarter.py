@@ -32,7 +32,7 @@ PATCHES = {
     "xpBar": "XP-Leiste",
     "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
-    "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
+    "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
