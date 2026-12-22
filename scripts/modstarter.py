@@ -60,7 +60,7 @@ PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 SECTIONS = {"bumpMapping": "ENGINE"}
 
 # Settings of the patches with their defaults
-VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
           # every so many minutes, alternating over so many files, also after chapters and solved quests
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,

@@ -1820,7 +1820,9 @@ void PlayerControl::dropTelekinesisItem() {
 
 void PlayerControl::implSwim(Npc& pl, uint64_t dt, float magnitude, float yaw, float aimPitch, bool faceIdle, bool backward) {
   // Steeper than the default swim camera, so looking at the swimmer does not dive.
-  constexpr float diveAngle = -45.f;
+  // looking down steeper than this dives; [PATCHES] diveAngle, the branch had 45 degrees
+  const int       steep     = Gothic::settingsGetI("PATCHES","diveAngle");
+  const float     diveAngle = -float(steep>0 ? std::clamp(steep,20,89) : 65);
 
   if(pl.isSwim() && magnitude>0.f && !backward && aimPitch<diveAngle)
     pl.startDive();
