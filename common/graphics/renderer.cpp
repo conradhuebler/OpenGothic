@@ -742,7 +742,7 @@ void Renderer::draw(Attachment& output, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setDebugMarker("UI");
   uiLayer.draw(cmd);
 
-  if(inventory.isOpen()!=InventoryMenu::State::Closed || inventory.hasLoot()) {
+  if(!video.isActive() && (inventory.isOpen()!=InventoryMenu::State::Closed || inventory.hasLoot())) {
     auto& zb = (zbufferUi.isEmpty() ? zbuffer : zbufferUi);
     cmd.setFramebuffer({{result, Tempest::Preserve, Tempest::Preserve}},{zb, 1.f, Tempest::Preserve});
     cmd.setDebugMarker("Inventory");

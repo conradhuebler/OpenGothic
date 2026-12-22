@@ -80,23 +80,29 @@ bool Inventory::Iterator::isValid() const {
   return at<owner->items.size();
   }
 
-Inventory::Iterator::Iterator(Inventory::IteratorType t, const Inventory* owner)
-  :type(t), owner(owner) {
+Inventory::Iterator::Iterator(Inventory::IteratorType t, const Inventory* owner, uint32_t category)
+  :type(t), owner(owner), category(category) {
   owner->sortItems();
   skipHidden();
   }
 
 void Inventory::Iterator::skipHidden() {
   auto& it = owner->items;
+  // items of another category
+  auto other = [&](){ return category!=0 && (uint32_t(it[at]->mainFlag()) & category)==0; };
   if(type==T_Trade) {
-    while(at<it.size() && (it[at]->isEquipped() || it[at]->isGold()))
+    while(at<it.size() && (it[at]->isEquipped() || it[at]->isGold() || other()))
       ++at;
     }
   if(type==T_Ransack) {
     // Weapons on the belt or back can be taken in every game, see Item::isLootable for the rest
-    while(at<it.size() && !it[at]->isLootable() && !isWeapon(*it[at])) {
+    while(at<it.size() && ((!it[at]->isLootable() && !isWeapon(*it[at])) || other())) {
       ++at;
       }
+    }
+    if(type!=T_Trade && type!=T_Ransack) {
+    while(at<it.size() && other())
+      ++at;
     }
   }
 
@@ -213,8 +219,8 @@ void Inventory::save(Serialize &fout) const {
   fout.writeSymbolInt(stateItem);
   }
 
-Inventory::Iterator Inventory::iterator(IteratorType t) const {
-  return Iterator(t,this);
+Inventory::Iterator Inventory::iterator(IteratorType t, uint32_t category) const {
+  return Iterator(t,this,category);
   }
 
 int32_t Inventory::priceOf(size_t cls) const {

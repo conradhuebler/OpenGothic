@@ -405,7 +405,7 @@ void MainWindow::paintEvent(PaintEvent& event) {
                     (centered ? AlignHCenter : AlignRight) | AlignBottom);
             if(centered) barY-=row;
             }
-          if(Gothic::settingsGetI("PATCHES","xpBar")!=0)
+          if(Gothic::settingsGetI("PATCHES","xpBar")!=0 && !inventory.isActive())
             paintXpBar(p,*pl);
           if(showSwimBar) {
             uint32_t gl = pl->guild();

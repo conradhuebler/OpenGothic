@@ -126,6 +126,19 @@ class InventoryMenu : public Tempest::Widget {
     std::unique_ptr<Page>     pageOth, pagePl;
     PageLocal                 pageLocal[2];
 
+    // Tabs that filter the items: those of the mod (Archolos), or ours with the patch "advInventory"
+    struct Category {
+      std::string name;
+      uint32_t    mask = 0;
+      };
+    std::vector<Category>     categories;
+    std::vector<Tempest::Rect> tabs;
+    size_t                    category = 0;
+    uint32_t                  catMask  = 0;
+    void                      buildCategories(Npc& pl);
+    void                      setCategory(size_t id);
+    void                      drawTabs(Tempest::Painter& p, int right, int y);
+
     uint8_t                   page       =0;
     Tempest::Timer            takeTimer;
     size_t                    takeCount  =0;

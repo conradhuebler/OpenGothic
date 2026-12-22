@@ -47,17 +47,19 @@ class Inventory final {
         bool        isValid() const;
 
       private:
-        Iterator(IteratorType t, const Inventory* owner);
+        Iterator(IteratorType t, const Inventory* owner, uint32_t category=0);
         void skipHidden();
 
         IteratorType     type  = T_Inventory;
         const Inventory* owner = nullptr;
         size_t           at    = 0;
         size_t           subId = 0;
+        uint32_t         category = 0;
       friend class Inventory;
       };
 
-    Iterator     iterator(IteratorType t) const;
+    // category: a mask of item main flags, 0 for every item
+    Iterator     iterator(IteratorType t, uint32_t category=0) const;
 
     int32_t      priceOf(size_t item) const;
     int32_t      sellPriceOf(size_t item) const;

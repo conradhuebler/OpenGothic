@@ -55,36 +55,39 @@ struct InventoryMenu::Page {
   };
 
 struct InventoryMenu::InvPage : InventoryMenu::Page {
-  InvPage(const Inventory& i):inv(i){}
+  InvPage(const Inventory& i, const uint32_t& category):inv(i), category(category){}
 
   bool                is(const Inventory* i) const override { return &inv==i; }
   Inventory::Iterator iterator() const override {
-    return inv.iterator(Inventory::T_Inventory);
+    return inv.iterator(Inventory::T_Inventory,category);
     }
 
   const Inventory& inv;
+  const uint32_t&  category;
   };
 
 struct InventoryMenu::TradePage : InventoryMenu::Page {
-  TradePage(const Inventory& i):inv(i){}
+  TradePage(const Inventory& i, const uint32_t& category):inv(i), category(category){}
 
   bool                is(const Inventory* i) const override { return &inv==i; }
   Inventory::Iterator iterator() const override {
-    return inv.iterator(Inventory::T_Trade);
+    return inv.iterator(Inventory::T_Trade,category);
     }
 
   const Inventory& inv;
+  const uint32_t&  category;
   };
 
 struct InventoryMenu::RansackPage : InventoryMenu::Page {
-  RansackPage(const Inventory& i):inv(i){}
+  RansackPage(const Inventory& i, const uint32_t& category):inv(i), category(category){}
 
   bool                is(const Inventory* i) const override { return &inv==i; }
   Inventory::Iterator iterator() const override {
-    return inv.iterator(Inventory::T_Ransack);
+    return inv.iterator(Inventory::T_Ransack,category);
     }
 
   const Inventory& inv;
+  const uint32_t&  category;
   };
 
 InventoryMenu::InventoryMenu(const KeyCodec& key)
@@ -105,6 +108,81 @@ InventoryMenu::InventoryMenu(const KeyCodec& key)
   }
 
 InventoryMenu::~InventoryMenu() {
+  }
+
+void InventoryMenu::buildCategories(Npc& pl) {
+  categories.clear();
+  tabs.clear();
+  auto&      script = pl.world().script();
+  const auto names  = script.inventoryCategoryNames();
+  for(size_t i=0; i<names.size(); ++i) {
+    const uint32_t mask = script.inventoryCategoryMask(int(i));
+    if(i>0 && mask==0)
+      continue;
+    categories.push_back({names[i].empty() ? "Alles" : names[i], mask});
+    }
+  if(categories.size()<2)
+    categories.clear();
+  if(categories.empty() && Gothic::settingsGetI("PATCHES","advInventory")!=0) {
+    // cp1252, as the fonts of the game
+    categories = {
+      {"Alles",           0},
+      {"Waffen",          ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_MUN},
+      {"R\xFCstung",      ITM_CAT_ARMOR},
+      {"Magie",           uint32_t(ITM_CAT_MAGIC)|ITM_CAT_RUNE},
+      {"Nahrung",         ITM_CAT_FOOD},
+      {"Tr\xE4nke",       ITM_CAT_POTION},
+      {"Schriften",       ITM_CAT_DOCS},
+      {"Sonstiges",       ITM_CAT_NONE|ITM_CAT_LIGHT},
+      };
+    }
+  if(category>=categories.size())
+    category = 0;
+  catMask = categories.empty() ? 0 : categories[category].mask;
+  }
+
+void InventoryMenu::setCategory(size_t id) {
+  if(categories.empty())
+    return;
+  category = id%categories.size();
+  catMask  = categories[category].mask;
+  for(auto& i:pageLocal)
+    i = PageLocal();
+  Feedback::play(Feedback::Effect::Navigate);
+  update();
+  }
+
+// a column of tabs that ends at "right", beside the grid of the player
+void InventoryMenu::drawTabs(Painter& p, int right, int y) {
+  tabs.clear();
+  if(categories.empty())
+    return;
+  const float scale = Gothic::interfaceScale(this);
+  auto&       fnt   = Resources::font(scale);
+  const auto  hi    = fnt.tinted(Color(1.f,0.85f,0.3f,1.f));
+  const int   padd  = int(10*scale);
+  int         width = 0;
+  for(auto& i:categories)
+    width = std::max(width, fnt.textSize(i.name).w+padd*2);
+  const int th = fnt.pixelSize()+padd;
+  const int x  = right-width;
+  for(size_t i=0; i<categories.size(); ++i) {
+    tabs.emplace_back(x,y,width,th);
+    if(tex!=nullptr) {
+      p.setBrush(*tex);
+      p.drawRect(x,y,width,th, 0,0,tex->w(),tex->h());
+      }
+    if(slot!=nullptr) {
+      p.setBrush(*slot);
+      p.drawRect(x,y,width,th, 0,0,slot->w(),slot->h());
+      }
+    if(i==category && selT!=nullptr) {
+      p.setBrush(*selT);
+      p.drawRect(x,y,width,th, 0,0,selT->w(),selT->h());
+      }
+    (i==category ? hi : fnt).drawText(p,x+padd,y+th-padd/2-int(2*scale),categories[i].name);
+    y += th;
+    }
   }
 
 void InventoryMenu::close() {
@@ -128,12 +206,13 @@ void InventoryMenu::open(Npc &pl) {
     pl.stopAnim("");
     pl.closeWeapon(false);
     }
+  buildCategories(pl);
   state  = State::Equip;
   player = &pl;
   trader = nullptr;
   chest  = nullptr;
   page   = 0;
-  pagePl .reset(new InvPage  (pl.inventory()));
+  pagePl .reset(new InvPage(pl.inventory(),catMask));
   pageOth.reset();
   adjustScroll();
   update();
@@ -146,13 +225,14 @@ void InventoryMenu::open(Npc &pl) {
 void InventoryMenu::trade(Npc &pl, Npc &tr) {
   if(pl.world().isControlled(pl) || pl.isDown())
     return;
+  buildCategories(pl);
   state  = State::Trade;
   player = &pl;
   trader = &tr;
   chest  = nullptr;
   page   = 0;
-  pagePl .reset(new InvPage  (pl.inventory()));
-  pageOth.reset(new TradePage(tr.inventory()));
+  pagePl .reset(new InvPage(pl.inventory(),catMask));
+  pageOth.reset(new TradePage(tr.inventory(),catMask));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
@@ -164,13 +244,14 @@ bool InventoryMenu::ransack(Npc &pl, Npc &tr) {
   auto it = tr.inventory().iterator(Inventory::T_Ransack);
   if(!it.isValid())
     return false;
+  buildCategories(pl);
   state  = State::Ransack;
   player = &pl;
   trader = &tr;
   chest  = nullptr;
   page   = 0;
-  pagePl .reset(new InvPage    (pl.inventory()));
-  pageOth.reset(new RansackPage(tr.inventory()));
+  pagePl .reset(new InvPage(pl.inventory(),catMask));
+  pageOth.reset(new RansackPage(tr.inventory(),catMask));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("INV_OPEN");
@@ -184,6 +265,7 @@ void InventoryMenu::open(Npc &pl, Interactive &ch) {
   if(!pl.setInteraction(&ch))
     return;
 
+  buildCategories(pl);
   if(needToPicklock && !ch.isCracked()) {
     state = State::LockPicking;
     } else {
@@ -194,8 +276,8 @@ void InventoryMenu::open(Npc &pl, Interactive &ch) {
   trader = nullptr;
   chest  = &ch;
   page   = 0;
-  pagePl .reset(new InvPage(pl.inventory()));
-  pageOth.reset(new InvPage(ch.inventory()));
+  pagePl .reset(new InvPage(pl.inventory(),catMask));
+  pageOth.reset(new InvPage(ch.inventory(),catMask));
   adjustScroll();
   update();
   }
@@ -335,6 +417,10 @@ void InventoryMenu::keyDownEvent(KeyEvent &e) {
     return;
     }
 
+  if(!categories.empty() && (e.key==KeyEvent::K_Q || e.key==KeyEvent::K_E)) {
+    setCategory(category + (e.key==KeyEvent::K_E ? 1 : categories.size()-1));
+    return;
+    }
   processMove(e);
 
   if(keycodec.tr(e)==KeyCodec::Jump) {
@@ -395,6 +481,13 @@ void InventoryMenu::mouseDownEvent(MouseEvent &e) {
 
   if(state==State::LockPicking)
     return;
+
+  if(e.button==MouseEvent::ButtonLeft && !wheelActive)
+    for(size_t i=0; i<tabs.size(); ++i)
+      if(tabs[i].contains(e.pos())) {
+        setCategory(i);
+        return;
+        }
 
 #if !defined(__MOBILE_PLATFORM__)
   const bool pointer = !wheelActive && MouseUtil::isPointerEnabled();
@@ -858,6 +951,8 @@ void InventoryMenu::drawAll(Painter &p, Npc &player, DrawPass pass) {
       drawGold (p,player,right-2*slotSize().w,top);
     drawItems(p,pass,*pagePl,pageLocal[1],right-wcount*slotSize().w,iy,wcount,hcount);
     }
+  if(pass==DrawPass::Back && state!=State::Ransack)
+    drawTabs(p,right-wcount*slotSize().w-int(4*Gothic::interfaceScale(this)),iy);
 
   if(pass==DrawPass::Back)
     drawInfo(p);
@@ -1106,7 +1201,7 @@ void InventoryMenu::openWheel(Npc& pl, WheelKind kind) {
   if(pl.world().isControlled(pl) || pl.isDown() || pl.isMonster() || pl.interactive()!=nullptr) return;
   if(!utilityMenu && (!pl.canSwitchWeapon() || !pl.isAiQueueEmpty())) return;
   state=State::Equip; player=&pl; trader=nullptr; chest=nullptr; page=0;
-  pagePl.reset(new InvPage(pl.inventory())); pageOth.reset();
+  pagePl.reset(new InvPage(pl.inventory(),catMask)); pageOth.reset();
   wheelItems.clear();
   const auto pins = utilityMenu ? std::vector<size_t>() : QuickSlots::pinned(pl);
   for(auto it=pl.inventory().iterator(Inventory::T_Inventory);!utilityMenu && it.isValid();++it) {

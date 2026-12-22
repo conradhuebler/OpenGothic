@@ -27,6 +27,7 @@ PATCHES = {
     "xpBar": "XP-Leiste",
     "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
+    "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
 }
 
@@ -62,7 +63,9 @@ def load_config():
         "light": {},
     }
     if CONFIG.exists():
-        cfg.update(json.loads(CONFIG.read_text()))
+        for key, value in json.loads(CONFIG.read_text()).items():
+            # switches added later keep their default in a saved configuration
+            cfg[key] = cfg[key] | value if isinstance(cfg.get(key), dict) else value
     return cfg
 
 
