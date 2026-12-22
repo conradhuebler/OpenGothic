@@ -1,6 +1,7 @@
 #include "cscamera.h"
 
 #include <Tempest/Log>
+#include <algorithm>
 #include <cassert>
 #include "game/definitions/cameradefinitions.h"
 #include "utils/dbgpainter.h"
@@ -10,6 +11,10 @@ using namespace Tempest;
 
 Vec3 CsCamera::KeyFrame::position(float u) const {
   return ((c[0]*u + c[1])*u + c[2])*u + c[3];
+  }
+
+Vec3 CsCamera::KeyFrame::tangent(float u) const {
+  return (c[0]*(3*u) + c[1]*2)*u + c[2];
   }
 
 float CsCamera::KeyFrame::arcLength() const {
@@ -28,8 +33,9 @@ CsCamera::KbSpline::KbSpline(const std::vector<std::shared_ptr<zenkit::VCameraTr
   keyframe.reserve(frames.size());
   for(auto& f : frames) {
     KeyFrame kF;
-    kF.c[3]  = Vec3(f->original_pose[3][0],f->original_pose[3][1],f->original_pose[3][2]);
-    kF.time  = f->time;
+    kF.c[3]    = Vec3(f->original_pose[3][0],f->original_pose[3][1],f->original_pose[3][2]);
+    kF.forward = Vec3(f->original_pose[2][0],f->original_pose[2][1],f->original_pose[2][2]);
+    kF.time    = f->time;
     kF.motionType = f->motion_type;
     if(kF.time<0) {
       Log::e("CsCamera: \"", vobName, "\" - negative frame duration");
@@ -68,15 +74,34 @@ CsCamera::KbSpline::KbSpline(const std::vector<std::shared_ptr<zenkit::VCameraTr
   }
 
 Vec3 CsCamera::KbSpline::position(const uint64_t time) const {
+  if(float(time)/1000.f>=keyframe.back().time)
+    return keyframe.back().c[3];
+  const auto [n,u] = segment(time);
+  return keyframe[n].position(u);
+  }
+
+Vec3 CsCamera::KbSpline::tangent(const uint64_t time) const {
+  const auto [n,u] = segment(time);
+  return keyframe[n].tangent(u);
+  }
+
+Vec3 CsCamera::KbSpline::forward(const uint64_t time) const {
+  if(size()==1)
+    return keyframe[0].forward;
+  const auto [n,u] = segment(time);
+  return keyframe[n].forward*(1.f-u) + keyframe[n+1].forward*u;
+  }
+
+std::pair<size_t,float> CsCamera::KbSpline::segment(const uint64_t time) const {
   const float t = float(time)/1000.f;
 
   if(t>=keyframe.back().time) {
     // duration may be longer then keyframe sequence
-    return keyframe.back().position(1.f);
+    return {keyframe.size()-2, 1.f};
     }
 
   //TODO: lower bound
-  uint32_t n = 0;
+  size_t n = 0;
   while(n+1<keyframe.size() && t>=keyframe[n+1].time) {
     ++n;
     }
@@ -96,7 +121,7 @@ Vec3 CsCamera::KbSpline::position(const uint64_t time) const {
     }
 
   assert(0<=u && u<=1);
-  return keyframe[n].position(u);
+  return {n,u};
   }
 
 
@@ -114,6 +139,7 @@ CsCamera::CsCamera(Vob* parent, World& world, const zenkit::VCutsceneCamera& cam
   delay         = uint64_t(cam.auto_untrigger_last_delay * 1000.f);
   autoUntrigger = cam.auto_untrigger_last;
   playerMovable = cam.auto_player_movable;
+  lookAlongPath = cam.lerp_mode==zenkit::CameraLerpType::PATH || cam.lerp_mode==zenkit::CameraLerpType::PATH_IGNORE_ROLL;
 
   posSpline    = KbSpline(cam.trajectory_frames, cam.total_duration, cam.vob_name);
   targetSpline = KbSpline(cam.target_frames, cam.total_duration, cam.vob_name);
@@ -224,18 +250,30 @@ Vec3 CsCamera::position() {
   return pos;
   }
 
+Vec3 CsCamera::viewDirection(uint64_t time) const {
+  if(lookAlongPath && posSpline.size()>1) {
+    const Vec3 dir = posSpline.tangent(time);
+    if(dir.length()>0.001f)
+      return dir;
+    }
+  const Vec3 dir = posSpline.forward(time);
+  return dir.length()>0.001f ? dir : Vec3(0,0,1);
+  }
+
 PointF CsCamera::spin(Tempest::Vec3& d) {
+  const uint64_t time = std::min(world.tickCount() - timeTrigger, duration);
   if(targetSpline.size()==0)
-    d = d - Gothic::inst().camera()->originLwc();
+    d = viewDirection(time);
   else if(targetSpline.size()==1)
     d = targetSpline.keyframe[0].c[3] - d;
-  else if(targetSpline.size()>1) {
-    const uint64_t time = std::min(world.tickCount() - timeTrigger, duration);
+  else
     d = targetSpline.position(time) - d;
-    }
+  // A target at the camera has no direction, and a NaN here turns the whole image black
+  if(d.length()<=0.001f)
+    d = viewDirection(time);
 
   float k     = 180.f/float(M_PI);
-  float spinX = k * std::asin(d.y/d.length());
+  float spinX = k * std::asin(std::clamp(d.y/d.length(), -1.f, 1.f));
   float spinY = 0;
   if(d.x!=0.f || d.z!=0.f)
     spinY = k * std::atan2(d.z,d.x);

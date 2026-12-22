@@ -2,6 +2,8 @@
 
 #include <zenkit/vobs/Camera.hh>
 
+#include <utility>
+
 #include "abstracttrigger.h"
 
 class World;
@@ -19,9 +21,11 @@ class CsCamera : public AbstractTrigger {
     struct KeyFrame {
       float         time = 0;
       Tempest::Vec3 c[4] = {};
+      Tempest::Vec3 forward = {0,0,1}; // where the camera of this frame looks
       zenkit::CameraMotion motionType = zenkit::CameraMotion::LINEAR;
 
       auto          position(float u) const -> Tempest::Vec3;
+      auto          tangent (float u) const -> Tempest::Vec3;
       float         arcLength() const;
       };
 
@@ -32,6 +36,9 @@ class CsCamera : public AbstractTrigger {
       std::vector<KeyFrame> keyframe;
       size_t                size() const { return keyframe.size(); }
       auto                  position(const uint64_t time) const -> Tempest::Vec3;
+      auto                  tangent (const uint64_t time) const -> Tempest::Vec3;
+      auto                  forward (const uint64_t time) const -> Tempest::Vec3;
+      auto                  segment (const uint64_t time) const -> std::pair<size_t,float>;
       };
 
     void onTrigger(const TriggerEvent& evt) override;
@@ -40,6 +47,7 @@ class CsCamera : public AbstractTrigger {
 
     auto position() -> Tempest::Vec3;
     auto spin(Tempest::Vec3& d) -> Tempest::PointF;
+    auto viewDirection(uint64_t time) const -> Tempest::Vec3;
 
     KbSpline posSpline     = {};
     KbSpline targetSpline  = {};
@@ -50,4 +58,5 @@ class CsCamera : public AbstractTrigger {
 
     bool     playerMovable = false;
     bool     autoUntrigger = false;
+    bool     lookAlongPath = false;
   };
