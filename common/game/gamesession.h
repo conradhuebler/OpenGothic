@@ -59,6 +59,7 @@ class GameSession final {
     uint64_t     tickCount() const { return ticks; }
 
     void         setTimeMultiplyer(float t);
+    float        timeMultiplyer() const { return float(timeMul)/1000.f; }
 
     void         updateAnimation(uint64_t dt);
 

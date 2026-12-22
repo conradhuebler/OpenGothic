@@ -1170,6 +1170,15 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
     }
   if(event.key==Event::K_G)
     player.quickLoot();
+  if(event.key==Event::K_Y && act==KeyCodec::Idle && Gothic::settingsGetI("PATCHES","speedFreak")!=0) {
+    // Ninja patch SpeedFreak (Spine 535): a key lets the game run faster, with its message and its default of three
+    if(auto g = Gothic::inst().gameSession()) {
+      const int  mul = std::max(1,Gothic::settingsGetI("PATCHES","speedFreakMultiplier"));
+      const bool on  = g->timeMultiplyer()!=float(mul);
+      g->setTimeMultiplyer(on ? float(mul) : 1.f);
+      Gothic::inst().onPrint(on ? std::string_view(string_frm("SOUTHPARK (x",mul,")")) : "SOUTHPARK off");
+      }
+    }
   player.onKeyPressed(act,event.key,mapping);
 
   // no picture of a world that is not there yet: screenshoot() returns an empty image

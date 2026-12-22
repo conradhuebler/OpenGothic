@@ -37,6 +37,7 @@ PATCHES = {
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
+    "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
@@ -54,6 +55,7 @@ SECTIONS = {"bumpMapping": "ENGINE"}
 # Settings of the patches with their defaults
 VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
           # every so many minutes, alternating over so many files, also after chapters and solved quests
+          "speedFreakMultiplier": 3,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
           # percent of the days
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10}

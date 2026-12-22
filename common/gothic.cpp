@@ -265,6 +265,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "dofStrength",     50);
   defaults->set("PATCHES", "sharpen",         0);
   defaults->set("PATCHES", "sharpenStrength", 50);
+  defaults->set("PATCHES", "speedFreakMultiplier", 3);
   defaults->set("PATCHES", "autosaveMinutes", 5);
   defaults->set("PATCHES", "autosaveSlots",   3);
   defaults->set("PATCHES", "autosaveEvents",  0);
