@@ -786,9 +786,14 @@ bool MoveAlgo::isClose(const Npc& npc, const WayPoint& p) {
   }
 
 bool MoveAlgo::isClose(const Npc& npc, const WayPoint& p, float dist) {
-  auto  dp  = p.groundPos - npc.position();
-  float len = dp.quadLength();
-  return (len<dist*dist);
+  // groundPos is measured when the world is loaded. A floor that a mover brings in later (the buildings of the camps in
+  // Battle of the Kings) lies above it, so anything between that ground and the way point counts as arrived.
+  const auto  feet = npc.position();
+  const float low  = std::min(p.groundPos.y, p.pos.y);
+  const float high = std::max(p.groundPos.y, p.pos.y);
+  auto        dp   = p.groundPos - feet;
+  dp.y = feet.y<low ? low-feet.y : (feet.y>high ? feet.y-high : 0.f);
+  return dp.quadLength()<dist*dist;
   }
 
 bool MoveAlgo::isClose(const Npc& npc, const Tempest::Vec3& p, float dist) {
