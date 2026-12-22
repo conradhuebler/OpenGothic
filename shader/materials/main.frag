@@ -206,6 +206,45 @@ vec4 diffuseTex() {
   }
 #endif
 
+#if defined(GBUFFER) && defined(MAT_UV) && !defined(ATEST) && (MESH_TYPE!=T_PFX)
+#define BUMP_MAPPING
+float bumpHeight(vec2 uv) {
+#if defined(BINDLESS)
+  nonuniformEXT uint tId = bucketId;
+#else
+  const         uint tId = 0;
+#endif
+  return dot(texture(sampler2D(textureMain[tId], samplerMain), uv, scene.mipBias).rgb, vec3(0.2126, 0.7152, 0.0722));
+  }
+
+// Relief for textures that come without a normal map: the brightness of the texture stands in for its height,
+// dark is deep. Perturbs the normal from screen-space derivatives, no tangents needed: Mikkelsen, "Bump Mapping
+// Unparametrized Surfaces on the GPU", Journal of Graphics, GPU, and Game Tools 15(1), 2010,
+// doi:10.1080/2151237X.2010.10390651 (listing 1 with the forward differences of listing 2).
+vec3 bumpNormal(vec3 normal, float height0) {
+  const vec2 ndc  = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
+  const vec4 pos4 = scene.viewProjectInv*vec4(ndc, gl_FragCoord.z, 1.0);
+  const vec3 pos  = pos4.xyz/pos4.w;
+
+  const vec3 sigmaS = dFdx(pos);
+  const vec3 sigmaT = dFdy(pos);
+  const vec2 uvS    = dFdx(shInp.uv);
+  const vec2 uvT    = dFdy(shInp.uv);
+
+  // The relief is as deep as a share of the texture's size on the surface, whatever the density of its texels
+  const float cmPerUv = length(sigmaS)/max(length(uvS), 1e-6);
+  const float depth   = 0.012*scene.bumpMapping*cmPerUv;
+  const float dBs     = (bumpHeight(shInp.uv + uvS) - height0)*depth;
+  const float dBt     = (bumpHeight(shInp.uv + uvT) - height0)*depth;
+
+  const vec3  r1   = cross(sigmaT, normal);
+  const vec3  r2   = cross(normal, sigmaS);
+  const float det  = dot(sigmaS, r1);
+  const vec3  grad = sign(det)*(dBs*r1 + dBt*r2);
+  return normalize(abs(det)*normal - grad);
+  }
+#endif
+
 #if defined(GBUFFER) && defined(MOTION_VECTORS)
 // Screen motion since the previous frame in NDC, without jitter
 vec2 motionVector() {
@@ -226,7 +265,13 @@ vec2 motionVector() {
 void mainGBuffer(vec4 t) {
   outDiffuse.rgb = t.rgb;
   outDiffuse.a   = encodeHintBits();
+#if defined(BUMP_MAPPING)
+  if(scene.bumpMapping>0.0)
+    outNormal    = encodeNormal(bumpNormal(normalize(shInp.normal), dot(t.rgb, vec3(0.2126, 0.7152, 0.0722)))); else
+    outNormal    = encodeNormal(shInp.normal);
+#else
   outNormal      = encodeNormal(shInp.normal);
+#endif
 #if defined(MOTION_VECTORS)
   outVelocity    = encodeVelocity(motionVector());
 #endif

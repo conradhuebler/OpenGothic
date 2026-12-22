@@ -330,6 +330,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waterRipples",       1.f);
   // Foam where water meets the shore and on the crests of high waves, 0 for none
   defaults->set("ENGINE", "waterFoam",          1.f);
+  // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
+  defaults->set("ENGINE", "bumpMapping",        0.f);
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 

@@ -50,7 +50,7 @@ struct SceneDesc {
   mat4  viewProjectPrev; // previous frame, without jitter
   vec2  jitter;          // sub-pixel offset of this frame, in NDC
   float waterFoam;       // strength of the foam on shores and wave crests, 0 for none
-  float padding3;
+  float bumpMapping;     // depth of the relief taken from the brightness of textures, 0 for none
   };
 
 struct LightSource {

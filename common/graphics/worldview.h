@@ -53,6 +53,7 @@ class WorldView {
     void setMipBias(float bias) { sGlobal.setMipBias(bias); }
     void setWaterRipples(float strength) { sGlobal.setWaterRipples(strength); }
     void setWaterFoam(float strength) { sGlobal.setWaterFoam(strength); }
+    void setBumpMapping(float strength) { sGlobal.setBumpMapping(strength); }
     void setShadowDebug(bool on) { sGlobal.setShadowDebug(on); }
     void logShadowCascades(const Camera& camera, const Tempest::Vec3& ldir,
                            const Tempest::Matrix4x4* shadow, const Tempest::Matrix4x4* shadowLwc);
