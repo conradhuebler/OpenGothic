@@ -181,6 +181,14 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
     overrideFunction(name, hook);
     };
 
+  // Ikarus reads the class of an object through its vtable, which the mirrored objects do not have
+  safeOverrideFunction("HLP_IS_OCNPC", [this](int ptr) -> int {
+    return dynamic_cast<zenkit::INpc*>(handles.instanceAt(ptr32_t(ptr)).get())!=nullptr ? 1 : 0;
+    });
+  safeOverrideFunction("HLP_IS_OCITEM", [this](int ptr) -> int {
+    return dynamic_cast<zenkit::IItem*>(handles.instanceAt(ptr32_t(ptr)).get())!=nullptr ? 1 : 0;
+    });
+
   safeOverrideFunction("_RENDER_INIT", [this]() {
     initItemRenderer();
     });

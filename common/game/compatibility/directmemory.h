@@ -127,6 +127,7 @@ class DirectMemory {
     void        eventCsCamera(bool trigger);
     auto        takeMenuTexts() -> std::vector<std::pair<std::string,std::string>>;
     void        eventDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, GameScript::DmaDamage& d);
+    int         eventDamageResult(Npc& victim, Npc& attacker, int damage, GameScript::DmaDamage& d);
     void        eventDamageEnd(Npc& victim, GameScript::DmaDamage& d);
 
   private:

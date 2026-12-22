@@ -100,7 +100,7 @@ float bitsToFloat(int32_t i) {
 }
 
 void DirectMemory::eventDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, GameScript::DmaDamage& d) {
-  if(!hasHook(HookAdr::OnDamage) && !hasHook(HookAdr::OnDamageScript))
+  if(!hasHook(HookAdr::OnDamage) && !hasHook(HookAdr::OnDamageScript) && !hasHook(HookAdr::DamageDone))
     return;
   auto* cls = vm.find_symbol_by_name("OSDAMAGEDESCRIPTOR");
   if(cls==nullptr)
@@ -159,6 +159,18 @@ void DirectMemory::eventDamageBegin(Npc& victim, Npc& attacker, bool isSpell, in
   if(damageOff>=0)
     for(size_t i=0; i<zenkit::DamageType::NUM; ++i)
       d.damage[i] = mem32.readInt(d.desc+ptr32_t(damageOff)+ptr32_t(i)*4);
+  }
+
+// The mod replaces the damage that the engine has calculated, as _DMG_ONDMG_POST does with the register EDI
+int DirectMemory::eventDamageResult(Npc& victim, Npc& attacker, int damage, GameScript::DmaDamage& d) {
+  if(d.desc==0 || !hasHook(HookAdr::DamageDone))
+    return damage;
+  auto* f = vm.find_symbol_by_name("DMG_ONDMG");
+  if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return damage;
+  if(auto* crit = vm.find_symbol_by_name("BISCRITHIT"); crit!=nullptr && crit->type()==zenkit::DaedalusDataType::INT)
+    crit->set_int(0); // OpenGothic has no critical hits of the original engine here
+  return std::max(0, vm.call_function<int>("DMG_ONDMG", int(ptrOf(victim)), int(ptrOf(attacker)), damage, int(d.desc)));
   }
 
 void DirectMemory::eventDamageEnd(Npc& victim, GameScript::DmaDamage& d) {

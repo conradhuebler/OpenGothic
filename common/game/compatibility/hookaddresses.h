@@ -28,6 +28,9 @@ namespace HookAdr {
   constexpr uint32_t ChangeAttribute        = 0x72FF60; // oCNpc::ChangeAttribute: ecx = oCNpc*, [esp+4] attribute, [esp+8] change
   constexpr uint32_t OnDamage               = 0x6660E0; // oCNpc::OnDamage: ecx = victim, [esp+4] = oSDamageDescriptor*
   constexpr uint32_t OnDamageScript         = 0x66E220; // after the script of the damage
+  // LeGo mods with their own damage rules (DMG_ONDMG): answered by eventDamageResult instead of the two hooks
+  constexpr uint32_t DamageDone             = 0x66CAC7; // end of oCNpc::OnDamage_Hit
+  constexpr uint32_t DamageBegin            = 0x666610; // oCNpc::OnDamage_Hit
   constexpr uint32_t CreateFallDamage       = 0x681DA0; // ecx = oCNpc*
   constexpr uint32_t KeyEvent               = 0x6FD434; // oCGame::HandleEvent, the default case: esi = key
   constexpr uint32_t ZoneMusicChanged       = 0x6407C2; // edx = zSTRING* with the name of the zone

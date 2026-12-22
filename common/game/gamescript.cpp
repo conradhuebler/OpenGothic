@@ -477,6 +477,10 @@ auto GameScript::dmaDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int sp
   return ret;
   }
 
+int GameScript::dmaDamageResult(Npc& victim, Npc& attacker, int damage, DmaDamage& d) {
+  return dma==nullptr ? damage : dma->eventDamageResult(victim,attacker,damage,d);
+  }
+
 void GameScript::dmaDamageEnd(Npc& victim, DmaDamage& d) {
   if(dma!=nullptr)
     dma->eventDamageEnd(victim,d);

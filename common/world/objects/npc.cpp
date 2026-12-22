@@ -2369,6 +2369,8 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
   if(isSpell)
     dmg = dmaDamage.damage;
   hitResult = DamageCalculator::damageValue(other,*this,b,isSpell,dmg,bMask);
+  if(hitResult.hasHit && !hitResult.invincible)
+    hitResult.value = owner.script().dmaDamageResult(*this,other,hitResult.value,dmaDamage);
   owner.script().dmaDamageEnd(*this,dmaDamage);
   dontKill = dmaDamage.dontKill;
   if(!isSpell && !isDown() && hitResult.hasHit)

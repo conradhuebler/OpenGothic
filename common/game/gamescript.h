@@ -183,6 +183,7 @@ class GameScript final {
 
     auto         dmaDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, bool dontKill,
                                 const DamageCalculator::Damage& damage) -> DmaDamage;
+    int          dmaDamageResult(Npc& victim, Npc& attacker, int damage, DmaDamage& d);
     void         dmaDamageEnd(Npc& victim, DmaDamage& d);
     auto         questLog() const -> const QuestLog&;
 
