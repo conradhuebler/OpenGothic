@@ -2295,6 +2295,23 @@ void Npc::commitDamage() {
     return;
   if(isPlayer() && owner.script().isFriendlyFire(*this,*currentTarget))
     return;
+  // Union 1H/2H Splash by Hedin (Spine 571) ships no source. Assumed: a blow of the hero with a sword or an axe
+  // also hits the nearest enemies in front of him, as many and as far as its menu offers.
+  std::vector<Npc*> splash;
+  const auto        ws = weaponState();
+  if(isPlayer() && (ws==WeaponState::W1H || ws==WeaponState::W2H) && Gothic::settingsGetI("PATCHES","splash")!=0) {
+    const float dist = float(Gothic::settingsGetI("PATCHES","splashDistance"));
+    owner.detectNpc(position(),dist,[&](Npc& n) {
+      if(&n==this || &n==currentTarget || n.isDown() || !fghAlgo.isInFocusAngle(*this,n,90.f))
+        return;
+      if(n.target()==this || owner.script().personAttitude(*this,n)==ATT_HOSTILE)
+        splash.push_back(&n);
+      });
+    std::sort(splash.begin(),splash.end(),[this](Npc* a, Npc* b) { return qDistTo(*a)<qDistTo(*b); });
+    splash.resize(std::min(splash.size(),size_t(std::max(0,Gothic::settingsGetI("PATCHES","splashEnemies")))));
+    }
+  for(auto n:splash)
+    n->takeDamage(*this,nullptr);
   currentTarget->takeDamage(*this,nullptr);
   }
 
