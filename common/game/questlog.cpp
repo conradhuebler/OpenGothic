@@ -22,6 +22,8 @@ void QuestLog::setStatus(std::string_view name, QuestLog::Status s) {
   if(m==nullptr && s==Status::Obsolete)
     return;
   auto& q  = add(name,Mission);
+  if(s==Status::Success && q.status!=s)
+    Gothic::inst().autosaveSoon();
   q.status = s;
   }
 

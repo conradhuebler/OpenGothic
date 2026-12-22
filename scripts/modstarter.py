@@ -34,6 +34,7 @@ PATCHES = {
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
     "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
+    "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
@@ -50,6 +51,8 @@ SECTIONS = {"bumpMapping": "ENGINE"}
 
 # Settings of the patches with their defaults
 VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+          # every so many minutes, alternating over so many files, also after chapters and solved quests
+          "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
           # percent of the days
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10}
 

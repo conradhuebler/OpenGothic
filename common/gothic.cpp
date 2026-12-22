@@ -30,6 +30,7 @@
 #include "utils/gamedetection.h"
 #include "utils/inifile.h"
 #include "utils/saveslot.h"
+#include "utils/string_frm.h"
 
 #include "commandline.h"
 #include "mainwindow.h"
@@ -264,6 +265,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "dofStrength",     50);
   defaults->set("PATCHES", "sharpen",         0);
   defaults->set("PATCHES", "sharpenStrength", 50);
+  defaults->set("PATCHES", "autosaveMinutes", 5);
+  defaults->set("PATCHES", "autosaveSlots",   3);
+  defaults->set("PATCHES", "autosaveEvents",  0);
 #if defined(__ANDROID__)
   defaults->set("GAME", "vibration",           1);
   defaults->set("GAME", "centerPlayerBars",    1);
@@ -652,6 +656,8 @@ bool Gothic::finishLoading() {
     loadTex = Texture2d();
     if(state==LoadState::FailedSave)
       savePending = false;
+    if(state!=LoadState::FailedSave && !savePending)
+      resetAutosave();
     onWorldLoaded();
     SaveLoadProfile::finish();
     return true;
@@ -664,6 +670,7 @@ void Gothic::startSave(Tempest::Texture2d&& tex, std::string slot, std::string n
     return;
   const auto destination = std::filesystem::absolute(std::filesystem::path(TextCodec::toUtf16(slot)));
   savePending = true;
+  resetAutosave();
   saveProfileStart = SaveLoadProfile::operationStart!=0 ? SaveLoadProfile::operationStart : SaveLoadProfile::now();
   saveGameTick = game ? game->tickCount() : 0;
   saveTex = std::move(tex);
@@ -836,6 +843,62 @@ void Gothic::tick(uint64_t dt) {
     game->tick(dt);
   if(game && game->world())
     sndFx->tick(game->world());
+  tickAutosave(dt);
+  }
+
+// Behaviour and defaults of the Ninja patch "Autosave" by szapp (mud-freak), https://github.com/szapp/Autosave
+// It reserves the last three slots of the save menu; here the autosaves have files of their own.
+bool Gothic::isAutosaveAllowed() {
+  auto w  = world();
+  auto pl = player();
+  if(w==nullptr || pl==nullptr || !isInGameAndAlive() || isPause() || isInDialog())
+    return false;
+  if(w->currentCs()!=nullptr || w->isCutsceneLock() || w->script().dmaSaveDisabled())
+    return false;
+  if(pl->interactive()!=nullptr || pl->isFalling() || pl->isInAir())
+    return false;
+  // fight or threat, as for the music
+  return !w->isTargeted(*pl);
+  }
+
+void Gothic::resetAutosave() {
+  autosaveLeft = int64_t(std::max(1,settingsGetI("PATCHES","autosaveMinutes")))*60*1000;
+  autosaveWait = false;
+  }
+
+void Gothic::autosaveSoon() {
+  // after a chapter or a solved quest, unless the game was saved in the last ten seconds
+  const int64_t delay = int64_t(std::max(1,settingsGetI("PATCHES","autosaveMinutes")))*60*1000;
+  if(settingsGetI("PATCHES","autosaveEvents")!=0 && !autosaveWait && delay-autosaveLeft>10000-2000)
+    autosaveLeft = std::min<int64_t>(autosaveLeft,2000);
+  }
+
+void Gothic::tickAutosave(uint64_t dt) {
+  if(!game || settingsGetI("PATCHES","autosave")==0 || savePending || checkLoading()!=LoadState::Idle)
+    return;
+  autosaveLeft -= int64_t(dt);
+  if(autosaveLeft>0)
+    return;
+  if(!isAutosaveAllowed()) {
+    autosaveWait = true;
+    return;
+    }
+  if(autosaveWait) {
+    // not in the very moment a fight or a dialog ends
+    autosaveLeft = 750;
+    autosaveWait = false;
+    return;
+    }
+  const auto slot = SaveSlot::nextAutoSlot(".",settingsGetI("PATCHES","autosaveSlots"));
+  if(slot==size_t(-1)) {
+    resetAutosave();
+    return;
+    }
+  const int counter = std::max(0,iniFile->getI("AUTOSAVE","counter"))+1;
+  save(SaveSlot::path(".",slot).string(),string_frm("Auto Save ",counter));
+  if(savePending)
+    iniFile->set("AUTOSAVE","counter",counter); else
+    autosaveLeft = 750;
   }
 
 void Gothic::tickGlobalSounds() {
@@ -1392,6 +1455,7 @@ bool Gothic::hlp_strcmp(std::string_view a, std::string_view b) {
 
 void Gothic::introducechapter(std::string_view title, std::string_view subtitle, std::string_view img, std::string_view sound, int time) {
   pendingChapter = true;
+  autosaveSoon();
   ChapterScreen::Show& s = chapter;
   s.time     = time;
   s.sound    = sound;
