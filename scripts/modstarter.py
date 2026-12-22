@@ -6,11 +6,14 @@
   modstarter.py start <key> [args]   start one, extra args go to OpenGothic
   modstarter.py add-game <dir>       add a Gothic installation
   modstarter.py add-spine <dir>      add a Spine "mods" folder
+  modstarter.py freeze               play with a copy of the current build, unaffected by later builds
   modstarter.py gaps [key]           what the mods asked for and did not get while playing
 
 The comfort patches (experience bar, sprint, quick loot, ordered quest log) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
 the working folder.
+
+Before every start the savegames that are new are copied to <work folder>/backups.
 
 Every mod gets its own working folder for saves, Gothic.ini and log.txt.
 """
@@ -18,8 +21,10 @@ import configparser
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -193,12 +198,44 @@ def light_of(cfg, mod):
     return cfg["light"].get(mod.key, LIGHT_DEFAULTS.get(mod.key))
 
 
+def backup_saves(work, keep=30):
+    """A copy of every state of every savegame, the newest ones are kept."""
+    store = work / "backups"
+    for save in work.glob("save_*.sav"):
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(save.stat().st_mtime))
+        copy = store / f"{stamp}_{save.name}"
+        if not copy.exists():
+            store.mkdir(exist_ok=True)
+            shutil.copy2(save, copy)
+    for old in sorted(store.glob("*.sav"))[:-keep]:
+        old.unlink()
+
+
+def freeze(cfg):
+    """Copy the build of the repository aside and let the starter use the copy."""
+    source = Path(__file__).resolve().parent.parent
+    built = source / "build" / "opengothic" / "Gothic2Notr"
+    stable = Path(cfg["workdir"]) / "stable"
+    stable.mkdir(parents=True, exist_ok=True)
+    target = stable / "Gothic2Notr"
+    if target.exists():
+        os.replace(target, stable / "Gothic2Notr.previous")
+    shutil.copy2(built, target)
+    commit = subprocess.run(["git", "-C", str(source), "log", "-1", "--format=%h %s"],
+                            capture_output=True, text=True).stdout.strip()
+    (stable / "VERSION").write_text(commit + "\n")
+    cfg["binary"] = str(target)
+    save_config(cfg)
+    return commit
+
+
 def start(cfg, mod, extra=()):
     binary = Path(cfg["binary"])
     if not binary.is_file():
         raise FileNotFoundError(f"OpenGothic not found: {binary} (set \"binary\" in {CONFIG})")
     work = Path(cfg["workdir"]) / mod.key
     work.mkdir(parents=True, exist_ok=True)
+    backup_saves(work)
     switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
     write_section(work / "Gothic.ini", "PATCHES", switches | {**VALUES, **cfg["values"]})
     args = [str(binary), "-g", str(mod.game)]
@@ -382,6 +419,8 @@ def main(argv):
     if command == "list":
         for mod in find_mods(cfg):
             print(f"{mod.key:24} {mod.title} {mod.version}  [{mod.overlay or mod.game}]")
+    elif command == "freeze":
+        print("eingefroren:", freeze(cfg))
     elif command == "gaps":
         print(gap_report(cfg, rest[0] if rest else None))
     elif command == "start" and rest:
