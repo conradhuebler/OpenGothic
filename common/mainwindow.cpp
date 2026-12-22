@@ -407,6 +407,8 @@ void MainWindow::paintEvent(PaintEvent& event) {
             }
           if(Gothic::settingsGetI("PATCHES","xpBar")!=0 && !inventory.isActive())
             paintXpBar(p,*pl);
+          paintPatches(p,*world,*pl,focus);
+          paintBarValues(p,*pl,showHealthBar,showManaBar,centered);
           if(showSwimBar) {
             uint32_t gl = pl->guild();
             auto     v  = float(pl->world().script().guildVal().dive_time[gl]);
@@ -1170,6 +1172,10 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
     }
   if(event.key==Event::K_G)
     player.quickLoot();
+  if(event.key==Event::K_R && (event.modifier & Event::M_Ctrl) && (event.modifier & Event::M_Alt) && PatchHud::resetDeaths()) {
+    event.accept();
+    return;
+    }
   player.onKeyPressed(act,event.key,mapping);
 
   // no picture of a world that is not there yet: screenshoot() returns an empty image
@@ -1456,6 +1462,54 @@ void MainWindow::paintXpBar(Painter& p, const Npc& pl) {
 
   string_frm txt("LVL ",level,"  LP ",pl.learningPoints(),"  XP ",exp," / ",next);
   fnt.drawText(p, w()-pad-fnt.textSize(txt).w, top-fnt.pixelSize()/4, txt);
+  }
+
+// The displays of the Spine patches, see PatchHud
+void MainWindow::paintPatches(Painter& p, World& world, Npc& pl, const Focus& focus) {
+  patchHud.countDeaths(&pl);
+  if(rootMenu.isActive())
+    return;
+
+  PatchHud::View view;
+  view.w     = w();
+  view.h     = h();
+  view.left  = margins().left;
+  view.top   = margins().top;
+  view.right = margins().right;
+  view.scale = Gothic::interfaceScale(this);
+
+  if(Gothic::settingsGetI("PATCHES","stats")!=0) {
+    auto  left = view;
+    auto& fnt  = Resources::font(view.scale);
+    if(Gothic::inst().doFrate())
+      left.top += 5+fnt.pixelSize();
+    patchHud.paintStats(p,world,pl,inventory.isActive(),left);
+
+    if(focus.npc!=nullptr && !focus.npc->isDead() && !dialogs.isActive()) {
+      // beside the bar: below it are the messages of the scripts
+      const auto bar = playerBarSize();
+      const auto txt = PatchHud::focusText(world,*focus.npc);
+      fnt.drawText(p,w()/2+bar.w/2+int(8*view.scale),std::max(10,margins().top)+(bar.h+fnt.pixelSize())/2,txt);
+      }
+    }
+  }
+
+// Hit points and mana as numbers beside their bars (SAIS)
+void MainWindow::paintBarValues(Painter& p, const Npc& pl, bool health, bool mana, bool centered) {
+  const int show = Gothic::settingsGetI("SAIS","ShowHpMp");
+  if(show==0 || Gothic::settingsGetI("PATCHES","stats")==0 || rootMenu.isActive() || centered)
+    return;
+  const float scale = Gothic::interfaceScale(this);
+  auto&       fnt   = Resources::font(scale);
+  const auto  bar   = playerBarSize();
+  const int   gap   = bar.w+int(8*scale);
+  const int   y     = h()-std::max(10,margins().bottom)-(bar.h-fnt.pixelSize())/2;
+  if(health && (show==1 || show==3))
+    fnt.drawText(p,std::max(10,margins().left)+gap,y,PatchHud::healthText(pl));
+  if(mana && (show==2 || show==3)) {
+    const auto txt = PatchHud::manaText(pl);
+    fnt.drawText(p,w()-std::max(10,margins().right)-gap-fnt.textSize(txt).w,y,txt);
+    }
   }
 
 void MainWindow::drawBar(Painter &p, const Tempest::Texture2d* bar, int x, int y, float v, AlignFlag flg) {

@@ -345,6 +345,16 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherRain",       15.f);
   defaults->set("PATCHES", "weatherStorm",      5.f);
   defaults->set("PATCHES", "weatherFog",        10.f);
+  // Always visible stats, the keys and defaults of the patch SAIS
+  defaults->set("SAIS", "SpriteLineSpace",      35);
+  defaults->set("SAIS", "ShowClock",            1);
+  defaults->set("SAIS", "ShowPlaytime",         1);
+  defaults->set("SAIS", "ShowLP",               1);
+  defaults->set("SAIS", "ShowXP",               1);
+  defaults->set("SAIS", "ShowCurrency",         1);
+  defaults->set("SAIS", "ShowAmmo",             1);
+  defaults->set("SAIS", "ShowAmmoType",         2);
+  defaults->set("SAIS", "ShowSprite",           1);
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 

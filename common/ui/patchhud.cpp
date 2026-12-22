@@ -1,0 +1,193 @@
+#include "patchhud.h"
+
+#include <Tempest/TextCodec>
+
+#include <algorithm>
+#include <cctype>
+
+#include "game/questlog.h"
+#include "utils/gthfont.h"
+#include "utils/string_frm.h"
+#include "utils/uitext.h"
+#include "world/objects/item.h"
+#include "world/objects/npc.h"
+#include "world/world.h"
+#include "commandline.h"
+#include "gothic.h"
+#include "resources.h"
+
+using namespace Tempest;
+
+static int stats(std::string_view name) {
+  return Gothic::settingsGetI("SAIS",name);
+  }
+
+// SAIS keeps the deaths per mod: <name of the mod's ini>_HeroDiedCount
+static std::string deathsKey() {
+  auto name = TextCodec::toUtf8(std::u16string(CommandLine::inst().modPath()));
+  if(const auto dir = name.find_last_of("/\\"); dir!=std::string::npos)
+    name.erase(0,dir+1);
+  if(const auto ext = name.rfind('.'); ext!=std::string::npos)
+    name.resize(ext);
+  if(name.empty())
+    name = "GOTHIC2";
+  for(auto& c:name)
+    c = char(std::toupper(uint8_t(c)));
+  return name+"_HeroDiedCount";
+  }
+
+static std::string twoDigits(uint64_t v) {
+  return std::string(string_frm(v<10 ? "0" : "",v));
+  }
+
+static std::string clockText(World& world) {
+  std::string ret;
+  if(stats("ShowClock")!=0) {
+    const auto time = world.time();
+    ret = std::string(UiText::tr("Day ")) + std::to_string(time.day()+1) + " - " +
+          twoDigits(uint64_t(time.hour())) + ":" + twoDigits(uint64_t(time.minute()));
+    }
+  if(stats("ShowPlaytime")!=0) {
+    const auto sec = world.tickCount()/1000;
+    ret += (ret.empty() ? "" : " ") + std::string(UiText::tr("Playtime - ")) +
+           twoDigits(sec/3600) + ":" + twoDigits(sec/60%60) + ":" + twoDigits(sec%60);
+    }
+  return ret;
+  }
+
+static std::string activeQuest(const QuestLog& log) {
+  // the journal lists the last one first
+  for(size_t i=log.questCount(); i>0; --i) {
+    auto& q = log.quest(i-1);
+    if(q.section==QuestLog::Mission && q.status==QuestLog::Status::Running)
+      return q.name;
+    }
+  return "";
+  }
+
+void PatchHud::addAmmo(World& world, const Npc& pl) {
+  const int show = stats("ShowAmmo"), type = stats("ShowAmmoType");
+  if(show==0)
+    return;
+  const bool g1 = Gothic::inst().version().game==1;
+  auto       ws = pl.weaponState();
+  auto add = [&](const char* icon, std::string_view cls, bool inHand) {
+    if(!inHand && show!=2)
+      return;
+    const size_t id  = world.script().findSymbolIndex(cls);
+    auto*        itm = id==size_t(-1) ? nullptr : const_cast<Inventory&>(pl.inventory()).getItem(id);
+    if(itm!=nullptr && itm->count()>0)
+      rows.push_back({icon,std::string(itm->displayName())+": ",std::to_string(itm->count())});
+    };
+  if(type!=1)
+    add("SAIS_ARROW.TGA",g1 ? "ITAMARROW" : "ITRW_ARROW",ws==WeaponState::Bow);
+  if(type!=0)
+    add("SAIS_BOLT.TGA", g1 ? "ITAMBOLT"  : "ITRW_BOLT", ws==WeaponState::CBow);
+  }
+
+void PatchHud::addMagic(Npc& pl) {
+  const int  show = stats("ShowMagic");
+  const bool mage = pl.weaponState()==WeaponState::Mage;
+  if(show==0 || (show==1 && !mage))
+    return;
+  const auto  slot = pl.inventory().currentSpellSlot();
+  const auto* itm  = mage && slot!=Item::NSLOT ? pl.inventory().currentSpell(uint8_t(slot-3)) : nullptr;
+  if(itm!=nullptr) {
+    lastSpell = itm->description();
+    std::string text = lastSpell;
+    if(itm->isMulti()) {
+      text      += string_frm(": ",int(itm->count()));
+      lastSpell += ": 0";
+      }
+    rows.push_back({"SAIS_MAGIC.TGA","",text});
+    }
+  else if(!lastSpell.empty()) {
+    rows.push_back({"SAIS_MAGIC.TGA","",lastSpell});
+    }
+  }
+
+// "Show Always Important Stats" (SAIS), a Ninja patch: rows of icon and value at the top left, or lines of text only
+void PatchHud::paintStats(Painter& p, World& world, Npc& pl, bool inventory, const View& view) {
+  const bool icons = stats("ShowSprite")!=0;
+  // the patch means "show with the inventory" by HideWithInv, and has it for the plain text only
+  if(inventory && (icons || stats("HideWithInv")==0))
+    return;
+
+  rows.clear();
+  if(auto text = clockText(world); !text.empty())
+    rows.push_back({"SAIS_CLOCK.TGA","",text});
+  if(stats("ShowQuest")!=0 && Gothic::settingsGetI("PATCHES","orderedLog")!=0)
+    rows.push_back({"SAIS_QUEST.TGA","Quest: ",activeQuest(world.script().questLog())});
+  if(stats("ShowDeathCounter")!=0)
+    rows.push_back({"SAIS_DEATH.TGA","Death Counter: ",
+                    std::to_string(Gothic::settingsGetI("SAIS_DEATHCOUNTERS",deathsKey()))});
+  if(stats("ShowLVL")!=0)
+    rows.push_back({"SAIS_LVL.TGA","Level: ",std::to_string(pl.level())});
+  if(stats("ShowLP")!=0)
+    rows.push_back({"SAIS_LP.TGA","Learning Pts.: ",std::to_string(pl.learningPoints())});
+  if(stats("ShowXP")!=0)
+    rows.push_back({"SAIS_XP.TGA","XP to next Level: ",std::to_string(pl.experienceNext()-pl.experience())});
+  if(const size_t gold = pl.inventory().goldCount(); stats("ShowCurrency")!=0 && gold>0)
+    rows.push_back({"SAIS_GOLD.TGA",std::string(world.script().currencyName())+": ",std::to_string(gold)});
+  addAmmo (world,pl);
+  addMagic(pl);
+
+  static const char* fonts[] = {"FONT_OLD_10_WHITE.TGA","FONT_OLD_22.TGA","FONT_OLD_20_WHITE.TGA"};
+  const auto  font  = fonts[std::clamp(stats("FontType"),0,2)];
+  auto&       fnt   = Resources::font(font,Resources::FontType::Normal,view.scale);
+  const int   size  = int(32*view.scale);
+  const int   step  = icons ? int(float(stats("SpriteLineSpace"))*view.scale) : fnt.pixelSize();
+  const int   x     = view.left + int((icons ? 15 : 10)*view.scale);
+  int         y     = view.top  + int((icons ?  5 : 10)*view.scale);
+  for(auto& r:rows) {
+    if(icons) {
+      if(auto* tex = Resources::loadTexture(r.icon)) {
+        p.setBrush(Brush(*tex,Painter::Alpha));
+        p.drawRect(x,y,size,size, 0,0,tex->w(),tex->h());
+        }
+      fnt.drawText(p, x+size+int(8*view.scale), y+(size+fnt.pixelSize())/2, r.text);
+      } else {
+      fnt.drawText(p, x, y+fnt.pixelSize(), std::string(UiText::tr(r.label))+r.text);
+      }
+    y += step;
+    }
+  }
+
+void PatchHud::countDeaths(const Npc* pl) {
+  const bool dead = pl!=nullptr && pl->isDead();
+  if(dead && !heroDead && Gothic::settingsGetI("PATCHES","stats")!=0) {
+    const auto key = deathsKey();
+    Gothic::settingsSetI("SAIS_DEATHCOUNTERS",key,Gothic::settingsGetI("SAIS_DEATHCOUNTERS",key)+1);
+    Gothic::flushSettings();
+    }
+  heroDead = dead;
+  }
+
+bool PatchHud::resetDeaths() {
+  if(Gothic::settingsGetI("PATCHES","stats")==0 || stats("ShowDeathCounter")==0)
+    return false;
+  Gothic::settingsSetI("SAIS_DEATHCOUNTERS",deathsKey(),0);
+  Gothic::flushSettings();
+  return true;
+  }
+
+std::string PatchHud::healthText(const Npc& npc) {
+  return std::string(string_frm("HP: ",npc.attribute(ATR_HITPOINTS),"/",npc.attribute(ATR_HITPOINTSMAX)));
+  }
+
+std::string PatchHud::manaText(const Npc& npc) {
+  return std::string(string_frm("MP: ",npc.attribute(ATR_MANA),"/",npc.attribute(ATR_MANAMAX)));
+  }
+
+std::string PatchHud::focusText(World& world, Npc& npc) {
+  std::string ret;
+  if(stats("ShowHpEnemy")!=0)
+    ret = healthText(npc);
+  if(stats("ShowNpcPickPocket")!=0) {
+    auto* sym = world.script().getVm().find_symbol_by_name("AIV_PLAYERHASPICKEDMYPOCKET");
+    const int id = sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INT ? sym->get_int() : -1;
+    if(id>=0 && size_t(id)<std::size(npc.handle().aivar) && npc.handle().aivar[id]!=0)
+      ret += (ret.empty() ? "" : "  ") + std::string(UiText::tr("Already robbed"));
+    }
+  return ret;
+  }
