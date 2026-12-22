@@ -143,6 +143,7 @@ class GameScript final {
     bool         dmaSpellKeepsItem(int spellId);
     /// The mods of Ikarus and LeGo (CoM) keep the party members out of the focus of a player with a weapon
     bool         dmaHidesPartyFocus() const;
+    bool         dmaFocusColor(const Npc& player, const Npc& other, uint32_t& argb) const;
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);
@@ -283,6 +284,7 @@ class GameScript final {
 
     void     printNothingToGet();
     float    tradeValueMultiplier() const { return tradeValMult; }
+    float*   tradeValueMultiplierPtr()    { return &tradeValMult; }
     void     useInteractive(const std::shared_ptr<zenkit::INpc>& hnpc, std::string_view func);
     Attitude guildAttitude(const Npc& p0,const Npc& p1) const;
     Attitude personAttitude(const Npc& p0,const Npc& p1) const;

@@ -208,6 +208,17 @@ void DirectMemory::setupEngineCalls() {
     menuTexts.emplace_back(std::move(name),std::string(text));
     });
 
+  // the same for mods with the helper of LeGo ("menu status" of Das Goldene Tor)
+  safeOverride("SETMENUITEMVALUE",[this](std::string_view item, std::string_view text) {
+    std::string name(item);
+    for(char& c:name)
+      c = char(std::toupper(static_cast<unsigned char>(c)));
+    menuTexts.emplace_back(std::move(name),std::string(text));
+    });
+
+  // the factor for the value of sold items, a script of New Adventure writes it (TRADE_VALUE_MULTIPLIER_PTR)
+  mem32.pin(gameScript.tradeValueMultiplierPtr(), 0xAB1118, 4, "TRADE_VALUE_MULTIPLIER");
+
   // zSinCosApprox(angle, &sin, &cos): the sprites of LeGo rotate with it
   cpu.register_cdecl(6269632,[this](float angle, ptr32_t sinPtr, ptr32_t cosPtr) {
     auto bits = [](float f) {

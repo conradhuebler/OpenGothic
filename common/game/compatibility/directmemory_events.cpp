@@ -437,11 +437,37 @@ void DirectMemory::eventDialogMessage(std::string& name, uint32_t& color, bool& 
 
 /// The status screen of the player is shown or closed: the hooks of CoM write the texts of its items (UPDATE_MENU_ITEM)
 void DirectMemory::eventStatusScreen(bool show) {
-  const uint32_t adr = show ? HookAdr::StatusScreenShow : HookAdr::StatusScreenClose;
-  if(!hasHook(adr))
+  auto fire = [this](uint32_t adr) {
+    if(!hasHook(adr))
+      return;
+    HookRegs r;
+    fireHook(adr,r);
+    };
+  if(!show) {
+    fire(HookAdr::StatusScreenClose);
     return;
-  HookRegs r;
-  fireHook(adr,r);
+    }
+  fire(HookAdr::StatusScreenInit);
+  fire(HookAdr::StatusScreenShow);
+  fire(HookAdr::StatusScreenValues);
+  }
+
+// "Focus names" of LeGo: the mod gives the colour of the name by the attitude of the character
+bool DirectMemory::focusColor(int attitude, uint32_t& color) {
+  if(!hasHook(HookAdr::FocusNameColor))
+    return false;
+  const char* name = "FOCUSNAMES_COLOR_NEUTRAL";
+  if(attitude==ATT_FRIENDLY)
+    name = "FOCUSNAMES_COLOR_FRIENDLY";
+  else if(attitude==ATT_ANGRY)
+    name = "FOCUSNAMES_COLOR_ANGRY";
+  else if(attitude==ATT_HOSTILE)
+    name = "FOCUSNAMES_COLOR_HOSTILE";
+  auto* f = vm.find_symbol_by_name(name);
+  if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return false;
+  color = uint32_t(vm.call_function<int>(name));
+  return true;
   }
 
 auto DirectMemory::takeMenuTexts() -> std::vector<std::pair<std::string,std::string>> {

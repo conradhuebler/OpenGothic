@@ -263,6 +263,10 @@ bool GameScript::dmaInFinalBoards() const {
   return dma!=nullptr && dma->inFinalBoards();
   }
 
+bool GameScript::dmaFocusColor(const Npc& player, const Npc& other, uint32_t& argb) const {
+  return dma!=nullptr && dma->focusColor(int(personAttitude(player,other)),argb);
+  }
+
 bool GameScript::dmaHidesPartyFocus() const {
   return dma!=nullptr && dma->hidesPartyFocus();
   }

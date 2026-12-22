@@ -124,6 +124,7 @@ class DirectMemory {
     bool        inFinalBoards();
     bool        takeInventoryClose();
     void        eventStatusScreen(bool show);
+    bool        focusColor(int attitude, uint32_t& color);
     void        eventCsCamera(bool trigger);
     auto        takeMenuTexts() -> std::vector<std::pair<std::string,std::string>>;
     void        eventDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, GameScript::DmaDamage& d);

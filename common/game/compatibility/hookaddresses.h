@@ -52,4 +52,8 @@ namespace HookAdr {
   constexpr uint32_t DropUnconscious        = 0x735FAB; // oCNpc::DropUnconscious: esi = oCNpc*, CoM keeps the weapons of the hero in some scenes
   constexpr uint32_t StatusScreenShow       = 0x47ED60;
   constexpr uint32_t StatusScreenClose      = 0x47EB50;
+  // LeGo mods that write further values of the status screen, also answered when it is shown
+  constexpr uint32_t StatusScreenValues     = 0x47E8A0;
+  constexpr uint32_t StatusScreenInit       = 0x47D650;
+  constexpr uint32_t FocusNameColor         = 0x6C3B79; // _FOCUSNAMES of LeGo, see focusColor
   }

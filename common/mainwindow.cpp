@@ -1345,7 +1345,13 @@ void MainWindow::paintFocus(Painter& p, const Focus& focus, const Matrix4x4& vp)
     iy = tsize.h;
   if(iy>h())
     iy = h();
-  fnt.drawText(p,ix,iy,name);
+  if(uint32_t c=0; focus.npc!=nullptr && !focus.npc->isDead() && world->script().dmaFocusColor(*pl,*focus.npc,c)) {
+    const Color tint(float((c>>16)&0xFF)/255.f, float((c>>8)&0xFF)/255.f, float(c&0xFF)/255.f, 1.f);
+    fnt.tinted(tint).drawText(p,ix,iy,name);
+    }
+  else {
+    fnt.drawText(p,ix,iy,name);
+    }
 
   if(focus.npc!=nullptr && !focus.npc->isDead() &&
      !(focus.npc->handle().aivar[15]!=0 && world->script().dmaHidesPartyFocus())) {   // CoM: no bar for the companions
