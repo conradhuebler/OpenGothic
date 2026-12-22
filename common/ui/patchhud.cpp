@@ -256,3 +256,24 @@ void PatchHud::paintItemLocator(Painter& p, World& world, const Npc& pl, const M
       }
     });
   }
+
+// "Compass", a Ninja patch by mud-freak (szapp), graphics by Feuerbarde. The needle points north, up is where the hero looks.
+void PatchHud::paintCompass(Painter& p, const Npc& pl, const View& view) {
+  auto* back   = Resources::loadTexture("PATCH_COMPASS_BACK.TGA");
+  auto* needle = Resources::loadTexture("PATCH_COMPASS_NEEDLE.TGA");
+  if(back==nullptr || needle==nullptr)
+    return;
+  const int size = int(float(Gothic::settingsGetI("COMPASS","pixelSize"))*view.scale);
+  const int pad  = int(15*view.scale);
+
+  p.pushState();
+  p.translate(view.w-view.right-pad-size/2, view.top+pad+size/2);
+  p.setBrush(Brush(*back,Painter::Alpha));
+  p.drawRect(-size/2,-size/2,size,size, 0,0,back->w(),back->h());
+  // the hero looks along (cos,sin) of his rotation in x and z, north is +z
+  const float rot = pl.rotationRad();
+  p.rotate(-std::atan2(std::cos(rot),std::sin(rot))*180.f/float(M_PI));
+  p.setBrush(Brush(*needle,Painter::Alpha));
+  p.drawRect(-size/2,-size/2,size,size, 0,0,needle->w(),needle->h());
+  p.popState();
+  }

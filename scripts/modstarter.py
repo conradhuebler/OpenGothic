@@ -36,6 +36,7 @@ PATCHES = {
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
     "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
+    "compass": "Kompass oben rechts",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
@@ -48,7 +49,7 @@ PATCHES = {
 OPTIONAL = {"bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
-PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"]}
+PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 
 # Switches the engine reads from another section than [PATCHES]
 SECTIONS = {"bumpMapping": "ENGINE"}

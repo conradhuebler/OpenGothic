@@ -29,6 +29,8 @@ class PatchHud final {
 
     static void paintItemLocator(Tempest::Painter& p, World& world, const Npc& pl, const Tempest::Matrix4x4& vp, const View& view);
 
+    static void paintCompass(Tempest::Painter& p, const Npc& pl, const View& view);
+
     static std::string healthText(const Npc& npc);
     static std::string manaText  (const Npc& npc);
     static std::string focusText (World& world, Npc& npc);

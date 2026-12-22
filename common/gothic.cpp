@@ -359,6 +359,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ITEMLOCATOR", "radius",        1100.f);
   defaults->set("ITEMLOCATOR", "sphereSize",    20.f);
   defaults->set("KEYS", "keyLocateItems",       "2f00"); // V
+  defaults->set("COMPASS", "pixelSize",         150);
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 

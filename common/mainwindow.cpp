@@ -1482,6 +1482,17 @@ void MainWindow::paintPatches(Painter& p, World& world, Npc& pl, const Focus& fo
   if(player.isPressed(KeyCodec::LocateItems) && camera!=nullptr && Gothic::settingsGetI("PATCHES","itemLocator")!=0)
     PatchHud::paintItemLocator(p,world,pl,camera->viewProj(),view);
 
+  if(Gothic::settingsGetI("PATCHES","compass")!=0 && !inventory.isActive() && !dialogs.isActive()) {
+    auto       right = view;
+    const int  text  = Resources::font(view.scale).pixelSize();
+    // below the experience bar and the clock, which have the corner already
+    if(Gothic::settingsGetI("PATCHES","xpBar")!=0)
+      right.top = std::max(10,view.top)+text*2+playerBarSize().h;
+    else if(Gothic::inst().doClock())
+      right.top += 5+text;
+    PatchHud::paintCompass(p,pl,right);
+    }
+
   if(Gothic::settingsGetI("PATCHES","stats")!=0) {
     auto  left = view;
     auto& fnt  = Resources::font(view.scale);
