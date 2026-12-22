@@ -2033,8 +2033,15 @@ Attitude GameScript::personAttitude(const Npc &p0, const Npc &p1) const {
 
 bool GameScript::isFriendlyFire(const Npc& src, const Npc& dst) const {
   const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
-  if(src.isPlayer())
-    return false;
+  if(src.isPlayer()) {
+    // Union plugin zNoFriendlyFire (Spine 388): the hero does not hurt friends by accident.
+    // Whoever fights the hero can be hit, and so can Mud, whom the plugin lists as an exception.
+    if(Gothic::settingsGetI("PATCHES","noFriendlyFire")==0 || dst.target()==&src)
+      return false;
+    if(auto mud = vm.find_symbol_by_name("VLK_574_MUD"); mud!=nullptr && dst.instanceSymbol()==mud->index())
+      return false;
+    return dst.handlePtr()->aivar[AIV_PARTYMEMBER]!=0 || personAttitude(src,dst)==ATT_FRIENDLY;
+    }
   if(personAttitude(src, dst)==ATT_FRIENDLY)
     return true;
   if(src.handlePtr()->aivar[AIV_PARTYMEMBER]!=0 && dst.isPlayer())

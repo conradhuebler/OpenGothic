@@ -1,6 +1,7 @@
 #include "inventory.h"
 
 #include <Tempest/Log>
+#include <algorithm>
 #include <cctype>
 
 #include "world/objects/item.h"
@@ -80,16 +81,24 @@ bool Inventory::Iterator::isValid() const {
   return at<owner->items.size();
   }
 
-Inventory::Iterator::Iterator(Inventory::IteratorType t, const Inventory* owner, uint32_t category)
-  :type(t), owner(owner), category(category) {
+Inventory::Iterator::Iterator(Inventory::IteratorType t, const Inventory* owner, uint32_t category, std::string_view name)
+  :type(t), owner(owner), category(category), name(name) {
   owner->sortItems();
   skipHidden();
   }
 
 void Inventory::Iterator::skipHidden() {
   auto& it = owner->items;
-  // items of another category
-  auto other = [&](){ return category!=0 && (uint32_t(it[at]->mainFlag()) & category)==0; };
+  // items of another category or another name
+  auto other = [&](){
+    if(category!=0 && (uint32_t(it[at]->mainFlag()) & category)==0)
+      return true;
+    if(name.empty())
+      return false;
+    const auto full  = it[at]->displayName();
+    auto       equal = [](char a, char b) { return std::tolower(uint8_t(a))==b; };
+    return std::search(full.begin(),full.end(),name.begin(),name.end(),equal)==full.end();
+    };
   if(type==T_Trade) {
     while(at<it.size() && (it[at]->isEquipped() || it[at]->isGold() || other()))
       ++at;
@@ -219,8 +228,8 @@ void Inventory::save(Serialize &fout) const {
   fout.writeSymbolInt(stateItem);
   }
 
-Inventory::Iterator Inventory::iterator(IteratorType t, uint32_t category) const {
-  return Iterator(t,this,category);
+Inventory::Iterator Inventory::iterator(IteratorType t, uint32_t category, std::string_view name) const {
+  return Iterator(t,this,category,name);
   }
 
 int32_t Inventory::priceOf(size_t cls) const {

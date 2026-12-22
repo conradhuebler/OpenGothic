@@ -11,17 +11,23 @@ namespace SaveSlot {
 
 constexpr size_t QuickFirst=1000;
 constexpr size_t QuickCount=20;
+// Autosaves have files of their own, so they never replace a save the player made
+constexpr size_t AutoFirst=2000;
+constexpr size_t AutoCount=10;
 
 inline std::filesystem::path path(const std::filesystem::path& directory, size_t slot) {
   if(slot>=QuickFirst && slot<QuickFirst+QuickCount)
     return directory / ("save_quick_"+std::to_string(slot-QuickFirst+1)+".sav");
+  if(slot>=AutoFirst && slot<AutoFirst+AutoCount)
+    return directory / ("save_auto_"+std::to_string(slot-AutoFirst+1)+".sav");
   return directory / ("save_slot_"+std::to_string(slot)+".sav");
   }
 
-inline std::vector<size_t> quickSlots(const std::filesystem::path& directory) {
+// Quicksaves, newest first; withAuto adds the autosaves
+inline std::vector<size_t> quickSlots(const std::filesystem::path& directory, bool withAuto=false) {
   std::vector<std::pair<std::filesystem::file_time_type,size_t>> files;
-  for(size_t i=0;i<=QuickCount;++i) {
-    const size_t slot=i==0 ? 0 : QuickFirst+i-1;
+  for(size_t i=0;i<=QuickCount+(withAuto ? AutoCount : 0);++i) {
+    const size_t slot=i==0 ? 0 : (i<=QuickCount ? QuickFirst+i-1 : AutoFirst+i-QuickCount-1);
     std::error_code error;
     const auto file=path(directory,slot);
     if(!std::filesystem::is_regular_file(std::filesystem::symlink_status(file,error))) continue;
@@ -34,13 +40,12 @@ inline std::vector<size_t> quickSlots(const std::filesystem::path& directory) {
   return slots;
   }
 
-inline size_t nextQuickSlot(const std::filesystem::path& directory, int count) {
-  count=std::clamp(count,0,int(QuickCount));
-  if(count==0) return 0;
+// The first free slot of first..first+count, else the one written longest ago
+inline size_t nextSlot(const std::filesystem::path& directory, size_t first, int count) {
   size_t oldest=size_t(-1);
   auto oldestTime=std::filesystem::file_time_type::max();
   for(int i=0;i<count;++i) {
-    const auto slot=QuickFirst+size_t(i);
+    const auto slot=first+size_t(i);
     const auto file=path(directory,slot);
     std::error_code error;
     const auto status=std::filesystem::symlink_status(file,error);
@@ -52,7 +57,17 @@ inline size_t nextQuickSlot(const std::filesystem::path& directory, int count) {
   return oldest;
   }
 
-// The most recently written save or quicksave, empty if there is none
+inline size_t nextQuickSlot(const std::filesystem::path& directory, int count) {
+  count=std::clamp(count,0,int(QuickCount));
+  if(count==0) return 0;
+  return nextSlot(directory,QuickFirst,count);
+  }
+
+inline size_t nextAutoSlot(const std::filesystem::path& directory, int count) {
+  return nextSlot(directory,AutoFirst,std::clamp(count,1,int(AutoCount)));
+  }
+
+// The most recently written save, quicksave or autosave, empty if there is none
 inline std::filesystem::path newest(const std::filesystem::path& directory) {
   std::filesystem::path ret;
   auto retTime=std::filesystem::file_time_type::min();
@@ -61,9 +76,11 @@ inline std::filesystem::path newest(const std::filesystem::path& directory) {
   for(; !error && it!=end; it.increment(error)) {
     const auto name=it->path().filename().u8string();
     std::u8string_view slot=name;
-    if((!slot.starts_with(u8"save_slot_") && !slot.starts_with(u8"save_quick_")) || !slot.ends_with(u8".sav"))
+    const std::u8string_view prefix[] = {u8"save_slot_", u8"save_quick_", u8"save_auto_"};
+    const auto kind=std::find_if(std::begin(prefix),std::end(prefix),[&](auto p) { return slot.starts_with(p); });
+    if(kind==std::end(prefix) || !slot.ends_with(u8".sav"))
       continue;
-    slot.remove_prefix(slot.starts_with(u8"save_quick_") ? 11 : 10);
+    slot.remove_prefix(kind->size());
     slot.remove_suffix(4);
     if(slot.empty() || slot.find_first_not_of(u8"0123456789")!=slot.npos)
       continue;

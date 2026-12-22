@@ -8,6 +8,7 @@
 #include <Tempest/Application>
 
 #include <algorithm>
+#include <cctype>
 #include <limits>
 
 #include "utils/string_frm.h"
@@ -55,39 +56,45 @@ struct InventoryMenu::Page {
   };
 
 struct InventoryMenu::InvPage : InventoryMenu::Page {
-  InvPage(const Inventory& i, const uint32_t& category):inv(i), category(category){}
+  InvPage(const Inventory& i, const uint32_t& category, const std::string& search)
+    :inv(i), category(category), search(search){}
 
   bool                is(const Inventory* i) const override { return &inv==i; }
   Inventory::Iterator iterator() const override {
-    return inv.iterator(Inventory::T_Inventory,category);
+    return inv.iterator(Inventory::T_Inventory,category,search);
     }
 
-  const Inventory& inv;
-  const uint32_t&  category;
+  const Inventory&   inv;
+  const uint32_t&    category;
+  const std::string& search;
   };
 
 struct InventoryMenu::TradePage : InventoryMenu::Page {
-  TradePage(const Inventory& i, const uint32_t& category):inv(i), category(category){}
+  TradePage(const Inventory& i, const uint32_t& category, const std::string& search)
+    :inv(i), category(category), search(search){}
 
   bool                is(const Inventory* i) const override { return &inv==i; }
   Inventory::Iterator iterator() const override {
-    return inv.iterator(Inventory::T_Trade,category);
+    return inv.iterator(Inventory::T_Trade,category,search);
     }
 
-  const Inventory& inv;
-  const uint32_t&  category;
+  const Inventory&   inv;
+  const uint32_t&    category;
+  const std::string& search;
   };
 
 struct InventoryMenu::RansackPage : InventoryMenu::Page {
-  RansackPage(const Inventory& i, const uint32_t& category):inv(i), category(category){}
+  RansackPage(const Inventory& i, const uint32_t& category, const std::string& search)
+    :inv(i), category(category), search(search){}
 
   bool                is(const Inventory* i) const override { return &inv==i; }
   Inventory::Iterator iterator() const override {
-    return inv.iterator(Inventory::T_Ransack,category);
+    return inv.iterator(Inventory::T_Ransack,category,search);
     }
 
-  const Inventory& inv;
-  const uint32_t&  category;
+  const Inventory&   inv;
+  const uint32_t&    category;
+  const std::string& search;
   };
 
 InventoryMenu::InventoryMenu(const KeyCodec& key)
@@ -111,6 +118,9 @@ InventoryMenu::~InventoryMenu() {
   }
 
 void InventoryMenu::buildCategories(Npc& pl) {
+  search.clear();
+  searchInput = false;
+  searchTab   = Rect();
   categories.clear();
   tabs.clear();
   auto&      script = pl.world().script();
@@ -183,6 +193,72 @@ void InventoryMenu::drawTabs(Painter& p, int right, int y) {
     (i==category ? hi : fnt).drawText(p,x+padd,y+th-padd/2-int(2*scale),categories[i].name);
     y += th;
     }
+  // The search field of Union Advanced Inventory (Spine 436): F or a click, then type a part of the name
+  searchTab = Rect();
+  if(Gothic::settingsGetI("PATCHES","advInventory")==0)
+    return;
+  searchTab = Rect(x,y+padd,width,th);
+  if(slot!=nullptr) {
+    p.setBrush(*slot);
+    p.drawRect(searchTab.x,searchTab.y,width,th, 0,0,slot->w(),slot->h());
+    }
+  if(search.empty() && !searchInput) {
+    fnt.drawText(p,x+padd,searchTab.y+th-padd/2-int(2*scale),"Suche (F)");
+    return;
+    }
+  // the end of a long text stays visible
+  std::string text = search + (searchInput ? "_" : "");
+  while(text.size()>1 && fnt.textSize(text).w>width-padd*2)
+    text.erase(0,1);
+  hi.drawText(p,x+padd,searchTab.y+th-padd/2-int(2*scale),text);
+  }
+
+void InventoryMenu::setSearch(std::string text, bool input) {
+  if(text!=search) {
+    for(auto& i:pageLocal)
+      i = PageLocal();
+    }
+  search      = std::move(text);
+  searchInput = input;
+  adjustScroll();
+  update();
+  }
+
+bool InventoryMenu::searchKey(KeyEvent& e) {
+  if(categories.empty() || state==State::Ransack || Gothic::settingsGetI("PATCHES","advInventory")==0)
+    return false;
+  if(!searchInput) {
+    if(e.key==KeyEvent::K_F) {
+      setSearch(search,true);
+      return true;
+      }
+    if(e.key==KeyEvent::K_ESCAPE && !search.empty()) {
+      setSearch("",false);
+      return true;
+      }
+    return false;
+    }
+  if(e.key==KeyEvent::K_ESCAPE) {
+    setSearch("",false);
+    return true;
+    }
+  if(e.key==KeyEvent::K_Return) {
+    setSearch(search,false);
+    return true;
+    }
+  if(e.key==KeyEvent::K_Back) {
+    setSearch(search.substr(0,search.empty() ? 0 : search.size()-1),true);
+    return true;
+    }
+  if(e.code>=32 && e.code<127) {
+    // names are compared without regard to case; umlauts cannot be typed
+    if(search.size()<24)
+      setSearch(search+char(std::tolower(int(e.code))),true);
+    return true;
+    }
+  // arrows and the like end the typing and act as usual
+  searchInput = false;
+  return false;
   }
 
 void InventoryMenu::close() {
@@ -212,7 +288,7 @@ void InventoryMenu::open(Npc &pl) {
   trader = nullptr;
   chest  = nullptr;
   page   = 0;
-  pagePl .reset(new InvPage(pl.inventory(),catMask));
+  pagePl .reset(new InvPage(pl.inventory(),catMask,search));
   pageOth.reset();
   adjustScroll();
   update();
@@ -231,8 +307,8 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   trader = &tr;
   chest  = nullptr;
   page   = 0;
-  pagePl .reset(new InvPage(pl.inventory(),catMask));
-  pageOth.reset(new TradePage(tr.inventory(),catMask));
+  pagePl .reset(new InvPage(pl.inventory(),catMask,search));
+  pageOth.reset(new TradePage(tr.inventory(),catMask,search));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
@@ -250,8 +326,8 @@ bool InventoryMenu::ransack(Npc &pl, Npc &tr) {
   trader = &tr;
   chest  = nullptr;
   page   = 0;
-  pagePl .reset(new InvPage(pl.inventory(),catMask));
-  pageOth.reset(new RansackPage(tr.inventory(),catMask));
+  pagePl .reset(new InvPage(pl.inventory(),catMask,search));
+  pageOth.reset(new RansackPage(tr.inventory(),catMask,search));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("INV_OPEN");
@@ -276,8 +352,8 @@ void InventoryMenu::open(Npc &pl, Interactive &ch) {
   trader = nullptr;
   chest  = &ch;
   page   = 0;
-  pagePl .reset(new InvPage(pl.inventory(),catMask));
-  pageOth.reset(new InvPage(ch.inventory(),catMask));
+  pagePl .reset(new InvPage(pl.inventory(),catMask,search));
+  pageOth.reset(new InvPage(ch.inventory(),catMask,search));
   adjustScroll();
   update();
   }
@@ -417,6 +493,8 @@ void InventoryMenu::keyDownEvent(KeyEvent &e) {
     return;
     }
 
+  if(searchKey(e))
+    return;
   if(!categories.empty() && (e.key==KeyEvent::K_Q || e.key==KeyEvent::K_E)) {
     setCategory(category + (e.key==KeyEvent::K_E ? 1 : categories.size()-1));
     return;
@@ -461,7 +539,7 @@ void InventoryMenu::keyDownEvent(KeyEvent &e) {
   }
 
 void InventoryMenu::keyRepeatEvent(KeyEvent& e) {
-  if(state==State::LockPicking || state==State::Closed)
+  if(state==State::LockPicking || state==State::Closed || searchInput)
     return;
   processMove(e);
   adjustScroll();
@@ -488,6 +566,10 @@ void InventoryMenu::mouseDownEvent(MouseEvent &e) {
         setCategory(i);
         return;
         }
+  if(e.button==MouseEvent::ButtonLeft && !wheelActive && searchTab.contains(e.pos())) {
+    setSearch(search,!searchInput);
+    return;
+    }
 
 #if !defined(__MOBILE_PLATFORM__)
   const bool pointer = !wheelActive && MouseUtil::isPointerEnabled();
@@ -1034,6 +1116,14 @@ void InventoryMenu::drawSlot(Painter &p, DrawPass pass, const Inventory::Iterato
                    vint);
       }
 
+    if(state==State::Trade && &page==pageOth.get() && player!=nullptr &&
+       Gothic::settingsGetI("PATCHES","advInventory")!=0) {
+      // Union Advanced Inventory: how many of the trader's item the hero owns already
+      const size_t own = player->inventory().itemCount(it->clsId());
+      if(own>0)
+        fnt.tinted(Color(1.f,0.85f,0.3f,1.f)).drawText(p,x+10,y+fnt.pixelSize()+5,string_frm(int(own)));
+      }
+
     if(it.slot()!=Item::NSLOT) {
       fnt = Resources::font(Resources::FontType::Red, scale);
 
@@ -1201,7 +1291,7 @@ void InventoryMenu::openWheel(Npc& pl, WheelKind kind) {
   if(pl.world().isControlled(pl) || pl.isDown() || pl.isMonster() || pl.interactive()!=nullptr) return;
   if(!utilityMenu && (!pl.canSwitchWeapon() || !pl.isAiQueueEmpty())) return;
   state=State::Equip; player=&pl; trader=nullptr; chest=nullptr; page=0;
-  pagePl.reset(new InvPage(pl.inventory(),catMask)); pageOth.reset();
+  pagePl.reset(new InvPage(pl.inventory(),catMask,search)); pageOth.reset();
   wheelItems.clear();
   const auto pins = utilityMenu ? std::vector<size_t>() : QuickSlots::pinned(pl);
   for(auto it=pl.inventory().iterator(Inventory::T_Inventory);!utilityMenu && it.isValid();++it) {

@@ -174,6 +174,7 @@ class Gothic final {
 
     void         updateAnimation(uint64_t dt);
     void         quickSave();
+    void         autosaveSoon();
     void         quickLoad();
     void         save(std::string_view slot, std::string_view usrName);
     void         load(std::string_view slot);
@@ -274,6 +275,9 @@ class Gothic final {
     bool                                    savePending = false;
     uint64_t                                saveProfileStart = 0;
     uint64_t                                saveGameTick = 0;
+    // Autosave of the Spine patch of the same name, see [PATCHES] in Gothic.ini
+    int64_t                                 autosaveLeft = 0;
+    bool                                    autosaveWait = false;
 
     std::unique_ptr<GameSession>            game, pendingGame;
     std::unique_ptr<FightAi>                fight;
@@ -294,6 +298,9 @@ class Gothic final {
 
     static Gothic*                          instance;
 
+    bool                                    isAutosaveAllowed();
+    void                                    resetAutosave();
+    void                                    tickAutosave(uint64_t dt);
     void                                    implStartLoadSave(std::string_view banner,
                                                               bool load,
                                                               const std::function<std::unique_ptr<GameSession>(std::unique_ptr<GameSession>&&)> f);

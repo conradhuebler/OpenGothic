@@ -327,7 +327,7 @@ void GameMenu::initItems() {
 
 void GameMenu::refreshQuickLoad() {
   if(quickLoadItem==nullptr) return;
-  quickLoadSlots=SaveSlot::quickSlots(".");
+  quickLoadSlots=SaveSlot::quickSlots(".",true);
   // Browse oldest to newest, starting with the latest save at the right end.
   std::reverse(quickLoadSlots.begin(),quickLoadSlots.end());
   quickLoadItem->name="MENUITEM_LOAD_SLOT"+std::to_string(quickLoadSlots.empty() ? 0 : quickLoadSlots.back());

@@ -683,6 +683,34 @@ void PlayerControl::tickSprint(Npc& pl) {
   }
 
 // Takes everything from the dead body or the open chest in focus
+// Ninja patch PickLockHelper (code by Fawkes, patch by Kirides, changes by mud-freak; Spine 325), also the chest help
+// of Union Thief Helper: the turns that fit so far, and above them the longest row reached at this lock.
+void PlayerControl::tickPickLockHelp(Npc& pl) {
+  auto inter = pl.interactive();
+  if(inter==nullptr || inter->isCracked() || !inter->needToLockpick(pl) ||
+     Gothic::settingsGetI("PATCHES","pickLockHelper")==0)
+    return;
+  if(pickLockMob!=inter) {
+    pickLockMob  = inter;
+    pickLockBest = 0;
+    }
+  pickLockBest = std::max(pickLockBest,pickLockProgress);
+
+  const auto code = inter->pickLockCode();
+  auto       row  = [&](size_t count) {
+    std::string ret;
+    for(size_t i=0; i<count && i<code.size(); ++i) {
+      ret += char(std::toupper(code[i]));
+      ret += ' ';
+      }
+    return ret;
+    };
+  // printed anew every tick, so the rows vanish a second after the hero leaves the lock
+  auto& fnt = Resources::font(1.f);
+  Gothic::inst().onPrintScreen(row(pickLockBest),40,8,1,fnt);
+  Gothic::inst().onPrintScreen(row(pickLockProgress)+"_",40,12,1,fnt);
+  }
+
 void PlayerControl::quickLoot() {
   auto w  = Gothic::inst().world();
   auto pl = Gothic::inst().player();
@@ -1200,6 +1228,7 @@ bool PlayerControl::tickMove(uint64_t dt) {
     else controllerFinishTime-=dt;
     }
   implMove(dt);
+  tickPickLockHelp(*pl);
   tickTelekinesis(*pl,*w,dt);
   {
   const auto p        = pl->position();

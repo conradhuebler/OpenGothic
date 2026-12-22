@@ -32,11 +32,16 @@ PATCHES = {
     "xpBar": "XP-Leiste",
     "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
-    "advInventory": "Inventar mit Kategorie-Reitern (Q/E oder Klick)",
+    "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
     "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
     "compass": "Kompass oben rechts",
+    "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
+    "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
+    "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
+    "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
+    "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
@@ -46,7 +51,7 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping"}
+OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
@@ -56,6 +61,9 @@ SECTIONS = {"bumpMapping": "ENGINE"}
 
 # Settings of the patches with their defaults
 VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+          # every so many minutes, alternating over so many files, also after chapters and solved quests
+          "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300,
+          "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
           # percent of the days
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10}
 

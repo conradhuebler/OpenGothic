@@ -138,6 +138,12 @@ class InventoryMenu : public Tempest::Widget {
     void                      buildCategories(Npc& pl);
     void                      setCategory(size_t id);
     void                      drawTabs(Tempest::Painter& p, int right, int y);
+    // Text the names of the shown items have to contain, in lower case
+    std::string               search;
+    bool                      searchInput = false;
+    Tempest::Rect             searchTab;
+    void                      setSearch(std::string text, bool input);
+    bool                      searchKey(Tempest::KeyEvent& e);
 
     uint8_t                   page       =0;
     Tempest::Timer            takeTimer;
