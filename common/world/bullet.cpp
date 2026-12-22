@@ -52,6 +52,11 @@ void Bullet::setDirection(const Tempest::Vec3& dir) {
   updateMatrix();
   }
 
+void Bullet::setBallistics(float gravityDelayMs, float gravityScale) {
+  obj->gravityDelay = gravityDelayMs;
+  obj->gravityScale = gravityScale;
+  }
+
 void Bullet::setTargetRange(float t) {
   obj->setTargetRange(t);
   }

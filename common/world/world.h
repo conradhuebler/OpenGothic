@@ -179,6 +179,12 @@ class World final {
     void                 removeItem (Item& it);
     size_t               hasItems(std::string_view tag, size_t itemCls);
 
+    // What the centre of the screen points at, for free aiming
+    struct FreeAim {
+      Tempest::Vec3 point;
+      Npc*          npc = nullptr;
+      };
+    auto                 freeAimPoint() const -> std::optional<FreeAim>;
     Bullet&              shootBullet(const Item &itmId, const Npc& npc, const Npc* target, const Interactive* inter);
     Bullet&              shootSpell(const Item &itm, const Npc &npc, const Npc *target);
 

@@ -159,6 +159,16 @@ void PlayerControl::onKeyPressed(KeyCodec::Action a, Tempest::KeyEvent::KeyType 
       ctrl[Action::K_ENTER] = true;
     }
 
+  // Free aim with the Gothic 2 controls: hold parade to aim, the action key shoots
+  if(g2Ctrl && (ws==WeaponState::Bow || ws==WeaponState::CBow) && w!=nullptr && w->script().dmaFreeAim() &&
+     (a==Action::Parade || a==Action::ActionGeneric)) {
+    std::memset(actrl,0,sizeof(actrl));
+    if(a==Action::ActionGeneric)
+      actrl[ActForward] = ctrl[Action::Parade];
+    ctrl[a] = true;
+    return;
+    }
+
   // this odd behaviour is from original game, seem more like a bug
   // const bool actTunneling = (pl!=nullptr && pl->isAttackAnim());
   const bool actTunneling = false;
@@ -1320,9 +1330,21 @@ void PlayerControl::implMove(uint64_t dt) {
     ctrl[Action::K_ENTER] = false;
     }
 
+  const bool freeAim = (ws==WeaponState::Bow || ws==WeaponState::CBow) && w->script().dmaFreeAim();
+  if(freeAim && g2Ctrl && ctrl[Action::Parade] && pl.hasAmmunition()) {
+    // the hero looks where the camera does, no turning towards the focus
+    pl.aimBow();
+    if(actrl[ActForward]) {
+      const auto aimState = pl.bodyStateMasked();
+      if((aimState==BS_AIMNEAR || aimState==BS_AIMFAR) && pl.shootBow(nullptr))
+        actrl[ActForward] = false;
+      }
+    return;
+    }
+
   if((ws==WeaponState::Bow || ws==WeaponState::CBow) && pl.hasAmmunition()) {
     if(actrl[ActGeneric] || actrl[ActForward] || controllerBowShot.active()) {
-      if(auto other = pl.target()) {
+      if(auto other = freeAim ? nullptr : pl.target()) {
         auto dp = other->position()-pl.position();
         pl.turnTo(dp.x,dp.z,true,dt);
         pl.aimBow();

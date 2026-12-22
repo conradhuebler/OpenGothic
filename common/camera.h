@@ -227,4 +227,5 @@ class Camera final {
     static void           followAng   (float& ang, float dest, float speed, float dtF);
 
     const zenkit::ICamera& cameraDef() const;
+    bool                   isFreeAim() const;
   };

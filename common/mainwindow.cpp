@@ -274,6 +274,41 @@ void MainWindow::showDocument(const DocumentMenu::Show& doc) {
   document.show(doc);
   }
 
+void MainWindow::paintFreeAim(Painter& p, World& world) {
+  auto pl = Gothic::inst().player();
+  if(pl==nullptr || rootMenu.isActive() || inventory.isActive() || dialogs.isActive() || !world.script().dmaFreeAim())
+    return;
+  const auto bs = pl->bodyStateMasked();
+  const auto ws = pl->weaponState();
+  if((ws!=WeaponState::Bow && ws!=WeaponState::CBow) || (bs!=BS_AIMNEAR && bs!=BS_AIMFAR))
+    return;
+
+  const auto aim = world.freeAimPoint();
+  if(!aim)
+    return;
+  const int distance = std::clamp(int((aim->point-pl->centerPosition()).length()*100.f/5000.f), 0, 100);
+
+  std::string texture;
+  int         size  = 0;
+  uint32_t    color = 0;
+  if(!world.script().dmaFreeAimReticle(*pl,aim->npc,distance,texture,size,color))
+    return;
+  auto* img = texture.empty() ? nullptr : Resources::loadTexture(texture);
+  if(img==nullptr)
+    return;
+
+  // the script gives 0..100 between half and the full size of the reticle
+  int full = Gothic::settingsGetI("GFA","reticleSizePx");
+  if(full<=0)
+    full = 64;
+  const int   px = int(float(full/2 + (full - full/2)*std::clamp(size,0,100)/100)*Gothic::interfaceScale(this));
+  const Color tint(float((color>>16)&0xFF)/255.f, float((color>>8)&0xFF)/255.f,
+                   float( color     &0xFF)/255.f, float((color>>24)&0xFF)/255.f);
+  p.setBrush(Brush(*img,tint,Painter::Alpha));
+  p.drawRect((w()-px)/2, (h()-px)/2, px, px, 0, 0, img->w(), img->h());
+  p.setBrush(Color(1.0));
+  }
+
 void MainWindow::paintEvent(PaintEvent& event) {
   Painter p(event);
   auto world = Gothic::inst().world();
@@ -335,6 +370,7 @@ void MainWindow::paintEvent(PaintEvent& event) {
       const bool inCamera = world->script().dmaCutsceneStatusHidden();
       if(!inCamera) {
         paintFocus(p,focus,vp);
+        paintFreeAim(p,*world);
         DamageNumbers::paint(p,vp,w(),h(),Gothic::interfaceScale(this));
         }
 

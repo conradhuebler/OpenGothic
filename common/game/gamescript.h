@@ -172,6 +172,10 @@ class GameScript final {
       std::shared_ptr<zenkit::IItem> model;
       };
     void         dmaOverlay(std::vector<DmaOverlayItem>& out, int width, int height);
+    // Free aim of a mod that embeds Gothic Free Aim
+    bool         dmaFreeAim() const;
+    bool         dmaFreeAimReticle(Npc& shooter, Npc* target, int distance, std::string& texture, int& size, uint32_t& color);
+
     auto         dmaDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, bool dontKill,
                                 const DamageCalculator::Damage& damage) -> DmaDamage;
     void         dmaDamageEnd(Npc& victim, DmaDamage& d);

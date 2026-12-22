@@ -424,6 +424,20 @@ void GameScript::dmaOverlay(std::vector<DmaOverlayItem>& out, int width, int hei
     dma->collectOverlay(out,width,height);
   }
 
+bool GameScript::dmaFreeAim() const {
+  return dma!=nullptr && dma->hasFreeAim() && Gothic::settingsGetS("GAME","freeAim")!="0";
+  }
+
+bool GameScript::dmaFreeAimReticle(Npc& shooter, Npc* target, int distance, std::string& texture, int& size, uint32_t& color) {
+  DirectMemory::FreeAimReticle r;
+  if(!dmaFreeAim() || !dma->freeAimReticle(shooter,target,distance,r))
+    return false;
+  texture = std::move(r.texture);
+  size    = r.size;
+  color   = r.color;
+  return true;
+  }
+
 auto GameScript::dmaDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, bool dontKill,
                                const DamageCalculator::Damage& damage) -> DmaDamage {
   DmaDamage ret;

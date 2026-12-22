@@ -30,6 +30,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
 
     void     setDirection (const Tempest::Vec3& dir);
     void     setTargetRange(float tgRange);
+    void     setBallistics(float gravityDelayMs, float gravityScale);
 
     void     setView      (MeshObjects::Mesh&&   m);
     void     setView      (Effect&& p);

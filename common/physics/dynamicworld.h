@@ -207,6 +207,9 @@ class DynamicWorld final {
         float pathLength() const;
         void  addPathLen(float v);
 
+        float gravityDelay = 0; // milliseconds without gravity
+        float gravityScale = 1;
+
         float               speed()       const { return dirL; }
         float               targetRange() const { return tgRange; }
         Tempest::Vec3       position()    const { return pos; }

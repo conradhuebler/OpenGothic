@@ -843,9 +843,44 @@ Bullet& World::shootSpell(const Item &itm, const Npc &npc, const Npc *target) {
   return b;
   }
 
+auto World::freeAimPoint() const -> std::optional<FreeAim> {
+  auto camera = Gothic::inst().camera();
+  if(camera==nullptr || npcPlayer==nullptr)
+    return std::nullopt;
+
+  auto inv = camera->viewProj();
+  inv.inverse();
+  Tempest::Vec3 eye = {0,0,0}, fwd = {0,0,0.5f};
+  inv.project(eye);
+  inv.project(fwd);
+  fwd -= eye;
+  if(fwd.length()<=0.f)
+    return std::nullopt;
+  fwd /= fwd.length();
+
+  // start beside the hero, so that nothing behind him is hit
+  const auto from = eye + fwd*(npcPlayer->centerPosition()-eye).length();
+  const auto to   = from + fwd*5000.f;
+  const auto hit  = physic()->rayNpc(from,to,npcPlayer);
+  FreeAim ret;
+  ret.point = hit.hasCol ? hit.v : to;
+  ret.npc   = hit.npcHit;
+  if(hit.npcHit!=nullptr)
+    ret.point = from + fwd*std::max(0.f, Tempest::Vec3::dotProduct(hit.npcHit->centerPosition()-from, fwd));
+  return ret;
+  }
+
 Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, const Interactive* inter) {
   Tempest::Vec3 dir = {1.f,0.f,0.f};
   auto          pos = npc.mapWeaponBone();
+
+  const bool freeAim = npc.isPlayer() && game.script()->dmaFreeAim();
+  if(const auto aim = freeAim ? freeAimPoint() : std::nullopt) {
+    auto& b = wobj.shootBullet(itm, pos, aim->point-pos, 0, DynamicWorld::bulletSpeed);
+    // no gravity on the first part of the flight, little afterwards, as in GFA
+    b.setBallistics(200.f, 0.15f);
+    return b;
+    }
 
   if(target!=nullptr) {
     dir = target->collosionCenter() - pos;

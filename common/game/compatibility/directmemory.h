@@ -23,9 +23,18 @@ class Focus;
 
 class DirectMemory {
   public:
+    struct FreeAimReticle {
+      std::string texture;
+      int         size  = 0;
+      uint32_t    color = 0; // zColor: 0xAARRGGBB
+      };
+
     DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm);
 
     static bool isRequired(zenkit::DaedalusScript& vm);
+
+    bool        hasFreeAim() const { return freeAimActive; }
+    bool        freeAimReticle(Npc& shooter, Npc* target, int distance, FreeAimReticle& out);
 
     auto        demangleAddress(uint32_t addr) -> std::string_view;
 
@@ -358,6 +367,10 @@ class DirectMemory {
     void        setupWinapiFunctions();
     void        setupUtilityFunctions();
     void        setupHookEngine();
+
+    bool        freeAimActive     = false;
+    ptr32_t     freeAimReticlePtr = 0;
+    void        setupFreeAim();
 
     // Mods ship different versions of Ikarus and LeGo: a function that is missing or has another
     // signature keeps its script, instead of failing the whole load.

@@ -544,8 +544,16 @@ Camera::ListenerPos Camera::listenerPosition() const {
   return pos;
   }
 
+bool Camera::isFreeAim() const {
+  auto w = Gothic::inst().world();
+  return (camMod==Ranged || camMod==Magic) && camMarvinMod==M_Normal && !fpEnable && !lbEnable &&
+         Gothic::cameraDef().freeAimCam()!=nullptr && w!=nullptr && w->script().dmaFreeAim();
+  }
+
 const zenkit::ICamera& Camera::cameraDef() const {
   auto& camd = Gothic::cameraDef();
+  if(isFreeAim())
+    return *camd.freeAimCam();
   if(camMod==Dialog)
     return camd.dialogCam();
   if(lbEnable)
@@ -720,8 +728,10 @@ void Camera::tick(uint64_t dt) {
   {
     const auto& def = cameraDef();
     state.range = def.min_range + (def.max_range-def.min_range)*userRange;
+    if(isFreeAim())
+      state.range = def.best_range;
     // Combat cameras are closer in the scripts; keep at least the exploration distance to see more of the fight.
-    if(camMod==Melee || camMod==Ranged || camMod==Magic) {
+    else if(camMod==Melee || camMod==Ranged || camMod==Magic) {
       const auto& normal = Gothic::cameraDef().stdCam();
       state.range = std::max(state.range, normal.min_range + (normal.max_range-normal.min_range)*userRange);
       }
@@ -829,6 +839,9 @@ void Camera::tickFirstPerson(float /*dtF*/) {
   }
 
 float Camera::followSpeed() const {
+  // the shoulder camera must not lag behind the aim
+  if(isFreeAim())
+    return 100.f;
   if(camMarvinMod==M_Normal && (camMod==Normal || camMod==Melee || camMod==Ranged || camMod==Magic)) {
     const float speed=Gothic::settingsGetF("GAME","cameraFollowSpeed");
     return std::isfinite(speed) ? std::clamp(speed,0.25f,4.f) : 2.f;
@@ -881,7 +894,7 @@ void Camera::tickThirdPerson(float dtF) {
     // Keep the offset out of saved input angles to avoid accumulating it on reload.
     const bool combat=camMod==Melee || camMod==Ranged || camMod==Magic;
     const float elevation=Gothic::settingsGetF("GAME",combat ? "cameraCombatElevationOffset" : "cameraElevationOffset");
-    const float desiredElevation=std::isfinite(elevation) ? std::clamp(elevation,0.f,30.f) : 0.f;
+    const float desiredElevation=std::isfinite(elevation) && !isFreeAim() ? std::clamp(elevation,0.f,30.f) : 0.f;
     // Blend framing changes separately from the faster movement follow and manual camera input.
     const float blend=dtF<=0.f ? 1.f : -std::expm1(-dtF/0.15f);
     inter.elevation+=(desiredElevation-inter.elevation)*blend;

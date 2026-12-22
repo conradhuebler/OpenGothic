@@ -1040,7 +1040,9 @@ void DynamicWorld::moveBullet(BulletBody &b, const Tempest::Vec3& dir, uint64_t 
   const bool  isSpell = b.isSpell();
 
   auto  pos = b.pos;
-  auto  to  = pos + dir*dtF - Tempest::Vec3(0,(isSpell ? 0 : gravity*dtF*dtF),0);
+  const float g = b.gravityDelay>0 ? 0.f : gravity*b.gravityScale;
+  b.gravityDelay -= dtF;
+  auto  to  = pos + dir*dtF - Tempest::Vec3(0,(isSpell ? 0 : g*dtF*dtF),0);
 
   struct CallBack:btCollisionWorld::ClosestRayResultCallback {
     using ClosestRayResultCallback::ClosestRayResultCallback;
@@ -1127,7 +1129,7 @@ void DynamicWorld::moveBullet(BulletBody &b, const Tempest::Vec3& dir, uint64_t 
     const float l = b.speed();
     auto        d = b.direction();
     if(!isSpell)
-      d.y -= (gravity)*dtF;
+      d.y -= g*dtF;
     b.move(to);
     b.setDirection(d);
     b.addPathLen(l*dtF);
@@ -1508,6 +1510,8 @@ DynamicWorld::BulletBody::BulletBody(DynamicWorld* wrld, DynamicWorld::BulletCal
 DynamicWorld::BulletBody::BulletBody(DynamicWorld::BulletBody&& other)
   : pos(other.pos), lastPos(other.lastPos),
     dir(other.dir), dirL(other.dirL), totalL(other.totalL), spl(other.spl){
+  gravityDelay = other.gravityDelay;
+  gravityScale = other.gravityScale;
   std::swap(owner,other.owner);
   std::swap(cb,other.cb);
   }

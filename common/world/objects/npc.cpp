@@ -4763,6 +4763,8 @@ bool Npc::shootBow(Interactive* focOverride) {
   invent.delItem(size_t(munition),1,*this);
   b.setOrigin(this);
   b.setDamage(DamageCalculator::rangeDamageValue(*this));
+  // free aiming: what the arrow reaches, it hits
+  const bool sureHit = isPlayer() && owner.script().dmaFreeAim();
 
   auto rgn = currentRangedWeapon();
   if(Gothic::inst().version().game==1) {
@@ -4776,6 +4778,8 @@ bool Npc::shootBow(Interactive* focOverride) {
       b.setHitChance(float(hnpc->hitchance[TALENT_CROSSBOW])/100.f); else
       b.setHitChance(float(hnpc->hitchance[TALENT_BOW]     )/100.f);
     }
+  if(sureHit)
+    b.setHitChance(1.f);
   return true;
   }
 

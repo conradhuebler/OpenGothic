@@ -33,6 +33,9 @@ CameraDefinitions::CameraDefinitions() {
   camModSwim      = getCam("CAMMODSWIM");
   camModDive      = getCam("CAMMODDIVE");
   camModFall      = getCam("CAMMODFALL");
+  // shoulder camera of Gothic Free Aim, only in the mods that embed it
+  camModFreeAim    = getCam("CAMMODGFA");
+  hasCamModFreeAim = find("CAMMODGFA")!=nullptr;
 
   // dialog presets: unused yet
   std::vector<zenkit::VCutsceneCamera> cameras;

@@ -226,6 +226,7 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
   setupQuiverFunctions();
   setupTelekinesisFunctions();
   setupTrialogFunctions();
+  setupFreeAim();
   }
 
 bool DirectMemory::isRequired(zenkit::DaedalusScript& vm) {

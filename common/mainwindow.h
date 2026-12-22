@@ -78,6 +78,7 @@ class MainWindow : public Tempest::Window {
 
     void focusEvent     (Tempest::FocusEvent&  event) override;
 
+    void paintFreeAim   (Tempest::Painter& p, World& world);
     void paintFocus     (Tempest::Painter& p, const Focus& fc, const Tempest::Matrix4x4& vp);
     void paintFocus     (Tempest::Painter& p, Tempest::Rect rect);
 
