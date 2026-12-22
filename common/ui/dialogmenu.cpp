@@ -714,12 +714,11 @@ void DialogMenu::mouseDownEvent(MouseEvent &event) {
 
   if(event.button==MouseEvent::ButtonLeft) {
 #if !defined(__MOBILE_PLATFORM__)
-    // Clicking beside the choices must not pick the highlighted one.
+    // A click on a choice picks it; anywhere else it confirms the highlighted one, as in the original game
     if(isChoiceMenuActive() && MouseUtil::isPointerEnabled()) {
       const size_t id = choiceAt(event.pos());
-      if(id>=choice.size())
-        return;
-      dlgSel = id;
+      if(id<choice.size())
+        dlgSel = id;
       }
 #endif
     onSelect();
