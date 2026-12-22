@@ -1172,7 +1172,8 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
     player.quickLoot();
   player.onKeyPressed(act,event.key,mapping);
 
-  if(event.key==Event::K_F11) {
+  // no picture of a world that is not there yet: screenshoot() returns an empty image
+  if(event.key==Event::K_F11 && Gothic::inst().worldView()!=nullptr && Gothic::inst().camera()!=nullptr) {
     auto tex = renderer.screenshoot(cmdId, Size(int(swapchain.w()),int(swapchain.h())));
     auto pm  = device.readPixels(textureCast<const Texture2d&>(tex));
     pm.save("dbg.png");

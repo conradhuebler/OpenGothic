@@ -38,18 +38,25 @@ PATCHES = {
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
     "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
+    "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Nebel)",
+    "bumpMapping": "Grafik: Relief auf Texturen",
 }
 
 # Off until switched on
-OPTIONAL = {"bloom", "dof", "dofGameplay", "sharpen"}
+OPTIONAL = {"bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping"}
+
+# Switches the engine reads from another section than [PATCHES]
+SECTIONS = {"bumpMapping": "ENGINE"}
 
 # Settings of the patches with their defaults
-VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50}
+VALUES = {"sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+          # percent of the days
+          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10}
 
-# Ray traced indirect light (-gi): the engine default turns Velaya black, so it has one of its own
+# Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
          2: "Licht: Verfahren 2", 3: "Licht: Verfahren 3", 4: "Licht: Verfahren 4"}
-LIGHT_DEFAULTS = {"velaya": 1}
+LIGHT_DEFAULTS = {}
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "opengothic" / "modstarter.json"
 
@@ -244,7 +251,10 @@ def start(cfg, mod, extra=()):
     work.mkdir(parents=True, exist_ok=True)
     backup_saves(work)
     switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
-    write_section(work / "Gothic.ini", "PATCHES", switches | {**VALUES, **cfg["values"]})
+    write_section(work / "Gothic.ini", "PATCHES",
+                  {k: v for k, v in switches.items() if k not in SECTIONS} | {**VALUES, **cfg["values"]})
+    for name, section in SECTIONS.items():
+        write_section(work / "Gothic.ini", section, {name: switches[name]})
     args = [str(binary), "-g", str(mod.game)]
     # the last overlay wins, so the mod comes after the patches
     for folder in patch_folders(cfg):
