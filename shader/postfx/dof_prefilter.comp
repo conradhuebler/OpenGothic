@@ -1,0 +1,37 @@
+#version 450
+#extension GL_GOOGLE_include_directive : enable
+
+#include "postfx/dof_common.glsl"
+
+// Half resolution color, circle of confusion in alpha
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D result;
+layout(binding = 1) uniform sampler2D scene;
+layout(binding = 2) uniform sampler2D depth;
+layout(binding = 3, std430) readonly buffer Focus { vec2 invFocus; };
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const ivec2 full = textureSize(scene, 0);
+  vec3  color[4];
+  float coc[4];
+  float front = push.maxRadius;
+  for(int i=0; i<4; ++i) {
+    const ivec2 px = min(at*2 + ivec2(i&1, i>>1), full-1);
+    color[i] = min(max(vec3(0), texelFetch(scene, px, 0).rgb), vec3(1000));
+    coc[i]   = circleOfConfusion(textureLod(depth, (vec2(px)+0.5)/vec2(full), 0).r, invFocus);
+    front    = min(front, coc[i]);
+    }
+
+  // only what belongs to the front surface, or its color would leak into the blur behind it
+  vec4 sum = vec4(0);
+  for(int i=0; i<4; ++i)
+    if(coc[i]<=front+1.0)
+      sum += vec4(color[i], 1);
+  imageStore(result, at, vec4(sum.rgb/sum.a, front));
+  }

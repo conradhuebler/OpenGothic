@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : enable
+
+#include "postfx/dof_common.glsl"
+
+// Autofocus on the middle of the image, eased over time
+layout(local_size_x = 1) in;
+
+layout(binding = 0, std430) buffer Focus { vec2 invFocus; };
+layout(binding = 1) uniform sampler2D depth;
+
+void main() {
+  const int   NumSamples = 64;
+  const float aspect     = float(textureSize(depth,0).y)/float(textureSize(depth,0).x);
+
+  vec2 sum = vec2(0);
+  for(int i=0; i<NumSamples; ++i) {
+    const vec2  at = sunflower(i, NumSamples);
+    const float z  = linearDepth(textureLod(depth, vec2(0.5) + at*vec2(aspect,1.0)*0.12, 0).r, push.clipInfo);
+    if(z>push.skipDepth)
+      sum += vec2(1.0/z, 1.0)*exp(-2.0*dot(at,at));
+    }
+
+  // the mean of 1/z prefers what is close
+  const float automatic = sum.y>0.0 ? sum.x/sum.y : 1.0/max(push.skipDepth, 1.0);
+  vec2 target = vec2(push.range.x>0.0 ? 1.0/push.range.x : automatic,
+                     push.range.y>0.0 ? 1.0/push.range.y : automatic);
+  target.y = min(target.x, target.y);
+  invFocus = mix(invFocus, target, push.blend);
+  }

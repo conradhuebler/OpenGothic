@@ -96,6 +96,12 @@ class Shaders {
     Tempest::RenderPipeline  smaaWeights[uint32_t(AaPreset::PRESETS_COUNT)];
     Tempest::RenderPipeline  smaaBlend;
     Tempest::ComputePipeline taa, taaSharpen;
+    Tempest::RenderPipeline  sharpen;
+
+    // Post effects
+    Tempest::ComputePipeline bloomDownFirst, bloomDown, bloomUp, bloomApply;
+    Tempest::ComputePipeline dofFocus, dofPrefilter, dofTiles, dofGather, dofApply;
+
     struct {
       Tempest::ComputePipeline motion, clear, clearU, luminance, prevDepth, depthClip, lock, accumulate, rcas;
       } fsr2;

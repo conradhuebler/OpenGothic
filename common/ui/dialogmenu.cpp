@@ -244,6 +244,13 @@ void DialogMenu::dialogCamera(Camera& camera) {
     }
   }
 
+auto DialogMenu::speakerPositions() const -> std::optional<std::pair<Vec3,Vec3>> {
+  if(!isActive() || isMobsiDialog() || pl==nullptr || other==nullptr || pl==other)
+    return std::nullopt;
+  const bool guest = speaker!=pl && std::find(guests.begin(),guests.end(),speaker)!=guests.end();
+  return std::make_pair(pl->cameraBone(), (guest ? speaker : other)->cameraBone());
+  }
+
 void DialogMenu::openPipe(Npc &player, Npc &npc, AiOuputPipe *&out) {
   out    = &pipe;
   pl     = &player;

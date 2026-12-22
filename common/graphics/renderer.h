@@ -9,6 +9,8 @@
 #include <Tempest/VectorImage>
 
 #include <functional>
+#include <optional>
+#include <utility>
 
 #include "worldview.h"
 #include "shaders.h"
@@ -40,6 +42,7 @@ class Renderer final {
     GiMethod     giMethod() const;
     void         setShadowMethod(ShadowMethod method);
     void         setGiMethod(GiMethod method);
+    void         setDialogFocus(const std::optional<std::pair<Tempest::Vec3,Tempest::Vec3>>& speakers);
 
     void draw(Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId,
               Tempest::VectorImage::Mesh& uiLayer, Tempest::VectorImage::Mesh& numOverlay,
@@ -125,6 +128,11 @@ class Renderer final {
     void drawFog          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawTaa          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawFsr2         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview, const Camera& camera, Tempest::Size display);
+    void drawDof          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Camera& camera);
+    void drawBloom        (Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+    void drawSharpen      (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+    void bindSceneColor   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, size_t id, const Tempest::Sampler& sampler) const;
+    auto sceneColorSize() const -> Tempest::Size;
     void drawSunMoon      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawSunMoon      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool isSun);
 
@@ -171,6 +179,12 @@ class Renderer final {
       bool           dlss               = false;
       bool           softShadows        = false; // penumbra blur of the sun shadow maps, PC only
       bool           rtShadows          = false; // ray traced sun shadows, characters from their bone capsules
+
+      float          bloom              = 0; // brightness of the glow
+      bool           dof                = false; // in dialogs and cutscenes
+      bool           dofGameplay        = false;
+      float          dofStrength        = 0; // largest blur radius, share of the image height
+      float          sharpen            = 0; // for SMAA and no anti-aliasing
 
       bool           zWindEnabled       = false;
       uint64_t       windPeriod         = 6000;
@@ -304,6 +318,23 @@ class Renderer final {
       uint32_t                     jitterPhases = 8;
       uint64_t                     lastTick     = 0;
       } upscale;
+
+    struct {
+      Tempest::StorageImage        down[8], up[7];
+      Tempest::StorageImage        color;
+      } bloom;
+
+    struct {
+      Tempest::StorageBuffer       focus;
+      Tempest::StorageImage        halfRes, tiles, back, front;
+      Tempest::StorageImage        color;
+      std::optional<std::pair<Tempest::Vec3,Tempest::Vec3>> speakers;
+      bool                         active   = false;
+      uint64_t                     lastTick = 0;
+      } dof;
+
+    const Tempest::StorageImage* postColor = nullptr; // the scene after the post effects so far
+    Tempest::Attachment          unsharpened;
 
     struct {
       Tempest::StorageImage     hiZ;
