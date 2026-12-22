@@ -261,8 +261,13 @@ void Vob::loadVobTree(Serialize& fin) {
 
   for(auto& i:child)
     i->loadVobTree(fin);
-  if(vobObjectID!=uint32_t(-1) && vobType!=zenkit::VirtualObjectType::zCVob)
+  if(vobObjectID!=uint32_t(-1) && vobType!=zenkit::VirtualObjectType::zCVob) {
     load(fin);
+    // Plain vobs are not in the savegame. Those attached to a mover have to follow to where it was saved:
+    // the buildings of a camp in Battle of the Kings, its barriers.
+    for(auto& i:child)
+      i->recalculateTransform();
+    }
   }
 
 void Vob::save(Serialize& fout) const {
