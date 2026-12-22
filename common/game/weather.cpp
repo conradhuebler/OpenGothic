@@ -1,0 +1,169 @@
+#include "weather.h"
+
+#include <Tempest/Log>
+#include <Tempest/MemReader>
+#include <Tempest/Sound>
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "game/gamesession.h"
+#include "world/world.h"
+#include "camera.h"
+#include "gothic.h"
+#include "resources.h"
+
+using namespace Tempest;
+
+static const int64_t hourMs = 60*60*1000;
+
+static float hash01(uint64_t v) {
+  // splitmix64 finalizer
+  v += 0x9e3779b97f4a7c15ull;
+  v  = (v ^ (v >> 30)) * 0xbf58476d1ce4e5b9ull;
+  v  = (v ^ (v >> 27)) * 0x94d049bb133111ebull;
+  v ^= v >> 31;
+  return float(v >> 40)/float(1ull << 24);
+  }
+
+static float approach(float value, float target, float step) {
+  return value + std::clamp(target-value, -step, step);
+  }
+
+Weather::Weather() {
+  enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
+  chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
+  chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
+  chance[Storm]    = Gothic::settingsGetF("PATCHES","weatherStorm");
+  chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
+  for(auto& c:chance)
+    c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
+  }
+
+Weather::Day Weather::plan(int64_t day) const {
+  Day ret;
+  float pick = hash01(uint64_t(day)*4u)*100.f;
+  for(Kind k:{Overcast, Rain, Storm, Fog}) {
+    if(pick<chance[k]) {
+      ret.kind = k;
+      break;
+      }
+    pick -= chance[k];
+    }
+  // Fog comes in the morning, the rest at any time of the day
+  const float start = ret.kind==Fog ? 4.f + 3.f*hash01(uint64_t(day)*4u+1u) : 5.f + 13.f*hash01(uint64_t(day)*4u+1u);
+  const float hours = 2.f + 5.f*hash01(uint64_t(day)*4u+2u);
+  ret.begin = int64_t(start*float(hourMs));
+  ret.end   = ret.begin + int64_t(hours*float(hourMs));
+  ret.power = 0.6f + 0.4f*hash01(uint64_t(day)*4u+3u);
+  return ret;
+  }
+
+Weather::Level Weather::target(gtime time, bool& storm) const {
+  storm = false;
+  if(forced)
+    return {1.f, 0.9f, 0.f};
+  if(!enabled)
+    return {};
+
+  const Day     day = plan(time.day());
+  const int64_t now = time.timeInDay().toInt();
+  if(day.kind==Clear || now<day.begin-hourMs || day.end<now)
+    return {};
+  // The clouds gather an hour before anything falls from them
+  const bool early = now<day.begin;
+  switch(day.kind) {
+    case Clear:
+      break;
+    case Overcast:
+      return {0.75f + 0.25f*day.power, 0.f, 0.f};
+    case Rain:
+      return {1.f, early ? 0.f : day.power, 0.f};
+    case Storm:
+      storm = !early;
+      return {1.f, early ? 0.f : 1.f, 0.f};
+    case Fog:
+      return {0.4f, 0.f, early ? 0.f : day.power};
+    }
+  return {};
+  }
+
+void Weather::toggleRain() {
+  forced = !forced;
+  }
+
+void Weather::tick(GameSession& game, uint64_t dt) {
+  bool        storm = false;
+  const Level to    = target(game.time(), storm);
+
+  // Under a roof it does not rain. Rooms are the closed parts of the world the scripts know by name
+  bool indoor = false;
+  if(auto w = game.world())
+    indoor = !w->roomAt(game.camera().originLwc()).empty();
+
+  if(first) {
+    // A loaded game starts in the middle of its weather
+    cur     = to;
+    outdoor = indoor ? 0.f : 1.f;
+    first   = false;
+    }
+  const float sec = float(dt)*0.001f;
+  cur.clouds = approach(cur.clouds, to.clouds, sec/90.f);
+  cur.rain   = approach(cur.rain,   to.rain,   sec/40.f);
+  cur.fog    = approach(cur.fog,    to.fog,    sec/90.f);
+  outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
+
+  if(storm && cur.rain>0.6f)
+    tickLightning(dt); else
+    flashIn = 0;
+  lightning *= std::exp(-sec/0.12f);
+  if(thunderIn>0) {
+    thunderIn = thunderIn>dt ? thunderIn-dt : 0;
+    if(thunderIn==0)
+      Gothic::inst().emitGlobalSoundWav("NEARTHUNDER.WAV");
+    }
+  tickSound(game);
+  }
+
+void Weather::tickLightning(uint64_t dt) {
+  if(flashIn==0)
+    flashIn = 6000 + rnd()%20000;
+  if(flashIn>dt) {
+    flashIn -= dt;
+    return;
+    }
+  lightning = 1.f;
+  if(strikes>0) {
+    // A bolt flickers: one or two strikes follow the first
+    --strikes;
+    flashIn = 90 + rnd()%160;
+    return;
+    }
+  strikes   = uint8_t(rnd()%3);
+  flashIn   = strikes>0 ? 90 + rnd()%160 : 0;
+  thunderIn = 400 + rnd()%2500;
+  }
+
+void Weather::tickSound(GameSession& game) {
+  // Muffled under a roof
+  const float volume = cur.rain*(0.35f + 0.65f*outdoor);
+  if(volume<=0.01f) {
+    rainSound = SoundEffect();
+    return;
+    }
+  if(rainSound.isEmpty() || rainSound.isFinished()) {
+    try {
+      std::vector<uint8_t> data;
+      if(!Resources::getFileData("RAIN_01.WAV", data))
+        return;
+      MemReader rd(data);
+      rainSound = game.loadSound(Tempest::Sound(rd));
+      rainSound.play();
+      }
+    catch(...) {
+      Log::e("unable to load sound \"RAIN_01.WAV\"");
+      return;
+      }
+    }
+  rainSound.setVolume(volume);
+  }

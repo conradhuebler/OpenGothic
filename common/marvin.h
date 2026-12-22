@@ -40,6 +40,7 @@ class Marvin {
       C_CheatFull,
       C_CheatGod,
       C_ToggleFly,
+      C_ToggleRain,
       C_Kill,
       // camera
       C_CamAutoswitch,

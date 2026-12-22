@@ -1,0 +1,69 @@
+#pragma once
+
+#include <Tempest/SoundEffect>
+#include <Tempest/Vec>
+#include <cstdint>
+#include <random>
+
+#include "game/gametime.h"
+
+class GameSession;
+
+// Clouds, rain, thunderstorms and fog. What a day brings is drawn from its number, so a savegame needs no weather:
+// the same day has the same weather after loading.
+class Weather final {
+  public:
+    enum Kind : uint8_t {
+      Clear,
+      Overcast,
+      Rain,
+      Storm,
+      Fog,
+      };
+
+    Weather();
+
+    void  tick(GameSession& game, uint64_t dt);
+    // Console: rain now, or back to what the day brings
+    void  toggleRain();
+
+    float rain()   const { return cur.rain*outdoor; }
+    float clouds() const { return cur.clouds;       }
+    float fog()    const { return cur.fog;          }
+    float flash()  const { return lightning;        }
+    bool  isRaining() const { return cur.rain>0.3f; }
+
+  private:
+    struct Level {
+      float clouds = 0;
+      float rain   = 0;
+      float fog    = 0;
+      };
+
+    struct Day {
+      Kind    kind  = Clear;
+      int64_t begin = 0;
+      int64_t end   = 0;
+      float   power = 1;
+      };
+
+    auto  plan(int64_t day) const -> Day;
+    auto  target(gtime time, bool& storm) const -> Level;
+    void  tickSound(GameSession& game);
+    void  tickLightning(uint64_t dt);
+
+    bool     enabled = false;
+    bool     forced  = false;
+    bool     first   = true;
+    float    chance[5] = {};
+
+    Level    cur;
+    float    outdoor   = 1;
+    float    lightning = 0;
+    uint64_t flashIn   = 0;
+    uint64_t thunderIn = 0;
+    uint8_t  strikes   = 0;
+
+    std::minstd_rand     rnd;
+    Tempest::SoundEffect rainSound;
+  };

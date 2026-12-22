@@ -79,6 +79,11 @@ float Sky::isNight() const {
   return 1.f - linearstep(-0.18f, 0.f, sun.dir().y);
   }
 
+void Sky::setWeather(float clouds, float flash) {
+  cloudCover = clouds;
+  lightning  = flash;
+  }
+
 void Sky::updateLight(const gtime gameTime) {
   const int64_t now = gameTime.timeInDay().toInt();
 
@@ -145,8 +150,11 @@ void Sky::updateLight(const gtime gameTime) {
 
   ambient *= 0.3f;            // tuneup
 
-  sun.setColor(direct*sunMul);
-  ambient = ambient*ambMul;
+  // A closed cloud deck lets a tenth of the sunlight through as a beam, the rest arrives scattered
+  sun.setColor(direct*sunMul*(1.f - 0.9f*cloudCover));
+  ambient = ambient*ambMul*(1.f - 0.3f*cloudCover);
+  // Lightning lights the whole land for an instant
+  ambient += Vec3(0.8f,0.85f,1.f)*(DirectSunLux*0.004f*lightning);
   }
 
 Vec2 Sky::cloudsOffset(int layer, uint64_t tickCount) const {

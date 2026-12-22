@@ -7,6 +7,7 @@
 #include "game/gamescript.h"
 #include "camera.h"
 #include "gametime.h"
+#include "weather.h"
 
 class World;
 class WorldView;
@@ -52,6 +53,7 @@ class GameSession final {
     void         updateListenerPos(const Camera::ListenerPos& lpos);
 
     gtime        time() const { return  wrldTime; }
+    Weather&     weather()    { return  wth;      }
     void         setTime(gtime t);
     void         tick(uint64_t dt);
     uint64_t     tickCount() const { return ticks; }
@@ -94,6 +96,7 @@ class GameSession final {
     Tempest::SoundDevice           voice;
 
     std::unique_ptr<Camera>        cam;
+    Weather                        wth;
     std::unique_ptr<GameScript>    vm;
     std::unique_ptr<World>         wrld;
 

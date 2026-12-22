@@ -63,6 +63,8 @@ void main() {
 
   lum *= push.GSunIntensity;
   lum *= scene.exposure;
+  // Hidden behind a closed cloud deck
+  lum *= (1.0-scene.weather.y)*(1.0-scene.weather.y);
 
   if(rayIntersect(pos, view, RPlanet)>=0.0) {
     lum = vec3(0.0);

@@ -111,6 +111,10 @@ void main() {
   // Clouds
   lum = applyClouds(lum);
   lum = lum * scene.GSunIntensity;
+  // A closed cloud deck: no blue left, darker the more rain it holds; lightning lights it from inside
+  const float cover = scene.weather.y;
+  lum  = mix(lum, vec3(dot(lum, vec3(0.3333))), cover*0.9) * (1.0 - 0.45*scene.weather.x*cover);
+  lum += vec3(0.8,0.85,1.0)*(scene.GSunIntensity*0.004*scene.weather.w);
 
   lum *= scene.exposure;
   lum += dither(gl_FragCoord.xy, SKY_DITHER_TARGET_BITS);

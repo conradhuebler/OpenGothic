@@ -20,6 +20,7 @@ class Sky final {
     ~Sky();
 
     void updateLight(const gtime gameTime);
+    void setWeather(float clouds, float lightning);
 
     const LightSource&        sunLight()         const { return sun;     }
     const Tempest::Vec3&      ambientLight()     const { return ambient; }
@@ -48,4 +49,6 @@ class Sky final {
 
     float                         GSunIntensity  = 0;
     float                         GMoonIntensity = 0;
+    float                         cloudCover     = 0;
+    float                         lightning      = 0;
   };

@@ -332,6 +332,12 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waterFoam",          1.f);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
+  // Random weather: with weather=1 each day brings one of these with the given chance in percent, else a clear sky
+  defaults->set("PATCHES", "weather",           0);
+  defaults->set("PATCHES", "weatherOvercast",   25.f);
+  defaults->set("PATCHES", "weatherRain",       15.f);
+  defaults->set("PATCHES", "weatherStorm",      5.f);
+  defaults->set("PATCHES", "weatherFog",        10.f);
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 

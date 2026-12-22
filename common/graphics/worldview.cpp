@@ -288,6 +288,11 @@ const Tempest::StorageBuffer& WorldView::instanceSsbo() const {
   return visuals.instanceSsbo();
   }
 
+void WorldView::setWeather(const Tempest::Vec4& w) {
+  sGlobal.setWeather(w);
+  gSky.setWeather(w.y, w.w);
+  }
+
 bool WorldView::updateLights(const gtime gameTime) {
   gSky.updateLight(gameTime);
   if(!gLights.updateLights())

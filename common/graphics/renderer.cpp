@@ -14,6 +14,7 @@
 #include "camera.h"
 #include "commandline.h"
 #include "gothic.h"
+#include "game/gamesession.h"
 #include "world/objects/npc.h"
 #include "physics/dynamicworld.h"
 #include "utils/string_frm.h"
@@ -499,6 +500,10 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setWaterRipples(settings.waterRipples);
   wview.setWaterFoam(settings.waterFoam);
   wview.setBumpMapping(settings.bumpMapping);
+  if(auto game = Gothic::inst().gameSession()) {
+    auto& w = game->weather();
+    wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()));
+    }
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
   if(player!=nullptr && !camera.isFirstPerson() && !camera.isCutscene() && !camera.isFree()) {
@@ -942,6 +947,13 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     hud(cmd);
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
+  if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().rain()>0 && !camera.isInWater()) {
+    cmd.setDebugMarker("Rain");
+    cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, zbuffer, Sampler::nearest());
+    cmd.setPipeline(shaders.rain);
+    cmd.draw(nullptr, 0, 3);
+    }
   drawUnderwater(cmd, wview, camera);
   drawTaa(cmd, wview);
   drawFsr2(cmd, fId, wview, camera, result.size());
