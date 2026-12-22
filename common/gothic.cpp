@@ -75,7 +75,7 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
     wrldDef = CommandLine::inst().wrldDef;
     }
 
-  detectVdf(vdf, std::u16string(root), [&modvdfs, modFilter](std::u16string_view file) {
+  auto filter = [&modvdfs, modFilter](std::u16string_view file) {
       if(FileExt::hasExt(file, u"vdf")) {
         return true;
         }
@@ -83,12 +83,21 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
         // Remove all *.mod files, that are not listed in modvdfs
         auto iter = std::find_if(modvdfs.begin(), modvdfs.end(),
                                  [file](const std::u16string& modname) {
-            return modname==file;
+            // Windows file names: "ODYSSEE.MOD" in the ini is ODYSSEE.mod on disk
+            return std::equal(modname.begin(), modname.end(), file.begin(), file.end(), [](char16_t a, char16_t b) {
+              return (a<128 ? std::tolower(int(a)) : a)==(b<128 ? std::tolower(int(b)) : b);
+              });
             });
         return !modFilter || (modvdfs.end() != iter);
         }
       return false;
-      });
+      };
+  detectVdf(vdf, std::u16string(root), filter);
+  for(auto& overlay:CommandLine::inst().overlayPaths()) {
+    auto data = FileUtil::nestedPath(overlay, {u"Data"}, Dir::FT_Dir);
+    if(FileUtil::exists(data))
+      detectVdf(vdf, data, filter);
+    }
 
   if(!workSrc.empty()) {
     detectSrc(src, std::u16string(workSrc));
@@ -364,6 +373,12 @@ Gothic::Gothic(GameModDescriptor desc) {
   // Resources::loadVdfs(modvdfs, modFilter);
   Resources::mountVdfs(desc.vdf);
   //TODO: -vdfs:physicalfirst
+  // mountWork keeps what is already there, so the overlays go first
+  for(auto& overlay:CommandLine::inst().overlayPaths()) {
+    auto work = FileUtil::nestedPath(overlay, {u"_work"}, Dir::FT_Dir);
+    if(FileUtil::exists(work))
+      Resources::mountWork(work);
+    }
   Resources::mountWork(Gothic::nestedPath({u"_work"}, Dir::FT_Dir));
   detectGothicVersion();
 

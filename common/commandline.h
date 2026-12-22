@@ -33,6 +33,8 @@ class CommandLine {
     std::u16string      cutscenePath() const;
     std::u16string      cutscenePath(ScriptLang lang) const;
     std::u16string_view modPath() const { return gmod; }
+    // Extra game roots (-overlay), highest priority first
+    auto                overlayPaths() const -> const std::vector<std::u16string>& { return overlays; }
     std::u16string      nestedPath(const std::initializer_list<const char16_t*> &name, Tempest::Dir::FileType type) const;
 
     bool                isDevMode()         const { return devmode;      }
@@ -69,6 +71,7 @@ class CommandLine {
 
     GraphicBackend      graphics = GraphicBackend::Vulkan;
     std::u16string      gpath, gmod;
+    std::vector<std::u16string> overlays;
     std::u16string      gscript;
     std::u16string      gcutscene;
     std::string         saveDef;

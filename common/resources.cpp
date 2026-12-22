@@ -39,6 +39,8 @@
 #include <mutex>
 
 #include "gothic.h"
+#include "commandline.h"
+#include "utils/fileutil.h"
 #include "utils/string_frm.h"
 
 #include <dmusic.h>
@@ -198,6 +200,16 @@ Resources::Resources(Tempest::Device &device)
   cube = device.ibo(index, sizeof(index)/sizeof(index[0]));
 
   dxMusic.reset(new Dx8::DirectMusic());
+  // the first path that has a file wins
+  for(auto& overlay:CommandLine::inst().overlayPaths()) {
+    for(auto dir:{u"newworld", u"AddonWorld", u""}) {
+      auto music = FileUtil::nestedPath(overlay, {u"_work",u"Data",u"Music"}, Dir::FT_Dir);
+      if(*dir!=0)
+        music = FileUtil::nestedPath(music, {dir}, Dir::FT_Dir);
+      if(FileUtil::exists(music))
+        dxMusic->addPath(std::move(music));
+      }
+    }
   // G2
   dxMusic->addPath(Gothic::nestedPath({u"_work",u"Data",u"Music",u"newworld"},  Dir::FT_Dir));
   dxMusic->addPath(Gothic::nestedPath({u"_work",u"Data",u"Music",u"AddonWorld"},Dir::FT_Dir));

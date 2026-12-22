@@ -62,6 +62,7 @@ static const char* helpText =
   "  -save q                load the quicksave (save_slot_0.sav) on start\n"
   "  -save q<number>        load the rotating quicksave save_quick_<number>.sav on start\n"
   "  -lastSave              load the newest save on start, or show the main menu if there is none\n"
+  "  -overlay <path>        add a mod folder (Data, System, _work) on top of the game; repeatable\n"
   "  -window                windowed mode\n"
   "  -camera <pitch> <yaw> <zoom>  camera after loading: degrees, yaw relative to the player, zoom 0..1\n"
   "  -time <hh:mm>          time of day after the first load\n"
@@ -153,6 +154,20 @@ CommandLine::CommandLine(int argc, const char** argv) {
       ++i;
       if(i<argc)
         gpath = u16Argv(argv,i);
+      }
+    else if(arg=="-overlay") {
+      ++i;
+      if(i<argc) {
+        auto dir = u16Argv(argv,i);
+        for(auto& c:dir)
+          if(c=='\\')
+            c='/';
+        if(!dir.empty() && dir.back()!='/')
+          dir.push_back('/');
+        if(!FileUtil::exists(dir))
+          Log::e("-overlay: no such directory: \"",argv[i],"\""); else
+          overlays.insert(overlays.begin(),std::move(dir)); // the last one given wins
+        }
       }
     else if(arg=="-devmode") {
       // http://www.gothic-library.ru/publ/marvin/1-1-0-547
@@ -445,6 +460,15 @@ std::u16string CommandLine::cutscenePath(ScriptLang lang) const {
   }
 
 std::u16string CommandLine::nestedPath(const std::initializer_list<const char16_t*>& name, Tempest::Dir::FileType type) const {
+  // Files of an overlay replace those of the game. Directories are not replaced: their content is
+  // merged by whoever reads them.
+  if(type==Dir::FT_File) {
+    for(auto& root:overlays) {
+      auto path = FileUtil::nestedPath(root, name, type);
+      if(FileUtil::exists(path))
+        return path;
+      }
+    }
   return FileUtil::nestedPath(gpath, name, type);
   }
 
