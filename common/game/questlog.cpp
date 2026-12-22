@@ -1,5 +1,6 @@
 #include "questlog.h"
 #include "serialize.h"
+#include "gothic.h"
 
 #include <algorithm>
 
@@ -25,8 +26,12 @@ void QuestLog::setStatus(std::string_view name, QuestLog::Status s) {
   }
 
 void QuestLog::addEntry(std::string_view name, std::string_view entry) {
-  if(auto m = find(name))
+  if(auto m = find(name)) {
     m->entry.emplace_back(entry);
+    // "OrderedLogs" (Ninja patch by szapp): the topic with the newest entry is listed first
+    if(Gothic::settingsGetI("PATCHES","orderedLog")!=0)
+      moveToTop(name);
+    }
   }
 
 void QuestLog::moveToTop(std::string_view name) {

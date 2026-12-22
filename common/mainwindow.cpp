@@ -404,6 +404,8 @@ void MainWindow::paintEvent(PaintEvent& event) {
                     (centered ? AlignHCenter : AlignRight) | AlignBottom);
             if(centered) barY-=row;
             }
+          if(Gothic::settingsGetI("PATCHES","xpBar")!=0)
+            paintXpBar(p,*pl);
           if(showSwimBar) {
             uint32_t gl = pl->guild();
             auto     v  = float(pl->world().script().guildVal().dive_time[gl]);
@@ -1160,6 +1162,13 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
   if(event.key==Event::K_Return)
     act = KeyCodec::ActionGeneric;
 #endif
+  if(event.key==Event::K_RShift && Gothic::settingsGetI("PATCHES","sprint")!=0) {
+    player.setSprint(true);
+    event.accept();
+    return;
+    }
+  if(event.key==Event::K_G)
+    player.quickLoot();
   player.onKeyPressed(act,event.key,mapping);
 
   if(event.key==Event::K_F11) {
@@ -1202,6 +1211,8 @@ void MainWindow::keyRepeatEvent(KeyEvent& event) {
 
 void MainWindow::keyUpEvent(KeyEvent &event) {
   dmaKeyUp(KeyCodec::keyToScanCode(event.key));
+  if(event.key==Event::K_RShift)
+    player.setSprint(false);
   if(uiKeyUp==&video){
     video.keyUpEvent(event);
     if(event.isAccepted())
@@ -1418,6 +1429,25 @@ Size MainWindow::playerBarSize() const {
   const float width = 200.f*scale*float(std::min(w(),800))/800.f;
   const float height = float(barBack->h())*width/float(std::max(barBack->w(),1));
   return Size(int(width),int(height));
+  }
+
+// Level, learning points and the way to the next level, at the top right ("Union XP Bar" of the Spine patches)
+void MainWindow::paintXpBar(Painter& p, const Npc& pl) {
+  const float scale = Gothic::interfaceScale(this);
+  auto&       fnt   = Resources::font(scale);
+  const int   exp   = pl.experience(), next = pl.experienceNext(), level = pl.level();
+  // Gothic 2: the next level is at (level+2)*(level+1)*250 experience
+  int         prev  = (level+1)*level*250;
+  if(prev>=next)
+    prev = 0;
+  const float v     = float(exp-prev)/float(std::max(1,next-prev));
+
+  const int   pad   = std::max(10, margins().right);
+  const int   top   = std::max(10, margins().top) + fnt.pixelSize()*2;
+  drawBar(p,barMisc, w()-pad, top, v, AlignRight | AlignTop);
+
+  string_frm txt("LVL ",level,"  LP ",pl.learningPoints(),"  XP ",exp," / ",next);
+  fnt.drawText(p, w()-pad-fnt.textSize(txt).w, top-fnt.pixelSize()/4, txt);
   }
 
 void MainWindow::drawBar(Painter &p, const Tempest::Texture2d* bar, int x, int y, float v, AlignFlag flg) {

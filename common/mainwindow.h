@@ -83,6 +83,7 @@ class MainWindow : public Tempest::Window {
     void paintFocus     (Tempest::Painter& p, Tempest::Rect rect);
 
     Tempest::Size playerBarSize() const;
+    void paintXpBar(Tempest::Painter& p, const Npc& pl);
     void drawBar(Tempest::Painter& p, const Tempest::Texture2d *bar, int x, int y, float v, Tempest::AlignFlag flg);
     void drawDmaOverlay(Tempest::Painter& p);
     std::vector<GameScript::DmaOverlayItem> dmaOverlay;

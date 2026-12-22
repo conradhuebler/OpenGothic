@@ -608,6 +608,69 @@ void PlayerControl::drawVobRay(DbgPainter& p) const {
     }
   }
 
+void PlayerControl::setSprint(bool held) {
+  sprintHeld = held;
+  }
+
+// "Dauerhaftes Rennen" (Ninja patch by szapp): an animation overlay while the key is held, from 40 strength on
+void PlayerControl::tickSprint(Npc& pl) {
+  if(!sprintHeld && !sprintApplied)
+    return;
+  static const char* overlays[] = {"NINJA_SPRINT_DEFAULT.MDS", "HUMANS_SPRINT.MDS"};
+  const bool wants = sprintHeld && Gothic::settingsGetI("PATCHES","sprint")!=0 && !pl.isDown() &&
+                     pl.attribute(Attribute::ATR_STRENGTH)>=40;
+  if(wants && !sprintApplied) {
+    for(auto name:overlays) {
+      // leave the overlay of a speed potion alone
+      if(pl.hasOverlay(name))
+        return;
+      pl.addOverlay(name,0);
+      if(pl.hasOverlay(name)) {
+        sprintApplied = true;
+        break;
+        }
+      }
+    }
+  else if(!wants && sprintApplied && !pl.isInAir()) {
+    for(auto name:overlays)
+      pl.delOverlay(name);
+    sprintApplied = false;
+    }
+  }
+
+// Takes everything from the dead body or the open chest in focus
+void PlayerControl::quickLoot() {
+  auto w  = Gothic::inst().world();
+  auto pl = Gothic::inst().player();
+  if(w==nullptr || pl==nullptr || pl->isDown() || pl->interactive()!=nullptr || pl->weaponState()!=WeaponState::NoWeapon ||
+     Gothic::settingsGetI("PATCHES","quickLoot")==0)
+    return;
+
+  auto focus = currentFocus;
+  Inventory* from = nullptr;
+  Tempest::Vec3 pos;
+  if(focus.npc!=nullptr && focus.npc->isDead()) {
+    from = const_cast<Inventory*>(&focus.npc->inventory());
+    pos  = focus.npc->position();
+    }
+  else if(focus.interactive!=nullptr && focus.interactive->isContainer() && !focus.interactive->isLocked() &&
+          !focus.interactive->needToLockpick(*pl)) {
+    from = &focus.interactive->inventory();
+    pos  = focus.interactive->position();
+    }
+  if(from==nullptr || (pos-pl->position()).length()>300.f)
+    return;
+
+  std::vector<std::pair<size_t,size_t>> items;
+  for(auto it = from->iterator(Inventory::T_Ransack); it.isValid(); ++it)
+    items.emplace_back(it->clsId(), it.count());
+  for(auto& [id,count]:items) {
+    if(focus.npc!=nullptr)
+      pl->addItem(id,*focus.npc,count); else
+      pl->addItem(id,*focus.interactive,count);
+    }
+  }
+
 void PlayerControl::tickFocus(bool allowAutoLock) {
   auto w=Gothic::inst().world();
   auto pl=Gothic::inst().player();
@@ -1153,6 +1216,8 @@ void PlayerControl::implMove(uint64_t dt) {
   bool  allowRot  = !ctrl[KeyCodec::ActionGeneric] && pl.isRotationAllowed();
 
   Npc::Anim ani = Npc::Anim::Idle;
+
+  tickSprint(pl);
 
   if(controllerBowShot.active()) {
     const auto weapon=pl.inventory().activeWeapon();

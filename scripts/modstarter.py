@@ -7,6 +7,10 @@
   modstarter.py add-game <dir>       add a Gothic installation
   modstarter.py add-spine <dir>      add a Spine "mods" folder
 
+The comfort patches (experience bar, sprint, quick loot, ordered quest log) are
+rebuilt in the engine; the starter writes their switches into the Gothic.ini of
+the working folder.
+
 Every mod gets its own working folder for saves, Gothic.ini and log.txt.
 """
 import configparser
@@ -17,6 +21,13 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+PATCHES = {
+    "xpBar": "XP-Leiste",
+    "sprint": "Dauerhaftes Rennen (rechte Umschalttaste halten, ab 40 Stärke)",
+    "quickLoot": "Quickloot (Taste G)",
+    "orderedLog": "Questlog: zuletzt geänderte Einträge zuerst",
+}
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "opengothic" / "modstarter.json"
 
@@ -37,6 +48,7 @@ def load_config():
         "workdir": str(Path.home() / "Games" / "opengothic"),
         "games": [],
         "spine": [],
+        "patches": {name: True for name in PATCHES},
     }
     if CONFIG.exists():
         cfg.update(json.loads(CONFIG.read_text()))
@@ -140,13 +152,41 @@ def find_mods(cfg):
     return list(mods.values())
 
 
+def write_section(path, section, values):
+    """Set keys of one ini section, everything else stays as the game wrote it."""
+    lines = path.read_text(errors="surrogateescape").splitlines() if path.exists() else []
+    header = f"[{section}]"
+    first = next((i for i, line in enumerate(lines) if line.strip().lower() == header.lower()), None)
+    if first is None:
+        first = len(lines)
+        lines.append(header)
+    end = next((i for i in range(first + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+    kept = [line for line in lines[first + 1:end] if line.strip() and line.split("=")[0].strip() not in values]
+    lines[first + 1:end] = [f"{key}={value}" for key, value in values.items()] + kept
+    path.write_text("\n".join(lines) + "\n", errors="surrogateescape")
+
+
+def patch_folders(cfg):
+    """Spine patches whose files the engine uses: the sprint animations."""
+    if cfg["patches"].get("sprint"):
+        for spine in map(Path, cfg["spine"]):
+            if child(spine / "330", "Data"):
+                return [spine / "330"]
+    return []
+
+
 def start(cfg, mod, extra=()):
     binary = Path(cfg["binary"])
     if not binary.is_file():
         raise FileNotFoundError(f"OpenGothic not found: {binary} (set \"binary\" in {CONFIG})")
     work = Path(cfg["workdir"]) / mod.key
     work.mkdir(parents=True, exist_ok=True)
+    switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
+    write_section(work / "Gothic.ini", "PATCHES", switches)
     args = [str(binary), "-g", str(mod.game)]
+    # the last overlay wins, so the mod comes after the patches
+    for folder in patch_folders(cfg):
+        args += ["-overlay", str(folder)]
     if mod.overlay:
         args += ["-overlay", str(mod.overlay)]
     if mod.ini:
@@ -162,7 +202,7 @@ def window(cfg):
     app = QtWidgets.QApplication(sys.argv)
     win = QtWidgets.QWidget()
     win.setWindowTitle("OpenGothic Modstarter")
-    win.resize(620, 420)
+    win.resize(620, 560)
     layout = QtWidgets.QVBoxLayout(win)
     table = QtWidgets.QTreeWidget()
     table.setHeaderLabels(["Mod", "Version", "Quelle"])
@@ -175,6 +215,14 @@ def window(cfg):
     options.addWidget(marvin)
     options.addStretch()
     layout.addLayout(options)
+    group = QtWidgets.QGroupBox("Patches")
+    switches = QtWidgets.QVBoxLayout(group)
+    for name, text in PATCHES.items():
+        box = QtWidgets.QCheckBox(text)
+        box.setChecked(bool(cfg["patches"].get(name)))
+        box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save_config(cfg)))
+        switches.addWidget(box)
+    layout.addWidget(group)
     buttons = QtWidgets.QHBoxLayout()
     layout.addLayout(buttons)
 

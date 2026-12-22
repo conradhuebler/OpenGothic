@@ -51,6 +51,9 @@ class PlayerControl final {
 
     void  changeZoom(int delta);
     void  tickFocus(bool allowAutoLock);
+    // Comfort features of the Spine patches, rebuilt here; see [PATCHES] in Gothic.ini
+    void  setSprint(bool held);
+    void  quickLoot();
     void  clearFocus();
     void  dropTelekinesisItem();
 
@@ -73,6 +76,10 @@ class PlayerControl final {
     void  tickFly(Npc& pl, const Camera& camera, uint64_t dt);
 
   private:
+    bool  sprintHeld    = false;
+    bool  sprintApplied = false;
+    void  tickSprint(Npc& pl);
+
     enum WeaponAction : uint8_t {
       WeaponClose,
       WeaponMele,
