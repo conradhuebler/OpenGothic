@@ -22,6 +22,8 @@ MoveTrigger::MoveTrigger(Vob* parent, World& world, const zenkit::VMover& mover,
   sfxCloseEnd     = mover.sfx_close_end;
   sfxMoving       = mover.sfx_transitioning;
   visualName      = mover.visual->name;
+  // Velaya moves a visible sign with an invisible mover that carries the same mesh
+  hidden          = !mover.show_visual;
 
   if(mover.cd_dynamic || mover.cd_static) {
     if(auto mesh = Resources::loadMesh(mover.visual->name))
