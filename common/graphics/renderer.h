@@ -126,6 +126,7 @@ class Renderer final {
     void drawReflections  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool underWater);
     void drawUnderwater   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawFog          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
+    void drawZoneFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawTaa          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawFsr2         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview, const Camera& camera, Tempest::Size display);
     void drawDof          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Camera& camera);

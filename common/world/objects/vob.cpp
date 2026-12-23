@@ -229,6 +229,7 @@ std::unique_ptr<Vob> Vob::load(Vob* parent, World& world, const zenkit::VirtualO
       break;
     case zenkit::VirtualObjectType::zCZoneZFog:
     case zenkit::VirtualObjectType::zCZoneZFogDefault:
+      world.addFogZone(reinterpret_cast<const zenkit::VZoneFog&>(vob));
       break;
     case zenkit::VirtualObjectType::zCZoneVobFarPlane:
     case zenkit::VirtualObjectType::zCZoneVobFarPlaneDefault:

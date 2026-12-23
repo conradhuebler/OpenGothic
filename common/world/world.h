@@ -16,6 +16,7 @@
 #include "physics/dynamicworld.h"
 #include "worldobjects.h"
 #include "worldsound.h"
+#include "zonefog.h"
 #include "waypoint.h"
 #include "waymatrix.h"
 
@@ -91,6 +92,7 @@ class World final {
     WorldSound*          sound()          { return &wsound;        }
     DynamicWorld*        physic()   const { return wdynamic.get(); }
     GlobalEffects*       globalFx() const { return globFx.get();   }
+    const ZoneFog&       zoneFog()  const { return fogZones;       }
 
     GameScript&          script()   const;
     GameSession&         gameSession() const { return game; }
@@ -217,6 +219,7 @@ class World final {
 
     void                 addTrigger    (AbstractTrigger* trigger);
     void                 addUntouch    (TriggerUntouch* trigger);
+    void                 addFogZone    (const zenkit::VZoneFog& zone) { fogZones.add(zone); }
     void                 addInteractive(Interactive* inter);
     void                 addStartPoint (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
     void                 addFreePoint  (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
@@ -266,6 +269,7 @@ class World final {
     std::unique_ptr<WorldView>            wview;
     std::unique_ptr<GlobalEffects>        globFx;
     WorldSound                            wsound;
+    ZoneFog                               fogZones;
     WorldObjects                          wobj;
     std::unique_ptr<Npc>                  lvlInspector;
 

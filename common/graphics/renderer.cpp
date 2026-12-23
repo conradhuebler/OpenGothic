@@ -978,6 +978,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     hud(cmd);
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
+  drawZoneFog(cmd, wview, camera);
   if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().rain()>0 && !camera.isInWater()) {
     cmd.setDebugMarker("Rain");
     cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
@@ -1384,6 +1385,36 @@ void Renderer::drawFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Worl
     cmd.setPipeline(shaders.sunShafts);
     cmd.draw(nullptr, 0, 3);
     }
+  }
+
+void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  auto world = Gothic::inst().world();
+  auto game  = Gothic::inst().gameSession();
+  if(world==nullptr || game==nullptr || camera.isInWater())
+    return;
+
+  auto fog = world->zoneFog().at(camera.originLwc());
+  // The haze is the user's choice. Foggy weather is thick enough already
+  const float haze = float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f;
+  const float k    = haze*(1.f-0.7f*std::clamp(game->weather().fog(),0.f,1.f));
+  fog.density2 *= k;
+  fog.sky      *= std::min(k,1.f);
+  if(fog.isEmpty())
+    return;
+
+  struct Push {
+    Vec4  colorDensity2;
+    float sky = 0;
+    } push;
+  push.colorDensity2 = Vec4(fog.color.x,fog.color.y,fog.color.z,fog.density2);
+  push.sky           = fog.sky;
+
+  cmd.setDebugMarker("Zone fog");
+  cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, zbuffer, Sampler::nearest());
+  cmd.setPushData(push);
+  cmd.setPipeline(shaders.zoneFog);
+  cmd.draw(nullptr, 0, 3);
   }
 
 void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview) {
