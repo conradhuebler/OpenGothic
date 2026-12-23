@@ -1807,8 +1807,9 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   setAnimRotate(pl, rot, ani==Npc::Anim::Idle ? rotation : 0, movement.turnRightLeft.any(), dt);
+  // free aiming: the mouse alone turns the hero, not the focus next to him
   if(controllerTarget!=nullptr || pl.isFinishingMove() ||
-     (!mouseCombat && (actrl[ActGeneric] || ani==Npc::Anim::MoveL || ani==Npc::Anim::MoveR))) {
+     (!freeAim && !mouseCombat && (actrl[ActGeneric] || ani==Npc::Anim::MoveL || ani==Npc::Anim::MoveR))) {
     processAutoRotate(pl,rot,dt);
     }
 

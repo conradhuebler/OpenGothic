@@ -866,8 +866,12 @@ auto World::freeAimPoint() const -> std::optional<FreeAim> {
     return std::nullopt;
   fwd /= fwd.length();
 
-  // start beside the hero, so that nothing behind him is hit
-  const auto from = eye + fwd*(npcPlayer->centerPosition()-eye).length();
+  // Start abreast of the hero, so that nothing behind him is hit. Measured along the ground: the distance to the hero
+  // taken along a view that looks down would start well in front of him and leave out what is close.
+  const auto  hero = npcPlayer->centerPosition()-eye;
+  const float flat = fwd.x*fwd.x + fwd.z*fwd.z;
+  const float t    = flat>0.01f ? (hero.x*fwd.x + hero.z*fwd.z)/flat : hero.length();
+  const auto  from = eye + fwd*std::max(0.f,t);
   const auto to   = from + fwd*5000.f;
   const auto hit  = physic()->rayNpc(from,to,npcPlayer);
   FreeAim ret;
@@ -898,8 +902,16 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
 
     const float hitDistance = (aim->point-npc.centerPosition()).length();
     float       distance    = aim->distance;
-    if(hitDistance<140.f) // GFA_MIN_AIM_DIST
-      distance += 140.f;
+    if(game.script()->dmaFreeAim()) {
+      if(hitDistance<140.f) // GFA_MIN_AIM_DIST
+        distance += 140.f;
+      } else {
+      // The arrow leaves from the bow, beside the view: a point further out would lead it past what is close. Only a
+      // point the bow has already reached is moved ahead, so that the arrow does not fly backwards.
+      const float ahead = Tempest::Vec3::dotProduct(aim->eye + aim->forward*distance - pos, aim->forward);
+      if(ahead<30.f)
+        distance += 30.f-ahead;
+      }
 
     // Uniform over a disc whose radius grows as the accuracy sinks; 50 cm is what still hits
     const float a       = float(accuracy)/100.f;

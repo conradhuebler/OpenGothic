@@ -47,7 +47,11 @@ Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für s
   **Vorwärts** (W) zum Schießen.
 - **Bedienung, Gothic-2-Tasten:** Parade-Taste halten, dann Aktionstaste.
 - **Zielen:** Die Maus dreht den Helden und kippt die Kamera. Eine Zielsperre wird dabei gelöst.
-- **Kamera:** Bei gezogener Waffe über der Schulter, mit den Werten der Kamera `CamModGFA` aus GFA.
+- **Kamera:** Bei gezogener Waffe über der Schulter, mit den Werten der Kamera `CamModGFA` aus GFA. Die Blickrichtung folgt
+  immer der Maus; Wände und Decken rücken die Kamera nur näher.
+- **Blick nach unten:** bis 75° (mit GFA-Mod wie bisher 62°). Damit ist der Boden rechnerisch ab etwa 40 cm vor dem Helden erreichbar.
+- **Nahe Ziele:** Der Zielstrahl beginnt neben dem Helden, am Boden gemessen. Ohne GFA zielt der Pfeil genau auf den
+  Punkt unter dem Fadenkreuz, auch ganz nah. Der Held dreht sich nicht von selbst zum Gegner.
 - **Fadenkreuz:** vom Programm gezeichnet, gelb über einer Figur.
 - **Fertigkeit:** Sie streut den Pfeil nach der Formel und den Vorgaben von GFA, mit der Trefferchance des Talents als
   Genauigkeit. Bei 100 % weicht er höchstens 10 cm ab, bei wenig Fertigkeit 46 bis 75 cm.
@@ -58,14 +62,13 @@ Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für s
   Rückstoß (nur mit GFA). Gothic 1 bleibt unverändert.
 - **Herkunft:** Kamerawerte und Streuformel nach [Gothic Free Aim](https://github.com/szapp/GothicFreeAim),
   Copyright (c) 2016-2024 Sören Zapp, MIT-Lizenz.
-- **Geprüft** (nur mit einem vorübergehenden Testtreiber, Gothic II, Gothic-1-Tasten, Bogen, Ork in 8 m): Ziehen,
-  Schulterkamera, Drehen mit der Maus beim Zielen, Schuss, Treffer und Schaden (10 von 10), Abschalten im laufenden
-  Spiel.
-- **Nicht geprüft:** Fadenkreuz im Bild, Gothic-2-Tasten, Armbrust, Velaya, Mods mit GFA.
-- **Offen:** Die Wirkung der Fertigkeit ist nicht belegt. Gegen den Ork in 8 m traf auch Fertigkeit 10 jedes Mal. Bei
-  Menschen und Schafen in 8 m berührten in ersten Messungen nur wenige Pfeile das Ziel, auch bei Fertigkeit 100;
-  Ursache ungeklärt.
-- **Bekannt:** Liegt eine Geländekante im Weg, kann der Pfeil hängenbleiben, obwohl die höhere Kamera darüber hinwegsieht.
+- **Geprüft** (nur mit einem vorübergehenden Testtreiber, Gothic II, Gothic-1-Tasten, Bogen): Ziehen, Kamera, Drehen
+  mit der Maus, Treffer am Ork in 8 m; Blickwinkel draußen und in drei Innenräumen; am Schaf in 80, 100, 150 und
+  300 cm bei Fertigkeit 100 alle 16 Pfeile, bei denen das Fadenkreuz eine Figur meldete; Fadenkreuz im Bild.
+- **Nicht geprüft:** Gothic-2-Tasten, Armbrust, Velaya, Mods mit GFA.
+- **Offen:** Die Wirkung der Fertigkeit ist nicht belegt. Gegen den Ork in 8 m traf auch Fertigkeit 10 jedes Mal.
+- **Bekannt:** Befreundete Figuren nehmen keinen Schaden und reagieren auf den Beschuss. Liegt eine Geländekante im Weg,
+  kann der Pfeil hängenbleiben, obwohl die höhere Kamera darüber hinwegsieht (vermutet).
 
 ## Schläge merken (`attackBuffer`, an)
 Status: 🤖 KI-geschrieben. Im Spiel nicht geprüft.

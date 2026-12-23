@@ -1077,8 +1077,21 @@ void DynamicWorld::moveBullet(BulletBody &b, const Tempest::Vec3& dir, uint64_t 
 
   world->rayCast(pos, to, callback);
 
+  // A step of the flight can reach a character and the ground behind it, the character comes first. Looked at for aimed
+  // arrows only, which also come down steeply onto what is close.
+  Npc* inFront = nullptr;
+  if(!isSpell && b.cb!=nullptr && b.cb->isAimed() && callback.matId!=zenkit::MaterialGroup::NONE) {
+    const auto at = pos + (to-pos)*float(callback.m_closestHitFraction);
+    if(auto ptr = npcList->rayTest(pos,at,b.targetRange(),b.cb->shooter()))
+      inFront = ptr->toNpc();
+    }
+
   bool stopBullet = false;
-  if(callback.matId != zenkit::MaterialGroup::NONE) {
+  if(inFront!=nullptr) {
+    stopBullet = b.cb->onCollide(*inFront);
+    b.move(pos + (to-pos)*float(callback.m_closestHitFraction));
+    }
+  else if(callback.matId != zenkit::MaterialGroup::NONE) {
     if(isSpell){
       if(b.cb!=nullptr)
         b.cb->onCollide(callback.matId);
@@ -1117,7 +1130,7 @@ void DynamicWorld::moveBullet(BulletBody &b, const Tempest::Vec3& dir, uint64_t 
         }
       }
     } else {
-    if(auto ptr = npcList->rayTest(pos,to,b.targetRange(),nullptr)) {
+    if(auto ptr = npcList->rayTest(pos,to,b.targetRange(),b.cb!=nullptr ? b.cb->shooter() : nullptr)) {
       if(b.cb!=nullptr)
         stopBullet |= b.cb->onCollide(*ptr->toNpc()); else
         stopBullet  = true;

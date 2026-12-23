@@ -548,10 +548,14 @@ bool Camera::isFreeAim() const {
   auto w = Gothic::inst().world();
   if(camMarvinMod!=M_Normal || fpEnable || lbEnable || w==nullptr)
     return false;
-  // spells are only aimed with Gothic Free Aim
-  if(camMod==Magic)
-    return w->script().dmaFreeAim();
-  return camMod==Ranged && w->script().freeAim();
+  if(camMod!=Ranged && camMod!=Magic)
+    return false;
+  // Gothic II takes the ranged camera for magic too; spells are only aimed with Gothic Free Aim
+  if(w->script().dmaFreeAim())
+    return true;
+  const auto pl = w->player();
+  return pl!=nullptr && (pl->weaponState()==WeaponState::Bow || pl->weaponState()==WeaponState::CBow) &&
+         w->script().freeAim();
   }
 
 const zenkit::ICamera& Camera::cameraDef() const {
@@ -937,6 +941,11 @@ void Camera::tickThirdPerson(float dtF) {
     inter.heightOffset.reset();
     }
 
+  // Free aim looks further down than the camera goes: close to the hero the ground would else be out of reach
+  const float viewElevation = orbitSpin.x;
+  if(isFreeAim())
+    orbitSpin.x = std::min(orbitSpin.x,85.f);
+
   // Inventory has its own composed view; gameplay pitch must not tilt that preset.
   // Keep the input pitch untouched so closing inventory restores the player's view.
   if(camMod==Inventory) orbitSpin.x=def.best_elevation;
@@ -954,6 +963,18 @@ void Camera::tickThirdPerson(float dtF) {
 
   auto dir = Vec3{0,0,1};
   rotOffsetMat.project(dir);
+
+  if(isFreeAim()) {
+    // The view follows the mouse, whatever is in the way: walls and ceilings only bring the camera closer. The steep
+    // fallback view below would take the aim away from the player.
+    const auto aimed = calcLookAtAngles(inter.target + dir*range, inter.target, inter.rotOffset, state.spin);
+    if(def.collision!=0)
+      range = std::max(30.f, calcCameraColision(inter.target, dir, aimed, range));
+    origin = inter.target + dir*range;
+    angles = aimed;
+    angles.x += viewElevation-orbitSpin.x;
+    return;
+    }
 
   if(true && def.collision!=0) {
     auto rotation = calcLookAtAngles(inter.target + dir*range, inter.target, inter.rotOffset, state.spin);
@@ -1074,6 +1095,13 @@ Vec3 Camera::clampRotation(Tempest::Vec3 spin) {
   // Clamping an unwrapped yaw can turn a small boundary crossing into a half-turn.
   spin.y = CameraMath::yawNear(spin.y,plSpin.y);
   spin = spin - plSpin;
+
+  // 75 degrees down for the view of free aim, which lies rot_offset_x above the camera; a mod with GFA keeps its own
+  if(isFreeAim()) {
+    const auto w = Gothic::inst().world();
+    if(!w->script().dmaFreeAim())
+      maxElev = 75.f + cameraDef().rot_offset_x;
+    }
 
   spin.x = std::clamp(spin.x, minElev, maxElev);
   return (spin + plSpin);
