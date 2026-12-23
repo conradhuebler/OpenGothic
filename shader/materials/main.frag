@@ -442,7 +442,7 @@ float waterFoam(float height, float amplitude) {
     // Look a meter and a half to each side. A shore has water as shallow on at least one side; a body, a leg or a
     // post standing in the water has deeper water all around and gets no foam. A swimmer or a boat just under the
     // surface of deep water is no surf either.
-    const vec2 px = clamp(150.0/vec2(length(dFdx(shInp.pos)), length(dFdy(shInp.pos))), vec2(2), vec2(64));
+    const vec2 px = clamp(150.0/vec2(length(dFdx(shInp.pos)), length(dFdy(shInp.pos))), vec2(2), vec2(700)); // wider than a swimmer on screen
     const float a0 = shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(px.x,0)).y;
     const float a1 = shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(px.x,0)).y;
     const float a2 = shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(0,px.y)).y;
