@@ -246,6 +246,11 @@ void GameScript::dmaItemInfo(const Item& item) {
     dma->eventItemInfo(item);
   }
 
+void GameScript::dmaDialogBegin(Npc& npc, Npc& player) {
+  if(dma!=nullptr)
+    dma->eventDialogBegin(npc,player);
+  }
+
 void GameScript::dmaDialogChoice(const DlgChoice* choice, bool subChoice, int selection) {
   if(dma!=nullptr) {
     ScopeVar self(*vm.global_self(),vm.global_self()->get_instance());

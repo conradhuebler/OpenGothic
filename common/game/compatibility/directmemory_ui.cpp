@@ -65,6 +65,14 @@ int fontHeight(const std::string& font, float scale) {
   }
 }
 
+// ZS_Talk_Loop of Archolos 2.0 goes on until oCInformationManager.Npc is set: without it no talk ever ends,
+// the hero stays marked as talking and nobody else answers him. The last partner stays there after the talk,
+// since the loop may look for the first time when the talk is over.
+void DirectMemory::eventDialogBegin(Npc& npc, Npc& player) {
+  infoManager.Npc    = ptrOf(npc);
+  infoManager.Player = ptrOf(player);
+  }
+
 // CoM's InformationManager hook reads Gothic's private dialog widget. Feed the
 // same recipe-selection rules from OpenGothic's real choices instead. Keep the
 // mod's CRAFTINGVIEW_SHOW/HIDE for the contents, localization and recipe data.

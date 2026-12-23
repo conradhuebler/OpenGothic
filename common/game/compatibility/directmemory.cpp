@@ -638,6 +638,7 @@ void DirectMemory::setupEngineMemory() {
   const ptr32_t ContentParserAddress           = 11223232;
   const ptr32_t ZFONTMAN                       = 11221460;
   const ptr32_t OCNPCFOCUS__FOCUSLIST_G2       = 11208440;
+  const ptr32_t MEMINT_oCInformationManager    = 11191384;
 
   mem32.pin(&versionHint,   GothicFirstInstructionAddress,  4, "MEMINT_ReportVersionCheck");
   mem32.pin(&oGame_Pointer, MEMINT_oGame_Pointer_Address,   4, "oGame*");
@@ -645,6 +646,7 @@ void DirectMemory::setupEngineMemory() {
   mem32.pin(&zTimer,        MEMINT_zTimer_Address,          sizeof(zTimer), "zTimer");
   mem32.pin(&zFactory_Ptr,  ZFACTORY,                       4, "zFactory*");
   mem32.pin(&fontMan_Ptr,   ZFONTMAN,                       4, "zCFontMan*");
+  mem32.pin(&infoManager,   MEMINT_oCInformationManager,    sizeof(infoManager), "oCInformationManager");
   parserBase = ContentParserAddress;
   mem32.pin(ContentParserAddress, sizeof(zCParser), Mem32::Type::zCParser);
   mem32.pin(&focusList, OCNPCFOCUS__FOCUSLIST_G2, sizeof(focusList), "OCNPCFOCUS__FOCUSLIST_G2");

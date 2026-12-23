@@ -96,6 +96,7 @@ class DirectMemory {
     bool        eventDropVob(Npc& npc, Item& item);
     void        eventInventoryOpen(Npc& npc);
     void        eventItemInfo(const Item& item);
+    void        eventDialogBegin(Npc& npc, Npc& player);
     void        eventDialogChoice(const GameScript::DlgChoice* choice, bool subChoice, int selection);
     bool        eventSellItem(Npc& npc, Item& item);
     void        eventEquipItem(Npc& npc, Item& item, bool equip);
@@ -178,6 +179,7 @@ class DirectMemory {
     ptr32_t     zFactory_Ptr    = 0;
     ptr32_t     fontMan_Ptr     = 0;
     ptr32_t     focusList[6]    = {};
+    Compatibility::oCInformationManager infoManager = {};
 
     ptr32_t     scriptVariables = 0;
     // the variables of the script in the pretended memory: a slot (20 bytes) holds a variable, five elements of an int
