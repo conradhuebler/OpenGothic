@@ -3,11 +3,17 @@
 
 #include "world/objects/interactive.h"
 #include "world/objects/npc.h"
+#include "world/world.h"
 #include "utils/gthfont.h"
 #include "utils/keycodec.h"
 #include "gothic.h"
 
 using namespace Tempest;
+
+static bool scriptKey(int32_t key) {
+  auto* world = Gothic::inst().world();
+  return world!=nullptr && world->script().dmaDocumentKey(key);
+  }
 
 DocumentMenu::DocumentMenu(const KeyCodec& key)
   :keycodec(key) {
@@ -52,6 +58,7 @@ void DocumentMenu::close() {
     return;
   active=false;
   pageMasks.clear();
+  scriptKey(KeyCodec::keyToScanCode(Event::K_ESCAPE)); // the script forgets its book
 
   if(auto pl = Gothic::inst().player())
     pl->setInteraction(nullptr);
@@ -64,7 +71,8 @@ void DocumentMenu::keyDownEvent(KeyEvent &e) {
     }
 
   if(e.key!=Event::K_ESCAPE && keycodec.tr(e)!=KeyCodec::Inventory){
-    e.ignore();
+    if(!scriptKey(KeyCodec::keyToScanCode(e.key)))
+      e.ignore();
     return;
     }
   close();
@@ -84,7 +92,12 @@ void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
     mh = std::max(mh,float(back->h())*scale);
     }
 
-  k = std::min(1.f,float(800.f+float(document.margins.xMargin()))*scale/std::max(mw,1.f));
+  float maxW = float(800.f+float(document.margins.xMargin()))*scale;
+  if(document.pages.size()>1) {
+    // The margins of a book are made for pages of their full width, a squeezed one leaves a column of a word or two
+    maxW = std::max(maxW,float(w()-margins().xMargin()));
+    }
+  k = std::min(1.f,maxW/std::max(mw,1.f));
   x = SafeArea::center(w(),int(k*mw),margins().left,margins().right);
   y = SafeArea::center(h(),int(mh),margins().top,margins().bottom);
   }
@@ -138,12 +151,6 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
     if(!back)
       continue;
 
-    auto mgr = (i.flg&F_Margin) ? i.margins : document.margins;
-    mgr.left   = int(float(mgr.left)  *scale);
-    mgr.right  = int(float(mgr.right) *scale);
-    mgr.top    = int(float(mgr.top)   *scale);
-    mgr.bottom = int(float(mgr.bottom)*scale);
-
     const int w = int(k*scale*float(back->w()));
     const int h = int(  scale*float(back->h()));
 
@@ -153,11 +160,22 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
 
     p.setBrush(Color(0.04f,0.04f,0.04f,1));
 
-    fnt->drawText(p,x+mgr.left,
-                  y+mgr.top+fnt->pixelSize(),
-                  w - mgr.xMargin(),
-                  h - mgr.yMargin(),
-                  i.text, Tempest::AlignLeft);
+    int  textY = 0;
+    auto print = [&](std::string_view text, Margin mgr) {
+      mgr.left   = int(float(mgr.left)  *scale);
+      mgr.right  = int(float(mgr.right) *scale);
+      mgr.top    = std::max(textY,int(float(mgr.top)*scale));
+      mgr.bottom = int(float(mgr.bottom)*scale);
+      fnt->drawText(p,x+mgr.left,
+                    y+mgr.top+fnt->pixelSize(),
+                    w - mgr.xMargin(),
+                    h - mgr.yMargin(),
+                    text, Tempest::AlignLeft);
+      return mgr.top + fnt->textSize(w-mgr.xMargin(),text).h;
+      };
+    for(auto& t:i.printed)
+      textY = print(t.text,t.margins);
+    print(i.text,(i.flg&F_Margin) ? i.margins : document.margins);
 
     if(document.showPlayer && cursor!=nullptr && pl!=nullptr) {
       auto  pos = pl->position();

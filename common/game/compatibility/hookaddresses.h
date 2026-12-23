@@ -55,5 +55,6 @@ namespace HookAdr {
   // LeGo mods that write further values of the status screen, also answered when it is shown
   constexpr uint32_t StatusScreenValues     = 0x47E8A0;
   constexpr uint32_t StatusScreenInit       = 0x47D650;
+  constexpr uint32_t DocumentKey            = 0x65F450; // zCViewDocumentManager::HandleEvent: [esp+4] = key, the hook of Odyssee turns the pages of a book
   constexpr uint32_t FocusNameColor         = 0x6C3B79; // _FOCUSNAMES of LeGo, see focusColor
   }

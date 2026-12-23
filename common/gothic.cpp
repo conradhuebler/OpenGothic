@@ -1593,6 +1593,11 @@ void Gothic::doc_setmargins(int handle, int page, int left, int top, int right, 
     return;
   if(page>=0 && size_t(page)<doc->pages.size()){
     auto& pg = doc->pages[size_t(page)];
+    if(!pg.text.empty() && (pg.flg&DocumentMenu::F_Margin)) {
+      // the page number of a book of Odyssee: other margins for the text that follows
+      pg.printed.push_back({std::move(pg.text),pg.margins});
+      pg.text.clear();
+      }
     pg.margins = Tempest::Margin(left,right,top,bottom);
     pg.flg     = DocumentMenu::Flags(pg.flg | DocumentMenu::F_Margin);
     } else {

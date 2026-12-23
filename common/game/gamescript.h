@@ -104,6 +104,7 @@ class GameScript final {
     void         dmaItemTaken(Npc& owner, Item& item);
     int          dmaChangeAttribute(Npc& npc, int attribute, int change);
     void         dmaKey(int key);
+    bool         dmaDocumentKey(int key);
     void         dmaKeyState(int key, bool down);
     bool         isScriptMapOpen() const;
     void         closeScriptMap();

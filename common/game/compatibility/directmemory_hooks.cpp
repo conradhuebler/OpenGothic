@@ -59,6 +59,7 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::StatusScreenValues,
     HookAdr::StatusScreenInit,
     HookAdr::FocusNameColor,
+    HookAdr::DocumentKey,
     HookAdr::EquipItem,
     HookAdr::EquipBestWeapons,
     HookAdr::UnequipItem,

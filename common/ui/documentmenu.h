@@ -4,6 +4,9 @@
 #include <Tempest/Texture2d>
 #include <Tempest/Timer>
 
+#include <string>
+#include <vector>
+
 class KeyCodec;
 
 class DocumentMenu : public Tempest::Widget {
@@ -17,12 +20,18 @@ class DocumentMenu : public Tempest::Widget {
       F_Font  =4
       };
 
+    struct Text {
+      std::string     text;
+      Tempest::Margin margins;
+      };
+
     struct Page {
       std::string     img;
       std::string     text;
       std::string     font;
       Tempest::Margin margins;
       Flags           flg=F_None;
+      std::vector<Text> printed; // the text above, printed before the margins of the page were changed
       };
 
     // TODO: set default values for these

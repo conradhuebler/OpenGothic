@@ -212,6 +212,10 @@ void GameScript::dmaKey(int key) {
     dma->eventKey(key);
   }
 
+bool GameScript::dmaDocumentKey(int key) {
+  return dma!=nullptr && dma->eventDocumentKey(key);
+  }
+
 bool GameScript::isScriptMapOpen() const {
   return dma!=nullptr && dma->isSpriteMapOpen();
   }

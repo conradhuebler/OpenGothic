@@ -61,6 +61,19 @@ void DirectMemory::eventKey(int key) {
   fireHook(HookAdr::KeyEvent,r);
   }
 
+/// A key while a document is open. True if the script turns the page: it queues a command that shows the document again
+/// and makes the key Escape, so that the original engine closes the old one.
+bool DirectMemory::eventDocumentKey(int key) {
+  constexpr int32_t KEY_ESCAPE = 1;
+  if(!hasHook(HookAdr::DocumentKey))
+    return false;
+  HookRegs r;
+  r.edi     = uint32_t(key);
+  r.args    = {key};
+  fireHook(HookAdr::DocumentKey,r);
+  return key!=KEY_ESCAPE && r.args[0]==KEY_ESCAPE;
+  }
+
 /// The player has come into another zone of the music
 void DirectMemory::eventZoneMusic(std::string_view name) {
   if(!hasHook(HookAdr::ZoneMusicChanged))

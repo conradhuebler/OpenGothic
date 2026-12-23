@@ -82,6 +82,7 @@ class DirectMemory {
     void        eventItemTaken(Npc& owner, Item& item);
     int         eventChangeAttribute(Npc& npc, int attribute, int change);
     void        eventKey(int key);
+    bool        eventDocumentKey(int key);
     void        eventKeyState(int key, bool down);
     bool        isSpriteMapOpen() const;
     void        closeSpriteMap();
