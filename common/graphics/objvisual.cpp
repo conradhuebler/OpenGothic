@@ -36,6 +36,7 @@ ObjVisual::ObjVisual(ObjVisual&& other) {
   mdlShown      = other.mdlShown;
   animMode      = other.animMode;
   animStrength  = other.animStrength;
+  hiddenPfx     = std::move(other.hiddenPfx);
   }
 
 ObjVisual& ObjVisual::operator =(ObjVisual&& other) {
@@ -65,6 +66,7 @@ ObjVisual& ObjVisual::operator =(ObjVisual&& other) {
   mdlShown      = other.mdlShown;
   animMode      = other.animMode;
   animStrength  = other.animStrength;
+  hiddenPfx     = std::move(other.hiddenPfx);
   return *this;
   }
 
@@ -202,29 +204,41 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
     case zenkit::VisualType::DECAL: {
       // *.TGA
       if(vob.sprite_camera_facing_mode!=zenkit::SpriteAlignment::NONE) {
-        setType(M_Pfx);
-        pfx = world.addPfxView(vob);
-        pfx.setActive(true);
-        pfx.setLooped(true);
+        setPfx(vob,world);
         }
       else if(auto decal = dynamic_cast<const zenkit::VisualDecal*>(vob.visual.get())) {
         setType(M_Mesh);
-        mesh.view = world.addDecalView(*decal);
+        mesh.decal = Resources::decalMesh(*decal);
+        if(vob.show_visual)
+          mesh.view = world.addDecalView(*decal);
         }
       break;
       }
     case zenkit::VisualType::PARTICLE_EFFECT: {
       // *.PFX
-      setType(M_Pfx);
-      pfx = world.addPfxView(vob);
-      pfx.setActive(true);
-      pfx.setLooped(true);
+      setPfx(vob,world);
       break;
       }
     case zenkit::VisualType::AI_CAMERA:
     case zenkit::VisualType::UNKNOWN:
       break;
     }
+  }
+
+void ObjVisual::setPfx(const zenkit::VirtualObject& vob, World& world) {
+  setType(M_Pfx);
+  if(!vob.show_visual || !vob.vob_name.empty()) {
+    // Scripts find vobs by the name. The level data may be gone by then
+    hiddenPfx = std::make_shared<zenkit::VirtualObject>();
+    hiddenPfx->visual = vob.visual;
+    hiddenPfx->bias   = vob.bias;
+    hiddenPfx->sprite_camera_facing_mode = vob.sprite_camera_facing_mode;
+    }
+  if(!vob.show_visual)
+    return;
+  pfx = world.addPfxView(vob);
+  pfx.setActive(true);
+  pfx.setLooped(true);
   }
 
 void ObjVisual::setObjMatrix(const Tempest::Matrix4x4& obj) {
@@ -251,6 +265,16 @@ void ObjVisual::setObjMatrix(const Tempest::Matrix4x4& obj) {
 void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Matrix4x4& obj) {
   switch(type) {
     case M_Mesh: {
+      if(mesh.decal!=nullptr) {
+        if(!show) {
+          mesh.view = MeshObjects::Mesh();
+          } else
+        if(mesh.view.isEmpty()) {
+          mesh.view = world.addStaticView(mesh.decal,true);
+          mesh.view.setObjMatrix(obj);
+          }
+        break;
+        }
       if(mesh.proto==nullptr)
         break;
       if(!show) {
@@ -294,8 +318,19 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
         }
       break;
       }
+    case M_Pfx: {
+      if(!show) {
+        pfx = PfxEmitter();
+        } else
+      if(pfx.isEmpty() && hiddenPfx!=nullptr) {
+        pfx = world.addPfxView(*hiddenPfx);
+        pfx.setObjMatrix(obj);
+        pfx.setActive(true);
+        pfx.setLooped(true);
+        }
+      break;
+      }
     case M_None:
-    case M_Pfx:
     case M_Bundle:
       break;
     }

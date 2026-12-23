@@ -12,6 +12,7 @@
 #include "world/triggers/codemaster.h"
 #include "world/triggers/triggerlist.h"
 #include "world/triggers/triggerscript.h"
+#include "world/triggers/triggeruntouch.h"
 #include "world/triggers/triggerworldstart.h"
 #include "world/triggers/zonetrigger.h"
 #include "world/triggers/messagefilter.h"
@@ -182,7 +183,7 @@ std::unique_ptr<Vob> Vob::load(Vob* parent, World& world, const zenkit::VirtualO
     case zenkit::VirtualObjectType::oCTouchDamage:
       return std::unique_ptr<Vob>(new TouchDamage(parent,world,reinterpret_cast<const zenkit::VTouchDamage&>(vob),flags));
     case zenkit::VirtualObjectType::zCTriggerUntouch:
-      return std::unique_ptr<Vob>(new Vob(parent,world,vob,flags));
+      return std::unique_ptr<Vob>(new TriggerUntouch(parent,world,reinterpret_cast<const zenkit::VTriggerUntouch&>(vob),flags));
     case zenkit::VirtualObjectType::zCMoverController:
       return std::unique_ptr<Vob>(new MoverControler(parent,world,reinterpret_cast<const zenkit::VMoverController&>(vob),flags));
     case zenkit::VirtualObjectType::zCEarthquake:

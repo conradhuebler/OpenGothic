@@ -4,6 +4,7 @@
 
 #include "graphics/mesh/animmath.h"
 #include "game/serialize.h"
+#include "utils/fileext.h"
 #include "world/world.h"
 
 using namespace Tempest;
@@ -25,7 +26,7 @@ MoveTrigger::MoveTrigger(Vob* parent, World& world, const zenkit::VMover& mover,
   // Velaya moves a visible sign with an invisible mover that carries the same mesh
   hidden          = !mover.show_visual;
 
-  if(mover.cd_dynamic || mover.cd_static) {
+  if((mover.cd_dynamic || mover.cd_static) && !FileExt::hasExt(visualName,"PFX")) {
     if(auto mesh = Resources::loadMesh(mover.visual->name))
       physic = PhysicMesh(*mesh,*world.physic(),true);
     }
@@ -134,13 +135,14 @@ void MoveTrigger::setVobVisual(bool show, bool collideDynamic) {
   hidden = !show;
   if(hidden) {
     view = MeshObjects::Mesh();
+    pfx  = PfxEmitter();
     } else {
     invalidateView();
     }
   if(!collideDynamic) {
     physic = PhysicMesh();
     } else
-  if(physic.isEmpty()) {
+  if(physic.isEmpty() && !FileExt::hasExt(visualName,"PFX")) {
     if(auto mesh = Resources::loadMesh(visualName)) {
       physic = PhysicMesh(*mesh,*world.physic(),true);
       physic.setObjMatrix(transform());
@@ -151,6 +153,16 @@ void MoveTrigger::setVobVisual(bool show, bool collideDynamic) {
 void MoveTrigger::invalidateView() {
   if(hidden)
     return;
+  if(FileExt::hasExt(visualName,"PFX")) {
+    // fires and magic that move, the light of the teleports in Velaya
+    if(pfx.isEmpty()) {
+      pfx = world.addPfxView(visualName);
+      pfx.setObjMatrix(transform());
+      pfx.setActive(true);
+      pfx.setLooped(true);
+      }
+    return;
+    }
   if(isDynamic() && !view.isEmpty())
     return;
 
@@ -163,6 +175,7 @@ void MoveTrigger::invalidateView() {
 void MoveTrigger::moveEvent() {
   AbstractTrigger::moveEvent();
   view  .setObjMatrix(transform());
+  pfx   .setObjMatrix(transform());
   physic.setObjMatrix(transform());
   }
 

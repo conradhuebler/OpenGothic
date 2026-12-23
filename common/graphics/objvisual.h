@@ -59,6 +59,7 @@ class ObjVisual {
       PhysicMesh        physic;
       MeshObjects::Mesh view;
       const ProtoMesh*  proto = nullptr;
+      const ProtoMesh*  decal = nullptr;
       };
 
     union {
@@ -75,8 +76,10 @@ class ObjVisual {
     bool                mdlShown     = true;
     zenkit::AnimationType animMode   = zenkit::AnimationType::NONE;
     float               animStrength = 0;
+    std::shared_ptr<zenkit::VirtualObject> hiddenPfx; // to make the particles or the decal again
 
     void cleanup();
     void setType(Type t);
+    void setPfx(const zenkit::VirtualObject& vob, World& world);
   };
 
