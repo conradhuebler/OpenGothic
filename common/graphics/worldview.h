@@ -60,6 +60,7 @@ class WorldView {
                            const Tempest::Matrix4x4* shadow, const Tempest::Matrix4x4* shadowLwc);
     void setCameraObstructionFade(float distance, const Tempest::Vec4& target) { sGlobal.setCameraObstructionFade(distance, target); }
     void setWaterLevel(float y, float waves) { sGlobal.setWaterLevel(y, waves); }
+    void setSwimmer(const Tempest::Vec4& v) { sGlobal.setSwimmer(v); }
     void setSkyIrradiance(const Tempest::Texture2d& t) { sGlobal.skyIrradiance = &t; }
 
     void dbgLights      (DbgPainter& p) const;

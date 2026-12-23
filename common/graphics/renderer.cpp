@@ -539,6 +539,15 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
       }
     }
   wview.setWaterLevel(waterLevel, waterWaves);
+  // no foam on and around the hero: in screen space the own body looks like a shallow shore
+  Tempest::Vec4 swimmer;
+  if(auto world = Gothic::inst().world()) {
+    if(auto pl = world->player()) {
+      const auto p = pl->centerPosition();
+      swimmer = Tempest::Vec4(p.x, p.y, p.z, 140.f);
+      }
+    }
+  wview.setSwimmer(swimmer);
   }
 
 void Renderer::resetViewport(Tempest::Size res, Tempest::Size fullRes) {

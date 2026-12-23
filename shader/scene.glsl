@@ -52,6 +52,7 @@ struct SceneDesc {
   float waterFoam;       // strength of the foam on shores and wave crests, 0 for none
   float bumpMapping;     // depth of the relief taken from the brightness of textures, 0 for none
   vec4  weather;         // rain, cloud cover, fog, lightning
+  vec4  swimmer;         // position of the hero, w: radius without foam around it, 0 for none
   };
 
 struct LightSource {

@@ -143,6 +143,7 @@ class SceneGlobals final {
       float                           waterFoam = 0;   // strength of the foam on shores and wave crests
       float                           bumpMapping = 0; // depth of the relief taken from the brightness of textures
       Tempest::Vec4                   weather = {};    // rain, cloud cover, fog, lightning
+      Tempest::Vec4                   swimmer = {};    // hero position, w: radius without foam
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -158,6 +159,7 @@ class SceneGlobals final {
     void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setBumpMapping(float strength) { uboGlobalCpu.bumpMapping = strength; }
     void                              setWeather(const Tempest::Vec4& w) { uboGlobalCpu.weather = w; }
+    void                              setSwimmer(const Tempest::Vec4& v) { uboGlobalCpu.swimmer = v; }
     void                              setShadowDebug(bool on) { uboGlobalCpu.shadowDebug = on ? 1.f : 0.f; }
     bool                              shadowDebug() const { return uboGlobalCpu.shadowDebug>0; }
     uint64_t                          windPeriod = 6000;

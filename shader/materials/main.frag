@@ -456,7 +456,9 @@ float waterFoam(float height, float amplitude) {
   // Whitecaps need waves of some height, a harbour or a pond has none
   const float crest = smoothstep(0.4, 0.8, height/amplitude) * smoothstep(12.0, 40.0, amplitude);
 
-  const float cover = clamp(max(shore, crest)*scene.waterFoam, 0.0, 1.0);
+  float       cover = clamp(max(shore, crest)*scene.waterFoam, 0.0, 1.0);
+  if(scene.swimmer.w>0.0 && abs(shInp.pos.y - scene.swimmer.y)<250.0)
+    cover *= smoothstep(scene.swimmer.w, scene.swimmer.w*1.6, length(shInp.pos.xz - scene.swimmer.xz));
   // Bubbles give the patches their grain
   const float grain = 0.75 + 0.25*foamNoise(q*53.0 - flow*5.0);
   return smoothstep(0.0, 0.25, cover*1.1 - gaps) * grain;
