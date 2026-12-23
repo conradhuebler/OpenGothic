@@ -38,6 +38,14 @@
 using namespace Tempest;
 using namespace FileUtil;
 
+static bool sameFileName(std::u16string_view a, std::u16string_view b) {
+  a = a.substr(a.rfind(u'/')+1);
+  b = b.substr(b.rfind(u'/')+1);
+  return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](char16_t a, char16_t b) {
+    return (a<128 ? std::tolower(int(a)) : a)==(b<128 ? std::tolower(int(b)) : b);
+    });
+  }
+
 GameModDescriptor::GameModDescriptor()
   : GameModDescriptor(CommandLine::inst().modPath(), CommandLine::inst().nestedPath({u"Data"},Dir::FT_Dir), u"") {
   }
@@ -86,20 +94,27 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
         auto iter = std::find_if(modvdfs.begin(), modvdfs.end(),
                                  [file](const std::u16string& modname) {
             // Windows file names: "ODYSSEE.MOD" in the ini is ODYSSEE.mod on disk
-            return std::equal(modname.begin(), modname.end(), file.begin(), file.end(), [](char16_t a, char16_t b) {
-              return (a<128 ? std::tolower(int(a)) : a)==(b<128 ? std::tolower(int(b)) : b);
-              });
+            return sameFileName(modname, file);
             });
         return !modFilter || (modvdfs.end() != iter);
         }
       return false;
       };
   detectVdf(vdf, std::u16string(root), filter);
+  std::vector<std::u16string> inOverlays;
   for(auto& overlay:CommandLine::inst().overlayPaths()) {
+    std::vector<std::u16string> files;
     auto data = FileUtil::nestedPath(overlay, {u"Data"}, Dir::FT_Dir);
     if(FileUtil::exists(data))
-      detectVdf(vdf, data, filter);
+      detectVdf(files, data, filter);
+    // Two copies of a mod: an archive replaces the one of the same name further down, whatever their dates are
+    for(auto& file:files)
+      if(!FileExt::hasExt(file, u"mod") || std::none_of(inOverlays.begin(), inOverlays.end(), [&file](const std::u16string& i) {
+           return sameFileName(i, file);
+           }))
+        inOverlays.push_back(std::move(file));
     }
+  vdf.insert(vdf.end(), inOverlays.begin(), inOverlays.end());
 
   if(!workSrc.empty()) {
     detectSrc(src, std::u16string(workSrc));
