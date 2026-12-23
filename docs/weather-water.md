@@ -37,6 +37,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 
+- Pfützen erscheinen erst nach etwa drei Minuten starken Regens und füllen sich dann über vier weitere.
+
 ## Geprüft
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
   Wellen funktioniert; der Sturm ist gut, die

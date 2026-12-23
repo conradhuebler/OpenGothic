@@ -105,6 +105,7 @@ class Weather final {
     float    outdoor   = 1;
     float    wetNow      = 0;
     float    puddleNow   = 0;
+    float    soakedNow   = 0; // water taken up by the ground, puddles stand only when it is full
     float    wetStrength = 1;
     int64_t  soakedAt    = 0;
     float    lightning = 0;

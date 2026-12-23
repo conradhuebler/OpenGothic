@@ -198,9 +198,12 @@ static constexpr float gameSpeed = 14.5f;
 
 void Weather::soak(float sec, float rain, float clouds, float wind, gtime time) {
   if(rain>0.05f) {
-    // Wet through after forty seconds of heavy rain; puddles take four minutes, and a drizzle never fills them
+    // Wet through after forty seconds of heavy rain. The ground takes up water for three minutes before any stands;
+    // then puddles take four minutes, and a drizzle never fills them
     wetNow    = std::min(wetNow + sec*rain/40.f, 1.f);
-    puddleNow = approach(puddleNow, std::max(puddleNow, std::min(rain*1.15f, 1.f)), sec*rain/240.f);
+    soakedNow = std::min(soakedNow + sec*rain/180.f, 1.f);
+    if(soakedNow>=1.f)
+      puddleNow = approach(puddleNow, std::max(puddleNow, std::min(rain*1.15f, 1.f)), sec*rain/240.f);
     return;
     }
   // Drying is evaporation: faster under the sun and in moving air. Ten minutes under a still grey sky or at night,
@@ -210,6 +213,7 @@ void Weather::soak(float sec, float rain, float clouds, float wind, gtime time) 
   const float dryer = 1.f + 1.5f*sun + std::min(wind, 1.5f);
   wetNow    = std::max(wetNow    - sec*dryer/600.f,  0.f);
   puddleNow = std::max(puddleNow - sec*dryer/1800.f, 0.f);
+  soakedNow = std::max(soakedNow - sec*dryer/900.f,  0.f);
   }
 
 void Weather::soakFromDay(gtime time) {
@@ -217,6 +221,7 @@ void Weather::soakFromDay(gtime time) {
   static const int64_t step = 2*60*1000;
   wetNow    = 0;
   puddleNow = 0;
+  soakedNow = 0;
   const int64_t now = time.toInt();
   for(int64_t at=std::max<int64_t>(now-24*hourMs, 0); at<now; at+=step) {
     bool        storm = false;
