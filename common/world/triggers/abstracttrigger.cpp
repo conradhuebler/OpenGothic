@@ -22,6 +22,11 @@ AbstractTrigger::AbstractTrigger(Vob* parent, World &world, const zenkit::Virtua
     boxNpc.setCallback([this](Npc& npc){
       this->onIntersect(npc);
       });
+    // Only these pass an untrigger on
+    if(data.type==zenkit::VirtualObjectType::zCTrigger || data.type==zenkit::VirtualObjectType::oCTriggerScript)
+      boxNpc.setLeaveCallback([this](Npc& npc){
+        this->onLeave(npc);
+        });
     }
 
   using zenkit::VirtualObjectType;
@@ -118,6 +123,8 @@ void AbstractTrigger::implProcessEvent(const TriggerEvent& evt) {
       if(disabled || !sendUntrigger)
         return;
       onUntrigger(evt);
+      if(reactToOnTrigger && (vobType==zenkit::VirtualObjectType::zCTrigger || vobType==zenkit::VirtualObjectType::oCTriggerScript))
+        sendUntriggerEvent();
       break;
     case TriggerEvent::T_Enable:
       disabled = false;
@@ -172,6 +179,20 @@ void AbstractTrigger::onIntersect(Npc& n) {
     TriggerEvent e(target,vobName,TriggerEvent::T_Touch);
     processEvent(e);
     }
+  }
+
+void AbstractTrigger::onLeave(Npc& n) {
+  if((n.isPlayer() ? !respondToPlayer : !respondToNpc) || !reactToOnTouch || !isEnabled())
+    return;
+  // Not through processEvent: it must not take the place of a delayed event
+  sendUntriggerEvent();
+  }
+
+void AbstractTrigger::sendUntriggerEvent() {
+  // Scripts that repeat themselves have their own name as the target
+  if(!sendUntrigger || target.empty() || target==vobName)
+    return;
+  world.triggerEvent(TriggerEvent(target,vobName,TriggerEvent::T_Untrigger));
   }
 
 void AbstractTrigger::tick(uint64_t) {

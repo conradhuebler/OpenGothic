@@ -25,7 +25,7 @@ CollisionZone::CollisionZone(World& w, const Tempest::Vec3& pos, const Tempest::
   }
 
 CollisionZone::CollisionZone(CollisionZone&& other)
-  : owner(other.owner), cb(std::move(other.cb)), time0(other.time0), type(other.type), pos(other.pos), size(other.size),
+  : owner(other.owner), cb(std::move(other.cb)), cbLeave(std::move(other.cbLeave)), time0(other.time0), type(other.type), pos(other.pos), size(other.size),
     pfx(other.pfx), intersect(std::move(other.intersect)) {
   other.owner = nullptr;
   if(owner!=nullptr) {
@@ -42,6 +42,7 @@ CollisionZone& CollisionZone::operator =(CollisionZone&& other) {
 
   std::swap(owner,     other.owner);
   std::swap(cb,        other.cb);
+  std::swap(cbLeave,   other.cbLeave);
   std::swap(time0,     other.time0);
   std::swap(type,      other.type);
   std::swap(pos,       other.pos);
@@ -150,6 +151,8 @@ void CollisionZone::tick(uint64_t /*dt*/) {
     if(!checkPos(npc)) {
       intersect[i] = intersect.back();
       intersect.pop_back();
+      if(cbLeave)
+        cbLeave(npc);
       } else {
       ++i;
       }
@@ -166,6 +169,10 @@ void CollisionZone::tick(uint64_t /*dt*/) {
 
 void CollisionZone::setCallback(std::function<void(Npc&)> f) {
   cb = f;
+  }
+
+void CollisionZone::setLeaveCallback(std::function<void(Npc&)> f) {
+  cbLeave = f;
   }
 
 void CollisionZone::setPosition(const Tempest::Vec3& p) {

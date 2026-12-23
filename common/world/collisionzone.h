@@ -26,6 +26,7 @@ class CollisionZone final {
     void          load(Serialize &fin);
 
     void          setCallback(std::function<void(Npc& npc)> f);
+    void          setLeaveCallback(std::function<void(Npc& npc)> f);
 
     Tempest::Vec3 position() const { return pos; }
     void          setPosition(const Tempest::Vec3& p);
@@ -41,7 +42,7 @@ class CollisionZone final {
     bool          checkPos(const Tempest::Vec3& pos, const Tempest::Vec3& size) const;
 
     World*                    owner = nullptr;
-    std::function<void(Npc&)> cb;
+    std::function<void(Npc&)> cb, cbLeave;
 
     enum Type:uint8_t {
       T_BBox,

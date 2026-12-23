@@ -81,8 +81,11 @@ class AbstractTrigger : public Vob {
     const std::vector<Npc*>&     intersections() const;
 
     void                         implProcessEvent(const TriggerEvent& evt);
+    void                         sendUntriggerEvent();
 
   private:
+    void                         onLeave(Npc& n);
+
     Cb                           callback;
     DynamicWorld::BBoxBody       box;
     CollisionZone                boxNpc;
