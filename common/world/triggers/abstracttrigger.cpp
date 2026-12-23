@@ -47,6 +47,8 @@ AbstractTrigger::AbstractTrigger(Vob* parent, World &world, const zenkit::Virtua
     disabled           = !trigger.start_enabled;
     reactToOnTrigger   = trigger.react_to_on_trigger;
     reactToOnTouch     = trigger.react_to_on_touch;
+    reactToOnDamage    = trigger.react_to_on_damage;
+    damageThreshold    = trigger.damage_threshold;
     respondToNpc       = trigger.respond_to_npc;
     respondToPlayer    = trigger.respond_to_pc;
     respondToObject    = trigger.respond_to_object;
@@ -108,6 +110,7 @@ void AbstractTrigger::implProcessEvent(const TriggerEvent& evt) {
     case TriggerEvent::T_StartupFirstTime:
     case TriggerEvent::T_Trigger:
     case TriggerEvent::T_Touch:
+    case TriggerEvent::T_Damage:
       if(!reactToOnTouch && evt.type==TriggerEvent::T_Touch)
         return;
       if(!reactToOnTrigger && evt.type==TriggerEvent::T_Trigger)
@@ -250,11 +253,13 @@ const std::vector<Npc*>& AbstractTrigger::intersections() const {
   }
 
 void AbstractTrigger::Cb::onCollide(DynamicWorld::BulletBody& b) {
-  if(!tg->respondToObject || !tg->reactToOnTouch)
+  if(!tg->respondToObject)
     return;
-  if(b.isSpell())
+  // Most boxes react to damage only because the editor sets it, a threshold marks a target to shoot at. Magic does for those
+  const bool damage = tg->reactToOnDamage && (tg->damageThreshold>0 || (!b.isSpell() && !tg->reactToOnTouch));
+  if(!damage && (b.isSpell() || !tg->reactToOnTouch))
     return;
-  TriggerEvent ex(tg->target,tg->vobName,tg->world.tickCount(),TriggerEvent::T_Touch);
+  TriggerEvent ex(tg->target,tg->vobName,tg->world.tickCount(),damage ? TriggerEvent::T_Damage : TriggerEvent::T_Touch);
   tg->processEvent(ex);
   }
 

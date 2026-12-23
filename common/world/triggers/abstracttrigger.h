@@ -24,6 +24,7 @@ class TriggerEvent final {
       T_StartupFirstTime,
       T_Startup,
       T_Move,
+      T_Damage, // in savegames, keep the order
       };
 
     TriggerEvent()=default;
@@ -97,6 +98,8 @@ class AbstractTrigger : public Vob {
     bool                         sendUntrigger      = true;
     bool                         reactToOnTrigger   = true;
     bool                         reactToOnTouch     = true;
+    bool                         reactToOnDamage    = false;
+    float                        damageThreshold    = 0;
     bool                         respondToNpc       = true;
     bool                         respondToPlayer    = true;
     bool                         respondToObject    = true;
