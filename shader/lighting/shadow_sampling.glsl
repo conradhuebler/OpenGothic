@@ -121,7 +121,7 @@ float calcShadow(in vec3 pos, const vec3 normal, in SceneDesc scene, in sampler2
 
 float calcShadow(in vec4 pos4, in float bias, in SceneDesc scene, in sampler2D shadowMap0, in sampler2D shadowMap1) {
   vec4 shadowPos[2];
-  vec3 offset = bias*scene.sunDir*pos4.w;
+  vec3 offset = bias*scene.lightDir*pos4.w;
 #if defined(LWC)
   shadowPos[0] = scene.viewShadowLwc[0]*vec4(pos4.xyz + offset*1.0, pos4.w);
   shadowPos[1] = scene.viewShadowLwc[1]*vec4(pos4.xyz + offset*3.0, pos4.w);

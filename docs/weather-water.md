@@ -99,3 +99,21 @@ change between day and night music keep their own hours. State: seen by the user
 
 The direct sun fades over the last hour before sunset (before: within about 17 seconds at the horizon). With moon
 phases on, a risen moon is seen pale by day. State: builds; **not tested** in the game.
+
+## Moonlight 🤖
+
+With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
+*Mod-Optionen*, starter; percent, 0 to 200, default 100).
+
+- It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
+  direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
+  disc, none with the moon below the horizon, taken away by the clouds of the weather like the sun.
+- Only the direct light and its shadows follow the moon (software and ray-query shadows, shadow maps, virtual shadow
+  maps, water glitter, wet ground, probe bounce). Sky, stars, clouds and the haze stay with the sun.
+- Without moonlight (new moon, moon down, 0 percent, moon phases off) nothing is traced or drawn, as before. With it,
+  the shadows cost at night what they cost by day.
+- Indoors and in caves the shadows keep it out.
+
+State: builds, starter tests pass; **not tested** in the game. Brightness and colour are estimated, not tuned by eye;
+frame time not measured.
+

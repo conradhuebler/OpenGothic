@@ -116,7 +116,7 @@ void flushHiZ() {
 #endif
 
 float lambert(vec3 normal) {
-  return max(0.0, dot(scene.sunDir,normal));
+  return max(0.0, dot(scene.lightDir,normal));
   }
 
 int shadowLod(vec2 dx, vec2 dy) {
@@ -145,7 +145,7 @@ vec3 _shadowPos(float z, vec3 normal, ivec2 offset) {
 
 bool planetOcclusion(float viewPos) {
   const float y = RPlanet + max(viewPos*0.1, 0);
-  if(rayIntersect(vec3(0,y,0), scene.sunDir, RPlanet)>0)
+  if(rayIntersect(vec3(0,y,0), scene.lightDir, RPlanet)>0)
     return true;
   return false;
   }

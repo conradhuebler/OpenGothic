@@ -48,7 +48,7 @@ vec3 skyIrradiance(vec3 n) {
 
 bool isSunBlocked(vec3 pos) {
   rayQueryEXT rayQuery;
-  rayQueryInitializeEXT(rayQuery, topLevelAS, RayFlagsShadow, CM_ShadowCaster, pos, 5.0, scene.sunDir, 5000*100);
+  rayQueryInitializeEXT(rayQuery, topLevelAS, RayFlagsShadow, CM_ShadowCaster, pos, 5.0, scene.lightDir, 5000*100);
   rayQueryProceedShadow(rayQuery);
   return rayQueryGetIntersectionTypeEXT(rayQuery, true)!=gl_RayQueryCommittedIntersectionNoneEXT;
   }
@@ -78,12 +78,12 @@ vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
   const vec3 albedo = textureAlbedo(textureLod(sampler2D(textures[nonuniformEXT(id)], smp), uv, 0).rgb);
   const vec3 pos    = start + dir*rayT;
 
-  float sun = max(dot(nr, scene.sunDir), 0.0);
+  float sun = max(dot(nr, scene.lightDir), 0.0);
   if(sun>0.0 && isSunBlocked(pos + nr*2.0))
     sun = 0.0;
 
   const vec3 ambient = scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert;
-  const vec3 lit     = albedo*(scene.sunColor*(sun*Fd_Lambert*cloudSunLocal(pos))*waterCaustics(pos, scene.waterLevel) + ambient)*scene.exposure;
+  const vec3 lit     = albedo*(scene.lightColor*(sun*Fd_Lambert*cloudSunLocal(pos))*waterCaustics(pos, scene.waterLevel) + ambient)*scene.exposure;
   return underWater ? waterFog(lit, rayT) : lit;
   }
 #endif
@@ -140,7 +140,7 @@ float smithG1(float cosTheta, float alpha2) {
 // The ripples a pixel can not show widen the highlight (alpha^2 is twice their mean square slope, as for Beckmann):
 // that is what stretches the glitter into a path toward the horizon.
 vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal) {
-  const vec3  light = scene.sunDir;
+  const vec3  light = scene.lightDir;
   const float nl    = dot(normal, light);
   const float nv    = dot(normal, -view);
   if(nl<=0.0 || nv<=0.0)
@@ -162,7 +162,7 @@ vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal) {
   const float shadow = calcShadow(vec4(pos,1), 0, scene, textureSm0, textureSm1);
 #endif
   // no glitter in the shadow of a cloud
-  return scene.sunColor*(D*G/(4.0*nv) * shadow * cloudSunLocal(pos) * scene.waterRipples);
+  return scene.lightColor*(D*G/(4.0*nv) * shadow * cloudSunLocal(pos) * scene.waterRipples);
   }
 
 vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {

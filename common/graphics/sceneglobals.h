@@ -197,6 +197,11 @@ class SceneGlobals final {
       Tempest::Vec4                   roofMap    = {}; // origin (xz), cells per cm, 1 if there is a map
       Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells
       float                           minBrightness = 0; // light every surface gets, whatever the exposure
+      float                           padding0[3] = {};
+      Tempest::Vec3                   lightDir   = {0,0,1}; // of the direct light: the sun or the moon
+      float                           padding1   = 0;
+      Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
+      float                           padding2   = 0;
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

@@ -105,12 +105,12 @@ float smithG1(float cosTheta, float alpha2) {
 // Sunlight mirrored by a surface of the given roughness, before the Fresnel factor: GGX with Smith shadowing, as in
 // water/water_reflection.frag (Walter et al., EGSR 2007, doi:10.2312/EGWR/EGSR07/195-206, eq. 33 and 34)
 float sunHighlight(vec3 view, vec3 normal, float alpha) {
-  const float nl = dot(normal, scene.sunDir);
+  const float nl = dot(normal, scene.lightDir);
   const float nv = dot(normal, -view);
   if(nl<=0.0 || nv<=0.0)
     return 0.0;
   const float alpha2 = alpha*alpha;
-  const float nh     = dot(normal, normalize(scene.sunDir - view));
+  const float nh     = dot(normal, normalize(scene.lightDir - view));
   const float d      = nh*nh*(alpha2-1.0) + 1.0;
   return alpha2/(M_PI*d*d) * smithG1(nl, alpha2)*smithG1(nv, alpha2)/(4.0*nv);
   }
@@ -122,8 +122,8 @@ float sunVisibility(ivec2 fragCoord, vec3 albedo, vec3 normal) {
   // No mask with these shadows: the lit picture tells. In shadow only the light of the sky is left of what the sun
   // would give this surface
   const vec3  lum   = vec3(0.2126, 0.7152, 0.0722);
-  const float nl    = max(dot(normal, scene.sunDir), 0.0);
-  const float full  = dot(albedo*scene.sunColor, lum)*nl*Fd_Lambert*scene.exposure;
+  const float nl    = max(dot(normal, scene.lightDir), 0.0);
+  const float full  = dot(albedo*scene.lightColor, lum)*nl*Fd_Lambert*scene.exposure;
   const float there = dot(texelFetch(sceneColor, fragCoord, 0).rgb, lum);
   return smoothstep(0.45, 0.9, there/max(full, 1e-6));
   }
@@ -153,7 +153,7 @@ void main() {
   const float strength = min(scene.wetStrength, 2.0);
   const vec3  albedo   = textureAlbedo(diff);
   float       sun      = 0.0;
-  if(dot(normal, scene.sunDir)>0.0 || w.puddle>0.0)
+  if(dot(normal, scene.lightDir)>0.0 || w.puddle>0.0)
     sun = sunVisibility(fragCoord, albedo, normal)*cloudSunLocal(pos);
 
   vec3  color = vec3(0);
@@ -170,7 +170,7 @@ void main() {
 
     const float f   = fresnel(refl, n, IorWater);
     vec3        sky = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*scene.GSunIntensity;
-    sky += scene.sunColor*(sunHighlight(view, n, 0.05)*sun);
+    sky += scene.lightColor*(sunHighlight(view, n, 0.05)*sun);
     sky *= scene.exposure;
 
     const vec3 mirror = reflection(vec3(ndc, z), pos, refl, sky);
@@ -193,7 +193,7 @@ void main() {
     refl = normalize(mix(normal, refl, 0.6));
     refl = normalize(vec3(refl.x, max(refl.y, 0.05), refl.z));
     vec3 light = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*(scene.GSunIntensity*0.35*up);
-    light += scene.sunColor*(sunHighlight(view, normal, 0.32)*sun);
+    light += scene.lightColor*(sunHighlight(view, normal, 0.32)*sun);
     color += light*(f*film*scene.exposure);
     }
 

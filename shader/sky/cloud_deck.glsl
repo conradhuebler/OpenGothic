@@ -101,7 +101,7 @@ float cloudShadow(vec3 pos) {
   if(scene.weather.y<=0.0)
     return 1.0;
   // a low sun would throw the shadows of clouds from far beyond the land
-  const vec2  rel = (pos.xz - scene.camPos.xz)*0.01 + scene.sunDir.xz*(CloudDeckHeight/max(scene.sunDir.y, 0.15));
+  const vec2  rel = (pos.xz - scene.camPos.xz)*0.01 + scene.lightDir.xz*(CloudDeckHeight/max(scene.lightDir.y, 0.15));
   vec2        q;
   const float n   = cloudBase((scene.camPos.xz*0.01 + rel)*(1.0/CloudDeckCell) + scene.cloudDeck.xy, 1.0, q);
   // Drawn as volumes (clouds_march.frag) the clouds are smaller than the field says, the noise takes their rim
@@ -111,7 +111,7 @@ float cloudShadow(vec3 pos) {
   return 1.0 - cloudAlpha(n - rim, cloudCoverAt(rel))*(1.0 - cloudSunLeak());
   }
 
-// For light that is scene.sunColor, which is the sun over the whole land: the sun at this very place instead
+// For light that is scene.lightColor, which is the sun (by night the moon) over the whole land: the sun at this very place instead
 float cloudSunLocal(vec3 pos) {
   if(scene.weather.y<=0.0)
     return 1.0;

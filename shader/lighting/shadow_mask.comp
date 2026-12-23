@@ -82,7 +82,7 @@ void main() {
 
 #if defined(PENUMBRA)
   float radius = 0;
-  if((near || far) && scene.sunDir.y>0.01) {
+  if((near || far) && scene.lightDir.y>0.01) {
     const mat4  m       = near ? scene.viewShadowLwc[0] : scene.viewShadowLwc[1];
     const vec3  shPos   = near ? shPos0 : shPos1;
     const float clipCm  = max(length(row(m,0)), length(row(m,1))); // shadow clip units per cm
@@ -91,7 +91,7 @@ void main() {
     const float searchUv = MaxPenumbra*clipCm;
     const float blocker  = near ? blockerDepth(textureSm0, shPos, searchUv) : blockerDepth(textureSm1, shPos, searchUv);
     if(blocker>=0) {
-      const float distCm     = ((blocker - shPos.z)/depthCm)/scene.sunDir.y;
+      const float distCm     = ((blocker - shPos.z)/depthCm)/scene.lightDir.y;
       const float penumbraCm = min(distCm*SunTan, MaxPenumbra);
       const float pixelCm    = linearDepth(z, scene.clipInfo)*2.0/(scene.project[1][1]*float(textureSize(depth,0).y));
       radius = min(penumbraCm/pixelCm, MaxRadius);

@@ -83,6 +83,9 @@ bool calcShadow(vec3 shPos) {
   }
 
 bool shadowFactor(vec4 shPos) {
+  // by night the shadow maps are those of the moon, the haze scatters the light of the sun: unshadowed, as without moon
+  if(scene.lightDir!=scene.sunDir)
+    return true;
   if(abs(shPos.x)>=shPos.w || abs(shPos.y)>=shPos.w)
     return true;
   return calcShadow(shPos.xyz/shPos.w);

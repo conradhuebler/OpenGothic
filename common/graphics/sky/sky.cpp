@@ -31,6 +31,9 @@ using namespace Tempest;
  */
 static const float DirectSunLux  = 128'000.f;
 static const float DirectMoonLux = 0.32f;
+// The beam of a full moon, pale and a little blue. In the units of the sun above, but not physical: chosen to be seen
+// with the exposure at its night-time limit
+static const Vec3  MoonLightColor = {0.26f, 0.32f, 0.44f};
 
 // static const float NightLight    = 0.36f;
 // static const float ShadowSunLux  = 10'000.f;
@@ -147,8 +150,8 @@ void Sky::updateLight(const gtime gameTime) {
   // const  float aDirect    = linearstep(-0.0f, 0.8f, dirY);
   const  float sunOcclude = smoothstep(-0.05f, 0.1f, sun.dir().y);
 
-  Vec3 direct;
-  direct  = DirectSunLux * Vec3(1.0f);
+  Vec3 sunClr;
+  sunClr  = DirectSunLux * Vec3(1.0f);
 
   ambient  = DirectSunLux  * float(1.0/M_PI) * groundAlbedo * sunOcclude;
   // [PATCHES] moonPhases: a month of 29.5 days; the night before the first day of a new game shows a waxing moon
@@ -192,7 +195,25 @@ void Sky::updateLight(const gtime gameTime) {
   // must stay the same formula. Where the shadow of a cloud is drawn, the shaders turn it back into the sun of the place.
   // A closed deck lets next to nothing through as a beam, what arrives is the light of the deck itself (the sky LUT)
   const float leak = 0.004f*(1.f - cloudThickness)*(1.f - cloudThickness);
-  sun.setColor(direct*sunMul*std::max(1.f - cloudCover*(1.f - leak), 0.001f));
+  const float overcast = std::max(1.f - cloudCover*(1.f - leak), 0.001f);
+  sun.setColor(sunClr*sunMul*overcast);
+
+  // [PATCHES] moonLight, percent: the moon as a light with shadows. It comes in once the sun gives no direct light any
+  // more (sky_exposure.comp: none at sun.y<=0) and only well above the horizon, so the direction changes while the
+  // light it replaces is dark. Without moonlight the direction stays that of the sun, and nothing is drawn or traced
+  moonClr = Vec3();
+  if(Gothic::settingsGetI("PATCHES","moonPhases")!=0) {
+    const float percent = float(std::clamp(Gothic::settingsGetI("PATCHES","moonLight"),0,200))*0.01f;
+    const float share   = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
+    const float fade    = smoothstep(0.f, 0.1f, -sun.dir().y) * smoothstep(0.02f, 0.2f, moonDir.y);
+    moonClr = MoonLightColor*(percent*share*fade*overcast);
+    }
+  // a copy by day: a direction normalized a second time may differ in the last bits, the shaders compare the two
+  direct = sun;
+  if(moonClr.z>0.f) {
+    direct.setDir(moonDir);
+    direct.setColor(moonClr);
+    }
   // the light thrown back by the land falls with the light that reaches it
   ambient = ambient*ambMul*(1.f + cloudCover*(0.2f*std::exp(-2.f*cloudThickness) - 1.f));
   // Lightning lights the whole land for an instant

@@ -22,7 +22,7 @@ layout(location = 0) out vec4 outColor;
 #include "sky/cloud_deck.glsl"
 
 float lambert(vec3 normal) {
-  return max(0.0, dot(scene.sunDir,normal));
+  return max(0.0, dot(scene.lightDir,normal));
   }
 
 void main() {
@@ -41,7 +41,7 @@ void main() {
   const vec3  localLights = texelFetch(directLight, min(fragCoord, textureSize(directLight, 0)-1), 0).rgb;
   const float light       = 1;
 
-  const vec3  illuminance = scene.sunColor * light * shadow;
+  const vec3  illuminance = scene.lightColor * light * shadow;
   const vec3  linear      = textureAlbedo(diff.rgb);
   const vec3  luminance   = linear * Fd_Lambert * illuminance;
 

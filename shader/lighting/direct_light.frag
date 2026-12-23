@@ -88,7 +88,7 @@ bool rayTest(vec3 pos, vec3  rayDirection, float tMin, float tMax, out float ray
 
 bool rayTest(vec3 pos, float tMin, float tMax) {
   float t = 0;
-  return rayTest(pos, scene.sunDir, tMin, tMax, t);
+  return rayTest(pos, scene.lightDir, tMin, tMax, t);
   }
 
 float calcRayShadow(vec3 pos, vec3 normal, float depth) {
@@ -104,7 +104,7 @@ float calcRayShadow(vec3 pos, vec3 normal, float depth) {
 #endif
 
 float shadowFactor(const float depth, const vec3 normal, bool isFlat) {
-  float light  = (isFlat ? 0 : dot(scene.sunDir,normal));
+  float light  = (isFlat ? 0 : dot(scene.lightDir,normal));
   if(light<=0)
     return 0;
 
@@ -112,7 +112,7 @@ float shadowFactor(const float depth, const vec3 normal, bool isFlat) {
   const vec4  wpos4 = worldPosLwc(gl_FragCoord.xy, depth) + vec4(normal*NormalBias, 0);
   const vec3  wpos  = wpos4.xyz/wpos4.w;
 
-  if(planetOcclusion(wpos.y, scene.sunDir))
+  if(planetOcclusion(wpos.y, scene.lightDir))
     return 0;
 
   light *= calcShadow(wpos, normal);
@@ -162,7 +162,7 @@ void main(void) {
   // const vec3 linear      = vec3(1);
   const vec3 linear      = textureAlbedo(diff.rgb);
 
-  const vec3 illuminance = scene.sunColor * light;
+  const vec3 illuminance = scene.lightColor * light;
   const vec3 luminance   = linear * illuminance * Fd_Lambert;
 
   outColor = vec4(luminance * scene.exposure, 0.0);
@@ -179,7 +179,7 @@ void main(void) {
 #else
     const float cat = 0;
 #endif
-    outColor.rgb += linear*shadowDebugTint(cat)*scene.sunColor*Fd_Lambert*scene.exposure*0.35;
+    outColor.rgb += linear*shadowDebugTint(cat)*scene.lightColor*Fd_Lambert*scene.exposure*0.35;
     }
 
   // outColor = vec4(vec3(lcolor), diff.a); // debug

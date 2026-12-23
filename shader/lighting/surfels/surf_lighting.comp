@@ -166,7 +166,7 @@ vec3 evalLight(vec3 rayOrigin, vec3 rayDirection, GBuf hit) {
   rayOrigin = (rayOrigin + rayDirection * hit.rayT);
 
   vec3  direct = vec3(0);
-  direct += sampleDirectLight(hit.norm, rayOrigin, scene.sunDir) * scene.sunColor;
+  direct += sampleDirectLight(hit.norm, rayOrigin, scene.lightDir) * scene.lightColor;
   direct += traverseLightTree(rayOrigin, hit.norm) * (max(1.0, scene.exposure) / scene.exposure);
   color  += thruput * direct * Fd_Lambert;
 

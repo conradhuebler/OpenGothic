@@ -69,7 +69,7 @@ void storeSample(vec3 dir, vec4 val) {
   }
 
 vec3 resolveHit(const vec3 rayOrigin, const vec3 rayDirection, float rayT, vec3 normal, bool opaque, float shMap) {
-  float dt = dot(normal, scene.sunDir);
+  float dt = dot(normal, scene.lightDir);
   if(!opaque) {
     // atificial lit on vegetation, as RT can't capture small bright light leaks from the trees
     // dt = dt*0.5 + 0.5;
@@ -78,7 +78,7 @@ vec3 resolveHit(const vec3 rayOrigin, const vec3 rayDirection, float rayT, vec3 
 
   const float lambert     = max(0, dt); //max(opaque ? 0 : 0.2, dt);
   const float shadow      = max(0, shMap);
-  const vec3  lluminance = scene.sunColor * lambert * shadow * Fd_Lambert;
+  const vec3  lluminance = scene.lightColor * lambert * shadow * Fd_Lambert;
 
   return lluminance;
   }
