@@ -115,8 +115,14 @@ void VdfsIndex::build(const zenkit::Vfs& vfs) {
   while(!stack.empty()) {
     auto* node = stack.back();
     stack.pop_back();
-    for(auto& i:node->children())
-      nodes.emplace(i.name(), &i);
+    for(auto& i:node->children()) {
+      auto [it,added] = nodes.emplace(i.name(), &i);
+      // A mod may keep its replacement of a sound in a folder of its own, as Velaya does with the hero's voice: the
+      // newer file wins then, not the one in the folder visited first
+      if(!added && i.type()==zenkit::VfsNodeType::FILE && it->second->type()==zenkit::VfsNodeType::FILE &&
+         FileExt::hasExt(i.name(),"WAV") && i.time()>it->second->time())
+        it->second = &i;
+      }
     for(auto& i:node->children())
       if(i.type()==zenkit::VfsNodeType::DIRECTORY)
         stack.push_back(&i);
