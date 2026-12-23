@@ -315,6 +315,7 @@ void Shaders::compileShaders() noexcept {
   skySep             = postEffect("sky_sep");
   fog                = fogShader ("fog");
   rain               = fogShader ("rain");
+  lightning          = fogShader ("lightning");
   zoneFog            = fogShader ("zone_fog");
   try {
     fogOcclusion     = computeShader("fog3d.comp.sprv");

@@ -989,6 +989,21 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
   drawZoneFog(cmd, wview, camera);
+  if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().bolt().w>0 && !camera.isInWater()) {
+    // the bolt of a flash, on top of clouds and haze and behind the land
+    struct Push {
+      Vec4  bolt;
+      float flash = 0;
+      } push;
+    push.bolt  = game->weather().bolt();
+    push.flash = game->weather().flash();
+    cmd.setDebugMarker("Lightning");
+    cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, zbuffer, Sampler::nearest());
+    cmd.setPushData(push);
+    cmd.setPipeline(shaders.lightning);
+    cmd.draw(nullptr, 0, 3);
+    }
   if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().rain()>0 && !camera.isInWater()) {
     cmd.setDebugMarker("Rain");
     cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);

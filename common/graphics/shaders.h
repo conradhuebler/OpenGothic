@@ -73,7 +73,7 @@ class Shaders {
     Tempest::RenderPipeline  skyTransmittance, skyMultiScattering;
     Tempest::RenderPipeline  skyViewLut, skyViewCldLut, sky, skySep;
     Tempest::RenderPipeline  fog;
-    Tempest::RenderPipeline  fog3dHQ, sunShafts, rain, zoneFog;
+    Tempest::RenderPipeline  fog3dHQ, sunShafts, rain, zoneFog, lightning;
     Tempest::ComputePipeline sunShaftsTrace;
     Tempest::RenderPipeline  sun;
     // the clouds of the weather as volumes; empty where the pipelines could not be built

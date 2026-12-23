@@ -47,7 +47,7 @@ wetterabhängiger Seegang, begrenzte Helligkeit nahe Lichtquellen.
 
 Wetter: bedeckte Tage, Regen, Gewitter, Sturm und Nebel, zufällig je Tag oder im Menü gestartet. Die Wolken kommen
 ohne Texturen aus, ihre Schatten ziehen über das Land, unter geschlossener Decke gibt es keinen Sonnenschatten. Ein
-Gewitter baut erst Wolkentürme am Horizont auf. Im Sturm biegen sich Bäume und Gras in Böen, der Regen fällt schräg.
+Gewitter baut erst Wolkentürme am Horizont auf und hat sichtbare Blitze, der Donner folgt nach der Entfernung. Im Sturm biegen sich Bäume und Gras in Böen, der Regen fällt schräg.
 Der Schalter „3D-Wolken“ (aus) zeichnet die Wolken als Volumen statt als flache Decke.
 
 ## Bekannte Grenzen

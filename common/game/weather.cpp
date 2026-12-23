@@ -246,19 +246,24 @@ void Weather::tick(GameSession& game, uint64_t dt) {
 
   // distant flashes already from the towers, before the first drop
   if(storm && (cur.rain>0.6f || cur.tower>0.5f))
-    tickLightning(dt); else
+    tickLightning(dt, cur.rain>0.6f); else
     flashIn = 0;
   lightning *= std::exp(-sec/0.12f);
-  if(thunderIn>0) {
-    thunderIn = thunderIn>dt ? thunderIn-dt : 0;
-    if(thunderIn==0)
-      Gothic::inst().emitGlobalSoundWav("NEARTHUNDER.WAV");
+  // every bolt has its own thunder on the way; the far ones arrive long after the next flash
+  for(size_t i=0; i<thunder.size();) {
+    if(thunder[i]>dt) {
+      thunder[i] -= dt;
+      ++i;
+      continue;
+      }
+    thunder.erase(thunder.begin()+std::ptrdiff_t(i));
+    Gothic::inst().emitGlobalSoundWav("NEARTHUNDER.WAV");
     }
   tickSound(game);
   tickWindSound(game);
   }
 
-void Weather::tickLightning(uint64_t dt) {
+void Weather::tickLightning(uint64_t dt, bool overhead) {
   if(flashIn==0)
     flashIn = 6000 + rnd()%20000;
   if(flashIn>dt) {
@@ -274,7 +279,18 @@ void Weather::tickLightning(uint64_t dt) {
     }
   strikes   = uint8_t(rnd()%3);
   flashIn   = strikes>0 ? 90 + rnd()%160 : 0;
-  thunderIn = 400 + rnd()%2500;
+
+  // A new bolt, the strikes that follow run down the same channel. While the storm is still building it stands
+  // among the towers, on the side the wind comes from (-z, see cloud_deck.glsl); later anywhere around, but never
+  // closer than 700 m: nothing is hit. One in four stays between the clouds.
+  const float unit    = 1.f/float(rnd.max());
+  const float bearing = overhead ? float(rnd())*unit*2.f*float(M_PI) : (float(rnd())*unit-0.5f)*1.4f;
+  const float meters  = overhead ? 700.f + 4300.f*float(rnd())*unit*float(rnd())*unit + 600.f*float(rnd())*unit
+                                 : 8000.f + 6000.f*float(rnd())*unit;
+  const bool  inCloud = rnd()%4==0;
+  boltNow = Vec4(std::sin(bearing)*meters*100.f, -std::cos(bearing)*meters*100.f, float(rnd()%4096)/64.f, inCloud ? 2.f : 1.f);
+  // sound takes three seconds for a kilometer
+  thunder.push_back(uint64_t(meters*3.f));
   }
 
 // Keeps the first seconds of a RIFF sound, cut at a block of its data

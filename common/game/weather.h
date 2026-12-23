@@ -4,6 +4,7 @@
 #include <Tempest/Vec>
 #include <cstdint>
 #include <random>
+#include <vector>
 
 #include "game/gametime.h"
 
@@ -35,6 +36,9 @@ class Weather final {
     float clouds() const { return cur.clouds;       }
     float fog()    const { return cur.fog;          }
     float flash()  const { return lightning;        }
+    // The bolt of that flash: where it strikes, from the camera (x, z in cm), its seed, and its kind: 1 to the
+    // ground, 2 from cloud to cloud, 0 for sheet lightning only
+    auto  bolt()   const -> Tempest::Vec4 { return lightning>0.02f ? boltNow : Tempest::Vec4(); }
     // Wind for the sway of the plants and the slant of the rain: 0 on a calm day, 1 in a gale, more with the slider
     float wind()      const { return cur.wind*windStrength; }
     // Phase of the gusts that run over the land (shader/wind.glsl)
@@ -70,7 +74,7 @@ class Weather final {
     void  setupSettings();
     void  tickSound(GameSession& game);
     void  tickWindSound(GameSession& game);
-    void  tickLightning(uint64_t dt);
+    void  tickLightning(uint64_t dt, bool overhead);
 
     bool     enabled = false;
     bool     forced  = false;
@@ -82,6 +86,7 @@ class Weather final {
     Level    cur;
     float    outdoor   = 1;
     float    lightning = 0;
+    Tempest::Vec4 boltNow;
     double   drift     = 0;
     double   gustAt    = 0;
     double   windTime  = 0;
@@ -89,7 +94,7 @@ class Weather final {
     float    sea         = 1;
     float    seaStrength = 1;
     uint64_t flashIn   = 0;
-    uint64_t thunderIn = 0;
+    std::vector<uint64_t> thunder; // ms until the thunder of a bolt is heard
     uint8_t  strikes   = 0;
 
     std::minstd_rand     rnd;
