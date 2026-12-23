@@ -299,8 +299,9 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
   cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
+  // weather asked for by hand keeps its pace until all of it is there, not to crawl over the last part
   if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog &&
-     cur.wind==to.wind)
+     cur.wind==to.wind && cur.storm==to.storm)
     quick = false;
 
   // Clouds travel about 10 m/s on a calm day and race at 40 in a gale; 500 m is a cell of their noise, which
