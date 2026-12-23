@@ -1348,8 +1348,11 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
       if(info.npc!=nullptr || info.preFall) {
         npc.setDirection(npc.rotation()+stp);
         } else {
+        // Climbing is for a way that leads up. A way point on the same floor behind a low cupboard or a barrel is walked around:
+        // on top of it there is no way down (Orlan and Rukhar in the tavern of Velaya). A way point floats well below 100 above its floor
+        const bool up = npc.go2.target().y-npc.position().y>100.f;
         auto jc = npc.tryJump();
-        if(jc.noClimb)
+        if(!up || jc.noClimb)
           npc.setDirection(npc.rotation()+stp); else
         if(!npc.startClimb(jc))
           npc.setDirection(npc.rotation()+stp);

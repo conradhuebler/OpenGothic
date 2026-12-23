@@ -695,6 +695,9 @@ class Npc final {
     uint64_t                       jumpUntil = 0;     // the jump of a cutscene lasts until then (ms of the world)     // where a jump of a cutscene started (AI_ForceFall)
     uint64_t                       goStuckTime=0;     // how long a walking character has not moved (the scenes of the mods)
     Tempest::Vec3                  goStuckPos = {};
+    const WayPoint*                goBestWp   = nullptr; // the way point of a walk, the nearest he has been to it and for how long not nearer
+    float                          goBestDist = 0;
+    uint64_t                       goBestTime = 0;
     uint64_t                       waitTime=0;
     uint64_t                       faiWaitTime=0;
     uint64_t                       outWaitTime=0;

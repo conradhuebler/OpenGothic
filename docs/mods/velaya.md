@@ -1,6 +1,6 @@
 # Velaya – Geschichte einer Kriegerin (Spine 26, Version 1.1)
 
-Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. Alles andere ist gebaut, aber nicht bestätigt.
+Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. Alles andere ist gebaut, aber nicht bestätigt.
 
 ## Behoben
 
@@ -20,13 +20,29 @@ Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   Zielpunkt schaut auf Velaya, solange sie darin kreist; schwimmend gilt ein Wegpunkt an der Oberfläche als
   erreicht. **Gesehen:** Die Szene läuft durch.
 
+- 🤖 **Orlan und Rukhar auf der Kommode in der Taverne**, Rukhar nicht ansprechbar. Beide kamen aus ihren Zimmern im
+  Obergeschoss nicht mehr heraus: Vor der geschlossenen Tür oder hinter dem selbst geöffneten Türblatt kletterten sie auf
+  Möbel daneben, am Ende auf einen Schrank, und kamen nicht herunter. Rukhars Gehbefehl endete nie, alles danach aus dem Gespräch nach der
+  Übung blieb in der Warteschlange. Drei Änderungen an der Engine, sie gelten für alle Spiele und Mods:
+  - NPCs klettern auf dem Weg zu einem Wegpunkt nur noch, wenn dieser mehr als 1 m über ihnen liegt.
+  - Wer seinem Wegpunkt 20 Sekunden lang nicht näher kommt, wird dorthin versetzt (auch in Sichtweite; Zeile im
+    `log.txt`: „gets no nearer to the way point“). Das befreit auch die schon oben stehenden in alten Spielständen.
+  - `AI_Teleport(Rukhar,"TAVERNE")` nennt keinen vorhandenen Punkt. Die Engine nahm den ersten Namen, der das Wort
+    enthält, einen Ablagepunkt für Gegenstände weit oben. Jetzt gehen Wegpunkte vor.
+
+  Geprüft durch Laden zweier Spielstände in Testläufen mit protokollierten Positionen: Beide kommen herunter, Orlan
+  erreicht seinen Platz in der Taverne, Rukhar läuft zum See, wird zurück zur Taverne versetzt und folgt seinem
+  Tagesablauf. **Nicht geprüft:** ob Rukhar sich danach ansprechen lässt, und die Wirkung der Änderungen auf Klettern
+  und Wege anderswo und in anderen Mods. In den Testläufen wurden auch einige weit entfernte NPCs versetzt.
+- Offen: Das Türblatt versperrt Orlan weiter kurz den Weg, und Rukhar öffnet in seinem Zustand keine Türen. Beide
+  stehen dann bis zu 20 Sekunden an der Tür.
+
 ## Offen oder gemeldet
 
-- Taverne: Orlan und Rukhar laufen auf einer Kommode herum und kommen nicht herunter; Rukhar ist nicht ansprechbar
-  (23.12., Ursache offen).
-
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto
-  vom 23.12., nach einem Schnellladen). Vermutlich bleibt die Bewegung beim Hinlegen stehen; Ursache offen.
+  vom 23.12., nach einem Schnellladen). **Nicht nachgestellt:** In den geladenen Spielständen liegen die Söldner an den
+  Betten `VEL_BED_MERCENARY` richtig (Bett im Zustand 1); knien sah man nur kurz beim Hinlegen und Aufstehen. Ursache
+  offen. Gebraucht wird ein Spielstand, der gespeichert ist, während sie knien.
 
 - Taste `M` bricht das Intro ab (Funktion der Mod).
 - Sterbelaut von Velaya klang männlich (gemeldet, Stand nicht vermerkt).

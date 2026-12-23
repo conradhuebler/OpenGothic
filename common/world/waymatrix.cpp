@@ -175,10 +175,17 @@ const WayPoint* WayMatrix::findPoint(std::string_view name, bool inexact) const 
     return *it;
   if(!inexact)
     return nullptr;
-  for(auto i:indexPoints)
-    if(i->checkName(name))
+  // a way point before a free point: Velaya's AI_Teleport(Rukhar,"TAVERNE") must not take him to FP_ITEM_NW_TAVERNE_01, on top of the furniture
+  const WayPoint* fp = nullptr;
+  for(auto i:indexPoints) {
+    if(!i->checkName(name))
+      continue;
+    if(!i->isFreePoint())
       return i;
-  return nullptr;
+    if(fp==nullptr)
+      fp = i;
+    }
+  return fp;
   }
 
 void WayMatrix::marchPoints(DbgPainter &p) const {

@@ -31,6 +31,7 @@ static constexpr uint64_t WAIT_TILL_END_MAX = 30000;
 
 /// a character that walks to a way point and does not move for that long is carried there (the scenes of the mods; ms)
 static constexpr uint64_t GO_STUCK_MAX = 12000;
+static constexpr uint64_t GO_NO_PROGRESS_MAX = 20000;
 static constexpr uint64_t ANIM_RETRY_MAX = 8000;
 
 static std::string_view humansTorchOverlay = "_TORCH.MDS";
@@ -1831,6 +1832,24 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
     } else {
     goStuckTime = 0;
     goStuckPos  = position();
+    }
+
+  // Far from the hero the original does not walk its characters at all. Here they do, and one can be caught for good: behind a door
+  // that he has no perception to open, or behind the leaf of the one he opened (Rukhar and Orlan in Velaya's tavern). He is not still
+  // then, he only gets no nearer, so he is carried to his way point
+  if(!isPlayer() && go2.flag==GT_Way && go2.wp!=nullptr && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr) {
+    const float d = (go2.wp->position()-position()).length();
+    if(go2.wp!=goBestWp || d<goBestDist-30.f) {
+      goBestWp   = go2.wp;
+      goBestDist = d;
+      goBestTime = 0;
+      }
+    else if((goBestTime+=dt)>GO_NO_PROGRESS_MAX) {
+      Log::i("[",displayName().data(),"] gets no nearer to the way point ",go2.wp->name,", he is carried there (from ",
+             position().x," ",position().y," ",position().z,")");
+      setPosition(go2.wp->position());
+      goBestWp = nullptr;
+      }
     }
 
   if(isInAir() || interactive()!=nullptr) {
@@ -5484,6 +5503,7 @@ void Npc::attachToPoint(const WayPoint *p) {
   }
 
 void Npc::clearGoTo() {
+  goBestWp = nullptr;
   if(!go2.empty()) {
     stopWalking();
     go2.clear();
