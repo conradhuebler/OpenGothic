@@ -193,7 +193,8 @@ void AbstractTrigger::load(Serialize& fin) {
   }
 
 bool AbstractTrigger::hasDelayedEvents() const {
-  return !delayedEvent.target.empty();
+  // Not the target: a script trigger touched by the player has none, and would never fire
+  return delayedEvent.timeBarrier!=0;
   }
 
 void AbstractTrigger::enableTicks() {
