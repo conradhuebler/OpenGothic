@@ -342,6 +342,25 @@ struct zCMover {
   };
 static_assert(sizeof(zCMover)==624, "layout of zCMover");
 
+// The dialog in progress, by the class that Ikarus declares for the scripts. Only Npc and Player are filled.
+struct oCInformationManager {
+  zString LastMethod;
+  ptr32_t DlgStatus;
+  ptr32_t DlgTrade;
+  ptr32_t DlgChoice;
+  ptr32_t Npc;
+  ptr32_t Player;
+  ptr32_t Info;
+  int32_t IsDone;
+  int32_t IsWaitingFor[5];                        // end, script, open, close, selection
+  int32_t MustOpen;
+  int32_t IndexBye;
+  int32_t ImportantCurrent;
+  int32_t ImportantMax;
+  int32_t Mode;
+  };
+static_assert(sizeof(oCInformationManager)==88, "layout of oCInformationManager");
+
 struct zCTimer {
   int32_t FACTORMOTION;
   int32_t FRAMETIMEFLOAT;

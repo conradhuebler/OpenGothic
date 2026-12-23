@@ -47,7 +47,8 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
     modFile.reset(new IniFile(mod));
     }
 
-  bool modFilter = true;
+  // Without an ini nothing tells which *.mod belongs to the game, unless the game itself is made of them
+  bool modFilter = !CommandLine::inst().isPackedGame();
   std::vector<std::u16string> modvdfs;
   if(modFile!=nullptr) {
     wrldDef = modFile->getS("SETTINGS","WORLD");
@@ -430,13 +431,17 @@ Gothic::Gothic(GameModDescriptor desc) {
     if(FileUtil::exists(work))
       Resources::mountWork(work);
     }
-  Resources::mountWork(Gothic::nestedPath({u"_work"}, Dir::FT_Dir));
+  if(auto work = Gothic::nestedPath({u"_work"}, Dir::FT_Dir); FileUtil::exists(work))
+    Resources::mountWork(work);
   detectGothicVersion();
 
   if(wrldDef.empty()) {
     if(version().game==2)
       wrldDef = "newworld.zen"; else
       wrldDef = "world.zen";
+    // Archolos as a game of its own comes without the ini that names its first world
+    if(!Resources::hasFile(wrldDef) && Resources::hasFile("ARCHOLOS_MAINLAND.ZEN"))
+      wrldDef = "ARCHOLOS_MAINLAND.ZEN";
     }
   Log::i("Default world = ",wrldDef);
 

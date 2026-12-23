@@ -26,6 +26,7 @@
 #include <cctype>
 
 #include "utils/installdetect.h"
+#include "utils/fileext.h"
 #include "utils/fileutil.h"
 #include "utils/string_frm.h"
 #include "utils/saveslot.h"
@@ -363,6 +364,8 @@ CommandLine::CommandLine(int argc, const char** argv) {
   if(!gmod.empty())
     gmod = nestedPath({u"system",gmod.c_str()},Dir::FT_File);
 
+  packed = gmod.empty() && detectPackedGame();
+
   if(!validateGothicPath()) {
     if(gpath.empty()) {
       Log::e("Gothic path is not provided. Please use command line argument -g <path>");
@@ -472,12 +475,28 @@ std::u16string CommandLine::nestedPath(const std::initializer_list<const char16_
   return FileUtil::nestedPath(gpath, name, type);
   }
 
+bool CommandLine::detectPackedGame() const {
+  if(gpath.empty())
+    return false;
+  for(int i=int(ScriptLang::NONE); i<=int(ScriptLang::CZ); ++i) {
+    auto dir = i==int(ScriptLang::NONE) ? gscript : scriptPath(ScriptLang(i));
+    if(FileUtil::exists(caseInsensitiveSegment(dir,u"GOTHIC.DAT",Dir::FT_File)))
+      return false;
+    }
+  bool hasMod = false;
+  Dir::scan(nestedPath({u"Data"},Dir::FT_Dir),[&hasMod](const std::u16string& name, Dir::FileType t) {
+    if(t==Dir::FT_File && FileExt::hasExt(name,u"mod"))
+      hasMod = true;
+    });
+  return hasMod;
+  }
+
 bool CommandLine::validateGothicPath() const {
   if(gpath.empty()) {
     Log::e("Gothic path is empty");
     return false;
     }
-  if(!FileUtil::exists(gscript)) {
+  if(!packed && !FileUtil::exists(gscript)) {
     Log::e("Missing scripts directory: \"",TextCodec::toUtf8(gscript),"\"");
     return false;
     }
@@ -487,7 +506,7 @@ bool CommandLine::validateGothicPath() const {
     return false;
     }
   auto workDataPath = nestedPath({u"_work",u"Data"},Dir::FT_Dir);
-  if(!FileUtil::exists(workDataPath)) {
+  if(!packed && !FileUtil::exists(workDataPath)) {
     Log::e("Missing _work/Data directory: \"",TextCodec::toUtf8(workDataPath),"\"");
     return false;
     }

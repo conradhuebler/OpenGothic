@@ -156,6 +156,7 @@ class GameScript final {
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);
+    void         dmaDialogBegin(Npc& npc, Npc& player);
     void         dmaDialogChoice(const DlgChoice* choice, bool subChoice, int selection);
     bool         dmaTakeInventoryClose();
     void         dmaCsCamera(bool trigger);

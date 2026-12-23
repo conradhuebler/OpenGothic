@@ -3311,6 +3311,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         queue.pushFront(std::move(act));
         break;
         }
+      owner.script().dmaDialogBegin(*this,*act.target);
 
       if(this!=act.target && act.target->isPlayer() && act.target->currentInteract!=nullptr) {
         //queue.pushFront(std::move(act));

@@ -170,11 +170,31 @@ def info(ini, path, option, fallback):
     return (ini.get("INFO", option, fallback=None) or fallback).strip()
 
 
+def packed_archolos():
+    """Installations of the Archolos release that is a game of its own, in the usual Wine folders of GOG games."""
+    home = Path.home() / "Games"
+    return sorted({p.parent.parent for depth in ("*", "*/*")
+                   for p in home.glob(f"{depth}/drive_c/GOG Games/*/Data/KM_Worlds.mod")
+                   if is_packed_archolos(p.parent.parent)})
+
+
+def is_packed_archolos(game):
+    """The release of 2026 has neither the ini nor a _work folder, OpenGothic finds its archives and world itself."""
+    return bool(child(game, "Data", "KM_Worlds.mod")) and not child(game, "System", "TheChroniclesOfMyrtana.ini")
+
+
 def find_mods(cfg):
     mods = {}
     base = None
-    for game in map(Path, cfg["games"]):
+    games = [Path(game) for game in cfg["games"]]
+    games += [game for game in packed_archolos() if game not in games]
+    for game in games:
         if child(game, "Data") is None:
+            continue
+        if is_packed_archolos(game):
+            # own key, its saves do not fit the older release
+            mods.setdefault("archolos-ii", Mod("archolos-ii", "The Chronicles of Myrtana: Archolos – Mod of the Decade",
+                                               "2.0", game))
             continue
         own = list(mod_inis(game))
         if child(game, "System", "TheChroniclesOfMyrtana.ini"):

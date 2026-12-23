@@ -220,6 +220,8 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   auto       dp    = (!grav && state!=Slide) ? npcMoveSpeed(dt,moveFlg) : npcFallSpeed(dt);
   if(swim && npc.isPlayer())
     dp *= waveSwimFactor(dp);
+  if(bs==BS_SIT && state==Run && !npc.isPlayer())
+    dp = keepBackFree(dp);
   if(grav)
     fallTop = std::max(fallTop, pos0.y);
   // the walk mode does not let a character step into the void, but a jump has to go off the edge, whatever the walk mode is
@@ -1009,6 +1011,30 @@ bool MoveAlgo::isForward(const Tempest::Vec3& dp) const {
 
 bool MoveAlgo::isBackward(const Tempest::Vec3& dp) const {
   return testMoveDirection(dp,{0,0,-1});
+  }
+
+// T_STAND_2_LEAN moves a character back until something stops him, and the collision shape is far thinner than
+// the body: head and shoulders ended up inside the wall. Stop, or step forward, where the wall touches the head.
+Tempest::Vec3 MoveAlgo::keepBackFree(const Tempest::Vec3& dp) const {
+  static const float headSize = 12;
+  static const float maxStep  = 5;
+
+  const float rot = npc.rotationRad();
+  const Tempest::Vec3 fwd(std::cos(rot),0,std::sin(rot));
+  const float back = -Tempest::Vec3::dotProduct(dp,fwd);
+  if(back<=0.f)
+    return dp;
+
+  const auto pos   = npc.position();
+  const auto head  = npc.mapHeadBone()-pos;
+  const float reach = headSize-Tempest::Vec3::dotProduct(head,fwd);
+  const auto from  = pos + Tempest::Vec3(0,head.y,0) + fwd*30.f;
+  const auto to    = pos + Tempest::Vec3(0,head.y,0) - fwd*(reach+back);
+  const auto wall  = npc.world().physic()->ray(from,to);
+  if(!wall.hasCol)
+    return dp;
+  const float free = Tempest::Vec3::dotProduct(from-wall.v,fwd) - 30.f - reach;
+  return dp + fwd*(back-std::max(free,-maxStep));
   }
 
 void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt) {
