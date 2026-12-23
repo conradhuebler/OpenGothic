@@ -1,6 +1,7 @@
 #include <algorithm>
 #include "sceneglobals.h"
 
+#include "graphics/coastmap.h"
 #include "graphics/shaders.h"
 #include "graphics/sky/sky.h"
 #include "worldview.h"
@@ -202,6 +203,23 @@ void SceneGlobals::setUnderWater(bool w) {
 void SceneGlobals::setWaterLevel(float y, float waves) {
   uboGlobalCpu.waterLevel = y;
   uboGlobalCpu.waterWaves = waves;
+  }
+
+void SceneGlobals::setCoast(const CoastMap* map, const Tempest::Vec3& camera) {
+  if(map==nullptr || map->isEmpty()) {
+    uboGlobalCpu.coastSize      = {};
+    uboGlobalCpu.coastCameraSea = 0;
+    return;
+    }
+  uboGlobalCpu.coastOrigin = map->origin;
+  uboGlobalCpu.coastSize   = Tempest::Point(map->w, map->h);
+  uboGlobalCpu.coastScale  = 1.f/map->cellSize;
+  uboGlobalCpu.coastLevel  = map->level;
+
+  const auto s = map->sample(camera.x, camera.z);
+  uboGlobalCpu.coastCamera     = Tempest::Vec4(s.travelTime, s.depth, s.dir.x, s.dir.y);
+  uboGlobalCpu.coastCameraOpen = s.open;
+  uboGlobalCpu.coastCameraSea  = std::abs(uboGlobalCpu.waterLevel-map->level)<50.f ? s.sea : 0.f;
   }
 
 void SceneGlobals::setTime(uint64_t time) {

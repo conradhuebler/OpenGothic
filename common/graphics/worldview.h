@@ -20,11 +20,12 @@ class Camera;
 class ParticleFx;
 class PfxEmitter;
 class PackedMesh;
+class CoastMap;
 class gtime;
 
 class WorldView {
   public:
-    WorldView(const PackedMesh& wmesh, std::string_view skyPreset);
+    WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coast = nullptr);
     ~WorldView();
 
     const LightSource&        mainLight() const;
@@ -61,6 +62,7 @@ class WorldView {
     void setCameraObstructionFade(float distance, const Tempest::Vec4& target) { sGlobal.setCameraObstructionFade(distance, target); }
     void setWaterLevel(float y, float waves) { sGlobal.setWaterLevel(y, waves); }
     void setSwimmer(const Tempest::Vec4& v) { sGlobal.setSwimmer(v); }
+    void setWaterCoast(bool enabled, const Tempest::Vec3& camera) { sGlobal.setCoast(enabled ? coast.get() : nullptr, camera); }
     void setSkyIrradiance(const Tempest::Texture2d& t) { sGlobal.skyIrradiance = &t; }
 
     void dbgLights      (DbgPainter& p) const;
@@ -117,6 +119,7 @@ class WorldView {
     MeshObjects   objGroup;
     PfxObjects    pfxGroup;
     Landscape     land;
+    std::shared_ptr<const CoastMap> coast;
 
     bool needToUpdateCmd(uint8_t frameId) const;
     void invalidateCmd();

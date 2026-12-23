@@ -175,6 +175,7 @@ class Renderer final {
       bool           zFogRadial         = false;
       float          waterRipples       = 1;
       float          waterFoam          = 1;
+      bool           waterCoast         = true;
       float          bumpMapping        = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental

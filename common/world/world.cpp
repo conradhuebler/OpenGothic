@@ -114,7 +114,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     auto wviewFut = std::async(std::launch::async, [&]() {
       Workers::setThreadName("Loading: PackedMesh thread");
       SaveLoadProfile::Timer time("load/visual-build-parallel");
-      return std::unique_ptr<WorldView>(new WorldView(*data->visual, wname));
+      return std::unique_ptr<WorldView>(new WorldView(*data->visual, wname, data->coast));
       });
     auto meshesFut = std::async(std::launch::async, [&]() {
       Workers::setThreadName("Loading: mesh thread");

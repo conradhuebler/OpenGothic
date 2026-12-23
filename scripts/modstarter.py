@@ -50,6 +50,7 @@ PATCHES = {
     "bumpMapping": "Grafik: Relief auf Texturen",
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
+    "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
 }
 
 # Off until switched on
@@ -59,7 +60,8 @@ OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bump
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 
 # Switches the engine reads from another section than [PATCHES]
-SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENGINE"}
+SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENGINE",
+            "waterCoast": "ENGINE"}
 
 # Settings of the patches with their defaults
 VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,

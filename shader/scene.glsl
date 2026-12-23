@@ -53,6 +53,13 @@ struct SceneDesc {
   float bumpMapping;     // depth of the relief taken from the brightness of textures, 0 for none
   vec4  weather;         // rain, cloud cover, fog, lightning
   vec4  swimmer;         // position of the hero, w: radius without foam around it, 0 for none
+  vec4  coastCamera;     // travel time, depth and direction of the shore at the camera, see water/coast.glsl
+  vec2  coastOrigin;
+  ivec2 coastSize;       // cells of the coast map, 0 without a sea
+  float coastScale;      // cells per cm
+  float coastLevel;      // height of the sea
+  float coastCameraOpen;
+  float coastCameraSea;
   };
 
 struct LightSource {

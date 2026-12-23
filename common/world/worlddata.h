@@ -2,6 +2,7 @@
 
 #include <zenkit/World.hh>
 #include "graphics/mesh/submesh/packedmesh.h"
+#include "graphics/coastmap.h"
 #include "physics/dynamicworld.h"
 
 // Original level data only. Never retain a GameSession, renderer, NPC or script VM here.
@@ -12,5 +13,6 @@ struct WorldData {
   zenkit::World world;
   std::unique_ptr<const PackedMesh> visual;
   std::shared_ptr<const DynamicWorld::Landscape> landscape;
+  std::shared_ptr<const CoastMap> coast;
   size_t cacheBytes = 0;
   };

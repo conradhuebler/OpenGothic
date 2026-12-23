@@ -7,6 +7,9 @@
 #include "virtual_shadow/vsm_common.glsl"
 #endif
 
+#if defined(WATER)
+#define COAST_MAP
+#endif
 #include "materials_common.glsl"
 #include "water/gerstner_wave.glsl"
 #include "lighting/shadow_sampling.glsl"
@@ -478,14 +481,18 @@ void mainWater(vec4 t) {
   vec3 lx = dFdx(shInp.pos), ly = dFdy(shInp.pos);
   float minLength = max(length(lx),length(ly));
 
-  Wave wx = wave(shInp.pos, minLength, waveIterationsHigh, waveAmplitude(waveMaxAmplitude));
+  const Coast   coast = waveMaxAmplitude>0.0 ? coastAt(shInp.pos) : noCoast();
+  const SeaWave sea   = seaWave(coast, shInp.pos.xz, minLength);
+  const float   chop  = waveAmplitude(waveMaxAmplitude)*seaChop(coast);
+  Wave wx = wave(shInp.pos, minLength, waveIterationsHigh, chop);
+  addSeaWave(wx, sea);
 
   // The bottom is seen through all the water above it, which evens out the bend of the smallest ripples
   vec3 refrNormal = wx.normal;
   if(scene.waterRipples>0.0) {
     // Water without waves is a pond or a puddle: sheltered, so the breeze raises less
     const float strength = scene.waterRipples*(waveMaxAmplitude>0.0 ? 1.0 : 0.5);
-    const vec2  slope    = rippleSlopes(shInp.pos.xz, minLength, strength);
+    const vec2  slope    = seaRipples(coast, shInp.pos.xz, minLength, strength);
     const vec3  level    = wx.normal/max(wx.normal.y,0.001);
     wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));
     refrNormal = normalize(level - vec3(slope.x, 0, slope.y)*0.5);
@@ -508,7 +515,9 @@ void mainWater(vec4 t) {
   outColor       = waterShading(t,fromBelow ? wx.normal : refrNormal,fromBelow);
   float foam = 0.0;
   if(scene.waterFoam>0.0 && !fromBelow) {
-    foam         = waterFoam(wx.offset.y, waveAmplitude(waveMaxAmplitude));
+    foam         = waterFoam(wx.offset.y-sea.height, chop);
+    // On a coast the breaking waves say where the foam lies
+    foam         = max(foam*(1.0 - 0.7*sea.shore), breakerFoam(sea, shInp.pos));
     // Thin foam lets the water show through
     outColor.rgb = mix(outColor.rgb, foamColor()*(0.75 + 0.25*foam), foam*0.92);
     }

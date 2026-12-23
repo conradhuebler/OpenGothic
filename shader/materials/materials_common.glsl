@@ -50,6 +50,7 @@ const uint L_GDepth     = 13;
 const uint L_CmdOffsets = 14;
 const uint L_SkyIrr     = 15;
 const uint L_InstPrev   = 16;
+const uint L_Coast      = 17;
 const uint L_VsmPages   = L_Shadow0;
 const uint L_VsmLights  = L_Shadow1;
 
@@ -183,6 +184,10 @@ layout(binding = L_GDepth  )         uniform sampler2D gbufferDepth;
 
 #if defined(GL_FRAGMENT_SHADER) && defined(WATER)
 layout(binding = L_SkyIrr  )         uniform sampler2D irradiance;
+#endif
+
+#if defined(COAST_MAP)
+layout(binding = L_Coast,    std430) readonly buffer CoastBuf { uvec2 coastMap[]; };
 #endif
 
 #if defined(VIRTUAL_SHADOW)

@@ -2,6 +2,7 @@
 #define GERSTNER_WAVE_GLSL
 
 #include "common.glsl"
+#include "water/coast.glsl"
 
 const int waveIterationsHigh = 32;//43;
 const int waveIterationsMid  = 16;
@@ -141,8 +142,8 @@ float rippleRoughness(float minLength, float strength) {
   return 0.5*s*s*lost;
   }
 
-// Slope of the ripples along x and z
-vec2 rippleSlopes(vec2 pos, float minLength, float strength) {
+// Slope of the ripples along x and z, for the wind turned by an angle
+vec2 rippleSlopes(vec2 pos, float minLength, float strength, float turn) {
   // Wraps without a jump: every angular speed below is a multiple of 2*pi/period
   const float period = 512.0;
   const float time   = float(scene.tickCount32 % 512000u)*0.001;
@@ -153,7 +154,7 @@ vec2 rippleSlopes(vec2 pos, float minLength, float strength) {
     const float fade = rippleFade(k, minLength);
     if(fade<=0.0)
       break;
-    const float ang   = 0.6 + 1.2*sin(float(i)*2.3 + 0.7);
+    const float ang   = 0.6 + 1.2*sin(float(i)*2.3 + 0.7) + turn;
     const vec2  dir   = vec2(cos(ang), sin(ang));
     const float speed = round(sqrt(981.0*k)*period/(2.0*M_PI)) * (2.0*M_PI/period);
     const float x     = dot(dir, pos)*k + time*speed + float(i)*1.9;
@@ -166,19 +167,44 @@ vec2 rippleSlopes(vec2 pos, float minLength, float strength) {
   return ret;
   }
 
+// On a coast the ripples follow the waves to the shore. Turning them point by point would tear them, so this blends
+// between eight fixed directions
+vec2 seaRipples(Coast c, vec2 pos, float minLength, float strength) {
+  const float shore = coastWeight(c);
+  if(shore<=0.0)
+    return rippleSlopes(pos, minLength, strength, 0.0);
+  const vec2  d    = mix(seaWind, normalize(c.dir), shore) + vec2(1e-4,0);
+  const float turn = atan(seaWind.x*d.y - seaWind.y*d.x, dot(seaWind,d))/(0.25*M_PI);
+  const float k    = smoothstep(0.2, 0.8, fract(turn))*0.5*M_PI;
+  // Waves of different directions add up like noise: the squares of the shares make one
+  vec2 ret = vec2(0);
+  if(cos(k)>0.01)
+    ret += rippleSlopes(pos, minLength, strength*cos(k), floor(turn)*0.25*M_PI);
+  if(sin(k)>0.01)
+    ret += rippleSlopes(pos, minLength, strength*sin(k), (floor(turn)+1.0)*0.25*M_PI);
+  return ret;
+  }
+
+void addSeaWave(inout Wave w, SeaWave sea) {
+  w.offset.y += sea.height;
+  const vec3 n = w.normal/max(w.normal.y,0.001) - vec3(sea.slope.x, 0, sea.slope.y);
+  w.normal     = normalize(n);
+  }
+
 // The water mesh at xz: materials with waves move it the way main.tese does, still water stays at its level.
 // The waves also shift the surface sideways, so find the point that lands on xz.
 float waterSurfaceHeight(vec2 xz, float level, float materialAmplitude) {
   if(materialAmplitude<=0.0)
     return level;
-  const float amplitude = waveAmplitude(materialAmplitude);
+  const Coast coast     = coastAtCamera();
+  const float amplitude = waveAmplitude(materialAmplitude)*seaChop(coast);
   vec2 src = xz;
   Wave w;
   for(int i=0; i<3; ++i) {
     w   = wave(vec3(src.x, 0, src.y), 0.0, waveIterationsLow, amplitude);
     src = xz - w.offset.xz;
     }
-  return level + w.offset.y;
+  return level + w.offset.y + seaWave(coast, src, 0.0).height;
   }
 
 // Height of the pixel's point on the near plane above the water: the surface cuts the screen when the camera sits in it
@@ -187,7 +213,7 @@ float nearPlaneAboveWater(vec2 fragCoord, float level) {
   const vec3  pos   = pos4.xyz/pos4.w;
   const float still = pos.y - level;
   // Waves never reach farther than their amplitude, so only a camera in the surface needs them
-  if(scene.waterWaves<=0.0 || abs(still)>waveAmplitude(scene.waterWaves))
+  if(scene.waterWaves<=0.0 || abs(still)>waveAmplitude(scene.waterWaves) + 70.0*scene.coastCameraSea)
     return still;
   return pos.y - waterSurfaceHeight(pos.xz, level, scene.waterWaves);
   }

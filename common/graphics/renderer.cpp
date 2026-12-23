@@ -167,6 +167,7 @@ void Renderer::setupSettings() {
   settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
   const float foam = Gothic::settingsGetF("ENGINE","waterFoam");
   settings.waterFoam          = std::isfinite(foam) ? std::clamp(foam, 0.f, 3.f) : 1.f;
+  settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
 #if !defined(__ANDROID__)
@@ -548,6 +549,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
       }
     }
   wview.setSwimmer(swimmer);
+  wview.setWaterCoast(settings.waterCoast, camera.originLwc());
   }
 
 void Renderer::resetViewport(Tempest::Size res, Tempest::Size fullRes) {

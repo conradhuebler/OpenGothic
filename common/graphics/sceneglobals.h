@@ -9,6 +9,7 @@
 
 class Sky;
 class WorldView;
+class CoastMap;
 
 class SceneGlobals final {
   public:
@@ -40,6 +41,7 @@ class SceneGlobals final {
     void setSky(const Sky& s);
     void setWorld(const WorldView& wview);
     void setUnderWater(bool w);
+    void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
     void setWaterLevel(float y, float waves);
     void setCameraObstructionFade(float distance, const Tempest::Vec4& target);
 
@@ -85,6 +87,7 @@ class SceneGlobals final {
     const Tempest::Texture2d*         hiZ          = &Resources::fallbackTexture();
 
     const Tempest::StorageBuffer*     lights        = nullptr;
+    Tempest::StorageBuffer            coastMap;
 
     const Tempest::Texture2d*         vsmPageData   = nullptr;
     const Tempest::StorageImage*      vsmPageTbl    = nullptr;
@@ -144,6 +147,13 @@ class SceneGlobals final {
       float                           bumpMapping = 0; // depth of the relief taken from the brightness of textures
       Tempest::Vec4                   weather = {};    // rain, cloud cover, fog, lightning
       Tempest::Vec4                   swimmer = {};    // hero position, w: radius without foam
+      Tempest::Vec4                   coastCamera = {}; // travel time, depth and direction of the shore at the camera
+      Tempest::Vec2                   coastOrigin;
+      Tempest::Point                  coastSize = {}; // cells of the coast map, 0 without a sea
+      float                           coastScale = 0; // cells per cm
+      float                           coastLevel = 0; // height of the sea
+      float                           coastCameraOpen = 0;
+      float                           coastCameraSea = 0;
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

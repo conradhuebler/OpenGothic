@@ -516,11 +516,17 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     SaveLoadProfile::Timer time("load/collision-build-parallel");
     return DynamicWorld::buildLandscape(data->world.world_mesh);
     });
+  auto coast = std::async(std::launch::async, [&] {
+    Workers::setThreadName("Loading: coast thread");
+    SaveLoadProfile::Timer time("load/coast-map-parallel");
+    return std::make_shared<const CoastMap>(data->world.world_mesh);
+    });
   {
     SaveLoadProfile::Timer time("load/landscape-pack");
     data->visual = std::make_unique<PackedMesh>(data->world.world_mesh,PackedMesh::PK_VisualLnd);
     }
   data->landscape = physics.get();
+  data->coast     = coast.get();
   // Discard the raw mesh after both prepared representations are ready.
   data->world.world_mesh = zenkit::Mesh();
   auto& mesh = *data->visual;
@@ -551,7 +557,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   const auto visualBytes = bytes(mesh.vertices) + bytes(mesh.verticesA) + bytes(mesh.indices) + bytes(mesh.indices8) +
                            bytes(mesh.subMeshes) + bytes(mesh.meshletBounds) + bytes(mesh.verticesId) +
                            bytes(mesh.bvhNodes) + bytes(mesh.bvh8Nodes);
-  data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape);
+  data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape) + data->coast->byteSize();
   if(data->cacheBytes<=budget)
     cache = data;
   if(SaveLoadProfile::enabled())

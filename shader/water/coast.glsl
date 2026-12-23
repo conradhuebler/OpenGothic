@@ -1,0 +1,204 @@
+#ifndef COAST_GLSL
+#define COAST_GLSL
+
+#include "common.glsl"
+
+// Waves of a sea with a coast. CoastMap (common/graphics/coastmap.h) knows for the water of a level how long a wave takes
+// to the shore; a crest is where that time and the clock add up to a whole number of periods, so crests run to the shore
+// and lie along it, and stand closer together where shallow water slows them down.
+
+struct Coast {
+  float travelTime; // to the shore in seconds, below zero on land
+  float depth;      // cm
+  vec2  dir;        // to the shore, shorter where shores compete
+  float open;       // sheltered to open sea
+  float sea;        // 0 for any other water
+  };
+
+struct SeaWave {
+  float height;
+  vec2  slope;
+  float foam;  // on the breaking crest
+  float trail; // left behind it
+  float shore; // how much the shore rules these waves rather than the wind
+  };
+
+// Everything below repeats after this time without a jump
+const float seaPeriod      = 512.0;
+const uint  seaPeriodMs    = 512000u;
+const int   coastWaveCount = 96;     // in seaPeriod: a wave every 5.3 s
+const vec2  seaWind        = vec2(-0.825336, -0.564642); // where the ripples move, see rippleSlopes
+
+float seaTime() {
+  return float(scene.tickCount32 % seaPeriodMs)*0.001;
+  }
+
+Coast noCoast() {
+  return Coast(0.0, 0.0, vec2(0), 0.0, 0.0);
+  }
+
+#if defined(COAST_MAP)
+Coast unpackCoast(uvec2 t) {
+  const vec4 v = unpackSnorm4x8(t.y);
+  const vec4 u = unpackUnorm4x8(t.y);
+  Coast c;
+  c.travelTime = float(t.x & 0xFFFFu)*0.001 - 8.0;
+  c.depth      = float(t.x >> 16)*0.1 - 500.0;
+  c.dir        = v.xy;
+  c.open       = u.z;
+  c.sea        = u.w;
+  return c;
+  }
+
+Coast mixCoast(Coast a, Coast b, float k) {
+  return Coast(mix(a.travelTime,b.travelTime,k), mix(a.depth,b.depth,k), mix(a.dir,b.dir,k), mix(a.open,b.open,k), mix(a.sea,b.sea,k));
+  }
+
+Coast coastAt(vec3 pos) {
+  const vec2  p    = (pos.xz-scene.coastOrigin)*scene.coastScale - vec2(0.5);
+  const ivec2 size = scene.coastSize;
+  // Ponds can lie above the level of the sea
+  if(size.x<2 || abs(pos.y-scene.coastLevel)>200.0 || any(lessThan(p,vec2(0))) || any(greaterThanEqual(p,vec2(size-1))))
+    return noCoast();
+  const ivec2 i = ivec2(p);
+  const vec2  f = p-vec2(i);
+  const int   n = i.y*size.x + i.x;
+  return mixCoast(mixCoast(unpackCoast(coastMap[n]),        unpackCoast(coastMap[n+1]),        f.x),
+                  mixCoast(unpackCoast(coastMap[n+size.x]), unpackCoast(coastMap[n+size.x+1]), f.x), f.y);
+  }
+#endif
+
+// The same at the camera, for passes without the map
+Coast coastAtCamera() {
+  return Coast(scene.coastCamera.x, scene.coastCamera.y, scene.coastCamera.zw, scene.coastCameraOpen, scene.coastCameraSea);
+  }
+
+// Hashed on integers: a float hash of world coordinates rounds differently in each corner and tears the noise
+float valueHash(ivec2 p) {
+  uint seed = uint(p.x)*73856093u ^ uint(p.y)*19349663u;
+  return float(wangHash(seed) & 0xFFFFu)/65535.0;
+  }
+
+float valueNoise(vec2 p) {
+  const ivec2 i = ivec2(floor(p));
+  const vec2  f = fract(p);
+  const vec2  u = f*f*(3.0-2.0*f);
+  return mix(mix(valueHash(i),            valueHash(i+ivec2(1,0)), u.x),
+             mix(valueHash(i+ivec2(0,1)), valueHash(i+ivec2(1,1)), u.x), u.y);
+  }
+
+float coastWeight(Coast c) {
+  return c.sea * smoothstep(0.35, 0.8, length(c.dir)) * (1.0 - smoothstep(8.0, 18.0, c.travelTime));
+  }
+
+// Swell of the open sea, runs with the wind at the speed deep water gives each length (w*w = g*k)
+void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
+  const float time   = seaTime();
+  const vec3  len    = vec3(3900.0, 2600.0, 1700.0);
+  const vec3  height = vec3(22.0, 12.0, 8.0);
+  const vec3  turn   = vec3(-0.12, 0.28, -0.42);
+  for(int i=0; i<3; ++i) {
+    const float k     = 2.0*M_PI/len[i];
+    const float fade  = 1.0 - smoothstep(0.6, 2.0, k*minLength);
+    const float s     = sin(turn[i]), c = cos(turn[i]);
+    const vec2  dir   = vec2(seaWind.x*c - seaWind.y*s, seaWind.x*s + seaWind.y*c);
+    const float speed = round(sqrt(981.0*k)*seaPeriod/(2.0*M_PI)) * (2.0*M_PI/seaPeriod);
+    const float x     = dot(dir,pos)*k - time*speed;
+    // Long crests that come and go
+    const float a     = height[i]*strength*fade;
+    w.height += a*cos(x);
+    w.slope  -= dir*(a*k*sin(x));
+    }
+  }
+
+float breaking(float height, float limit) {
+  return smoothstep(0.75, 1.25, height/max(limit,1.0));
+  }
+
+// Waves in shallow water: they slow down to sqrt(g*h), grow by Green's law (height ~ h^-1/4), get sharp crests and
+// break when they are about 0.78 as high as the water is deep: McCowan, "On the highest wave of permanent type",
+// Phil. Mag. 38 (1894), 351-358, doi:10.1080/14786449408620643. Green, "On the Motion of Waves in a variable canal of
+// small depth and width" (1838), reprinted in doi:10.1017/CBO9781107325074.007
+void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float strength) {
+  const float depth  = max(c.depth, 0.0);
+  // Neighboring parts of a crest do not arrive at the same moment
+  const float bend   = 0.45*valueNoise(pos*0.00025) + 0.12*valueNoise(pos*0.0009 + vec2(17.0));
+  const float period = seaPeriod/float(coastWaveCount);
+  const float x      = seaTime()/period + c.travelTime/period + bend;
+  // 0 on the crest, up to 1 on the way out to the next one
+  const float phase  = fract(x);
+  const int   id     = int(floor(x + 0.5));
+  const int   wrapId = ((id % coastWaveCount) + coastWaveCount) % coastWaveCount;
+  const int   nextId = ((int(floor(x)) % coastWaveCount) + coastWaveCount) % coastWaveCount;
+
+  // No two crests are alike and none is equally high all along the shore
+  const float set    = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(wrapId*7.31, wrapId*3.77));
+  const float green  = 46.0*strength*pow(400.0/clamp(depth,40.0,400.0), 0.25);
+  const float limit  = 0.78*depth*0.6 + 9.0*strength;
+  const float beach  = smoothstep(-90.0, -10.0, c.depth);
+  const float height = min(green*set, limit)*beach;
+  const float level  = 0.35*min(green*0.7, limit)*beach;
+
+  const float speed  = sqrt(981.0*clamp(c.depth, 20.0, 500.0));
+  const float k      = 2.0*M_PI/(period*speed);
+  const float fade   = 1.0 - smoothstep(0.6, 2.0, k*minLength);
+
+  // Crests get narrow where the water gets shallow; zero in the trough, where one wave hands over to the next
+  const float sharp  = mix(4.5, 1.0, smoothstep(40.0, 400.0, depth));
+  const float a      = 2.0*M_PI*phase;
+  const float low    = exp(-2.0*sharp);
+  const float crest  = (exp(sharp*(cos(a)-1.0)) - low)/(1.0 - low);
+  const float dcrest = -sharp*sin(a)*exp(sharp*(cos(a)-1.0))/(1.0 - low);
+
+  w.height += (height*crest - level)*fade;
+  // Travel time falls along dir
+  w.slope  -= normalize(c.dir + vec2(1e-5))*(height*fade*dcrest*k);
+
+  // White water starts on the front of the breaking crest and stays behind it as a carpet that tears
+  const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(nextId*7.31, nextId*3.77));
+  const float wet     = smoothstep(-60.0, 0.0, c.depth);
+  w.foam  = (smoothstep(0.93, 0.985, phase)*breaking(green*set, limit)*set +
+             (1.0-smoothstep(0.0, 0.05, phase))*step(phase,0.5)*breaking(green*carpet, limit)*carpet) * wet;
+  w.trail = exp(-3.5*phase)*breaking(green*carpet, limit)*carpet*wet;
+  }
+
+SeaWave seaWave(Coast c, vec2 pos, float minLength) {
+  SeaWave w = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0);
+  if(c.sea<=0.0)
+    return w;
+  w.shore = coastWeight(c);
+  const float strength = c.sea*c.open;
+  if(w.shore<1.0)
+    windSwell(w, pos, minLength, strength*(1.0-w.shore)*smoothstep(0.0, 300.0, c.depth));
+  if(w.shore>0.0) {
+    SeaWave s = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0);
+    coastWaves(s, c, pos, minLength, max(strength, 0.15*c.sea));
+    w.height += s.height*w.shore;
+    w.slope  += s.slope *w.shore;
+    w.foam    = s.foam  *w.shore;
+    w.trail   = s.trail *w.shore;
+    }
+  return w;
+  }
+
+// Foam of the breaking waves: a torn line on the crest, strands behind it
+float breakerFoam(SeaWave w, vec3 pos) {
+  const vec2  q     = pos.xz*0.01;
+  const float gaps  = 0.5*valueNoise(q*2.3) + 0.3*valueNoise(q*6.1) + 0.2*valueNoise(q*17.0);
+  const float a     = 1.0 - abs(2.0*valueNoise(q*1.9 + gaps) - 1.0);
+  const float b     = 1.0 - abs(2.0*valueNoise(q*5.3 - gaps) - 1.0);
+  const float crest = smoothstep(0.0, 0.5, w.foam*scene.waterFoam*1.3 - gaps);
+  const float left  = min(w.trail*scene.waterFoam, 1.0);
+  const float trail = left<=0.0 ? 0.0 : smoothstep(0.0, 0.35, 0.55*a*a + 0.45*b*b - (1.0 - left))*(0.35 + 0.65*left);
+  float ret = max(crest, trail);
+  if(scene.swimmer.w>0.0 && abs(pos.y - scene.swimmer.y)<250.0)
+    ret *= smoothstep(scene.swimmer.w, scene.swimmer.w*1.6, length(pos.xz - scene.swimmer.xz));
+  return ret;
+  }
+
+// Share of the aimless chop that is left between waves with a direction
+float seaChop(Coast c) {
+  return 1.0 - 0.6*c.sea*c.open;
+  }
+
+#endif
