@@ -161,6 +161,11 @@ class InventoryMenu : public Tempest::Widget {
     void                      paintLoot(Tempest::PaintEvent& e);
 
     size_t                    columsCount = 5;
+    float                     scale       = 1;
+    // What the large picture shows, and since when it turns
+    size_t                    previewItem  = size_t(-1);
+    const Page*               previewPage  = nullptr;
+    uint64_t                  previewSince = 0;
     int32_t                   scrollDelta = 0;
     bool                      wheelActive = false;
     WheelKind                 wheelKind = WheelKind::Equipment;
@@ -200,6 +205,10 @@ class InventoryMenu : public Tempest::Widget {
     size_t                    rowsCount() const;
 
     Tempest::Size             slotSize() const;
+    // Size and columns as set, as far as they fit on the screen; true if anything changed
+    bool                      updateLayout();
+    int                       tabsWidth() const;
+    Tempest::Rect             previewRect() const;
     int                       headerHeight() const;
     int                       infoHeight() const;
     bool                      hasSideInfo() const;

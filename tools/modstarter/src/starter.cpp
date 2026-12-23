@@ -35,7 +35,7 @@ static QVector<Setting> settings(const Config& cfg, const Mod& mod) {
   for(auto& i:Options::patches())
     ret.push_back({Options::section(i.key),i.key,cfg.patch(i.key) ? 1 : 0});
   for(auto& i:cfg.valueKeys())
-    ret.push_back({"PATCHES",i,cfg.value(i)});
+    ret.push_back({Options::section(i),i,cfg.value(i)});
   ret.push_back({"ENGINE","giMethod",cfg.light(mod.key)});
   return ret;
   }
@@ -50,7 +50,7 @@ static QByteArray writtenJson(const QJsonObject& written) {
   }
 
 static bool writeSettings(const QString& work, const QVector<Setting>& settings) {
-  for(auto section:{"PATCHES","ENGINE"}) {
+  for(auto section:{"PATCHES","GAME","ENGINE"}) {
     Files::Values values;
     for(auto& i:settings)
       if(i.section==QLatin1String(section))

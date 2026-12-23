@@ -32,6 +32,7 @@ static std::vector<int> steps(int from, int to, int step) {
 const std::vector<Page>& ModOptions::pages() {
   static const char* P = "PATCHES";
   static const char* E = "ENGINE";
+  static const char* G = "GAME";
   static const auto  percent = steps(0,100,5);
 
   static const std::vector<Page> ret = {
@@ -44,13 +45,19 @@ const std::vector<Page>& ModOptions::pages() {
       {"orderedLog",  P, Kind::Switch, "Sort quest log",      "Quests with new entries come first and are colored."},
       {"logColor",    P, Kind::Color,  "Color of new entries","Color of quests with new entries, needs the sorted quest log."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", "Convenience", "Quick loot, inventory, autosave and fast forward.", {
+    {"OPENGOTHIC_MODOPTIONS_INVENTORY", "Loot and inventory", "Quick loot, size of the inventory and large item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
       {"quickLootItems", P, Kind::Switch, "Loose items too",    "G also picks up what lies around. Owners notice a theft."},
       {"quickLootNoTheft",P, Kind::Switch, "Leave property",     "Loose items that belong to somebody are not picked up."},
       {"quickLootMouse", P, Kind::Switch, "Right mouse button", "The right mouse button loots too, with the weapon put away."},
       {"advInventory",   P, Kind::Switch, "Inventory tabs",     "Tabs with Q and E, search with F, your own stock while trading."},
+      {"inventoryScale", P, Kind::Range,  "Inventory size",     "Size of slots, tabs and texts, as far as the screen has room.", steps(70,200,10), " %"},
+      {"invMaxColumns",  G, Kind::Range,  "Inventory columns",  "Items side by side, as far as the screen has room.", steps(3,15,1)},
+      {"itemPreview",    P, Kind::Switch, "Large item picture", "The selected item turns large in front of the world."},
+      {"itemPreviewSize",P, Kind::Range,  "Size of the picture","Percent of the height of the screen, if there is room.", steps(20,90,5), " %"},
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", "Convenience", "Autosave and fast forward.", {
       {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, never during fights and dialogs."},
       {"autosaveMinutes",P, Kind::Range,  "Minutes between",    "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"},
       {"autosaveSlots",  P, Kind::Range,  "Autosave slots",     "So many autosaves are kept, the oldest one is overwritten.", steps(1,10,1)},

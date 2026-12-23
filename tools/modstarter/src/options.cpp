@@ -24,6 +24,7 @@ const QVector<Default>& Options::patches() {
     {"quickLootNoTheft",true},
     {"quickLootMouse", false},
     {"advInventory",   true },
+    {"itemPreview",    true },
     {"orderedLog",     true },
     {"stats",          true },
     {"itemLocator",    true },
@@ -68,6 +69,9 @@ const QVector<Default>& Options::values() {
     {"weatherFog",           10      },
     {"seaStrength",          100     },
     {"hazeStrength",         100     },
+    {"inventoryScale",       100     },
+    {"invMaxColumns",        5       },
+    {"itemPreviewSize",      50      },
     };
   return ret;
   }
@@ -105,6 +109,10 @@ const QVector<Page>& Options::pages() {
         {"quickLootNoTheft",Kind::Switch,T("Fremdes liegen lassen"),  T("Lose Gegenstände, die jemandem gehören, werden nicht eingesammelt."), "quickLootItems"},
         {"quickLootMouse", Kind::Switch, T("Rechte Maustaste"),      T("Plündert auch mit der rechten Maustaste, bei weggesteckter Waffe."), "quickLoot"},
         {"advInventory",   Kind::Switch, T("Inventar-Reiter"),    T("Reiter mit Q und E, Suche mit F, eigener Bestand beim Handel.")},
+        {"inventoryScale", Kind::Range,  T("Inventargröße"),      T("Größe von Feldern, Reitern und Texten, soweit auf dem Bildschirm Platz ist."), nullptr, steps(70,200,10), T(" %")},
+        {"invMaxColumns",  Kind::Range,  T("Inventarspalten"),    T("So viele Gegenstände stehen nebeneinander, soweit Platz ist."), nullptr, steps(3,15,1)},
+        {"itemPreview",    Kind::Switch, T("Großes Bild"),        T("Der gewählte Gegenstand dreht sich groß im Vordergrund.")},
+        {"itemPreviewSize",Kind::Range,  T("Größe des Bildes"),   T("Anteil an der Bildschirmhöhe, soweit Platz ist."), "itemPreview", steps(20,90,5), T(" %")},
         {"pickLockHelper", Kind::Switch, T("Schlossknack-Hilfe"), T("Zeigt die bisher passenden Drehungen am Schloss.")},
         }},
       {T("Speichern"), {
@@ -181,6 +189,8 @@ bool Options::isPatch(const QString& key) {
 
 QString Options::section(const QString& key) {
   static const QStringList engine = {"bumpMapping", "waterRipples", "waterFoam", "waterCoast", "waveSwim", "giMethod"};
+  if(key=="invMaxColumns")
+    return "GAME";
   return engine.contains(key) ? "ENGINE" : "PATCHES";
   }
 

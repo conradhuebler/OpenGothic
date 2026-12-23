@@ -27,6 +27,7 @@
 using namespace Tempest;
 
 static constexpr int headerSpacing = 30;
+static constexpr int sidePadding   = 43;
 
 struct InventoryMenu::Page {
   Page()=default;
@@ -104,11 +105,6 @@ InventoryMenu::InventoryMenu(const KeyCodec& key)
   selU = Resources::loadTexture("INV_SLOT_EQUIPPED.TGA");
   tex  = Resources::loadTexture("INV_BACK.TGA"); // INV_TITEL.TGA
 
-  int invMaxColumns = Gothic::settingsGetI("GAME","invMaxColumns");
-  if(invMaxColumns>0)
-    columsCount = size_t(invMaxColumns); else
-    columsCount = 5;
-
   setFocusPolicy(NoFocus);
   setCursorShape(CursorShape::Hidden);
   takeTimer.timeout.bind(this,&InventoryMenu::onTakeStuff);
@@ -162,20 +158,25 @@ void InventoryMenu::setCategory(size_t id) {
   update();
   }
 
+int InventoryMenu::tabsWidth() const {
+  auto& fnt   = Resources::font(scale);
+  int   width = 0;
+  for(auto& i:categories)
+    width = std::max(width, fnt.textSize(i.name).w+int(10*scale)*2);
+  return width;
+  }
+
 // a column of tabs that ends at "right", beside the grid of the player
 void InventoryMenu::drawTabs(Painter& p, int right, int y) {
   tabs.clear();
   if(categories.empty())
     return;
-  const float scale = Gothic::interfaceScale(this);
   auto&       fnt   = Resources::font(scale);
   const auto  hi    = fnt.tinted(Color(1.f,0.85f,0.3f,1.f));
   const int   padd  = int(10*scale);
-  int         width = 0;
-  for(auto& i:categories)
-    width = std::max(width, fnt.textSize(i.name).w+padd*2);
-  const int th = fnt.pixelSize()+padd;
-  const int x  = right-width;
+  const int   width = tabsWidth();
+  const int   th    = fnt.pixelSize()+padd;
+  const int   x     = right-width;
   for(size_t i=0; i<categories.size(); ++i) {
     tabs.emplace_back(x,y,width,th);
     if(tex!=nullptr) {
@@ -270,7 +271,8 @@ void InventoryMenu::close() {
     }
   renderer.reset(true);
   takeTimer.stop();
-  state  = State::Closed;
+  state       = State::Closed;
+  previewItem = size_t(-1);
   }
 
 void InventoryMenu::open(Npc &pl) {
@@ -420,6 +422,10 @@ void InventoryMenu::tick(uint64_t /*dt*/) {
     renderer.reset();
     pagePl .reset();
     pageOth.reset();
+    update();
+    }
+  else if(updateLayout()) {
+    adjustScroll();
     update();
     }
   }
@@ -689,7 +695,7 @@ size_t InventoryMenu::rowsCount() const {
   }
 
 int InventoryMenu::headerHeight() const {
-  return int(34*Gothic::interfaceScale(this));
+  return int(34*scale);
   }
 
 void InventoryMenu::addLoot(size_t item, size_t count) {
@@ -833,19 +839,16 @@ void InventoryMenu::touchEnd(bool tap) {
   }
 
 Size InventoryMenu::slotSize() const {
-  const float scale = Gothic::interfaceScale(this);
   const float cell  = float(Gothic::options().inventoryCellSize);
   return Size(int(cell*scale),int(cell*scale));
   }
 
 int InventoryMenu::infoHeight() const {
-  const float scale = Gothic::interfaceScale(this);
   return (Item::MAX_UI_ROWS+2)*int(float(Resources::font(scale).pixelSize()))+int(scale*10)/*padding bottom*/;
   }
 
 bool InventoryMenu::hasSideInfo() const {
 #if defined(__ANDROID__)
-  const float scale = Gothic::interfaceScale(this);
   const int gap = int(24*scale);
   const int centerWidth = w()-2*(43+int(columsCount)*slotSize().w+gap);
   return centerWidth>=int(360*scale) && h()>=2*infoHeight()+60;
@@ -856,18 +859,17 @@ bool InventoryMenu::hasSideInfo() const {
 
 int InventoryMenu::headerTop() const {
   if(hasSideInfo())
-    return std::max(int(16*Gothic::interfaceScale(this)),margins().top);
+    return std::max(int(16*scale),margins().top);
   return std::max(70,margins().top);
   }
 
 int InventoryMenu::gridTop() const {
   if(hasSideInfo())
-    return headerTop()+int(42*Gothic::interfaceScale(this));
+    return headerTop()+int(42*scale);
   return headerTop()+headerHeight()+headerSpacing;
   }
 
 Rect InventoryMenu::infoRect() const {
-  const float scale = Gothic::interfaceScale(this);
   const int dh = infoHeight();
   const int y  = h()-dh-std::max(20,margins().bottom);
   if(hasSideInfo()) {
@@ -877,6 +879,25 @@ Rect InventoryMenu::infoRect() const {
     }
   const int dw = std::min(clientRect().w,int(720*scale));
   return Rect(SafeArea::center(w(),dw,margins().left,margins().right),y,dw,dh);
+  }
+
+// The square between the grids and above the description, for the large picture of the item; empty if it is switched off
+Rect InventoryMenu::previewRect() const {
+  if(Gothic::settingsGetI("PATCHES","itemPreview")==0)
+    return Rect();
+  const int  gap    = int(10*scale);
+  const int  grid   = int(columsCount)*slotSize().w + gap;
+  const auto info   = infoRect();
+  const int  left   = std::max(sidePadding,margins().left) + (pageOth!=nullptr ? grid : 0);
+  const int  right  = w() - std::max(sidePadding,margins().right) - (state!=State::Ransack ? grid+tabsWidth() : 0);
+  const int  top    = headerTop();
+  const int  bottom = info.y - gap;
+  const int  want   = h()*std::clamp(Gothic::settingsGetI("PATCHES","itemPreviewSize"),10,100)/100;
+  const int  size   = std::min({want, right-left, bottom-top});
+  if(size<=0)
+    return Rect();
+  const int  x      = std::clamp(info.x+(info.w-size)/2, left, right-size);
+  return Rect(x,top+(bottom-top-size)/2,size,size);
   }
 
 size_t InventoryMenu::pagesCount() const {
@@ -983,7 +1004,38 @@ void InventoryMenu::onTakeStuff() {
   adjustScroll();
   }
 
+bool InventoryMenu::updateLayout() {
+  const float  oldScale = scale;
+  const size_t oldCount = columsCount;
+  const int    grids    = int(pagesCount());
+  const int    border   = std::max(sidePadding,margins().left) + std::max(sidePadding,margins().right);
+
+  scale = Gothic::interfaceScale(this);
+  float zoom = float(std::clamp(Gothic::settingsGetI("PATCHES","inventoryScale"),50,200))/100.f;
+  if(zoom>1.f) {
+    // as large as leaves room for three rows, and for five columns on both sides
+    const int fixed = headerTop() + headerSpacing + std::max(20,margins().bottom);
+    const int maxH  = headerHeight() + infoHeight() + 3*slotSize().h;
+    const int maxW  = 2*5*slotSize().w + tabsWidth();
+    zoom = std::min({zoom, float(h()-fixed)/float(maxH), float(w()-border)/float(maxW)});
+    zoom = std::max(zoom,1.f);
+    }
+  scale *= zoom;
+
+  int columns = Gothic::settingsGetI("GAME","invMaxColumns");
+  if(columns<=0)
+    columns = 5;
+  const int fit = (w()-border-(state==State::Ransack ? 0 : tabsWidth()))/std::max(1,grids*slotSize().w);
+  columsCount = size_t(std::clamp(fit,std::min(columns,5),columns));
+
+  if(columsCount!=oldCount)
+    for(auto& i:pageLocal)
+      i.scroll = 0;
+  return scale!=oldScale || columsCount!=oldCount;
+  }
+
 void InventoryMenu::adjustScroll() {
+  updateLayout();
   auto& page = activePage();
   auto& sel  = activePageSel();
   sel.sel = std::min(sel.sel, std::max<size_t>(page.size(),1)-1);
@@ -1034,7 +1086,7 @@ void InventoryMenu::drawAll(Painter &p, Npc &player, DrawPass pass) {
     drawItems(p,pass,*pagePl,pageLocal[1],right-wcount*slotSize().w,iy,wcount,hcount);
     }
   if(pass==DrawPass::Back && state!=State::Ransack)
-    drawTabs(p,right-wcount*slotSize().w-int(4*Gothic::interfaceScale(this)),iy);
+    drawTabs(p,right-wcount*slotSize().w-int(4*scale),iy);
 
   if(pass==DrawPass::Back)
     drawInfo(p);
@@ -1082,7 +1134,6 @@ void InventoryMenu::drawSlot(Painter &p, DrawPass pass, const Inventory::Iterato
     return;
 
   auto& active = activePage();
-  const float scale = Gothic::interfaceScale(this);
 
   if(pass==DrawPass::Back) {
     if((!it.isValid() && id==0) || (id==sel.sel && &page==&active)){
@@ -1150,7 +1201,6 @@ void InventoryMenu::drawGold(Painter &p, Npc &player, int x, int y) {
   }
 
 void InventoryMenu::drawHeader(Painter &p, std::string_view title, int x, int y) {
-  const float scale = Gothic::interfaceScale(this);
   auto&       fnt   = Resources::font(scale);
 
   const int   tw    = fnt.textSize(title).w;
@@ -1172,7 +1222,6 @@ void InventoryMenu::drawHeader(Painter &p, std::string_view title, int x, int y)
   }
 
 void InventoryMenu::drawInfo(Painter &p) {
-  const float scale = Gothic::interfaceScale(this);
   const auto  rect  = infoRect();
   const int   dw    = rect.w;
   const int   dh    = rect.h;
@@ -1216,6 +1265,17 @@ void InventoryMenu::drawInfo(Painter &p) {
     fnt.drawText(p, x+20,  y+int(i+2)*fnt.pixelSize(), txt);
     if(val!=0)
       fnt.drawText(p,x+dw-tw-20,y+int(i+2)*fnt.pixelSize(),vint);
+    }
+
+  const auto view = previewRect();
+  if(view.w>dh) {
+    if(previewItem!=r.clsId() || previewPage!=&pg) {
+      previewItem  = r.clsId();
+      previewPage  = &pg;
+      previewSince = Application::tickCount();
+      }
+    renderer.drawPreview(view.x,view.y,view.w,r,previewSince);
+    return;
     }
 
   const int sz = dh;

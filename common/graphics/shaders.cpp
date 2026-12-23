@@ -677,6 +677,11 @@ void Shaders::compileShaders() noexcept {
     auto fs = device.shader(sh.data,sh.len);
     inventory = device.pipeline(Triangles,state,vs,fs);
 
+    // sheets and the like are seen from behind as well when they turn
+    auto twoSided = state;
+    twoSided.setCullFaceMode(RenderState::CullMode::NoCull);
+    inventoryPreview = device.pipeline(Triangles,twoSided,vs,fs);
+
     sh = GothicShader::get("item_skinned.vert.sprv");
     vs = device.shader(sh.data,sh.len);
     inventorySkinned = device.pipeline(Triangles,state,vs,fs);

@@ -274,6 +274,11 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "quickLootMouse",  0);
   // What quick loot picks up from the ground never counts as theft
   defaults->set("PATCHES", "quickLootNoTheft",1);
+  // Percent of the usual size of the inventory
+  defaults->set("PATCHES", "inventoryScale",  100);
+  // The selected item large in front of the world, percent of the height of the screen
+  defaults->set("PATCHES", "itemPreview",     1);
+  defaults->set("PATCHES", "itemPreviewSize", 50);
   defaults->set("PATCHES", "dofStrength",     50);
   defaults->set("PATCHES", "sharpen",         0);
   defaults->set("PATCHES", "sharpenStrength", 50);

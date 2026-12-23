@@ -19,6 +19,8 @@ class InventoryRenderer {
 
     void reset(bool full=false);
     void drawItem(int x, int y, int w, int h, const Item &item);
+    // Fills the square and turns since the given time, in front of everything else
+    void drawPreview(int x, int y, int size, const Item& item, uint64_t since);
 
   private:
     struct PerFrame {
@@ -28,7 +30,9 @@ class InventoryRenderer {
     struct Itm {
       MeshObjects::Mesh  mesh;
       Tempest::Matrix4x4 viewMat;
-      int x=0, y=0, w=0, h=0;
+      int      x=0, y=0, w=0, h=0;
+      bool     preview = false;
+      uint64_t since   = 0;
       };
 
     SceneGlobals     scene;

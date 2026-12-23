@@ -196,6 +196,7 @@ class Shaders {
     // Inventory
     Tempest::RenderPipeline  inventory;
     Tempest::RenderPipeline  inventorySkinned;
+    Tempest::RenderPipeline  inventoryPreview;
 
     const Tempest::RenderPipeline* materialPipeline(const Material& desc, DrawCommands::Type t, PipelineType pt, bool bindless) const;
 

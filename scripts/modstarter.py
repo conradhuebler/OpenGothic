@@ -37,6 +37,7 @@ PATCHES = {
     "quickLootNoTheft": "Quickloot lässt fremdes Eigentum liegen",
     "quickLootMouse": "Quickloot auch mit der rechten Maustaste",
     "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
+    "itemPreview": "Inventar: gewählter Gegenstand dreht sich groß im Vordergrund",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
     "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
@@ -68,7 +69,7 @@ PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 
 # Switches the engine reads from another section than [PATCHES]
 SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENGINE",
-            "waterCoast": "ENGINE", "waveSwim": "ENGINE"}
+            "waterCoast": "ENGINE", "waveSwim": "ENGINE", "invMaxColumns": "GAME"}
 
 # Settings of the patches with their defaults
 VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
@@ -79,7 +80,9 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
-          "hazeStrength": 100}
+          "hazeStrength": 100,
+          # percent of the usual size, items side by side, percent of the height of the screen
+          "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
 # Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
@@ -269,7 +272,7 @@ def ini_settings(cfg, mod):
     switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
     light = light_of(cfg, mod)
     return ({(SECTIONS.get(name, "PATCHES"), name): value for name, value in switches.items()}
-            | {("PATCHES", name): value for name, value in {**VALUES, **cfg["values"]}.items()}
+            | {(SECTIONS.get(name, "PATCHES"), name): value for name, value in {**VALUES, **cfg["values"]}.items()}
             | {("ENGINE", "giMethod"): -1 if light is None else light})
 
 
@@ -443,6 +446,21 @@ def window(cfg):
     sea.valueChanged.connect(lambda value: (cfg["values"].update(seaStrength=value), save_config(cfg)))
     row.addWidget(QtWidgets.QLabel("Seegang durch Wetter und Dünung:"))
     row.addWidget(sea)
+    sizes = QtWidgets.QHBoxLayout()
+    numbers = {strength: "sprintStrength", sea: "seaStrength"}
+    for name, text, low, high, step, unit in (("inventoryScale", "Inventargröße:", 70, 200, 10, " %"),
+                                              ("invMaxColumns", "Inventarspalten:", 3, 15, 1, ""),
+                                              ("itemPreviewSize", "Großes Bild, Anteil der Höhe:", 20, 90, 5, " %")):
+        box = QtWidgets.QSpinBox()
+        box.setRange(low, high)
+        box.setSingleStep(step)
+        box.setSuffix(unit)
+        box.setValue(int(cfg["values"][name]))
+        box.valueChanged.connect(lambda value, name=name: (cfg["values"].update({name: value}), save_config(cfg)))
+        sizes.addWidget(QtWidgets.QLabel(text))
+        sizes.addWidget(box)
+        numbers[box] = name
+    sizes.addStretch()
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):
@@ -461,6 +479,7 @@ def window(cfg):
     row.addWidget(colour)
     row.addStretch()
     switches.addLayout(row)
+    switches.addLayout(sizes)
     layout.addWidget(group)
     buttons = QtWidgets.QHBoxLayout()
     layout.addLayout(buttons)
@@ -499,14 +518,13 @@ def window(cfg):
         """Show what was changed in the game meanwhile."""
         if app.applicationState() != QtCore.Qt.ApplicationActive or not adopt_settings(cfg):
             return
-        values = {strength: "sprintStrength", sea: "seaStrength"}
-        for widget in [*boxes.values(), *values]:
+        for widget in [*boxes.values(), *numbers]:
             widget.blockSignals(True)
         for name, box in boxes.items():
             box.setChecked(bool(cfg["patches"].get(name)))
-        for widget, name in values.items():
+        for widget, name in numbers.items():
             widget.setValue(int(cfg["values"][name]))
-        for widget in [*boxes.values(), *values]:
+        for widget in [*boxes.values(), *numbers]:
             widget.blockSignals(False)
         show_colour(cfg["values"]["logColor"])
         show_light()

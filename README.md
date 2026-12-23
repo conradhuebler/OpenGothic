@@ -51,8 +51,8 @@ Much of it is checked in test runs only, not in long play.
   makes an AppImage, so far only for systems about as new as the one it was built on.
 - **Spine mods:** `-overlay <folder>` puts a mod folder on top of the game; more of what mods ask of Ikarus and LeGo.
 - **Archolos 2.0** (the release as a game of its own) loads from its untouched folder.
-- **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs, autosave, compass, item
-  locator and more, built into the engine rather than taken from Union plugins.
+- **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
+  autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Graphics:** bloom, depth of field, sharpening, weather, sea waves running to the shore, foam.
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
 

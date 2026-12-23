@@ -1,5 +1,10 @@
 #include "inventoryrenderer.h"
 
+#include <Tempest/Application>
+
+#include <algorithm>
+#include <cmath>
+
 #include "world/objects/item.h"
 #include "graphics/mesh/protomesh.h"
 
@@ -84,8 +89,20 @@ void InventoryRenderer::draw(Tempest::Encoder<CommandBuffer>& cmd) {
   mv.translate(0, 0, 0.5f);
   mv.scale(0.8f,1.f,1.f);
 
-  auto& pso = Shaders::inst().inventory;
+  // the items of the grid are between 0.25 and 0.75
+  static const uint64_t turn = 9000; // milliseconds
+  Tempest::Matrix4x4 front = Tempest::Matrix4x4::mkIdentity();
+  front.translate(0, 0, 0.12f);
+  front.scale(1.f, 1.f, 0.1f);
+
   for(auto& i:items) {
+    auto& pso  = i.preview ? Shaders::inst().inventoryPreview : Shaders::inst().inventory;
+    auto  view = mv;
+    view.scale(1, 1, 0.25f);
+    if(i.preview) {
+      view = front;
+      view.rotateOY(360.f*float((Application::tickCount()-i.since)%turn)/float(turn));
+      }
     cmd.setViewport(i.x,i.y,i.w,i.h);
     for(size_t r=0;r<i.mesh.nodesCount();++r) {
       auto  n = i.mesh.node(r);
@@ -93,9 +110,7 @@ void InventoryRenderer::draw(Tempest::Encoder<CommandBuffer>& cmd) {
 
       if(auto s = n.mesh()) {
         auto sl = n.meshSlice();
-        auto p  = mv;
-        p.scale(1, 1, 0.25f);
-
+        auto p  = view;
         p.mul(n.position());
         p.mul(i.viewMat);
 
@@ -152,4 +167,29 @@ void InventoryRenderer::drawItem(int x, int y, int w, int h, const ::Item& item)
     itm.h    = h;
     items.push_back(std::move(itm));
     }
+  }
+
+void InventoryRenderer::drawPreview(int x, int y, int size, const ::Item& item, uint64_t since) {
+  const size_t count = items.size();
+  drawItem(x,y,size,size,item);
+  if(items.size()==count)
+    return;
+
+  auto&       itm  = items.back();
+  const auto* bbox = Resources::loadMesh(item.handle().visual)->bbox();
+  // the cylinder the item stays in while it turns
+  float reach = 0.f;
+  for(int i=0; i<8; ++i) {
+    Vec3 at((i&1) ? bbox[1].x : bbox[0].x, (i&2) ? bbox[1].y : bbox[0].y, (i&4) ? bbox[1].z : bbox[0].z);
+    itm.viewMat.project(at);
+    reach = std::max({reach, std::hypot(at.x,at.z), std::abs(at.y)});
+    }
+  if(reach>0.f) {
+    auto mat = Matrix4x4::mkIdentity();
+    mat.scale(1.f/reach);
+    mat.mul(itm.viewMat);
+    itm.viewMat = mat;
+    }
+  itm.preview = true;
+  itm.since   = since;
   }
