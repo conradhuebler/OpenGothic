@@ -1808,10 +1808,11 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
     }
 
   // a scene of a mod waits for the characters that it sends to the way points (AI_WaitTillEnd): one that is blocked by a collision
-  // that the scripts should have switched off would hold the scene for ever
+  // that the scripts should have switched off would hold the scene for ever. The same for a hero who is sent out of the
+  // water and cannot get over the bank (the bath of Velaya): without control until there
   const Npc* player = owner.player();
-  if(go2.wp!=nullptr && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr && owner.script().hasDma() &&
-     player!=nullptr && (player->position()-position()).length()<4000.f &&   // near the player: a routine or the commands of a script
+  if(go2.wp!=nullptr && !isInAir() && !isDive() && !isDown() && interactive()==nullptr &&
+     (isPlayer() || (!isSwim() && owner.script().hasDma())) && player!=nullptr && (player->position()-position()).length()<4000.f &&   // near the player: a routine or the commands of a script
      (go2.flag==GT_Way || go2.flag==GT_NextFp || go2.flag==GT_Point)) {
     if((position()-goStuckPos).length()>60.f) {
       goStuckPos  = position();

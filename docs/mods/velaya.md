@@ -16,6 +16,10 @@ Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Titel nach dem Bürger- oder Baronin-Werden, Zeremonie am Ende, Teleporter, Schriftrollen zum Einrichten des Hauses,
   Geräusche der Taverne über Mitternacht.
 
+- Übung am Wasserfall: Die Antwort „Bad“ erscheint erst, wenn die Übung gezeigt ist; die Kamerafahrt ohne
+  Zielpunkt schaut auf Velaya, solange sie darin kreist; kommt sie nach dem Bad schwimmend nicht ans Ufer, wird sie
+  nach einigen Sekunden hingesetzt (alles nicht getestet).
+
 ## Offen oder gemeldet
 
 - Taste `M` bricht das Intro ab (Funktion der Mod).

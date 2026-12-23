@@ -47,6 +47,7 @@ class CsCamera : public AbstractTrigger {
 
     auto position() -> Tempest::Vec3;
     auto spin(Tempest::Vec3& d) -> Tempest::PointF;
+    bool isAroundPoint(const Tempest::Vec3& at) const;
     auto viewDirection(uint64_t time) const -> Tempest::Vec3;
 
     KbSpline posSpline     = {};

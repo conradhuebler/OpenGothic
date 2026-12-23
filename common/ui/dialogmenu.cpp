@@ -73,9 +73,11 @@ void DialogMenu::tick(uint64_t dt) {
   {
   // the choices wait until the characters finish what the script queued (as the original engine does): the scripts of
   // CoM depend on it, the player could finish the petting of the dog before the dog even came
-  // only for the games that have the mods of Ikarus and LeGo: the original Gothic 1 and 2 show the choices at once
+  // What the hero was told to do is waited for in every game: Velaya swings the rapier before the bath is offered.
+  // The others only with the mods of Ikarus and LeGo
   const bool mods = pl!=nullptr && pl->world().script().hasDma();
-  bool busy = mods && state==State::Active && (!pl->isAiQueueEmpty() || (other && other!=pl && !other->isAiQueueEmpty()));
+  bool busy = state==State::Active && pl!=nullptr &&
+              (!pl->isAiQueueEmpty() || (mods && other && other!=pl && !other->isAiQueueEmpty()));
   if(mods && state==State::Active)
     for(auto g:guests)
       busy = busy || !g->isAiQueueEmpty();

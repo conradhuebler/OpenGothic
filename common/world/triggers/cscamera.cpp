@@ -6,6 +6,8 @@
 #include "game/definitions/cameradefinitions.h"
 #include "utils/dbgpainter.h"
 #include "gothic.h"
+#include "world/objects/npc.h"
+#include "world/world.h"
 
 using namespace Tempest;
 
@@ -250,6 +252,21 @@ Vec3 CsCamera::position() {
   return pos;
   }
 
+bool CsCamera::isAroundPoint(const Tempest::Vec3& at) const {
+  const size_t n = posSpline.size();
+  if(n<4)
+    return false;
+  Vec3 centre;
+  for(auto& k:posSpline.keyframe)
+    centre += k.c[3];
+  centre = centre/float(n);
+  float radius = 0;
+  for(auto& k:posSpline.keyframe)
+    radius += Vec2(k.c[3].x-centre.x, k.c[3].z-centre.z).length();
+  radius /= float(n);
+  return Vec2(at.x-centre.x, at.z-centre.z).length()<radius;
+  }
+
 Vec3 CsCamera::viewDirection(uint64_t time) const {
   if(lookAlongPath && posSpline.size()>1) {
     const Vec3 dir = posSpline.tangent(time);
@@ -262,8 +279,14 @@ Vec3 CsCamera::viewDirection(uint64_t time) const {
 
 PointF CsCamera::spin(Tempest::Vec3& d) {
   const uint64_t time = std::min(world.tickCount() - timeTrigger, duration);
-  if(targetSpline.size()==0)
-    d = viewDirection(time);
+  if(targetSpline.size()==0) {
+    // A drive with no target that goes around the hero watches the hero (training and bath of Velaya). Else it
+    // looks where it flies, as the intro over the water
+    auto pl = world.player();
+    if(pl!=nullptr && isAroundPoint(pl->position()))
+      d = pl->cameraBone() - d; else
+      d = viewDirection(time);
+    }
   else if(targetSpline.size()==1)
     d = targetSpline.keyframe[0].c[3] - d;
   else
