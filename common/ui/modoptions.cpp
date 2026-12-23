@@ -91,14 +91,17 @@ const std::vector<Page>& ModOptions::pages() {
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
       {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
-      {"rainNow",         P, Kind::Switch, "Rain now",          "Rain at once, whatever the day brings. Not visible indoors."},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
       {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
       {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All four together 100 % at most.", percent, " %"},
+      {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
       {"weatherRain",     P, Kind::Range,  "Rainy days",        "Days with rain. All four together 100 % at most.", percent, " %"},
+      {"weatherNowRain",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
       {"weatherStorm",    P, Kind::Range,  "Thunderstorms",     "Days with a thunderstorm. All four together 100 % at most.", percent, " %"},
+      {"weatherNowStorm",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
       {"weatherFog",      P, Kind::Range,  "Foggy days",        "Days with morning fog. All four together 100 % at most.", percent, " %"},
+      {"weatherNowFog",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
       }},
     };
   return ret;
@@ -177,6 +180,11 @@ void ModOptions::write(const Option& opt, State& state, int index) {
     Gothic::settingsSetS(opt.section,opt.key,hex);
     return;
     }
+  // one weather at a time
+  if(value!=0 && std::string_view(opt.key).starts_with("weatherNow"))
+    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm","weatherNowFog"})
+      if(std::string_view(other)!=opt.key)
+        Gothic::settingsSetI(opt.section,other,0);
   Gothic::settingsSetI(opt.section,opt.key,value);
   // the key that ends the fast forward is gone with the switch
   if(std::string_view(opt.key)=="speedFreak" && value==0)

@@ -44,10 +44,15 @@ void Weather::setupSettings() {
   float      before[5];
   std::copy(std::begin(chance), std::end(chance), before);
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
-  const bool rainNow = Gothic::settingsGetI("PATCHES","rainNow")!=0;
-  if(rainNow!=this->rainNow) {
-    this->rainNow = rainNow;
-    first         = true;
+  Kind started = Clear;
+  const std::pair<const char*,Kind> switches[] = {
+    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowStorm",Storm}, {"weatherNowFog",Fog}};
+  for(auto& [key,kind]:switches)
+    if(Gothic::settingsGetI("PATCHES",key)!=0)
+      started = kind;
+  if(started!=now) {
+    now   = started;
+    first = true;
     }
   chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
@@ -97,8 +102,21 @@ Weather::Day Weather::plan(int64_t day) const {
 
 Weather::Level Weather::target(gtime time, bool& storm) const {
   storm = false;
-  if(forced || rainNow)
+  if(forced)
     return {1.f, 0.9f, 0.f};
+  switch(now) {
+    case Clear:
+      break;
+    case Overcast:
+      return {1.f, 0.f, 0.f};
+    case Rain:
+      return {1.f, 0.9f, 0.f};
+    case Storm:
+      storm = true;
+      return {1.f, 1.f, 0.f, 1.f};
+    case Fog:
+      return {0.4f, 0.f, 1.f};
+    }
   if(!enabled)
     return {};
 

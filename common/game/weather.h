@@ -62,7 +62,7 @@ class Weather final {
 
     bool     enabled = false;
     bool     forced  = false;
-    bool     rainNow = false;   // the switch of the menu
+    Kind     now     = Clear;   // started from the menu, Clear for the weather of the day
     bool     first   = true;
     float    chance[5] = {};
 

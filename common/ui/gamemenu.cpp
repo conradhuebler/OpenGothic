@@ -2091,6 +2091,10 @@ void GameMenu::execChgOption(Item &item, int slideDx) {
     else if(item.handle->type==zenkit::MenuItemType::CHOICEBOX)
       ModOptions::write(*item.option,st,(st.index+1)%int(st.values.size()));
     item.value=st.index;
+    // one switch may have turned another off
+    for(auto& i:hItems)
+      if(i.option!=nullptr && i.handle!=nullptr)
+        updateItem(i);
     return;
     }
   if(item.name=="ANDROID_SCALE") {
