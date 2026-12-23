@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OpenGothic Modstarter
+Comment=Start Gothic II mods with OpenGothic
+Comment[de]=Mods für Gothic II mit OpenGothic starten
+Exec=opengothic-modstarter
+Icon=opengothic-modstarter
+Categories=Game;
+Terminal=false
+StartupWMClass=opengothic-modstarter

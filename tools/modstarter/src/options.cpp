@@ -1,0 +1,188 @@
+#include "options.h"
+
+#include <QCoreApplication>
+#include <QStringList>
+
+using namespace Options;
+
+// lupdate knows this name, see CMakeLists.txt
+#define T(text) QT_TRANSLATE_NOOP("Options", text)
+
+static QVector<int> steps(int from, int to, int step) {
+  QVector<int> ret;
+  for(int i=from; i<=to; i+=step)
+    ret.push_back(i);
+  return ret;
+  }
+
+const QVector<Default>& Options::patches() {
+  static const QVector<Default> ret = {
+    {"xpBar",          true },
+    {"sprint",         true },
+    {"quickLoot",      true },
+    {"advInventory",   true },
+    {"orderedLog",     true },
+    {"stats",          true },
+    {"itemLocator",    true },
+    {"compass",        true },
+    {"autosave",       true },
+    {"noFriendlyFire", true },
+    {"pickLockHelper", true },
+    {"speedFreak",     true },
+    {"splash",         false},
+    {"bloom",          false},
+    {"dof",            false},
+    {"dofGameplay",    false},
+    {"sharpen",        false},
+    {"weather",        false},
+    {"bumpMapping",    false},
+    {"waterRipples",   true },
+    {"waterFoam",      true },
+    {"waterCoast",     true },
+    {"waveSwim",       false},
+    };
+  return ret;
+  }
+
+const QVector<Default>& Options::values() {
+  static const QVector<Default> ret = {
+    {"diveAngle",            65      },
+    {"sprintStrength",       40      },
+    {"logColor",             "FFC040"},
+    {"bloomStrength",        30      },
+    {"dofStrength",          50      },
+    {"sharpenStrength",      50      },
+    {"speedFreakMultiplier", 3       },
+    {"splashEnemies",        2       },
+    {"splashDistance",       300     },
+    {"autosaveMinutes",      5       },
+    {"autosaveSlots",        3       },
+    {"autosaveEvents",       0       },
+    {"weatherOvercast",      25      },
+    {"weatherRain",          15      },
+    {"weatherStorm",         5       },
+    {"weatherFog",           10      },
+    {"seaStrength",          100     },
+    };
+  return ret;
+  }
+
+const QVector<PatchFiles>& Options::patchFiles() {
+  static const QVector<PatchFiles> ret = {
+    {"sprint",  {"330"}       },
+    {"stats",   {"361", "625"}},
+    {"compass", {"357"}       },
+    };
+  return ret;
+  }
+
+const QVector<Page>& Options::pages() {
+  static const auto percent = steps(0,100,5);
+
+  static const QVector<Page> ret = {
+    {"display", T("Anzeige"), T("Was zusätzlich im Bild steht."), {
+      {T("Bildschirm"), {
+        {"xpBar",       Kind::Switch, T("Erfahrungsleiste"),   T("Zeigt oben rechts die Erfahrung bis zur nächsten Stufe.")},
+        {"stats",       Kind::Switch, T("Werte anzeigen"),     T("Uhrzeit, Lernpunkte, Erfahrung, Gold und Munition immer im Bild.")},
+        {"compass",     Kind::Switch, T("Kompass"),            T("Kompass oben rechts.")},
+        {"itemLocator", Kind::Switch, T("Gegenstände finden"), T("Taste V halten: Gegenstände in der Nähe werden markiert.")},
+        }},
+      {T("Questlog"), {
+        {"orderedLog",  Kind::Switch, T("Questlog sortieren"), T("Quests mit neuen Einträgen stehen oben und sind farbig.")},
+        {"logColor",    Kind::Color,  T("Farbe für Neues"),    T("Farbe der Quests mit neuen Einträgen."), "orderedLog"},
+        }},
+      }},
+    {"comfort", T("Komfort"), T("Weniger Handgriffe beim Spielen."), {
+      {T("Beute und Inventar"), {
+        {"quickLoot",      Kind::Switch, T("Quickloot"),          T("Taste G nimmt alles aus der Leiche oder offenen Truhe im Fokus.")},
+        {"advInventory",   Kind::Switch, T("Inventar-Reiter"),    T("Reiter mit Q und E, Suche mit F, eigener Bestand beim Handel.")},
+        {"pickLockHelper", Kind::Switch, T("Schlossknack-Hilfe"), T("Zeigt die bisher passenden Drehungen am Schloss.")},
+        }},
+      {T("Speichern"), {
+        {"autosave",        Kind::Switch, T("Automatisch speichern"), T("Speichert von selbst, nie in Kämpfen und Gesprächen. Eigene Spielstände neben den gewöhnlichen.")},
+        {"autosaveMinutes", Kind::Range,  T("Zeitabstand"),           T("Zeit zwischen zwei automatischen Spielständen."), "autosave", {1,2,3,5,10,15,20,30,45,60}, T(" min")},
+        {"autosaveSlots",   Kind::Range,  T("Anzahl Spielstände"),    T("So viele bleiben erhalten, der älteste wird überschrieben."), "autosave", steps(1,10,1)},
+        {"autosaveEvents",  Kind::Switch, T("Auch nach Quests"),      T("Speichert auch nach gelösten Quests und bei neuen Kapiteln."), "autosave"},
+        }},
+      {T("Zeit"), {
+        {"speedFreak",           Kind::Switch, T("Zeitraffer"),          T("Taste Y schaltet die schnellere Spielgeschwindigkeit an und aus.")},
+        {"speedFreakMultiplier", Kind::Range,  T("Tempo im Zeitraffer"), T("So viel Mal schneller als normal."), "speedFreak", steps(2,10,1), T("-fach")},
+        }},
+      }},
+    {"play", T("Spiel"), T("Rennen, Kämpfen und Schwimmen."), {
+      {T("Rennen"), {
+        {"sprint",         Kind::Switch, T("Dauerhaftes Rennen"), T("Rechte Umschalttaste halten: schneller laufen, Begleiter halten mit.")},
+        {"sprintStrength", Kind::Range,  T("Stärke zum Rennen"),  T("So viel Stärke braucht der Held zum Rennen."), "sprint", steps(0,200,10)},
+        }},
+      {T("Kampf"), {
+        {"noFriendlyFire", Kind::Switch, T("Freunde schonen"), T("Der Held verletzt keine Freunde und Begleiter, außer sie greifen an.")},
+        {"splash",         Kind::Switch, T("Rundumhiebe"),     T("Schwert- und Axthiebe treffen mehrere Gegner. Ändert die Spielbalance.")},
+        {"splashEnemies",  Kind::Range,  T("Weitere Gegner"),  T("So viele weitere Gegner trifft ein Hieb."), "splash", steps(1,10,1)},
+        {"splashDistance", Kind::Range,  T("Hieb-Reichweite"), T("So weit dürfen die weiteren Gegner entfernt sein."), "splash", steps(100,600,50), T(" cm")},
+        }},
+      {T("Schwimmen"), {
+        {"diveAngle", Kind::Range,  T("Winkel zum Tauchen"), T("Der Held taucht, wenn der Blick steiler nach unten geht."), nullptr, steps(20,85,5), T("°")},
+        {"waveSwim",  Kind::Switch, T("Wellen tragen"),      T("Mit den Wellen schwimmt es sich schneller, gegen sie langsamer."), "waterCoast"},
+        }},
+      }},
+    {"graphics", T("Grafik"), T("Zusätzliche Bildeffekte. Auflösung, Schatten und Kantenglättung stehen im Grafikmenü des Spiels."), {
+      {T("Licht"), {
+        {"bloom",         Kind::Switch, T("Leuchten (Bloom)"), T("Helle Flächen leuchten.")},
+        {"bloomStrength", Kind::Range,  T("Leuchtstärke"),     T("So stark leuchten helle Flächen."), "bloom", percent, T(" %")},
+        }},
+      {T("Kamera"), {
+        {"dof",         Kind::Switch, T("Tiefenschärfe"),      T("Unscharfer Hintergrund in Gesprächen und Zwischensequenzen.")},
+        {"dofGameplay", Kind::Switch, T("Auch beim Spielen"),  T("Unscharfe Ferne auch beim Spielen."), "dof"},
+        {"dofStrength", Kind::Range,  T("Unschärfe"),          T("So stark ist die Unschärfe."), "dof", percent, T(" %")},
+        }},
+      {T("Bildschärfe"), {
+        {"sharpen",         Kind::Switch, T("Nachschärfen"), T("Schärft das Bild nach. Wirkt nicht mit TAA, FSR und DLSS.")},
+        {"sharpenStrength", Kind::Range,  T("Schärfe"),      T("So stark wird das Bild nachgeschärft."), "sharpen", percent, T(" %")},
+        }},
+      {T("Oberflächen"), {
+        {"bumpMapping", Kind::Switch, T("Relief auf Texturen"), T("Wände und Boden bekommen Tiefe aus ihren Texturen.")},
+        }},
+      }},
+    {"water", T("Wasser & Wetter"), T("Wellen, Schaum, Regen, Gewitter und Nebel."), {
+      {T("Wasser"), {
+        {"waterRipples", Kind::Switch, T("Kräuselwellen"), T("Kleine Wellen auf dem Wasser.")},
+        {"waterFoam",    Kind::Switch, T("Schaum"),        T("Schaum am Ufer und auf hohen Wellen.")},
+        {"waterCoast",   Kind::Switch, T("Küstenwellen"),  T("Meereswellen laufen auf die Küste zu und brechen dort.")},
+        {"seaStrength",  Kind::Range,  T("Seegang"),       T("So sehr erhöhen Wetter und Dünung die Wellen des Meeres."), nullptr, steps(0,200,10), T(" %")},
+        }},
+      {T("Wetter"), {
+        {"weather",         Kind::Switch, T("Zufälliges Wetter"), T("Jeder Tag bringt sein eigenes Wetter, mit den Anteilen darunter.")},
+        {"weatherOvercast", Kind::Range,  T("Bedeckte Tage"),     T("Tage mit Wolken."),      "weather", percent, T(" %")},
+        {"weatherRain",     Kind::Range,  T("Regentage"),         T("Tage mit Regen."),       "weather", percent, T(" %")},
+        {"weatherStorm",    Kind::Range,  T("Gewittertage"),      T("Tage mit Gewitter."),    "weather", percent, T(" %")},
+        {"weatherFog",      Kind::Range,  T("Nebeltage"),         T("Tage mit Morgennebel."), "weather", percent, T(" %")},
+        }},
+      }},
+    };
+  return ret;
+  }
+
+bool Options::isPatch(const QString& key) {
+  for(auto& i:patches())
+    if(key==QLatin1String(i.key))
+      return true;
+  return false;
+  }
+
+QString Options::section(const QString& key) {
+  static const QStringList engine = {"bumpMapping", "waterRipples", "waterFoam", "waterCoast", "waveSwim", "giMethod"};
+  return engine.contains(key) ? "ENGINE" : "PATCHES";
+  }
+
+const Option* Options::find(const QString& key) {
+  for(auto& page:pages())
+    for(auto& group:page.groups)
+      for(auto& opt:group.options)
+        if(key==QLatin1String(opt.key))
+          return &opt;
+  return nullptr;
+  }
+
+QString Options::text(const char* source) {
+  return QCoreApplication::translate("Options",source);
+  }
