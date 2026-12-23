@@ -151,7 +151,11 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
       storm = !early;
       return {1.f, early ? 0.f : 1.f, early ? 0.f : stormMist, early ? 0.f : 1.f, 1.f, 1.f};
     case Fog:
-      return {hash01(uint64_t(time.day())*4u+1000003u), 0.f, early ? 0.f : day.power};
+      {
+      // fog belongs to a grey day; a sunny morning with fog is the exception, one in ten
+      const float sky = hash01(uint64_t(time.day())*4u+1000003u);
+      return {sky<0.1f ? 0.f : 0.6f+0.4f*sky, 0.f, early ? 0.f : day.power};
+      }
     }
   return {};
   }
