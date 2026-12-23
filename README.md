@@ -59,7 +59,8 @@ Much of it is checked in test runs only, not in long play.
   as volumes (*3D-Wolken*, off by default). Wet ground and puddles, dry under roofs and in caves; swimmers ride the
   waves ([docs/weather-water.md](docs/weather-water.md)). Desert worlds (by their name) always have sunshine (not tested). The length of the day is a
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
-- **Free aim** for mods with Gothic Free Aim: first stages, untested.
+- **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
+  checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).
 - **Interface size:** one setting scales menus, journal, inventory, dialogs and displays, windows and text together

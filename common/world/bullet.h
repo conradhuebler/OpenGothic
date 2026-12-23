@@ -31,7 +31,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
     void     setDirection (const Tempest::Vec3& dir);
     void     setTargetRange(float tgRange);
     void     setBallistics(float gravityDelayMs, float gravityScale);
-    // aimed by the player: hit volume as the box of the model; what it reaches within bow range, it hits
+    // aimed by the player: what it reaches within bow range, it hits
     void     setAimed     ();
     bool     isAimed() const { return aimed; }
 

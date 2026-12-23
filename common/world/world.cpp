@@ -869,7 +869,7 @@ auto World::freeAimPoint() const -> std::optional<FreeAim> {
   // start beside the hero, so that nothing behind him is hit
   const auto from = eye + fwd*(npcPlayer->centerPosition()-eye).length();
   const auto to   = from + fwd*5000.f;
-  const auto hit  = physic()->rayNpc(from,to,npcPlayer,1.f);
+  const auto hit  = physic()->rayNpc(from,to,npcPlayer);
   FreeAim ret;
   ret.point = hit.hasCol ? hit.v : to;
   ret.npc   = hit.npcHit;

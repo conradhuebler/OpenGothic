@@ -37,6 +37,29 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
 - **Nicht besser:** Vor breiten Möbeln bleibt er stehen, wo er sich ohne Schalter wegdreht und so vorbeikommt.
 - **Offen:** Von Menschen noch nicht beurteilt. Nur in Gothic II gemessen, nicht in den Mods.
 
+## Freies Zielen (`freeAimAll`, aus)
+Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
+
+Bogen und Armbrust in jedem Gothic-II-Spiel, auch ohne die Mod Gothic Free Aim (GFA). Schalter unter *Mod-Optionen →
+Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für sie gilt dieser Schalter nicht.
+
+- **Bedienung, Gothic-1-Tasten** (`useGothic1Controls=1`): Aktionstaste halten (Strg oder linke Maustaste), dann
+  **Vorwärts** (W) zum Schießen.
+- **Bedienung, Gothic-2-Tasten:** Parade-Taste halten, dann Aktionstaste.
+- **Zielen:** Die Maus dreht den Helden und kippt die Kamera. Eine Zielsperre wird dabei gelöst.
+- **Kamera:** Bei gezogener Waffe über der Schulter, mit den Werten der Kamera `CamModGFA` aus GFA.
+- **Fadenkreuz:** vom Programm gezeichnet, gelb über einer Figur.
+- **Fertigkeit:** Sie streut den Pfeil nach der Formel und den Vorgaben von GFA, mit der Trefferchance des Talents als
+  Genauigkeit. Bei 100 % weicht er höchstens 10 cm ab, bei wenig Fertigkeit 46 bis 75 cm.
+- **Treffer und Schaden:** Was der Pfeil bis 45 m erreicht, trifft ohne zweiten Würfelwurf. Schaden wie sonst (Waffe und
+  Geschick gegen Rüstung). Getroffen wird in derselben Fläche wie von allen Pfeilen.
+- **Flug:** Anfangs ohne, danach mit wenig Schwerkraft.
+- **Nicht enthalten:** Zauber, Anheben der Arme mit der Blickrichtung, Bewegen beim Zielen, Kopftreffer, Zugkraft und
+  Rückstoß (nur mit GFA). Gothic 1 bleibt unverändert.
+- **Herkunft:** Kamerawerte und Streuformel nach [Gothic Free Aim](https://github.com/szapp/GothicFreeAim),
+  Copyright (c) 2016-2024 Sören Zapp, MIT-Lizenz.
+@TESTED@
+
 ## Nicht geprüft oder offen
 - Oberflächengröße: von der KI bei 3440x1384 mit Bildschirmfotos in Velaya und Gothic II geprüft (70, 100, 200, 250 %).
   Nicht geprüft: kleine Fenster, Android, Gothic 1, Mauswahl in vergrößerten Dialogen.

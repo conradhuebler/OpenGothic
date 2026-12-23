@@ -30,7 +30,8 @@ Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
 
 - Skripte der Mods: viele Ikarus-/LeGo-Zugriffe nachgebaut (Schadensregeln, Charakterbildschirm, Namensfarben,
   Handelswert, Balken, Talentübersicht, Bücher blättern, Gegenstände in der Hand, fehlende Externs).
-- Freies Zielen für Mods mit Gothic Free Aim: erste zwei Stufen, ungetestet.
+- Freies Zielen für Mods mit Gothic Free Aim: erste zwei Stufen; in diesen Mods ungetestet. Ohne GFA: siehe
+  [comfort.md](comfort.md#freies-zielen-freeaimall-aus).
 - Archolos 2.0 (eigenständige Ausgabe): lädt aus dem unveränderten Installationsordner. Benötigt die Korrektur im
   ZenKit-Submodul.
 - Welten der Mods: viele bisher übergangene Angaben wirken jetzt (Geräusche, versteckte Objekte, Auslöser,

@@ -330,7 +330,7 @@ struct DynamicWorld::NpcBodyList final {
     return hit.length();
     }
 
-  bool rayTest(NpcBody& npc, const Tempest::Vec3& s, const Tempest::Vec3& dir, float tMax, float extR, float& proj, float hull) {
+  bool rayTest(NpcBody& npc, const Tempest::Vec3& s, const Tempest::Vec3& dir, float tMax, float extR, float& proj) {
     if(!npc.enable)
       return false;
 
@@ -340,14 +340,15 @@ struct DynamicWorld::NpcBodyList final {
     const float acos = std::cos(npc.angle), asin = std::sin(npc.angle);
     const auto  pos  = npc.pos + npc.offsetCenter(acos, asin);
 
-    const float t = rayEllipseTest(s, dir, pos, npc.bboxSize*hull+extR);
+    static float multiplyer = 2; // to address overly small bboxes
+    const float t = rayEllipseTest(s, dir, pos, npc.bboxSize*multiplyer+extR);
     if(t<0.f || t>=tMax)
       return false;
     proj = t;
     return true;
     }
 
-  auto rayTest(const Tempest::Vec3& s, const Tempest::Vec3& e, float extR, const Npc* except, float hull=2) {
+  auto rayTest(const Tempest::Vec3& s, const Tempest::Vec3& e, float extR, const Npc* except) {
     NpcBody* ret     = nullptr;
     auto     dir     = Tempest::Vec3::normalize(e-s);
     auto     tMax    = (e-s).length();
@@ -355,7 +356,7 @@ struct DynamicWorld::NpcBodyList final {
 
     for(auto i:body) {
       float proj = 0;
-      if(i.body->toNpc()!=except && rayTest(*i.body, s, dir, tMax, extR, proj, hull)) {
+      if(i.body->toNpc()!=except && rayTest(*i.body, s, dir, tMax, extR, proj)) {
         if(proj<tHit) {
           ret  = i.body;
           tHit = proj;
@@ -364,7 +365,7 @@ struct DynamicWorld::NpcBodyList final {
       }
     for(auto i:frozen) {
       float proj = 0;
-      if(i.body!=nullptr && i.body->toNpc()!=except && rayTest(*i.body, s, dir, tMax, extR, proj, hull)) {
+      if(i.body!=nullptr && i.body->toNpc()!=except && rayTest(*i.body, s, dir, tMax, extR, proj)) {
         if(proj<tHit) {
           ret  = i.body;
           tHit = proj;
@@ -525,7 +526,7 @@ struct DynamicWorld::BulletsList final {
     for(auto& i:body) {
       float proj = 0;
       auto  dp = i.pos - i.lastPos; // move is symetrical: move of npc and move of projectile is the same
-      if(i.cb!=nullptr && list.rayTest(npc, i.pos, Tempest::Vec3::normalize(dp), dp.length(), i.tgRange, proj, i.npcHull)) {
+      if(i.cb!=nullptr && list.rayTest(npc, i.pos, Tempest::Vec3::normalize(dp), dp.length(), i.tgRange, proj)) {
         if(i.cb->onCollide(*npc.toNpc()))
           i.cb->onStop();
         }
@@ -905,10 +906,10 @@ DynamicWorld::RayLandResult DynamicWorld::ray(const Tempest::Vec3& from, const T
   return toResult(callback, to, callback.matId, callback.sector);
   }
 
-DynamicWorld::RayQueryResult DynamicWorld::rayNpc(const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except, float npcHull) const {
+DynamicWorld::RayQueryResult DynamicWorld::rayNpc(const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except) const {
   RayQueryResult r;
   static_cast<RayLandResult&>(r) = ray(from,to);
-  if(auto ptr = npcList->rayTest(from, (r.hasCol ? r.v : to), 1, except, npcHull)) {
+  if(auto ptr = npcList->rayTest(from, (r.hasCol ? r.v : to), 1, except)) {
     r.npcHit = ptr->toNpc();
     r.hasCol = true;
     }
@@ -1116,7 +1117,7 @@ void DynamicWorld::moveBullet(BulletBody &b, const Tempest::Vec3& dir, uint64_t 
         }
       }
     } else {
-    if(auto ptr = npcList->rayTest(pos,to,b.targetRange(),nullptr,b.npcHull)) {
+    if(auto ptr = npcList->rayTest(pos,to,b.targetRange(),nullptr)) {
       if(b.cb!=nullptr)
         stopBullet |= b.cb->onCollide(*ptr->toNpc()); else
         stopBullet  = true;
@@ -1603,7 +1604,6 @@ DynamicWorld::BulletBody::BulletBody(DynamicWorld::BulletBody&& other)
     dir(other.dir), dirL(other.dirL), totalL(other.totalL), spl(other.spl){
   gravityDelay = other.gravityDelay;
   gravityScale = other.gravityScale;
-  npcHull      = other.npcHull;
   std::swap(owner,other.owner);
   std::swap(cb,other.cb);
   }

@@ -58,8 +58,7 @@ void Bullet::setBallistics(float gravityDelayMs, float gravityScale) {
   }
 
 void Bullet::setAimed() {
-  aimed        = true;
-  obj->npcHull = 1.f;
+  aimed = true;
   }
 
 void Bullet::setTargetRange(float t) {
