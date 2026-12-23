@@ -79,6 +79,8 @@ void Weather::setupSettings() {
   changeSpeed = std::isfinite(speed) && speed>0.f ? std::clamp(speed, 10.f, 200.f)*0.01f : 0.5f;
   const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
   seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
+  const float wet = Gothic::settingsGetF("PATCHES","wetnessStrength");
+  wetStrength = Gothic::settingsGetI("PATCHES","wetness")!=0 && std::isfinite(wet) ? std::clamp(wet, 0.f, 200.f)*0.01f : 0.f;
   const float blow = Gothic::settingsGetF("PATCHES","windStrength");
   windStrength = std::isfinite(blow) ? std::clamp(blow, 0.f, 200.f)*0.01f : 1.f;
   }
@@ -123,11 +125,11 @@ static const float cloudWind = 0.15f;
 static const float rainWind  = 0.35f;
 static const float stormWind = 0.8f;
 
-Weather::Level Weather::target(gtime time, bool& storm) const {
+Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
   storm = false;
-  if(forced)
+  if(forced && !planned)
     return {1.f, 0.9f, rainMist, 0.f, rainDark, 0.f, rainWind};
-  switch(now) {
+  switch(planned ? Clear : now) {
     case Clear:
       break;
     case Overcast:
@@ -189,6 +191,39 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
       }
     }
   return {};
+  }
+
+// Seconds of the clock for a millisecond of the game's day, see GameSession::multTime
+static constexpr float gameSpeed = 14.5f;
+
+void Weather::soak(float sec, float rain, float clouds, float wind, gtime time) {
+  if(rain>0.05f) {
+    // Wet through after forty seconds of heavy rain; puddles take four minutes, and a drizzle never fills them
+    wetNow    = std::min(wetNow + sec*rain/40.f, 1.f);
+    puddleNow = approach(puddleNow, std::max(puddleNow, std::min(rain*1.15f, 1.f)), sec*rain/240.f);
+    return;
+    }
+  // Drying is evaporation: faster under the sun and in moving air. Ten minutes under a still grey sky or at night,
+  // a third of that on a sunny, windy day; puddles hold three times as long
+  const float hour  = float(time.timeInDay().toInt())/float(hourMs);
+  const float sun   = std::clamp((hour-5.5f)/2.5f, 0.f, 1.f)*std::clamp((20.5f-hour)/2.5f, 0.f, 1.f)*(1.f-clouds);
+  const float dryer = 1.f + 1.5f*sun + std::min(wind, 1.5f);
+  wetNow    = std::max(wetNow    - sec*dryer/600.f,  0.f);
+  puddleNow = std::max(puddleNow - sec*dryer/1800.f, 0.f);
+  }
+
+void Weather::soakFromDay(gtime time) {
+  // The day before in steps of two minutes of its clock: long enough for any puddle to dry
+  static const int64_t step = 2*60*1000;
+  wetNow    = 0;
+  puddleNow = 0;
+  const int64_t now = time.toInt();
+  for(int64_t at=std::max<int64_t>(now-24*hourMs, 0); at<now; at+=step) {
+    bool        storm = false;
+    const gtime t     = gtime(int64_t(0), int64_t(0), at/60000);
+    const Level l     = target(t, storm, true);
+    soak(float(step)*0.001f/gameSpeed, l.clouds>=0.9f ? l.rain : 0.f, l.clouds, l.wind*windStrength, t);
+    }
   }
 
 void Weather::toggleRain() {
@@ -299,6 +334,14 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
   cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
+  {
+  // The clock was set, by sleeping or by a script: the hours in between happened all the same
+  const int64_t at = game.time().toInt();
+  if(soakedAt==0 || std::abs(at-soakedAt)>20*60*1000)
+    soakFromDay(game.time()); else
+    soak(sec, cur.rain, cur.clouds, cur.wind*windStrength, game.time());
+  soakedAt = at;
+  }
   // weather asked for by hand keeps its pace until all of it is there, not to crawl over the last part
   if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog &&
      cur.wind==to.wind && cur.storm==to.storm)

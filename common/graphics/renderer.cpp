@@ -524,6 +524,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
     wview.setSeaState(w.seaState());
+    wview.setWetness(w.wetness(), w.puddles(), w.wetnessStrength());
     wview.setWindStorm(w.wind(), w.gustPhase());
     wview.setCloudPassage(w.front(), w.stormCell());
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
@@ -930,6 +931,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
 
   wview.visibilityPass(cmd, 1);
   drawGBuffer(cmd, fId, wview);
+  drawWetSurface(cmd, wview);
 
   prepareCharacterCapsules(fId, camera);
   drawShadowMap(cmd, fId, wview);
@@ -966,6 +968,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     }
 
   stashSceneAux(cmd);
+  drawWetReflection(cmd, wview);
 
   drawGWater(cmd, wview);
 
@@ -2368,6 +2371,69 @@ void Renderer::drawReflections(Encoder<CommandBuffer>& cmd, const WorldView& wvi
     } else {
     cmd.draw(nullptr, 0, 3);
     }
+  }
+
+bool Renderer::isLandWet() const {
+  // a dry day costs nothing: neither pass is drawn
+  auto game = Gothic::inst().gameSession();
+  if(game==nullptr || shaders.wetSurface.isEmpty())
+    return false;
+  auto& w = game->weather();
+  return w.wetnessStrength()>0 && (w.wetness()>0.002f || w.puddles()>0.002f);
+  }
+
+void Renderer::drawWetSurface(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
+  if(!isLandWet())
+    return;
+  auto& scene     = wview.sceneGlobals();
+  auto  originLwc = scene.originLwc;
+
+  cmd.setDebugMarker("Wet surfaces");
+  cmd.setFramebuffer({{gbufDiffuse, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Readonly});
+  cmd.setPushData(&originLwc, sizeof(originLwc));
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, gbufNormal, Sampler::nearest());
+  cmd.setBinding(2, zbuffer,    Sampler::nearest());
+  cmd.setBinding(3, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setPipeline(shaders.wetSurface);
+  cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::drawWetReflection(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
+  // mirrors the picture stashSceneAux has put aside
+  if(!isLandWet() || !Resources::device().properties().hasSamplerFormat(zBufferFormat))
+    return;
+  auto& scene = wview.sceneGlobals();
+  struct Push {
+    Vec3  originLwc;
+    float hasSunMask = 0;
+    } push;
+  push.originLwc = scene.originLwc;
+
+  cmd.setDebugMarker("Wet reflections");
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Readonly});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, sceneOpaque, Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(2, gbufDiffuse, Sampler::nearest (ClampMode::ClampToEdge));
+  cmd.setBinding(3, gbufNormal,  Sampler::nearest (ClampMode::ClampToEdge));
+  cmd.setBinding(4, zbuffer,     Sampler::nearest (ClampMode::ClampToEdge));
+  cmd.setBinding(5, sky.viewCldLut, sky.sampler);
+  cmd.setBinding(6, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  // where the shadows of the sun end up in a picture of their own, the highlights of the sun keep out of them
+  if(shadow.directLightPso==&shaders.rtsmDirectLight && !rtsm.outputImage.isEmpty()) {
+    cmd.setBinding(7, rtsm.outputImage, Sampler::nearest());
+    push.hasSunMask = 1;
+    }
+  else if((shadow.directLightPso==&shaders.directLightMask || shadow.directLightPso==&shaders.directLightMaskRq) && !shadow.mask.isEmpty()) {
+    cmd.setBinding(7, shadow.mask, Sampler::nearest());
+    push.hasSunMask = 1;
+    }
+  else {
+    cmd.setBinding(7, Resources::fallbackTexture(), Sampler::nearest());
+    }
+  cmd.setPushData(push);
+  cmd.setPipeline(settings.zEnvMappingEnabled ? shaders.wetReflectionSSR : shaders.wetReflection);
+  cmd.draw(nullptr, 0, 3);
   }
 
 void Renderer::drawUnderwater(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {

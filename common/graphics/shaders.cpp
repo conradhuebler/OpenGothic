@@ -316,6 +316,26 @@ void Shaders::compileShaders() noexcept {
   fog                = fogShader ("fog");
   rain               = fogShader ("rain");
   lightning          = fogShader ("lightning");
+  {
+  RenderState state;
+  state.setZTestMode    (RenderState::ZTestMode::NoEqual);
+  state.setZWriteEnabled(false);
+  auto pso = [&](std::string_view name) {
+    auto sh = shaderSource("triangle.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource(name);
+    auto fs = device.shader(sh.data,sh.len);
+    return device.pipeline(Triangles,state,vs,fs);
+    };
+  // the colours of the g-buffer times what the shader says
+  state.setBlendSource(RenderState::BlendMode::DstColor);
+  state.setBlendDest  (RenderState::BlendMode::Zero);
+  wetSurface       = pso("wet_surface.frag.sprv");
+  state.setBlendSource(RenderState::BlendMode::One);
+  state.setBlendDest  (RenderState::BlendMode::SrcAlpha);
+  wetReflection    = pso("wet_reflection.frag.sprv");
+  wetReflectionSSR = pso("wet_reflection_ssr.frag.sprv");
+  }
   zoneFog            = fogShader ("zone_fog");
   try {
     fogOcclusion     = computeShader("fog3d.comp.sprv");

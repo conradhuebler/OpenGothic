@@ -25,7 +25,8 @@ class gtime;
 
 class WorldView {
   public:
-    WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coast = nullptr);
+    WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coast = nullptr,
+              const RoofMap* roof = nullptr);
     ~WorldView();
 
     const LightSource&        mainLight() const;
@@ -65,6 +66,7 @@ class WorldView {
     void setSwimmer(const Tempest::Vec4& v) { sGlobal.setSwimmer(v); }
     void setWaterCoast(bool enabled, const Tempest::Vec3& camera) { sGlobal.setCoast(enabled ? coast.get() : nullptr, camera); }
     void setSeaState(float s) { sGlobal.setSeaState(s); }
+    void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setClouds3d(bool on) { sGlobal.setClouds3d(on); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
     void setCloudPassage(float front, const Tempest::Vec3& cell) { sGlobal.setCloudPassage(front, cell); }

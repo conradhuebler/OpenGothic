@@ -57,6 +57,13 @@ class Weather final {
     // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
     bool  isRaining() const { return cur.rain>0.3f; }
+    // How wet the land is under the open sky, 0..1: within a minute of rain, dry again some ten minutes after it,
+    // sooner in sun and wind. And how full the puddles are: they need minutes of rain and outlast it by half an hour.
+    // Not saved: after loading and after sleeping both are worked out from the weather of the last day
+    float wetness() const { return wetStrength>0 ? wetNow    : 0.f; }
+    float puddles() const { return wetStrength>0 ? puddleNow : 0.f; }
+    // of the wet look, 0 for none
+    float wetnessStrength() const { return wetStrength; }
 
   private:
     struct Level {
@@ -77,7 +84,10 @@ class Weather final {
       };
 
     auto  plan(int64_t day) const -> Day;
-    auto  target(gtime time, bool& storm) const -> Level;
+    // planned: what the day brings, whatever was started by hand
+    auto  target(gtime time, bool& storm, bool planned = false) const -> Level;
+    void  soak(float sec, float rain, float clouds, float wind, gtime time);
+    void  soakFromDay(gtime time);
     float swell(gtime time) const;
     void  setupSettings();
     void  tickSound(GameSession& game);
@@ -93,6 +103,10 @@ class Weather final {
 
     Level    cur;
     float    outdoor   = 1;
+    float    wetNow      = 0;
+    float    puddleNow   = 0;
+    float    wetStrength = 1;
+    int64_t  soakedAt    = 0;
     float    lightning = 0;
     Tempest::Vec4 boltNow;
     double   drift     = 0;

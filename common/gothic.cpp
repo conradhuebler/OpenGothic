@@ -409,6 +409,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   // sky); 0 for the computed clouds of before
   defaults->set("PATCHES", "cloudsFromSky",     1);
   defaults->set("PATCHES", "weatherNowFog",     0);
+  // Rain leaves the land wet: dark and glossy, with puddles that fill and dry; nothing of it under a roof
+  defaults->set("PATCHES", "wetness",           1);
+  // percent of the wet look: darkening, gloss and how much ground the puddles take
+  defaults->set("PATCHES", "wetnessStrength",   100);
   defaults->set("PATCHES", "fogStrength",       100);
   // Bluish haze over distance in percent
   defaults->set("PATCHES", "hazeStrength",      100);

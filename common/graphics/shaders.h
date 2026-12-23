@@ -74,6 +74,8 @@ class Shaders {
     Tempest::RenderPipeline  skyViewLut, skyViewCldLut, sky, skySep;
     Tempest::RenderPipeline  fog;
     Tempest::RenderPipeline  fog3dHQ, sunShafts, rain, zoneFog, lightning;
+    // wet land in the rain: darkens the g-buffer, then adds what a wet surface and a puddle mirror
+    Tempest::RenderPipeline  wetSurface, wetReflection, wetReflectionSSR;
     Tempest::ComputePipeline sunShaftsTrace;
     Tempest::RenderPipeline  sun;
     // the clouds of the weather as volumes; empty where the pipelines could not be built

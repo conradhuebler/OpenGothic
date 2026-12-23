@@ -16,13 +16,15 @@
 
 using namespace Tempest;
 
-WorldView::WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coastMap)
+WorldView::WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coastMap,
+                     const RoofMap* roof)
     : aabb(wmesh.bbox()), gSky(skyPreset), gLights(sGlobal), visuals(sGlobal,wmesh.bbox()),
     objGroup(visuals), pfxGroup(*this,sGlobal,visuals), land(visuals,wmesh), coast(std::move(coastMap)) {
   // The water shader always reads the buffer, also in levels without a sea
   static const CoastMap::Texel none;
   const bool hasCoast = coast!=nullptr && !coast->isEmpty();
   sGlobal.coastMap = Resources::ssbo(hasCoast ? coast->texels.data() : &none, hasCoast ? coast->texels.size()*sizeof(none) : sizeof(none));
+  sGlobal.setRoof(roof);
   pfxGroup.resetTicks();
   }
 

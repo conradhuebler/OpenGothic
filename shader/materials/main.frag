@@ -332,6 +332,8 @@ void mainGhost(vec4 t) {
 #include "water/water_haze.glsl"
 #include "lighting/caustics.glsl"
 #include "sky/cloud_deck.glsl"
+#include "lighting/wetness.glsl"
+#include "water/rain_rings.glsl"
 
 vec4 underWaterColorDepth(vec3 normal) {
   const vec2  fragCoord = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
@@ -625,6 +627,16 @@ void mainWater(vec4 t) {
     const vec3  level    = wx.normal/max(wx.normal.y,0.001);
     wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));
     refrNormal = normalize(level - vec3(slope.x, 0, slope.y)*0.5);
+    }
+
+  if(scene.weather.x>0.0) {
+    // Raindrops leave rings, but not on water under a roof or in a cave
+    float       roof = 0.0;
+    const float open = openSky(shInp.pos.xz, shInp.pos.y, 0.0, roof);
+    const vec2 rings = rainRings(shInp.pos.xz, minLength, scene.weather.x*open, float(scene.tickCount32 % 1000000u)*0.001);
+    const vec3 level = wx.normal/max(wx.normal.y,0.001);
+    wx.normal  = normalize(level - vec3(rings.x, 0, rings.y));
+    refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(rings.x, 0, rings.y)*0.5);
     }
 
   if(gl_FrontFacing) {

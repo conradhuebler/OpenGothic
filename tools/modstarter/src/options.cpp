@@ -48,6 +48,7 @@ const QVector<Default>& Options::patches() {
     {"clouds3d",       false},
     {"cloudsFromSky",  true },
     {"windAllTrees",   false},
+    {"wetness",        true },
     };
   return ret;
   }
@@ -76,6 +77,7 @@ const QVector<Default>& Options::values() {
     {"fogStrength",          100     },
     {"weatherPace",           50     },
     {"windStrength",         100     },
+    {"wetnessStrength",      100     },
     {"inventoryScale",       100     },
     {"invMaxColumns",        5       },
     {"itemPreviewSize",      50      },
@@ -175,6 +177,8 @@ const QVector<Page>& Options::pages() {
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke der bläulichen Verschleierung weit weg. Nebelwetter bleibt."), nullptr, steps(0,200,10), T(" %")},
         {"fogStrength",  Kind::Range,  T("Nebeldichte"), T("Dichte von Nebel und Regendunst, 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"windAllTrees", Kind::Switch, T("Alle Bäume im Sturm"), T("Im Sturm schwanken auch Bäume und Büsche, die sonst stillstehen.")},
+        {"wetness",         Kind::Switch, T("Nasses Land"),      T("Regen macht das Land dunkel und glänzend, mit Pfützen. Nicht unter Dächern.")},
+        {"wetnessStrength", Kind::Range,  T("Stärke der Nässe"), T("Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen."), "wetness", steps(0,200,10), T(" %")},
         {"weatherPace",  Kind::Range,  T("Wettertempo"), T("Wie schnell Wolken aufziehen und Gewitter kommen und gehen."), nullptr, steps(10,200,10), T(" %")},
         {"seaStrength",  Kind::Range,  T("Seegang"),       T("Höhe der Meereswellen, samt Wetter und Dünung."), nullptr, steps(0,200,10), T(" %")},
         {"windStrength", Kind::Range,  T("Windstärke"),    T("Wie stark der Wind des Wetters weht, 0 für Windstille."), nullptr, steps(0,200,10), T(" %")},

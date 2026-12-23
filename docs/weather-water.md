@@ -21,6 +21,19 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   Himmel; wo und wann, folgt aus dem Wolkenzug, nicht aus dem Tageswetter. **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
 - **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
   (`hazeStrength`).
+- **Nasses Land** (`wetness=1`, Stärke `wetnessStrength`): Regen macht alles unter freiem Himmel dunkler und
+  glänzend, binnen etwa 40 Sekunden. Nach dem Regen trocknet es in rund 10 Minuten, bei Sonne und Wind in einem
+  Drittel der Zeit, fleckig statt gleichmäßig.
+- **Pfützen** füllen sich über etwa 4 Minuten starken Regens und halten rund eine halbe Stunde. Sie liegen auf flachem
+  Boden, wo ein an die Welt gebundenes Rauschen und, soweit bekannt, die Mulden des Geländes sie hinlegen, und stehen
+  zuerst in den dunklen Fugen der Textur. Sie spiegeln Himmel und Sonne, mit eingeschalteter Bildschirmspiegelung
+  (Wasserspiegelung des Spiels) auch die Umgebung. Tropfenringe im Regen, auch auf Seen und Meer.
+- **Trocken unter Dächern und in Höhlen:** eine Karte der höchsten Fläche der Welt über jedem Ort (1 m je Zelle, beim
+  Laden aus dem Weltmesh gebaut, `common/graphics/roofmap.h`). Was deutlich darunter liegt, bleibt trocken.
+- **Nässe ohne Spielstand:** beim Laden und nach dem Schlafen wird sie aus dem Tageswetter der letzten 24 Stunden
+  nachgerechnet. Von Hand gestartetes Wetter geht dabei nicht ein.
+- Zwei Vollbilddurchläufe (`shader/lighting/wet_surface.frag`, `wet_reflection.frag`); bei trockenem Land läuft
+  keiner.
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 
@@ -28,6 +41,11 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
   Wellen funktioniert; der Sturm ist gut, die
   Baumbewegung mit Biegen vom Fuß aus ist besser als das frühere Kippen.
+- Nasses Land, von der KI im Spielfenster geprüft (Hauptspiel, Khorinis, 3440x1384, RTX 5070 Ti, Mesh-Shader,
+  bindless, Software-Strahlenschatten): Stadt und Wiese nass gegen trocken; Pfützen mit Spiegelbild; Tropfenringe auf
+  Pfützen. Mit eingefärbter Nässe: nichts nass in Rathaus, Hafenkneipe, Taverne, Xardas' Turm und fünf Höhlen; durch
+  Tür und Höhleneingang ist das nasse Land draußen zu sehen. Gemessen: 0,5 bis 0,6 ms je Bild im Regen, 0 trocken.
+  Mit von Hand gestartetem Regen mitgeschrieben: nass nach unter einer Minute, Pfützen halb voll nach gut zwei.
 - Automatisch: nur die Mischung der Nebelzonen (`tests/zonefog`). Alles andere: baut, teils Vorschaubilder außerhalb
   des Spiels, teils Rückmeldungen beim Spielen.
 
@@ -41,5 +59,11 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   Schwenk ist neu ins Bild gekommener Himmel etwa eine Sekunde lang weicher. Nachts sind die Wolken schwarz.
 - Gemessen bei 3440x1384 auf einer RTX 5070 Ti: 1,1 ms je Bild für die Wolken, 1,6 ms mit Gewitterwolke.
 - Blitze: nicht im Spiel geprüft.
-- Keine nassen Oberflächen. Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
+- Nasses Land, nicht geprüft: Tropfenringe auf Seen und Meer aus der Nähe; das Trocknen über die Zeit im Spiel;
+  das Nachrechnen nach Laden und Schlafen; andere Schattenverfahren als die Software-Strahlenschatten; Mods.
+- Nasses Land, Grenzen: Das Bild kennt kein Material, also dunkelt alles gleich (Stein wie Haut und Metall).
+  Gebäude, die Objekte statt Teil des Weltmeshs sind (Zelte, manche Hütten in Mods), gelten nicht als Dach. Bäume
+  halten keinen Regen ab. Unter einem Schrägdach kann ein Balken dicht unter der Dachhaut als nass gelten (in einem
+  von vier geprüften Häusern ein Streifen, 0,4 % des Bildes). Pfützen spiegeln nicht, was außerhalb des Bildes liegt.
+- Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.
