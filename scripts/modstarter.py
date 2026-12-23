@@ -70,7 +70,9 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
           # percent of the days
-          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10}
+          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10,
+          # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
+          "seaStrength": 100}
 
 # Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
@@ -348,6 +350,13 @@ def window(cfg):
     strength.valueChanged.connect(lambda value: (cfg["values"].update(sprintStrength=value), save_config(cfg)))
     row.addWidget(QtWidgets.QLabel("Stärke zum Rennen:"))
     row.addWidget(strength)
+    sea = QtWidgets.QSpinBox()
+    sea.setRange(0, 200)
+    sea.setSuffix(" %")
+    sea.setValue(int(cfg["values"].get("seaStrength", 100)))
+    sea.valueChanged.connect(lambda value: (cfg["values"].update(seaStrength=value), save_config(cfg)))
+    row.addWidget(QtWidgets.QLabel("Seegang durch Wetter und Dünung:"))
+    row.addWidget(sea)
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):

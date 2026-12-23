@@ -367,7 +367,7 @@ static float smoothstep(float a, float b, float v) {
   }
 
 // Follows seaWave() in shader/water/coast.glsl line by line, keep both alike
-CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount) const {
+CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaState) const {
   static constexpr float Pi     = float(M_PI);
   static constexpr float Period = 512.f;
   static constexpr int   Count  = 96;
@@ -380,7 +380,7 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount) const {
   const float time     = float(tickCount%512000u)*0.001f;
   const float dirLen   = c.dir.length();
   const float shore    = c.sea*smoothstep(0.35f, 0.8f, dirLen)*(1.f-smoothstep(8.f, 18.f, c.travelTime));
-  const float strength = c.sea*c.open;
+  const float strength = c.sea*c.open*seaState;
 
   const float swell = strength*(1.f-shore)*smoothstep(0.f, 300.f, c.depth);
   if(swell>0.f) {
@@ -396,7 +396,7 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount) const {
 
   float surf = 0;
   if(shore>0.f) {
-    const float power  = std::max(strength, 0.15f*c.sea);
+    const float power  = std::max(strength, 0.15f*c.sea*seaState);
     const float depth  = std::max(c.depth, 0.f);
     const float bend   = 0.45f*valueNoise(x*0.00025f, z*0.00025f) + 0.12f*valueNoise(x*0.0009f+17.f, z*0.0009f+17.f);
     const float t      = (time + c.travelTime)*float(Count)/Period + bend;

@@ -109,6 +109,10 @@ void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
     w.height += a*cos(x);
     w.slope  -= dir*(a*k*sin(x));
     }
+  // Whitecaps where the swells pile up in a rough sea
+  const float cap = smoothstep(1.35, 2.0, scene.seaState)*min(strength, 1.0);
+  w.foam  = 0.8*cap*smoothstep(28.0, 40.0, w.height/max(strength,0.01))*(1.0-smoothstep(100.0, 300.0, minLength));
+  w.trail = 0.5*w.foam;
   }
 
 float breaking(float height, float limit) {
@@ -167,16 +171,16 @@ SeaWave seaWave(Coast c, vec2 pos, float minLength) {
   if(c.sea<=0.0)
     return w;
   w.shore = coastWeight(c);
-  const float strength = c.sea*c.open;
+  const float strength = c.sea*c.open*scene.seaState;
   if(w.shore<1.0)
     windSwell(w, pos, minLength, strength*(1.0-w.shore)*smoothstep(0.0, 300.0, c.depth));
   if(w.shore>0.0) {
     SeaWave s = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0);
-    coastWaves(s, c, pos, minLength, max(strength, 0.15*c.sea));
+    coastWaves(s, c, pos, minLength, max(strength, 0.15*c.sea*scene.seaState));
     w.height += s.height*w.shore;
     w.slope  += s.slope *w.shore;
-    w.foam    = s.foam  *w.shore;
-    w.trail   = s.trail *w.shore;
+    w.foam    = max(w.foam,  s.foam *w.shore);
+    w.trail   = max(w.trail, s.trail*w.shore);
     }
   return w;
   }

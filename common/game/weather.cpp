@@ -38,6 +38,22 @@ Weather::Weather() {
   chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
   for(auto& c:chance)
     c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
+  const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
+  seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
+  }
+
+// Swell of storms far away, drawn from the day like the weather: mostly a little, on some days a lot
+float Weather::swell(gtime time) const {
+  auto of = [](int64_t day) {
+    const float v = hash01(uint64_t(day)^0x5ea57a7e00000000ull);
+    return 0.9f*v*v*v;
+    };
+  // From one day to the next in the four hours around midnight
+  const float hour = float(time.timeInDay().toInt())/float(hourMs);
+  const bool  late = hour>=12.f;
+  const float k    = std::clamp((late ? hour-22.f : hour+2.f)/4.f, 0.f, 1.f);
+  const auto  day  = late ? time.day() : time.day()-1;
+  return of(day) + (of(day+1)-of(day))*k*k*(3.f-2.f*k);
   }
 
 Weather::Day Weather::plan(int64_t day) const {
@@ -81,7 +97,7 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
       return {1.f, early ? 0.f : day.power, 0.f};
     case Storm:
       storm = !early;
-      return {1.f, early ? 0.f : 1.f, 0.f};
+      return {1.f, early ? 0.f : 1.f, 0.f, early ? 0.f : 1.f};
     case Fog:
       return {0.4f, 0.f, early ? 0.f : day.power};
     }
@@ -111,7 +127,11 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   cur.clouds = approach(cur.clouds, to.clouds, sec/90.f);
   cur.rain   = approach(cur.rain,   to.rain,   sec/40.f);
   cur.fog    = approach(cur.fog,    to.fog,    sec/90.f);
+  cur.storm  = approach(cur.storm,  to.storm,  sec/90.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
+
+  const float wind = 0.2f*cur.clouds + 0.2f*cur.rain + 0.5f*cur.storm;
+  sea = std::min(1.f + seaStrength*(wind + swell(game.time())), 2.f);
 
   if(storm && cur.rain>0.6f)
     tickLightning(dt); else

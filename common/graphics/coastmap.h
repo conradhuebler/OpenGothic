@@ -39,7 +39,7 @@ class CoastMap final {
     bool   isEmpty() const { return texels.empty(); }
     Sample sample(float x, float z) const;
     // The waves of shader/water/coast.glsl on the clock of the scene, without the chop and the ripples on top
-    Wave   wave(float x, float z, uint32_t tickCount) const;
+    Wave   wave(float x, float z, uint32_t tickCount, float seaState) const;
     size_t byteSize() const { return texels.capacity()*sizeof(Texel); }
 
     Tempest::Vec2      origin;

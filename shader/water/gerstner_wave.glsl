@@ -213,7 +213,7 @@ float nearPlaneAboveWater(vec2 fragCoord, float level) {
   const vec3  pos   = pos4.xyz/pos4.w;
   const float still = pos.y - level;
   // Waves never reach farther than their amplitude, so only a camera in the surface needs them
-  if(scene.waterWaves<=0.0 || abs(still)>waveAmplitude(scene.waterWaves) + 70.0*scene.coastCameraSea)
+  if(scene.waterWaves<=0.0 || abs(still)>waveAmplitude(scene.waterWaves) + 70.0*scene.coastCameraSea*scene.seaState)
     return still;
   return pos.y - waterSurfaceHeight(pos.xz, level, scene.waterWaves);
   }

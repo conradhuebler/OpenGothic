@@ -60,6 +60,8 @@ struct SceneDesc {
   float coastLevel;      // height of the sea
   float coastCameraOpen;
   float coastCameraSea;
+  float seaState;        // height of the waves of the sea, 1 on a calm day up to 2
+  float padd0, padd1, padd2;
   };
 
 struct LightSource {

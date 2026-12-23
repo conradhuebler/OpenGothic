@@ -356,6 +356,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherRain",       15.f);
   defaults->set("PATCHES", "weatherStorm",      5.f);
   defaults->set("PATCHES", "weatherFog",        10.f);
+  // Percent of the extra height the weather and the swell of the day give the waves of the sea, 0 for the same sea every day
+  defaults->set("PATCHES", "seaStrength",       100.f);
   // Always visible stats, the keys and defaults of the patch SAIS
   defaults->set("SAIS", "SpriteLineSpace",      35);
   defaults->set("SAIS", "ShowClock",            1);

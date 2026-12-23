@@ -517,6 +517,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()));
+    wview.setSeaState(w.seaState());
     }
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();

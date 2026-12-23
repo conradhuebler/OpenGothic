@@ -295,7 +295,7 @@ const Tempest::StorageBuffer& WorldView::instanceSsbo() const {
 CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
   if(!sGlobal.hasCoast() || std::abs(pos.y-coast->level)>400.f)
     return {};
-  return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount));
+  return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState());
   }
 
 void WorldView::setWeather(const Tempest::Vec4& w) {
