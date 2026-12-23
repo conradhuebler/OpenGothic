@@ -5,6 +5,7 @@
 
 #include "world/objects/fireplace.h"
 #include "world/objects/interactive.h"
+#include "world/objects/lensflare.h"
 #include "world/objects/staticobj.h"
 #include "world/triggers/earthquake.h"
 #include "world/triggers/movetrigger.h"
@@ -234,6 +235,7 @@ std::unique_ptr<Vob> Vob::load(Vob* parent, World& world, const zenkit::VirtualO
       // Per-zone far-plane blending is not implemented yet.
       break;
     case zenkit::VirtualObjectType::zCVobLensFlare:
+      return std::unique_ptr<Vob>(new LensFlare(parent,world,reinterpret_cast<const zenkit::VLensFlare&>(vob),flags));
     case zenkit::VirtualObjectType::zCVobScreenFX:
       break;
     case zenkit::VirtualObjectType::oCNpc:

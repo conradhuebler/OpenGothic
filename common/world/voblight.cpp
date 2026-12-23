@@ -1,5 +1,6 @@
 #include "voblight.h"
 
+#include "world/objects/lensflare.h"
 #include "world.h"
 
 VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags flags)
@@ -14,6 +15,8 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     light.setEnabled(false);
     return;
     }
+
+  glow = LensFlare::mkGlow(world, vob.lensflare_fx, transform());
 
   if(vob.is_static && !vob.on) {
     //light.setEnabled(false);
@@ -43,4 +46,5 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
 
 void VobLight::moveEvent() {
   light.setPosition(position());
+  glow.setObjMatrix(transform());
   }

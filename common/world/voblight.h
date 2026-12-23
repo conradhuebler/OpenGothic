@@ -1,5 +1,6 @@
 #pragma once
 
+#include "world/objects/pfxemitter.h"
 #include "world/objects/vob.h"
 #include "graphics/lightgroup.h"
 
@@ -11,5 +12,6 @@ class VobLight : public Vob {
     void  moveEvent() override;
 
     LightGroup::Light light;
+    PfxEmitter        glow;
   };
 
