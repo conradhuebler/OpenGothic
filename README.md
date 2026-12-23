@@ -54,13 +54,11 @@ Much of it is checked in test runs only, not in long play.
 - **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Graphics:** bloom, depth of field, sharpening, sea waves running to the shore, foam.
-- **Weather:** overcast days, rain, thunderstorms, gales and fog, drawn from the day or started from the menu. Clouds
-  without textures whose shadows drift over the land; optionally as volumes (*3D-Wolken*, off by default).
+- **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales and fog, drawn from the day
+  or started from the menu. Clouds with shadows drifting over the land, flat (shaped by the game's own sky pictures) or
+  as volumes (*3D-Wolken*, off by default). Wet ground and puddles, dry under roofs and in caves; swimmers ride the
+  waves ([docs/weather-water.md](docs/weather-water.md)).
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
-- **Weather:** drifting clouds with cloud shadows, rain, building thunderstorms, fog banks and local fog zones, each
-  startable from the menu ([docs/weather-water.md](docs/weather-water.md)).
-- **Wet land:** rain darkens the land and makes it glossy, puddles fill, mirror the sky and dry again; nothing of it
-  under roofs and in caves ([docs/weather-water.md](docs/weather-water.md)).
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).
 - **World data:** many properties of mod worlds the engine ignored before (sounds, hidden objects, triggers).

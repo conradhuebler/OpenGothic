@@ -24,7 +24,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Nasses Land** (`wetness=1`, Stärke `wetnessStrength`): Regen macht alles unter freiem Himmel dunkler und
   glänzend, binnen etwa 40 Sekunden. Nach dem Regen trocknet es in rund 10 Minuten, bei Sonne und Wind in einem
   Drittel der Zeit, fleckig statt gleichmäßig.
-- **Pfützen** füllen sich über etwa 4 Minuten starken Regens und halten rund eine halbe Stunde. Sie liegen auf flachem
+- **Pfützen** erscheinen erst nach etwa drei Minuten starken Regens, füllen sich dann über vier weitere und halten
+  rund eine halbe Stunde. Sie liegen auf flachem
   Boden, wo ein an die Welt gebundenes Rauschen und, soweit bekannt, die Mulden des Geländes sie hinlegen, und stehen
   zuerst in den dunklen Fugen der Textur. Sie spiegeln Himmel und Sonne, mit eingeschalteter Bildschirmspiegelung
   (Wasserspiegelung des Spiels) auch die Umgebung. Tropfenringe im Regen, auch auf Seen und Meer.
@@ -37,8 +38,6 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 
-- Pfützen erscheinen erst nach etwa drei Minuten starken Regens und füllen sich dann über vier weitere.
-
 ## Geprüft
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
   Wellen funktioniert; der Sturm ist gut, die
@@ -47,7 +46,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   bindless, Software-Strahlenschatten): Stadt und Wiese nass gegen trocken; Pfützen mit Spiegelbild; Tropfenringe auf
   Pfützen. Mit eingefärbter Nässe: nichts nass in Rathaus, Hafenkneipe, Taverne, Xardas' Turm und fünf Höhlen; durch
   Tür und Höhleneingang ist das nasse Land draußen zu sehen. Gemessen: 0,5 bis 0,6 ms je Bild im Regen, 0 trocken.
-  Mit von Hand gestartetem Regen mitgeschrieben: nass nach unter einer Minute, Pfützen halb voll nach gut zwei.
+  Mit von Hand gestartetem Regen mitgeschrieben: nass nach unter einer Minute, Pfützen halb voll nach gut zwei (vor der
+  Verzögerung um drei Minuten, diese ist nicht im Spiel geprüft).
 - Automatisch: nur die Mischung der Nebelzonen (`tests/zonefog`). Alles andere: baut, teils Vorschaubilder außerhalb
   des Spiels, teils Rückmeldungen beim Spielen.
 

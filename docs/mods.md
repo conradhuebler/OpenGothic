@@ -31,6 +31,8 @@ längeres Spielen.
 - Freies Zielen für Mods mit Gothic Free Aim: erste zwei Stufen, ungetestet.
 - Archolos 2.0 (eigenständige Ausgabe): lädt aus dem unveränderten Installationsordner. Benötigt die Korrektur im
   ZenKit-Submodul.
+- Welten der Mods: viele bisher übergangene Angaben wirken jetzt (Geräusche, versteckte Objekte, Auslöser,
+  Nebelzonen).
 - Fehlliste: Was Mods anfordern und nicht bekommen, steht je Mod in `gaps.tsv`.
 - Funktionen, die nur in Windows-Plugins (DLL, Union) stecken, werden nicht geladen.
 
@@ -51,6 +53,7 @@ Wetter: bedeckte Tage, Regen, Gewitter, Sturm und Nebel, zufällig je Tag oder i
 ohne Texturen aus, ihre Schatten ziehen über das Land, unter geschlossener Decke gibt es keinen Sonnenschatten. Ein
 Gewitter baut erst Wolkentürme am Horizont auf und hat sichtbare Blitze, der Donner folgt nach der Entfernung. Im Sturm biegen sich Bäume und Gras in Böen, der Regen fällt schräg.
 Der Schalter „3D-Wolken“ (aus) zeichnet die Wolken als Volumen statt als flache Decke.
+Regen macht das Land nass, nach einigen Minuten stehen Pfützen; unter Dächern und in Höhlen bleibt es trocken.
 
 Wetter und Wasser im Einzelnen: [weather-water.md](weather-water.md).
 
