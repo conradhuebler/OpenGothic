@@ -35,6 +35,8 @@ struct WorldSound::WSound final {
   bool           random         = false;   // comes back after a random pause
   bool           ambient        = false;   // not dampened by walls
   float          volume         = 1.f;
+  bool           omni           = false;   // louder and quieter with the distance, but from no direction
+  Tempest::Vec3  ellipsoid;                // half size of the space it is heard in, 0 for a sphere
   bool           active         = false;
   uint64_t       delay          = 0;
   uint64_t       delayVar       = 0;
@@ -48,6 +50,26 @@ struct WorldSound::WSound final {
       return sndStart<=time && time<sndEnd;
     // over midnight: the tavern of Velaya is from 19 to 3 o'clock
     return sndStart<=time || time<sndEnd;
+    }
+
+  // 0 at the source, 1 where it is not heard any more
+  float          distance(const Tempest::Vec3& to) const {
+    auto d = to-pos;
+    if(ellipsoid==Tempest::Vec3())
+      return d.length()/std::max(sndRadius,1.f);
+    return Tempest::Vec3(d.x/ellipsoid.x, d.y/ellipsoid.y, d.z/ellipsoid.z).length();
+    }
+
+  // The place that makes a sound with a spherical space and a direction out of the others
+  Tempest::Vec3  sourceFor(const Tempest::Vec3& listener) const {
+    if(!omni && ellipsoid==Tempest::Vec3())
+      return pos;
+    auto  dir = pos-listener;
+    float l   = dir.length();
+    if(omni || l<1.f)
+      dir = Tempest::Vec3(0,1,0); else
+      dir = dir/l;
+    return listener + dir*(distance(listener)*sndRadius);
     }
 
   uint64_t       pause() const {
@@ -218,6 +240,14 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
 
   s.pos       = {vob.position.x,vob.position.y,vob.position.z};
   s.sndRadius = vob.radius;
+  s.omni      = vob.ambient3d;
+  if(vob.volume_type==zenkit::SoundTriggerVolumeType::ELLIPSOIDAL) {
+    const Tempest::Vec3 half = {std::abs(vob.bbox.max.x-vob.bbox.min.x)*0.5f,
+                                std::abs(vob.bbox.max.y-vob.bbox.min.y)*0.5f,
+                                std::abs(vob.bbox.max.z-vob.bbox.min.z)*0.5f};
+    if(half.x>1.f && half.y>1.f && half.z>1.f)
+      s.ellipsoid = half;
+    }
 
   if(vob.type==zenkit::VirtualObjectType::zCVobSoundDaytime) {
     auto& prDay = (const zenkit::VSoundDaytime&) vob;
@@ -328,6 +358,8 @@ void WorldSound::tick(Npc& player) {
   game.updateListenerPos(cx);
 
   for(auto& i:worldEff) {
+    if(!i.current.isEmpty())
+      i.current.setPosition(i.sourceFor(plPos));
     if(!i.active || !i.current.isFinished())
       continue;
     if(i.random && !i.current.isEmpty())
@@ -355,6 +387,7 @@ void WorldSound::tick(Npc& player) {
 
     i.current        = Gothic::inst().emitWorldSound(T_Vob, name, i.pos, i.sndRadius, false, i.volume, &owner);
     i.current.setAmbient(i.ambient);
+    i.current.setPosition(i.sourceFor(plPos));
     i.restartTimeout = owner.tickCount() + (i.random ? i.pause() : i.delay);
 
     if(!i.loop && !i.random)
