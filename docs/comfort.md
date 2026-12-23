@@ -68,6 +68,8 @@ Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für s
 - **Bekannt:** Liegt eine Geländekante im Weg, kann der Pfeil hängenbleiben, obwohl die höhere Kamera darüber hinwegsieht.
 
 ## Nicht geprüft oder offen
+- Freies Zielen muss noch abgestimmt werden (Conrad, 23.12.2026): Auf sehr kurze Entfernung sind Steuerung und
+  Zielauswahl nicht frei.
 - Oberflächengröße: von der KI bei 3440x1384 mit Bildschirmfotos in Velaya und Gothic II geprüft (70, 100, 200, 250 %).
   Nicht geprüft: kleine Fenster, Android, Gothic 1, Mauswahl in vergrößerten Dialogen.
 - Von Conrad im Spiel bestätigt (23.12.2026): das große Gegenstandsbild im Inventar funktioniert.
