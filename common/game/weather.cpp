@@ -194,6 +194,13 @@ void Weather::toggleRain() {
   quick  = true;
   }
 
+Vec3 Weather::stormCell() const {
+  // one that has passed fades only at the end of its way, one that ends where it stands dissolves at once
+  const float from = towerPassed ? 0.6f : 0.f;
+  const float seen = 1.f - std::clamp((towerAway-from)/(1.f-from), 0.f, 1.f);
+  return Vec3(cell.x, cell.y, cur.tower>0 ? seen : 0.f);
+  }
+
 Vec4 Weather::deck() const {
   // the wind of the vegetation blows along z (SceneGlobals), the clouds go with it
   return Vec4(0.f, float(drift), cur.dark, cur.tower);
@@ -226,13 +233,25 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     first       = false;
     towerAway   = 0;
     towerPassed = to.tower>0 && to.clouds>=0.98f;
+    // in the middle of a storm its cloud is on the way out
+    cell        = Vec2(0, 6000);
     }
   const float sec  = float(dt)*0.001f;
   const float pace = sec*(quick ? 3.f : 1.f);
   // A thunderstorm shows itself first: its towers grow on the horizon, and only when they stand the sky closes
   // The cloud of a storm takes its time, also when the storm was asked for by hand: a good minute
-  if(cur.tower<=0.f && to.tower>0.f)
-    towerSeed = quick ? float(rnd()%4096)/4096.f : hash01(uint64_t(game.time().day())*4u+5000011u);
+  // the wind blows along +z (SceneGlobals): the clouds, the storm cloud and the rain all go that way
+  const Vec2 downwind = Vec2(0,1);
+  if(cur.tower<=0.f && to.tower>0.f) {
+    // A new storm cloud: its number and the place of the sky it starts at, some kilometers off on any side or
+    // nearly overhead. From the day for the weather of the day, new every time it is asked for by hand
+    const bool    hand = quick || now!=Clear;
+    const uint64_t day = uint64_t(game.time().day())*4u;
+    towerSeed = hand ? float(rnd()%4096)/4096.f : hash01(day+5000011u);
+    const float bearing = (hand ? float(rnd()%4096)/4096.f : hash01(day+5000012u))*2.f*float(M_PI);
+    const float range   = 2500.f + 10500.f*(hand ? float(rnd()%4096)/4096.f : hash01(day+5000013u));
+    cell = Vec2(std::sin(bearing), std::cos(bearing))*range;
+    }
   const float towerPace = sec*(quick ? 1.5f : 1.f);
   if(to.tower>=cur.tower) {
     cur.tower   = approach(cur.tower, to.tower, towerPace/100.f);
@@ -242,7 +261,16 @@ void Weather::tick(GameSession& game, uint64_t dt) {
       towerPassed = false;
     else if(cur.clouds>=0.98f && cur.tower>=0.9f)
       towerPassed = true;
+    // it drifts with the wind, slower than the low clouds race; under the closed sky, where nobody sees it, the
+    // storm is taken to be overhead and on its way out
+    cell += downwind*(sec*(2.f + 6.f*cur.wind));
+    if(towerPassed && Vec2::dotProduct(cell, downwind)<6000.f)
+      cell = Vec2(std::clamp(cell.x, -5000.f, 5000.f), 6000.f);
     } else {
+    // one that has passed leaves with the wind, four times as far in a minute and a half; one that never
+    // arrived dissolves where it stands
+    if(towerPassed)
+      cell += downwind*(towerPace*33000.f/90.f);
     // A storm cloud never shrinks back into the horizon: it moves off with the wind or dissolves, as large as it was
     towerAway = std::min(towerAway + towerPace/90.f, 1.f);
     if(towerAway>=1.f) {
@@ -319,15 +347,21 @@ void Weather::tickLightning(uint64_t dt, bool overhead) {
   strikes   = uint8_t(rnd()%3);
   flashIn   = strikes>0 ? 90 + rnd()%160 : 0;
 
-  // A new bolt, the strikes that follow run down the same channel. While the storm is still building it stands
-  // among the towers, on the side the wind comes from (-z, see cloud_deck.glsl); later anywhere around, but never
-  // closer than 700 m: nothing is hit. One in four stays between the clouds.
+  // A new bolt, the strikes that follow run down the same channel. Never closer than 700 m: nothing is hit.
+  // One in four stays between the clouds.
   const float unit    = 1.f/float(rnd.max());
-  const float bearing = overhead ? float(rnd())*unit*2.f*float(M_PI) : (float(rnd())*unit-0.5f)*1.4f;
-  const float meters  = overhead ? 700.f + 4300.f*float(rnd())*unit*float(rnd())*unit + 600.f*float(rnd())*unit
-                                 : 8000.f + 6000.f*float(rnd())*unit;
+  const float bearing = float(rnd())*unit*2.f*float(M_PI);
+  const float spread  = overhead ? 700.f + 4300.f*float(rnd())*unit*float(rnd())*unit + 600.f*float(rnd())*unit
+                                 : 2500.f*float(rnd())*unit;
+  // overhead the storm is all around; before that the bolts come out of its cloud, wherever that stands
+  Vec2 at = Vec2(std::sin(bearing), std::cos(bearing))*spread;
+  if(!overhead)
+    at += cell;
+  if(at.length()<700.f)
+    at = (at.length()>1.f ? at/at.length() : Vec2(1,0))*700.f;
+  const float meters  = at.length();
   const bool  inCloud = rnd()%4==0;
-  boltNow = Vec4(std::sin(bearing)*meters*100.f, -std::cos(bearing)*meters*100.f, float(rnd()%4096)/64.f, inCloud ? 2.f : 1.f);
+  boltNow = Vec4(at.x*100.f, at.y*100.f, float(rnd()%4096)/64.f, inCloud ? 2.f : 1.f);
   // sound takes three seconds for a kilometer
   thunder.push_back(uint64_t(meters*3.f));
   }

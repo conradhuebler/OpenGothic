@@ -51,8 +51,9 @@ class Weather final {
     // Weather passes through with the wind and never turns back. 1 while the cover grows, -1 while it goes: the side
     // the wind comes from changes first
     float front()   const { return frontNow; }
-    // x: how far a storm cloud that ended has gone or dissolved, 0..1; y: 1 once it has passed over the land
-    auto  passage() const -> Tempest::Vec2 { return Tempest::Vec2(towerAway, towerPassed ? 1.f : 0.f); }
+    // The storm cloud: where it stands, in meters from the camera (x, z), and how much of it is left to see (1..0).
+    // It starts at a place of the sky drawn for the storm and goes with the wind from there
+    auto  stormCell() const -> Tempest::Vec3;
     // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
     bool  isRaining() const { return cur.rain>0.3f; }
@@ -97,6 +98,7 @@ class Weather final {
     double   drift     = 0;
     float    towerSeed = 0;
     float    towerAway = 0;
+    Tempest::Vec2 cell;
     bool     towerPassed = false;
     float    frontNow  = 1;
     double   gustAt    = 0;

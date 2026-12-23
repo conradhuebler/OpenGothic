@@ -525,7 +525,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
     wview.setSeaState(w.seaState());
     wview.setWindStorm(w.wind(), w.gustPhase());
-    wview.setCloudPassage(w.front(), w.passage());
+    wview.setCloudPassage(w.front(), w.stormCell());
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
     // nothing of the volumes is made under a clear sky
     sky.clouds3dActive = settings.clouds3d && sky.quality!=PathTrace && !settings.pathTraceEnabled &&

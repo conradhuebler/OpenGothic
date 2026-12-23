@@ -233,18 +233,17 @@ vec4 cloudTowerBody(vec2 dir, float x, float e, float grown, float size, float s
 
 // The anvil: ice that spreads out from the top of the storm cloud, towards the camera, where the wind blows it,
 // and at last over the whole sky. az0: where the cloud stands, from the direction of the wind
-// away: how many times further off the cloud is than when it came; gone: it has passed and is leaving, so the
-// anvil streams ahead of it, away from the camera
-vec4 cloudAnvil(vec3 view, float az0, float grown, vec3 grey, float away, bool gone) {
+// at: where the cloud stands, in meters from the camera
+vec4 cloudAnvil(vec3 view, vec2 at, float grown, vec3 grey) {
   const float spread = smoothstep(0.6, 1.0, grown);
   if(spread<=0.0 || view.y<=0.02)
     return vec4(0);
   const float height = CloudTowerDist*tan(CloudTowerBase + cloudTowerTop(grown, 1.0)*0.93);
   const float dist   = height/view.y;
-  const vec2  wind   = vec2(CloudUpwind.x*cos(az0) + CloudUpwind.y*sin(az0), CloudUpwind.y*cos(az0) - CloudUpwind.x*sin(az0));
-  const vec2  rel    = view.xz*dist - wind*(CloudTowerDist*away);
-  const float along  = gone ? dot(rel, wind) : -dot(rel, wind);
-  const float across = rel.x*wind.y - rel.y*wind.x;
+  const vec2  rel    = view.xz*dist - at;
+  // the wind up there drives the ice ahead of the cloud
+  const float along  = -dot(rel, CloudUpwind);
+  const float across = rel.x*CloudUpwind.y - rel.y*CloudUpwind.x;
   const float radius = 1500.0 + 20000.0*spread*spread;
   const float r      = length(vec2(along*(along>0.0 ? 0.75 : 1.6), across))/radius;
   if(r>1.5)
@@ -273,12 +272,14 @@ vec4 cloudTower(vec3 view, vec3 grey, float flash) {
   const float az    = atan(dir.x*CloudUpwind.y - dir.y*CloudUpwind.x, dot(dir, CloudUpwind));
   const float el    = atan(view.y, flat_);
 
-  // A storm that has passed over is seen leaving on the other side: further and further off, smaller, and fading
-  // at last. One that ends before it arrived dissolves where it stands. It never shrinks back into the horizon
-  const bool  gone  = scene.cloudStorm.y>0.5;
-  const float away  = gone ? 1.0 + 3.0*scene.cloudStorm.x : 1.0;
-  const float fade  = 1.0 - smoothstep(gone ? 0.6 : 0.0, 1.0, scene.cloudStorm.x);
-  const float turn  = gone ? M_PI : 0.0;
+  // Where the storm cloud stands, in meters from the camera: any side of the sky, drawn for the storm, and from
+  // there it goes with the wind (Weather). It keeps its true size: nearer it stands higher in the sky, and close
+  // by there is no outline left to see, only its anvil and the deck overhead. It never shrinks back into the
+  // horizon: scene.cloudStorm.z fades it out when it has left or dissolves
+  const vec2  cell  = scene.cloudStorm.xy;
+  const float seen  = scene.cloudStorm.z;
+  if(seen<=0.0)
+    return vec4(0);
 
   const float seed  = scene.cloudOpt.z;
   const float pick  = fract(seed*7.13);
@@ -292,17 +293,20 @@ vec4 cloudTower(vec3 view, vec3 grey, float flash) {
     const float grown = clamp((tower - 0.15*float(k))/(1.0 - 0.15*float(k)), 0.0, 1.0);
     if(grown<=0.0)
       continue;
-    const float az0 = (fract(seed*13.7 + float(k)*0.61) - 0.5)*0.5 + place[k] + turn;
+    // the others stand to the sides of the first, as seen from the camera
+    const float turn  = k==0 ? 0.0 : place[k] + (fract(seed*13.7 + float(k)*0.61) - 0.5)*0.5;
+    const vec2  at    = vec2(cell.x*cos(turn) - cell.y*sin(turn), cell.x*sin(turn) + cell.y*cos(turn))*(1.0 + 0.15*float(k));
+    const float range = max(length(at), 1.0);
     if(k==0) {
-      vec4 anvil = cloudAnvil(view, az0, grown, grey, away, gone);
-      anvil.a *= fade;
+      vec4 anvil = cloudAnvil(view, at, grown, grey);
+      anvil.a *= seen;
       ret = vec4(mix(ret.rgb, anvil.rgb, anvil.a), ret.a + anvil.a*(1.0-ret.a));
       }
-    float x = az - az0;
-    x -= 2.0*M_PI*floor(x/(2.0*M_PI) + 0.5);
-    // further off the same cloud covers less of the sky
+    const vec2  to   = at/range;
+    const float x    = atan(to.x*dir.y - to.y*dir.x, dot(to, dir));
+    const float away = range/CloudTowerDist;
     vec4 body = cloudTowerBody(dir, x*away, el*away, grown, sizes[k], seed + float(k), grey, flash);
-    body.a *= fade;
+    body.a *= seen*smoothstep(3000.0, 6000.0, range);
     ret = vec4(mix(ret.rgb, body.rgb, body.a), ret.a + body.a*(1.0-ret.a));
     }
   return ret;

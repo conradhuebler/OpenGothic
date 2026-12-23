@@ -49,11 +49,10 @@ class SceneGlobals final {
       uboGlobalCpu.cloudOpt.y = fromPicture ? 1.f : 0.f;
       uboGlobalCpu.cloudOpt.z = stormSeed;
       }
-    // front: 1 while the cover grows, -1 while it goes; leaving: see Weather::passage
-    void setCloudPassage(float front, const Tempest::Vec2& leaving) {
-      uboGlobalCpu.cloudOpt.w   = front;
-      uboGlobalCpu.cloudStorm.x = leaving.x;
-      uboGlobalCpu.cloudStorm.y = leaving.y;
+    // front: 1 while the cover grows, -1 while it goes; cell: see Weather::stormCell
+    void setCloudPassage(float front, const Tempest::Vec3& cell) {
+      uboGlobalCpu.cloudOpt.w = front;
+      uboGlobalCpu.cloudStorm = Tempest::Vec4(cell.x, cell.y, cell.z, 0);
       }
     void setWindStorm(float strength, float gustPhase) {
       uboGlobalCpu.windStorm = strength;
@@ -182,7 +181,7 @@ class SceneGlobals final {
       float                           windAll = 0; // unmarked trees sway in a gale
       float                           padd3 = 0, padd4 = 0, padd5 = 0;
       Tempest::Vec4                   cloudOpt  = {};  // x: clouds as volumes, y: deck shaped by a cloud picture, z: number of the storm cloud, w: front
-      Tempest::Vec4                   cloudStorm = {}; // x: how far the storm cloud has gone, y: 1 once it has passed
+      Tempest::Vec4                   cloudStorm = {}; // xy: the storm cloud, meters from the camera, z: how much of it is left to see
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
