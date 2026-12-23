@@ -279,9 +279,31 @@ void MainWindow::showDocument(const DocumentMenu::Show& doc) {
   document.show(doc);
   }
 
+// Reticle of free aiming without the textures of a mod: four short lines around a dot, amber on a character
+void MainWindow::paintCrosshair(Painter& p, bool onCharacter) {
+  const float scale = Gothic::interfaceScale(this);
+  const int   t     = std::max(2,int(2.f*scale)), len = int(9.f*scale), gap = int(6.f*scale);
+  const int   cx    = w()/2 - t/2, cy = h()/2 - t/2;
+  const Rect  parts[] = {
+    {cx,           cy,           t,   t  },
+    {cx-gap-len,   cy,           len, t  },
+    {cx+t+gap,     cy,           len, t  },
+    {cx,           cy-gap-len,   t,   len},
+    {cx,           cy+t+gap,     t,   len},
+    };
+  // a dark rim keeps it readable against snow and sky
+  p.setBrush(Color(0.f,0.f,0.f,0.7f));
+  for(auto& r:parts)
+    p.drawRect(r.x-1,r.y-1,r.w+2,r.h+2);
+  p.setBrush(onCharacter ? Color(1.f,0.7f,0.15f,1.f) : Color(0.9f,0.9f,0.9f,1.f));
+  for(auto& r:parts)
+    p.drawRect(r.x,r.y,r.w,r.h);
+  p.setBrush(Color(1.0));
+  }
+
 void MainWindow::paintFreeAim(Painter& p, World& world) {
   auto pl = Gothic::inst().player();
-  if(pl==nullptr || rootMenu.isActive() || inventory.isActive() || dialogs.isActive() || !world.script().dmaFreeAim())
+  if(pl==nullptr || rootMenu.isActive() || inventory.isActive() || dialogs.isActive() || !world.script().freeAim())
     return;
   const auto bs = pl->bodyStateMasked();
   const auto ws = pl->weaponState();
@@ -291,6 +313,10 @@ void MainWindow::paintFreeAim(Painter& p, World& world) {
   const auto aim = world.freeAimPoint();
   if(!aim)
     return;
+  if(!world.script().dmaFreeAim()) {
+    paintCrosshair(p,aim->npc!=nullptr);
+    return;
+    }
   const int distance = std::clamp(int((aim->point-pl->centerPosition()).length()*100.f/5000.f), 0, 100);
 
   std::string texture;

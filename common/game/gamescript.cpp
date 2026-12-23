@@ -473,6 +473,13 @@ bool GameScript::dmaFreeAim() const {
   return dma!=nullptr && dma->hasFreeAim() && Gothic::settingsGetS("GAME","freeAim")!="0";
   }
 
+bool GameScript::freeAim() const {
+  // a mod with Gothic Free Aim keeps its own, with its own switch
+  if(dma!=nullptr && dma->hasFreeAim())
+    return dmaFreeAim();
+  return Gothic::inst().version().game==2 && Gothic::settingsGetI("PATCHES","freeAimAll")!=0;
+  }
+
 void GameScript::dmaFreeAimAiming(bool aiming) {
   if(dmaFreeAim())
     dma->freeAimAiming(aiming);

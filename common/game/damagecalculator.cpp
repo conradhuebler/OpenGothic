@@ -76,7 +76,8 @@ DamageCalculator::Val DamageCalculator::rangeDamage(Npc& nsrc, Npc& nother, cons
     else
       hitCh = 0;
 
-    noHit = (dist>float(MaxBowRange) || hitCh<=hitChance);
+    // an aimed arrow was scattered by the talent already, no second roll
+    noHit = (dist>float(MaxBowRange) || (!b.isAimed() && hitCh<=hitChance));
 
     if(!g2 && !noHit && !invincible) {
       const int32_t mul        = script.criticalDamageMultiplyer();

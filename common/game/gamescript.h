@@ -183,7 +183,8 @@ class GameScript final {
       std::shared_ptr<zenkit::IItem> model;
       };
     void         dmaOverlay(std::vector<DmaOverlayItem>& out, int width, int height);
-    // Free aim of a mod that embeds Gothic Free Aim
+    // Free aiming: that of a mod that embeds Gothic Free Aim, else [PATCHES] freeAimAll
+    bool         freeAim() const;
     bool         dmaFreeAim() const;
     void         dmaFreeAimAiming(bool aiming);
     void         dmaFreeAimReload();

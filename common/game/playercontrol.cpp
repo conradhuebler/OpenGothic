@@ -162,7 +162,7 @@ void PlayerControl::onKeyPressed(KeyCodec::Action a, Tempest::KeyEvent::KeyType 
     }
 
   // Free aim with the Gothic 2 controls: hold parade to aim, the action key shoots
-  if(g2Ctrl && (ws==WeaponState::Bow || ws==WeaponState::CBow) && w!=nullptr && w->script().dmaFreeAim() &&
+  if(g2Ctrl && (ws==WeaponState::Bow || ws==WeaponState::CBow) && w!=nullptr && w->script().freeAim() &&
      (a==Action::Parade || a==Action::ActionGeneric)) {
     std::memset(actrl,0,sizeof(actrl));
     if(a==Action::ActionGeneric)
@@ -807,17 +807,22 @@ void PlayerControl::tickFocus(bool allowAutoLock) {
     controllerTarget = npc;
     }
 
+  const bool freeAim = drawn && (pl->weaponState()==WeaponState::Bow || pl->weaponState()==WeaponState::CBow) &&
+                       w!=nullptr && w->script().freeAim();
+  // a locked target would keep the camera on it
+  if(freeAim)
+    controllerTarget = nullptr;
+
   if(controllerTarget!=nullptr)
     currentFocus=Focus(*controllerTarget);
 
-  if(drawn && (pl->weaponState()==WeaponState::Bow || pl->weaponState()==WeaponState::CBow) && w!=nullptr &&
-     w->script().dmaFreeAim()) {
+  if(freeAim) {
     const auto bs = pl->bodyStateMasked();
     if(bs==BS_AIMNEAR || bs==BS_AIMFAR) {
       const auto aim = w->freeAimPoint();
       currentFocus = aim && aim->npc!=nullptr ? Focus(*aim->npc) : Focus();
       }
-    else if(Gothic::settingsGetS("GFA","showFocusWhenNotAiming")=="0") {
+    else if(w->script().dmaFreeAim() && Gothic::settingsGetS("GFA","showFocusWhenNotAiming")=="0") {
       currentFocus = Focus();
       }
     }
@@ -1324,7 +1329,9 @@ void PlayerControl::implMove(uint64_t dt) {
   auto  ws        = pl.weaponState();
   auto  bs        = pl.bodyStateMasked();
   const bool controlled = w->isControlled(pl) && pl.isInState(w->script().findSymbolIndex("ZS_CONTROLLED"));
-  bool  allowRot  = !ctrl[KeyCodec::ActionGeneric] && pl.isRotationAllowed();
+  const bool freeAim = (ws==WeaponState::Bow || ws==WeaponState::CBow) && w->script().freeAim();
+  // free aiming turns the hero with the mouse, also while the action key is held
+  bool  allowRot  = (freeAim || !ctrl[KeyCodec::ActionGeneric]) && pl.isRotationAllowed();
 
   Npc::Anim ani = Npc::Anim::Idle;
 
@@ -1495,6 +1502,9 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   pl.setDirectionY(rotY);
+  // the aiming below returns early, turn now
+  if(freeAim && (bs==BS_AIMNEAR || bs==BS_AIMFAR || ctrl[Action::Parade] || ctrl[KeyCodec::ActionGeneric]))
+    pl.setDirection(rot);
   if(pl.isFalling() || pl.isSlide() || pl.isInAir() || pl.isJump() || pl.isJumpUp()){
     pl.setDirection(rot);
     runAngleDest = 0;
@@ -1518,7 +1528,6 @@ void PlayerControl::implMove(uint64_t dt) {
     ctrl[Action::K_ENTER] = false;
     }
 
-  const bool freeAim = (ws==WeaponState::Bow || ws==WeaponState::CBow) && w->script().dmaFreeAim();
   w->script().dmaFreeAimAiming(freeAim && (bs==BS_AIMNEAR || bs==BS_AIMFAR));
   if(freeAim && g2Ctrl && ctrl[Action::Parade] && pl.hasAmmunition()) {
     // the hero looks where the camera does, no turning towards the focus
@@ -1538,7 +1547,7 @@ void PlayerControl::implMove(uint64_t dt) {
         pl.turnTo(dp.x,dp.z,true,dt);
         pl.aimBow();
         }
-      else if(currentFocus.interactive!=nullptr) {
+      else if(currentFocus.interactive!=nullptr && !freeAim) {
         auto dp = currentFocus.interactive->position()-pl.position();
         pl.turnTo(dp.x,dp.z,false,dt);
         pl.aimBow();

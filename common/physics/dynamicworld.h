@@ -215,6 +215,7 @@ class DynamicWorld final {
 
         float gravityDelay = 0; // milliseconds without gravity
         float gravityScale = 1;
+        float npcHull      = 2; // size of the ellipsoid characters are hit in, next to the box of their model
 
         float               speed()       const { return dirL; }
         float               targetRange() const { return tgRange; }
@@ -278,7 +279,7 @@ class DynamicWorld final {
     RayLandResult  ray          (const Tempest::Vec3& from, const Tempest::Vec3& to) const;
     RayLandResult  sweep        (const Tempest::Vec3& from, const Tempest::Vec3& to, float R) const;
     float          ceilingDepth (const Tempest::Vec3& center, const Tempest::Vec3& halfSize) const;
-    RayQueryResult rayNpc       (const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except) const;
+    RayQueryResult rayNpc       (const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except, float npcHull=2) const;
     float          soundOclusion(const Tempest::Vec3& from, const Tempest::Vec3& to) const;
 
     NpcItem        addGhostObj  (const Skeleton* src);

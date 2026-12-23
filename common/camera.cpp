@@ -546,14 +546,18 @@ Camera::ListenerPos Camera::listenerPosition() const {
 
 bool Camera::isFreeAim() const {
   auto w = Gothic::inst().world();
-  return (camMod==Ranged || camMod==Magic) && camMarvinMod==M_Normal && !fpEnable && !lbEnable &&
-         Gothic::cameraDef().freeAimCam()!=nullptr && w!=nullptr && w->script().dmaFreeAim();
+  if(camMarvinMod!=M_Normal || fpEnable || lbEnable || w==nullptr)
+    return false;
+  // spells are only aimed with Gothic Free Aim
+  if(camMod==Magic)
+    return w->script().dmaFreeAim();
+  return camMod==Ranged && w->script().freeAim();
   }
 
 const zenkit::ICamera& Camera::cameraDef() const {
   auto& camd = Gothic::cameraDef();
   if(isFreeAim())
-    return *camd.freeAimCam();
+    return camd.freeAimCam();
   if(camMod==Dialog)
     return camd.dialogCam();
   if(lbEnable)
