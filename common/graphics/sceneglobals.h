@@ -10,6 +10,7 @@
 class Sky;
 class WorldView;
 class CoastMap;
+class RoofMap;
 
 class SceneGlobals final {
   public:
@@ -42,6 +43,13 @@ class SceneGlobals final {
     void setWorld(const WorldView& wview);
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
+    void setRoof(const RoofMap* map);
+    auto roofTexture() const -> const Tempest::Texture2d& { return roofMap.isEmpty() ? Resources::fallbackBlack() : roofMap; }
+    void setWetness(float wet, float puddles, float strength) {
+      uboGlobalCpu.wetness     = wet;
+      uboGlobalCpu.puddles     = puddles;
+      uboGlobalCpu.wetStrength = strength;
+      }
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
     void setWindAll(bool all) { uboGlobalCpu.windAll = all ? 1.f : 0.f; }
     void setClouds3d(bool on) { uboGlobalCpu.cloudOpt.x = on ? 1.f : 0.f; }
@@ -107,6 +115,7 @@ class SceneGlobals final {
 
     const Tempest::StorageBuffer*     lights        = nullptr;
     Tempest::StorageBuffer            coastMap;
+    Tempest::Texture2d                roofMap; // see RoofMap; empty for a level without one
 
     const Tempest::Texture2d*         vsmPageData   = nullptr;
     const Tempest::StorageImage*      vsmPageTbl    = nullptr;
@@ -179,9 +188,13 @@ class SceneGlobals final {
       float                           windGust  = 0; // phase of the gusts that travel with the wind
       Tempest::Vec4                   cloudDeck = {};  // drift in noise cells, thickness of the deck, storm towers
       float                           windAll = 0; // unmarked trees sway in a gale
-      float                           padd3 = 0, padd4 = 0, padd5 = 0;
+      float                           wetness = 0;     // of the land under the open sky
+      float                           puddles = 0;     // how full they are
+      float                           wetStrength = 0; // of the wet look, 0 for none
       Tempest::Vec4                   cloudOpt  = {};  // x: clouds as volumes, y: deck shaped by a cloud picture, z: number of the storm cloud, w: front
       Tempest::Vec4                   cloudStorm = {}; // xy: the storm cloud, meters from the camera, z: how much of it is left to see
+      Tempest::Vec4                   roofMap    = {}; // origin (xz), cells per cm, 1 if there is a map
+      Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

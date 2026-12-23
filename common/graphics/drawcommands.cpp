@@ -163,6 +163,7 @@ void DrawCommands::setBindings(Tempest::Encoder<CommandBuffer>& cmd, const DrawC
     cmd.setBinding(L_GDepth,   *scene.sceneDepth, Sampler::nearest (ClampMode::MirroredRepeat));
     cmd.setBinding(L_SkyIrr,   *scene.skyIrradiance, Sampler::nearest(ClampMode::ClampToEdge));
     cmd.setBinding(L_Coast,    scene.coastMap);
+    cmd.setBinding(L_Roof,     scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
     }
 
   if(v==SceneGlobals::V_Vsm) {

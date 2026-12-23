@@ -66,11 +66,15 @@ struct SceneDesc {
   float windGust;        // phase of the gusts that travel with the wind
   vec4  cloudDeck;       // drift of the clouds in cells of their noise (xy), how thick and dark the deck is, storm towers
   float windAll;         // trees the world does not mark sway in a gale too, 0 or 1
-  float padd3, padd4, padd5;
+  float wetness;         // how wet the land under the open sky is, 0..1
+  float puddles;         // how full the puddles are, 0..1
+  float wetStrength;     // of the wet look, 0 for none
   vec4  cloudOpt;        // x: 1 while the clouds of the weather are drawn as volumes (clouds_march.frag), else 0;
                          // y: 1 while the flat deck is shaped by a cloud picture of the game; z: number drawn for the storm cloud;
                          // w: 1 while the cover grows, -1 while it goes (the front, see cloudCoverAt)
   vec4  cloudStorm;      // xy: where the storm cloud stands, meters from the camera (x, z); z: how much of it is left to see, 1..0
+  vec4  roofMap;         // the highest surface of the level over each place: origin (xz), cells per cm, 1 if there is such a map
+  vec4  roofHeight;      // height of code 0 of that map, the height its codes span, 1/size of the map in cells
   };
 
 struct LightSource {

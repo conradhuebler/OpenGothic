@@ -59,6 +59,8 @@ Much of it is checked in test runs only, not in long play.
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
 - **Weather:** drifting clouds with cloud shadows, rain, building thunderstorms, fog banks and local fog zones, each
   startable from the menu ([docs/weather-water.md](docs/weather-water.md)).
+- **Wet land:** rain darkens the land and makes it glossy, puddles fill, mirror the sky and dry again; nothing of it
+  under roofs and in caves ([docs/weather-water.md](docs/weather-water.md)).
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).
 - **World data:** many properties of mod worlds the engine ignored before (sounds, hidden objects, triggers).

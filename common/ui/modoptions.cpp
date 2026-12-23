@@ -100,6 +100,8 @@ const std::vector<Page>& ModOptions::pages() {
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind of the weather blows. 0 for a calm.", steps(0,200,10), " %"},
       {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},
+      {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles. Not under a roof."},
+      {"wetnessStrength", P, Kind::Range,  "Wetness strength",  "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_WEATHER", "Weather", "Random weather and starting it at once.", {
       {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},

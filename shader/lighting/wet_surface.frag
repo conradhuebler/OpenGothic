@@ -1,0 +1,49 @@
+#version 450
+
+#extension GL_ARB_separate_shader_objects : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#include "scene.glsl"
+#include "common.glsl"
+
+layout(push_constant, std430) uniform UboPush {
+  vec3 originLwc;
+  } push;
+
+layout(binding = 0, std140) uniform UboScene {
+  SceneDesc scene;
+  };
+layout(binding = 1) uniform usampler2D gbufNormal;
+layout(binding = 2) uniform sampler2D  depth;
+layout(binding = 3) uniform sampler2D  roofMap;
+
+// multiplied into the colours of the g-buffer
+layout(location = 0) out vec4 outColor;
+
+#include "lighting/wetness.glsl"
+
+// Water in the pores of a rough surface sends more of the light back into it, where it is absorbed: Lekner and Dorf,
+// "Why some things are darker when wet", Applied Optics 27(7), 1278-1280, 1988, doi:10.1364/AO.27.001278.
+// One factor on the diffuse colour by how porous the material is, as here, is the model of S. Lagarde, "Water drop 3b -
+// Physically based wet surfaces", 2013, https://seblagarde.wordpress.com/2013/04/14/water-drop-3b-physically-based-wet-surfaces/
+// (0.2 for the most porous materials there). The g-buffer holds no material, so everything darkens alike, to about half.
+void main() {
+  const ivec2 fragCoord = ivec2(gl_FragCoord.xy);
+  const float z         = texelFetch(depth, fragCoord, 0).r;
+  const vec3  normal    = normalFetch(gbufNormal, fragCoord);
+
+  // from the camera: places in the world are too large numbers to tell one pixel from the next
+  const vec2  ndc  = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
+  const vec4  pos4 = scene.viewProjectLwcInv*vec4(ndc, z, 1.0);
+  const vec3  rel  = pos4.xyz/pos4.w;
+
+  const Wetness w = wetnessAt(rel + push.originLwc, normal, length(rel), 0.0);
+  if(w.wet<=0.002)
+    discard;
+
+  // The colours of the g-buffer are sRGB: 0.75 there is half the light
+  const float strength = min(scene.wetStrength, 2.0);
+  const float dark     = pow(mix(1.0, 0.75, w.wet), strength)*mix(1.0, 0.92, w.puddle);
+  // alpha holds the flags of the g-buffer
+  outColor = vec4(vec3(dark), 1.0);
+  }

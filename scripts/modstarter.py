@@ -61,6 +61,7 @@ PATCHES = {
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
     "windAllTrees": "Sturm: auch die sonst unbewegten Bäume und Büsche schwanken",
     "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
+    "wetness": "Grafik: Regen macht das Land nass, mit Pfützen (nicht unter Dächern)",
 }
 
 # Off until switched on
@@ -84,6 +85,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
           "hazeStrength": 100, "fogStrength": 100, "weatherPace": 50, "windStrength": 100,
+          "wetnessStrength": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 

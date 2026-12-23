@@ -1,7 +1,11 @@
 #include <algorithm>
 #include "sceneglobals.h"
 
+#include <Tempest/Pixmap>
+#include <cstring>
+
 #include "graphics/coastmap.h"
+#include "graphics/roofmap.h"
 #include "graphics/shaders.h"
 #include "graphics/sky/sky.h"
 #include "worldview.h"
@@ -220,6 +224,20 @@ void SceneGlobals::setCoast(const CoastMap* map, const Tempest::Vec3& camera) {
   uboGlobalCpu.coastCamera     = Tempest::Vec4(s.travelTime, s.depth, s.dir.x, s.dir.y);
   uboGlobalCpu.coastCameraOpen = s.open;
   uboGlobalCpu.coastCameraSea  = std::abs(uboGlobalCpu.waterLevel-map->level)<50.f ? s.sea : 0.f;
+  }
+
+void SceneGlobals::setRoof(const RoofMap* map) {
+  if(map==nullptr || map->isEmpty()) {
+    roofMap                 = Tempest::Texture2d();
+    uboGlobalCpu.roofMap    = {};
+    uboGlobalCpu.roofHeight = {};
+    return;
+    }
+  Tempest::Pixmap pm(uint32_t(map->w), uint32_t(map->h), Tempest::TextureFormat::R16);
+  std::memcpy(pm.data(), map->height.data(), map->height.size()*sizeof(map->height[0]));
+  roofMap                 = Resources::device().texture(pm, false);
+  uboGlobalCpu.roofMap    = Tempest::Vec4(map->origin.x, map->origin.y, 1.f/map->cellSize, 1.f);
+  uboGlobalCpu.roofHeight = Tempest::Vec4(map->minY, map->rangeY, 1.f/float(map->w), 1.f/float(map->h));
   }
 
 void SceneGlobals::setTime(uint64_t time) {
