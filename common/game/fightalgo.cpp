@@ -269,9 +269,9 @@ float FightAlgo::attackFinishDistance(GameScript &owner) const {
   return NPC_ATTACK_FINISH_DISTANCE;
   }
 
-bool FightAlgo::isInAttackRange(const Npc &npc, const Npc &tg, GameScript &owner) const {
+bool FightAlgo::isInAttackRange(const Npc &npc, const Npc &tg, GameScript &owner, float extra) const {
   auto dist = qDistTo(npc, tg);
-  auto pd   = prefferedAttackDistance(npc,tg,owner);
+  auto pd   = prefferedAttackDistance(npc,tg,owner)+extra;
   return (dist<=pd*pd);
   }
 

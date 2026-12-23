@@ -284,6 +284,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "dofGameplay",     0);
   // A swing pressed during a flinch, a parry or a step back is not lost but follows as soon as possible
   defaults->set("PATCHES", "attackBuffer",    1);
+  // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone
+  defaults->set("PATCHES", "meleeReach",      30);
   // How far the world and its objects are drawn, percent of the game's own settings
   defaults->set("PATCHES", "drawDistance",    300);
   // The moon waxes and wanes

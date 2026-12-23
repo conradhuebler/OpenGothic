@@ -50,7 +50,7 @@ class FightAlgo final {
     float  prefferedGDistance     (const Npc &npc, const Npc &tg, GameScript &owner) const;
     float  attackFinishDistance   (GameScript &owner) const;
 
-    bool   isInAttackRange        (const Npc &npc, const Npc &tg, GameScript &owner) const;
+    bool   isInAttackRange        (const Npc &npc, const Npc &tg, GameScript &owner, float extra=0) const;
     bool   isInFinishRange        (const Npc &npc, const Npc &tg, GameScript &owner) const;
     bool   isInCloseupRange       (const Npc &npc, const Npc &tg, GameScript &owner) const;
     bool   isInWRange             (const Npc &npc, const Npc &tg, GameScript &owner) const;

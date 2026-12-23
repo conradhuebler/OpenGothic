@@ -2340,7 +2340,10 @@ bool Npc::setGoToLadder() {
 void Npc::commitDamage() {
   if(currentTarget==nullptr)
     return;
-  if(!fghAlgo.isInAttackRange(*this,*currentTarget,owner.script()))
+  // The original tests the weapon against the body of the target, here the distance of the two decides. The
+  // flinch of a target often carries it just past that before the second blow of a combo. See [PATCHES] meleeReach
+  const float reach = isPlayer() ? float(Gothic::settingsGetI("PATCHES","meleeReach")) : 0.f;
+  if(!fghAlgo.isInAttackRange(*this,*currentTarget,owner.script(),reach))
     return;
   if(!fghAlgo.isInFocusAngle(*this,*currentTarget))
     return;

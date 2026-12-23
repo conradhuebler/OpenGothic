@@ -80,6 +80,22 @@ Status: 🤖 KI-geschrieben. Im Spiel nicht geprüft.
 - **Geprüft:** Übersetzung, Test `attack-buffer` für das Halten und Verfallen.
 - **Offen:** Ob der Held im Original bei jedem Treffer taumelt. Hier bricht jeder Treffer den eigenen Schlag ab.
 
+## Hiebweite (`meleeReach`, 30 cm)
+Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
+
+- **Befund:** Der zweite Hieb einer Kombo traf oft nicht. Ereignis, Kombo und Winkel stimmten, nur der Abstand war zu
+  groß. Das Zurücktaumeln (Scavenger: 76 cm) ist größer als der Schritt der Heldin im zweiten Hieb (etwa 50 cm), und
+  oft weicht das Tier danach noch zurück.
+- **Reichweite in den Spieldaten** (Velaya, Degen oder Rapier gegen Scavenger): 60 + 100 + 70 = 230 cm, gemessen
+  zwischen den Körpermitten.
+- **Jetzt:** Die Hiebe des Helden reichen um `meleeReach` Zentimeter weiter (0 bis 80, 0 wie vorher). Gegner und ihre
+  KI bleiben unverändert.
+- **Annahme:** Das Original prüft im Trefferbild die Berührung von Waffe oder Hand mit dem Gegner, OpenGothic nur den
+  Abstand. Wie weit das Original damit reicht, ist nicht belegt; die 30 cm sind gesetzt, nicht gemessen.
+- **Gemessen** (Testtreiber, Gothic II, Degen ohne Talent, Scavenger): Ohne Zusatz verfehlte der zweite Hieb, wenn er
+  234 bis 336 cm entfernt war. Mit 30 cm traf ein zweiter Hieb bei 242 cm; bei 262 cm und mehr weiterhin nicht.
+- **Nicht geprüft:** Velaya, andere Gegner, Seitenhiebe, Zweihänder, Fäuste.
+
 ## Nicht geprüft oder offen
 - Freies Zielen muss noch abgestimmt werden (Conrad, 23.12.2026): Auf sehr kurze Entfernung sind Steuerung und
   Zielauswahl nicht frei.
