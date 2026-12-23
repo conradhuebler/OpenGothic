@@ -107,6 +107,11 @@ Interactive::Interactive(Vob* parent, World &world, const zenkit::VMovableObject
   }
 
 void Interactive::load(Serialize &fin) {
+  // An object the savegame does not have stays as the world brought it, instead of failing the whole load
+  if(!fin.setEntry("worlds/",fin.worldName(),"/mobsi/",vobObjectID,"/data")) {
+    Tempest::Log::e("savegame has no state for the object ",vobObjectID," \"",vobName,"\"");
+    return;
+    }
   Vob::load(fin);
 
   fin.read(vobName,focName,mdlVisual);

@@ -786,6 +786,8 @@ bool Gothic::finishLoading() {
     if(state!=LoadState::FailedSave && !savePending)
       resetAutosave();
     onWorldLoaded();
+    if(state==LoadState::Finalize)
+      Tempest::Log::i("World loaded");
     SaveLoadProfile::finish();
     return true;
     }
