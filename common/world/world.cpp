@@ -902,8 +902,16 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
 
     const float hitDistance = (aim->point-npc.centerPosition()).length();
     float       distance    = aim->distance;
-    if(hitDistance<140.f) // GFA_MIN_AIM_DIST
-      distance += 140.f;
+    if(game.script()->dmaFreeAim()) {
+      if(hitDistance<140.f) // GFA_MIN_AIM_DIST
+        distance += 140.f;
+      } else {
+      // The arrow leaves from the bow, beside the view: a point further out would lead it past what is close. Only a
+      // point the bow has already reached is moved ahead, so that the arrow does not fly backwards.
+      const float ahead = Tempest::Vec3::dotProduct(aim->eye + aim->forward*distance - pos, aim->forward);
+      if(ahead<30.f)
+        distance += 30.f-ahead;
+      }
 
     // Uniform over a disc whose radius grows as the accuracy sinks; 50 cm is what still hits
     const float a       = float(accuracy)/100.f;

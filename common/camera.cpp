@@ -941,6 +941,11 @@ void Camera::tickThirdPerson(float dtF) {
     inter.heightOffset.reset();
     }
 
+  // Free aim looks further down than the camera goes: close to the hero the ground would else be out of reach
+  const float viewElevation = orbitSpin.x;
+  if(isFreeAim())
+    orbitSpin.x = std::min(orbitSpin.x,85.f);
+
   // Inventory has its own composed view; gameplay pitch must not tilt that preset.
   // Keep the input pitch untouched so closing inventory restores the player's view.
   if(camMod==Inventory) orbitSpin.x=def.best_elevation;
@@ -967,6 +972,7 @@ void Camera::tickThirdPerson(float dtF) {
       range = std::max(30.f, calcCameraColision(inter.target, dir, aimed, range));
     origin = inter.target + dir*range;
     angles = aimed;
+    angles.x += viewElevation-orbitSpin.x;
     return;
     }
 
@@ -1089,6 +1095,13 @@ Vec3 Camera::clampRotation(Tempest::Vec3 spin) {
   // Clamping an unwrapped yaw can turn a small boundary crossing into a half-turn.
   spin.y = CameraMath::yawNear(spin.y,plSpin.y);
   spin = spin - plSpin;
+
+  // 75 degrees down for the view of free aim, which lies rot_offset_x above the camera; a mod with GFA keeps its own
+  if(isFreeAim()) {
+    const auto w = Gothic::inst().world();
+    if(!w->script().dmaFreeAim())
+      maxElev = 75.f + cameraDef().rot_offset_x;
+    }
 
   spin.x = std::clamp(spin.x, minElev, maxElev);
   return (spin + plSpin);

@@ -193,6 +193,8 @@ class DynamicWorld final {
 
     struct BulletCallback {
       virtual ~BulletCallback()=default;
+      virtual const Npc* shooter() const { return nullptr; }
+      virtual bool       isAimed() const { return false; }
       virtual void onStop(){}
       virtual void onMove(){}
       virtual void onCollide(zenkit::MaterialGroup matId){(void)matId;}

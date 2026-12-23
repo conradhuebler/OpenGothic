@@ -33,7 +33,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
     void     setBallistics(float gravityDelayMs, float gravityScale);
     // aimed by the player: what it reaches within bow range, it hits
     void     setAimed     ();
-    bool     isAimed() const { return aimed; }
+    bool     isAimed() const override { return aimed; }
 
     void     setView      (MeshObjects::Mesh&&   m);
     void     setView      (Effect&& p);
@@ -63,6 +63,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
     bool     onEffectCollide(Npc& other);
 
   protected:
+    const Npc* shooter() const override { return ow; }
     void     onStop() override;
     void     onMove() override;
     void     onCollide(zenkit::MaterialGroup matId) override;
