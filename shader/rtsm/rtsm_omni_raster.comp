@@ -166,8 +166,7 @@ vec3 rayOrigin(ivec2 frag, float depth, vec3 normal) {
 float squareFalloffAttenuation(const float distance, const float lightInvRadius) {
   float distanceSquare = (distance * distance);
   float factor         = distanceSquare * lightInvRadius * lightInvRadius;
-  float smoothFactor   = max(1.0 - factor * factor, 0.0);
-  return (smoothFactor * smoothFactor) / max(factor, 0.005);
+  return lightFalloff(factor);
   }
 
 float lightIntensity(const vec3 normal, const float distance, const vec3 ldir, const float lightRange) {

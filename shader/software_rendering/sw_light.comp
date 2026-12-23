@@ -360,13 +360,12 @@ float shadeLight(const vec3 pos, const vec3 normal, const LightSource lx) {
   const vec3  ldir           = (pos - lx.pos);
   const float distanceSquare = dot(ldir,ldir);
   const float factor         = distanceSquare / (lx.range*lx.range);
-  const float smoothFactor   = max(1.0 - factor * factor, 0.0);
 
   if(factor>1.0)
     return 0;
 
   float lambert = max(0.0, -dot(normalize(ldir), normal));
-  float light   = (lambert/max(factor, 0.05)) * (smoothFactor*smoothFactor);
+  float light   = lambert*lightFalloff(factor);
   if(light<=0.0)
     return 0;
 

@@ -43,8 +43,7 @@ float bvhLightsNodeWeight(const vec3 wpos, const vec3 norm, const vec3 cen, floa
 float squareFalloffAttenuation(const float distance, const float lightInvRadius) {
   float distanceSquare = (distance * distance);
   float factor         = distanceSquare * lightInvRadius * lightInvRadius;
-  float smoothFactor   = max(1.0 - factor * factor, 0.0);
-  return (smoothFactor * smoothFactor) / max(factor, 0.005);
+  return lightFalloff(factor);
   }
 
 //FIXME: copypaste of RTSM; duplicate if lights.frag logic

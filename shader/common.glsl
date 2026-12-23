@@ -107,6 +107,15 @@ float safeacos(const float x) {
   return acos(clamp(x, -1.0, 1.0));
   }
 
+// Falloff of point lights, factor is the squared distance over the squared range. Inverse square with a window, and limited
+// near the light: Gothic places the light of a candle right in front of a wall, with a range of several meters. The bare
+// inverse square exceeds there many times what the tonemapper can show, and the wall is a white spot.
+float lightFalloff(const float factor) {
+  const float maxFalloff   = 10.0;
+  const float smoothFactor = max(1.0 - factor*factor, 0.0);
+  return (smoothFactor*smoothFactor)/sqrt(factor*factor + 1.0/(maxFalloff*maxFalloff));
+  }
+
 vec3 srgbDecode(vec3 color){
   return pow(color,vec3(2.2));
   }

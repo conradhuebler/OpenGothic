@@ -231,12 +231,11 @@ bool rayMeshletTest(const vec3 origin, const vec3 dir, const float tMax) {
 float lightIntensity(const vec3 normal, const float distance, const vec3 ldir, const float lrange) {
   const float distanceSquare = (distance * distance);
   const float factor         = distanceSquare / (lrange * lrange);
-  const float smoothFactor   = max(1.0 - factor * factor, 0.0);
   if(factor>1.0)
     return 0;
 
   float lambert = max(0.0,-dot(ldir,normal));
-  float lx      = (lambert/max(factor, 0.05)) * (smoothFactor*smoothFactor);
+  float lx      = lambert*lightFalloff(factor);
   return lx * 0.1;
   }
 

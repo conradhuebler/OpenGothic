@@ -105,7 +105,6 @@ void main() {
 
   const float distanceSquare = dot(ldir,ldir);
   const float factor         = distanceSquare / (cenPosition.w*cenPosition.w);
-  const float smoothFactor   = max(1.0 - factor * factor, 0.0);
 
   if(factor>1.0)
     discard;
@@ -113,7 +112,7 @@ void main() {
   const vec3 normal = normalFetch(gbufNormal, ivec2(gl_FragCoord.xy));
 
   float lambert = max(0.0,-dot(normalize(ldir),normal));
-  float light   = (lambert/max(factor, 0.005)) * (smoothFactor*smoothFactor);
+  float light   = lambert*lightFalloff(factor);
   if(light<=0.0)
     discard;
 
