@@ -18,7 +18,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 ## Geprüft
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
-  Wellen funktioniert; der Sturm ist gut.
+  Wellen funktioniert; der Sturm ist gut, die
+  Baumbewegung mit Biegen vom Fuß aus ist besser als das frühere Kippen.
 - Automatisch: nur die Mischung der Nebelzonen (`tests/zonefog`). Alles andere: baut, teils Vorschaubilder außerhalb
   des Spiels, teils Rückmeldungen beim Spielen.
 
