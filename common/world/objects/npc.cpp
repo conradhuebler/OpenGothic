@@ -5138,6 +5138,13 @@ void Npc::addRoutine(gtime s, gtime e, uint32_t callback, std::string_view point
 void Npc::excRoutine(size_t callback) {
   routines.clear();
   owner.script().invokeState(this,currentOther,currentVictim,callback);
+  // The way point of the new routine is known at once, not only when its state starts: after a talk in a room ZS_ObservePlayer comes first,
+  // and a guide who measures the way to self.wp there would think he has arrived (the bloody Tobi of Velaya, still beside his bed)
+  if(!isPlayer()) {
+    auto& r = currentRoutine();
+    if(r.callback.isValid() && !r.wayPointName().empty())
+      hnpc->wp = r.wayPointName();
+    }
   // (not from a function of the state that is ended here: a state that changes the routine of its own character would end itself, Lokvar's
   // ZS_RAMHASLEEP of SQ121 in Archolos checks right after the change that he still sleeps)
   if(!isPlayer() && !inOwnState && !isTalk() && !isDown() && currentTarget==nullptr && owner.script().hasDma() && aiState.funcIni.isValid()) {
