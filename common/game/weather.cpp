@@ -264,9 +264,9 @@ void Weather::tick(GameSession& game, uint64_t dt) {
       towerPassed = false;
     else if(cur.clouds>=0.98f && cur.tower>=0.9f)
       towerPassed = true;
-    // it drifts with the wind, slower than the low clouds race; under the closed sky, where nobody sees it, the
+    // it drifts with the wind as fast as the clouds around it; under the closed sky, where nobody sees it, the
     // storm is taken to be overhead and on its way out
-    cell += downwind*(sec*(2.f + 6.f*cur.wind));
+    cell += downwind*(sec*cloudSpeed());
     if(towerPassed && Vec2::dotProduct(cell, downwind)<6000.f)
       cell = Vec2(std::clamp(cell.x, -5000.f, 5000.f), 6000.f);
     } else {
@@ -305,7 +305,7 @@ void Weather::tick(GameSession& game, uint64_t dt) {
 
   // Clouds travel about 10 m/s on a calm day and race at 40 in a gale; 500 m is a cell of their noise, which
   // repeats after 512
-  drift    = std::fmod(drift - double(sec*(10.f + 30.f*cur.wind*windStrength))/500.0 + 512.0, 512.0);
+  drift    = std::fmod(drift - double(sec*cloudSpeed())/500.0 + 512.0, 512.0);
   // The gusts cross the land faster the harder it blows; shader/wind.glsl takes the phase and its double
   gustAt   = std::fmod(gustAt + double(sec*(0.3f + 0.5f*cur.wind)), 2.0*M_PI);
   windTime = std::fmod(windTime + double(sec), 3600.0);

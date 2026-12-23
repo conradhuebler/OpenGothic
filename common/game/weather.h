@@ -117,5 +117,7 @@ class Weather final {
     bool                 fogNow      = false; // fog started from the menu
     float                fogStrength = 1;
     float                changeSpeed = 0.5f; // of coming and going
+    // m/s of everything that drifts: the deck and the cloud of a storm
+    float                cloudSpeed() const { return 10.f + 30.f*cur.wind*windStrength; }
     bool                 soundRumbles = false;
   };
