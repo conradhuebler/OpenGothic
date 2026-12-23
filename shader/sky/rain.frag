@@ -39,8 +39,12 @@ void main() {
   const vec4  pos4  = scene.viewProjectInv*vec4(ndc, z,   1.0);
   const vec3  near  = near4.xyz/near4.w;
   const vec3  pos   = pos4.xyz/pos4.w;
-  const float dist  = length(pos-near);
-  const vec3  dir   = (pos-near)/max(dist, 0.001);
+  // The wind drives the rain along z (scene.wind): in a space sheared by the slant it falls straight down again
+  const float slant = 0.9*min(scene.windStorm, 1.5);
+  vec3        ray   = pos-near;
+  ray.z += slant*ray.y;
+  const float dist  = length(ray);
+  const vec3  dir   = ray/max(dist, 0.001);
 
   const float time  = float(scene.tickCount32 % 1000000u)*0.001;
   const float flat_ = length(dir.xz);

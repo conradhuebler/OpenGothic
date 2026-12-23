@@ -522,6 +522,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
     wview.setSeaState(w.seaState());
+    wview.setWindStorm(w.wind(), w.gustPhase());
     }
   wview.setHazeStrength(float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f);
   Vec4 fadeTarget = {};

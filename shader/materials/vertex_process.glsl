@@ -2,6 +2,7 @@
 #define VERTEX_PROCESS_GLSL
 
 #include "common.glsl"
+#include "wind.glsl"
 
 struct Vertex {
 #if (MESH_TYPE==T_LANDSCAPE) || (MESH_TYPE==T_OBJ) || (MESH_TYPE==T_MORPH)
@@ -117,7 +118,7 @@ vec3 processVertexCommon(out Varyings shOut, in Vertex v, uint bucketId, uint in
 #else
     const float phase = scene.wind.z;
 #endif
-    const float a = obj.wind*cos(phase + dot(obj.mat[3].xz, scene.wind.xy)*0.0001);
+    const float a = windSway(obj.wind, obj.mat[3].xz, phase);
     obj.mat[1][0] += scene.wind.x*a;
     obj.mat[1][2] += scene.wind.y*a;
   }

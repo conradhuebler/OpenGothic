@@ -62,7 +62,8 @@ struct SceneDesc {
   float coastCameraSea;
   float seaState;        // height of the waves of the sea, 1 on a calm day up to 2
   float hazeStrength;    // of the bluish haze over distance, 1 as the sky model has it
-  float padd1, padd2;
+  float windStorm;       // wind of the weather: 0 on a calm day, 1 in a gale
+  float windGust;        // phase of the gusts that travel with the wind
   vec4  cloudDeck;       // drift of the clouds in cells of their noise (xy), how thick and dark the deck is, storm towers
   };
 

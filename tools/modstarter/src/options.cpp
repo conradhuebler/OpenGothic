@@ -67,6 +67,8 @@ const QVector<Default>& Options::values() {
     {"weatherRain",          15      },
     {"weatherStorm",         5       },
     {"weatherFog",           10      },
+    {"weatherGale",          5       },
+    {"windStrength",         100     },
     {"seaStrength",          100     },
     {"hazeStrength",         100     },
     {"fogStrength",          100     },
@@ -169,6 +171,7 @@ const QVector<Page>& Options::pages() {
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke der bläulichen Verschleierung weit weg. Nebelwetter bleibt."), nullptr, steps(0,200,10), T(" %")},
         {"fogStrength",  Kind::Range,  T("Nebeldichte"), T("Dichte von Nebel und Regendunst, 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"seaStrength",  Kind::Range,  T("Seegang"),       T("Höhe der Meereswellen, samt Wetter und Dünung."), nullptr, steps(0,200,10), T(" %")},
+        {"windStrength", Kind::Range,  T("Windstärke"),    T("Wie stark der Wind des Wetters weht, 0 für Windstille."), nullptr, steps(0,200,10), T(" %")},
         }},
       {T("Wetter"), {
         {"weather",         Kind::Switch, T("Zufälliges Wetter"), T("Jeder Tag bringt sein eigenes Wetter, mit den Anteilen darunter.")},
@@ -176,6 +179,7 @@ const QVector<Page>& Options::pages() {
         {"weatherRain",     Kind::Range,  T("Regentage"),         T("Tage mit Regen."),       "weather", percent, T(" %")},
         {"weatherStorm",    Kind::Range,  T("Gewittertage"),      T("Tage mit Gewitter."),    "weather", percent, T(" %")},
         {"weatherFog",      Kind::Range,  T("Nebeltage"),         T("Tage mit Morgennebel."), "weather", percent, T(" %")},
+        {"weatherGale",     Kind::Range,  T("Sturmtage"),         T("Tage mit Sturm, ohne Gewitter."), "weather", percent, T(" %")},
         }},
       }},
     };

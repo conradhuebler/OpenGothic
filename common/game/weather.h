@@ -9,7 +9,7 @@
 
 class GameSession;
 
-// Clouds, rain, thunderstorms and fog. What a day brings is drawn from its number, so a savegame needs no weather:
+// Clouds, rain, thunderstorms, gales and fog. What a day brings is drawn from its number, so a savegame needs no weather:
 // the same day has the same weather after loading.
 class Weather final {
   public:
@@ -19,6 +19,7 @@ class Weather final {
       Rain,
       Storm,
       Fog,
+      Gale,   // a storm of wind, without thunder
       };
 
     Weather();
@@ -34,6 +35,10 @@ class Weather final {
     float clouds() const { return cur.clouds;       }
     float fog()    const { return cur.fog;          }
     float flash()  const { return lightning;        }
+    // Wind for the sway of the plants and the slant of the rain: 0 on a calm day, 1 in a gale, more with the slider
+    float wind()      const { return cur.wind*windStrength; }
+    // Phase of the gusts that run over the land (shader/wind.glsl)
+    float gustPhase() const { return float(gustAt); }
     // For the clouds in the sky (shader/sky/cloud_deck.glsl): how far the wind has carried them, in cells of their
     // noise (xy), how thick and dark the deck is, and how high the towers of a thunderstorm stand on the horizon
     auto  deck()   const -> Tempest::Vec4;
@@ -49,6 +54,7 @@ class Weather final {
       float storm  = 0;
       float dark   = 0;
       float tower  = 0;
+      float wind   = 0;
       };
 
     struct Day {
@@ -63,6 +69,7 @@ class Weather final {
     float swell(gtime time) const;
     void  setupSettings();
     void  tickSound(GameSession& game);
+    void  tickWindSound(GameSession& game);
     void  tickLightning(uint64_t dt);
 
     bool     enabled = false;
@@ -70,12 +77,15 @@ class Weather final {
     Kind     now     = Clear;   // started from the menu, Clear for the weather of the day
     bool     first   = true;
     bool     quick   = false;   // asked for by hand: in the sky within a minute, not within the hour of the day's weather
-    float    chance[5] = {};
+    float    chance[6] = {};
 
     Level    cur;
     float    outdoor   = 1;
     float    lightning = 0;
     double   drift     = 0;
+    double   gustAt    = 0;
+    double   windTime  = 0;
+    float    windStrength = 1;
     float    sea         = 1;
     float    seaStrength = 1;
     uint64_t flashIn   = 0;
@@ -84,6 +94,8 @@ class Weather final {
 
     std::minstd_rand     rnd;
     Tempest::SoundEffect rainSound;
+    Tempest::SoundEffect windSound;
+    bool                 windSoundMissing = false;
     bool                 fogNow      = false; // fog started from the menu
     float                fogStrength = 1;
     bool                 soundRumbles = false;

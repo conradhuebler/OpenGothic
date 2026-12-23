@@ -46,12 +46,12 @@ Weather::~Weather() {
 
 void Weather::setupSettings() {
   const bool wasEnabled = enabled;
-  float      before[5];
+  float      before[6];
   std::copy(std::begin(chance), std::end(chance), before);
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
   Kind started = Clear;
   const std::pair<const char*,Kind> switches[] = {
-    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowStorm",Storm}};
+    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowGale",Gale}, {"weatherNowStorm",Storm}};
   for(auto& [key,kind]:switches)
     if(Gothic::settingsGetI("PATCHES",key)!=0)
       started = kind;
@@ -69,6 +69,7 @@ void Weather::setupSettings() {
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
   chance[Storm]    = Gothic::settingsGetF("PATCHES","weatherStorm");
   chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
+  chance[Gale]     = Gothic::settingsGetF("PATCHES","weatherGale");
   for(auto& c:chance)
     c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
   // Changed in the menu: no waiting for an hour until the clouds have gathered
@@ -76,6 +77,8 @@ void Weather::setupSettings() {
     quick = true;
   const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
   seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
+  const float blow = Gothic::settingsGetF("PATCHES","windStrength");
+  windStrength = std::isfinite(blow) ? std::clamp(blow, 0.f, 200.f)*0.01f : 1.f;
   }
 
 // Swell of storms far away, drawn from the day like the weather: mostly a little, on some days a lot
@@ -95,7 +98,7 @@ float Weather::swell(gtime time) const {
 Weather::Day Weather::plan(int64_t day) const {
   Day ret;
   float pick = hash01(uint64_t(day)*4u)*100.f;
-  for(Kind k:{Overcast, Rain, Storm, Fog}) {
+  for(Kind k:{Overcast, Rain, Storm, Fog, Gale}) {
     if(pick<chance[k]) {
       ret.kind = k;
       break;
@@ -113,21 +116,28 @@ Weather::Day Weather::plan(int64_t day) const {
 
 // How dark a deck is that rains
 static const float rainDark = 0.55f;
+// Wind next to a gale: a breeze under clouds, fresh in rain, strong in a thunderstorm
+static const float cloudWind = 0.15f;
+static const float rainWind  = 0.35f;
+static const float stormWind = 0.8f;
 
 Weather::Level Weather::target(gtime time, bool& storm) const {
   storm = false;
   if(forced)
-    return {1.f, 0.9f, rainMist, 0.f, rainDark};
+    return {1.f, 0.9f, rainMist, 0.f, rainDark, 0.f, rainWind};
   switch(now) {
     case Clear:
       break;
     case Overcast:
-      return {1.f, 0.f, 0.f};
+      return {1.f, 0.f, 0.f, 0.f, 0.f, 0.f, cloudWind};
     case Rain:
-      return {1.f, 0.9f, rainMist, 0.f, rainDark};
+      return {1.f, 0.9f, rainMist, 0.f, rainDark, 0.f, rainWind};
     case Storm:
       storm = true;
-      return {1.f, 1.f, stormMist, 1.f, 1.f, 1.f};
+      return {1.f, 1.f, stormMist, 1.f, 1.f, 1.f, stormWind};
+    case Gale:
+      // torn clouds racing over the land, no rain
+      return {0.7f, 0.f, 0.f, 0.f, 0.3f, 0.f, 1.f};
     case Fog:
       break;
     }
@@ -144,12 +154,21 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
     case Clear:
       break;
     case Overcast:
-      return {0.75f + 0.25f*day.power, 0.f, 0.f};
+      return {0.75f + 0.25f*day.power, 0.f, 0.f, 0.f, 0.f, 0.f, cloudWind};
     case Rain:
-      return {1.f, early ? 0.f : day.power, early ? 0.f : rainMist*day.power, 0.f, rainDark*day.power};
+      return {1.f, early ? 0.f : day.power, early ? 0.f : rainMist*day.power, 0.f, rainDark*day.power, 0.f,
+              rainWind*(early ? 0.5f : day.power)};
     case Storm:
       storm = !early;
-      return {1.f, early ? 0.f : 1.f, early ? 0.f : stormMist, early ? 0.f : 1.f, 1.f, 1.f};
+      return {1.f, early ? 0.f : 1.f, early ? 0.f : stormMist, early ? 0.f : 1.f, 1.f, 1.f, early ? 0.4f : stormWind};
+    case Gale:
+      {
+      // the wind rises in the hour before; one gale in three closes the sky and brings rain, the others tear the clouds
+      const float sky = hash01(uint64_t(time.day())*4u+3000017u);
+      if(sky<0.33f)
+        return {1.f, early ? 0.f : 0.6f, 0.f, 0.f, rainDark, 0.f, early ? 0.5f : day.power};
+      return {0.45f + 0.5f*sky, 0.f, 0.f, 0.f, 0.3f, 0.f, early ? 0.5f : day.power};
+      }
     case Fog:
       {
       // fog belongs to a grey day; a sunny morning with fog is the exception, one in ten
@@ -208,14 +227,20 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   cur.rain   = std::min(cur.rain,   std::clamp((cur.clouds-0.5f)/0.4f, 0.f, 1.f));
   cur.fog    = approach(cur.fog,    to.fog,    pace/90.f);
   cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
+  cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
-  if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog)
+  if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog &&
+     cur.wind==to.wind)
     quick = false;
 
-  // Clouds travel about 10 m/s, in a storm twice as fast; 500 m is a cell of their noise, which repeats after 512
-  drift = std::fmod(drift - double(sec*(10.f + 4.f*cur.rain + 10.f*cur.storm))/500.0 + 512.0, 512.0);
+  // Clouds travel about 10 m/s on a calm day and race at 40 in a gale; 500 m is a cell of their noise, which
+  // repeats after 512
+  drift    = std::fmod(drift - double(sec*(10.f + 30.f*cur.wind*windStrength))/500.0 + 512.0, 512.0);
+  // The gusts cross the land faster the harder it blows; shader/wind.glsl takes the phase and its double
+  gustAt   = std::fmod(gustAt + double(sec*(0.3f + 0.5f*cur.wind)), 2.0*M_PI);
+  windTime = std::fmod(windTime + double(sec), 3600.0);
 
-  const float wind = 0.2f*cur.clouds + 0.2f*cur.rain + 0.5f*cur.storm;
+  const float wind = 0.15f*cur.clouds + 0.15f*cur.rain + 0.9f*cur.wind*windStrength;
   // the slider scales the whole sea, so it shows on a calm day too
   sea = std::min(seaStrength*(1.f + wind + swell(game.time())), 3.f);
 
@@ -230,6 +255,7 @@ void Weather::tick(GameSession& game, uint64_t dt) {
       Gothic::inst().emitGlobalSoundWav("NEARTHUNDER.WAV");
     }
   tickSound(game);
+  tickWindSound(game);
   }
 
 void Weather::tickLightning(uint64_t dt) {
@@ -275,6 +301,41 @@ static void shortenWav(std::vector<uint8_t>& data, float seconds) {
       }
     at += 8+size+(size&1);
     }
+  }
+
+void Weather::tickWindSound(GameSession& game) {
+  // Heard from a fresh wind on, swelling and falling with the gusts, muffled under a roof
+  const float t      = float(windTime);
+  const float gust   = 0.75f + 0.15f*std::sin(t*0.61f) + 0.1f*std::sin(t*1.57f + 1.f);
+  const float volume = std::clamp((cur.wind*windStrength-0.25f)/0.75f, 0.f, 1.f)*gust*(0.4f + 0.6f*outdoor);
+  if(volume<=0.01f || windSoundMissing) {
+    windSound = SoundEffect();
+    return;
+    }
+  if(windSound.isEmpty() || windSound.isFinished()) {
+    // Sounds of the game itself, whichever of them this installation has
+    std::vector<uint8_t> data;
+    for(auto name:{"WIND_HURRICANE.WAV", "WIND_HEAVY01.WAV", "WIND_HEAVY02.WAV", "WIND_HIGH.WAV"}) {
+      if(Resources::getFileData(name, data))
+        break;
+      data.clear();
+      }
+    if(data.empty()) {
+      windSoundMissing = true;
+      return;
+      }
+    try {
+      MemReader rd(data);
+      windSound = game.loadSound(Tempest::Sound(rd));
+      windSound.play();
+      }
+    catch(...) {
+      Log::e("unable to load the sound of the wind");
+      windSoundMissing = true;
+      return;
+      }
+    }
+  windSound.setVolume(volume);
   }
 
 void Weather::tickSound(GameSession& game) {

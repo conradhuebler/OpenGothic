@@ -52,7 +52,7 @@ PATCHES = {
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
     "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
-    "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Nebel)",
+    "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Sturm, Nebel)",
     "bumpMapping": "Grafik: Relief auf Texturen",
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
@@ -77,10 +77,10 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
           # percent of the days
-          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10,
+          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10, "weatherGale": 5,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
-          "hazeStrength": 100, "fogStrength": 100,
+          "hazeStrength": 100, "fogStrength": 100, "windStrength": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 

@@ -43,6 +43,10 @@ class SceneGlobals final {
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
+    void setWindStorm(float strength, float gustPhase) {
+      uboGlobalCpu.windStorm = strength;
+      uboGlobalCpu.windGust  = gustPhase;
+      }
     float seaState() const { return uboGlobalCpu.seaState; }
     float waterWaves() const { return uboGlobalCpu.waterWaves; }
     bool hasCoast() const { return uboGlobalCpu.coastSize.x>0; }
@@ -160,7 +164,8 @@ class SceneGlobals final {
       float                           coastCameraSea = 0;
       float                           seaState = 1; // height of the waves of the sea, 1 on a calm day up to 2
       float                           hazeStrength = 1; // of the haze over distance
-      float                           padd1 = 0, padd2 = 0;
+      float                           windStorm = 0; // wind of the weather: 0 on a calm day, 1 in a gale
+      float                           windGust  = 0; // phase of the gusts that travel with the wind
       Tempest::Vec4                   cloudDeck = {};  // drift in noise cells, thickness of the deck, storm towers
       };
 

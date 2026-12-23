@@ -205,10 +205,11 @@ QSize WeatherBar::sizeHint() const {
   }
 
 void WeatherBar::paintEvent(QPaintEvent*) {
-  static const QColor colors[] = {"#E0A92E", "#8D99A6", "#3F7FBF", "#6B4FA0", "#5FA59B"};
+  static const QColor colors[] = {"#E0A92E", "#8D99A6", "#3F7FBF", "#6B4FA0", "#5FA59B", "#C06A3A"};
   const QString       names [] = {QCoreApplication::translate("WeatherBar","Klar"),   QCoreApplication::translate("WeatherBar","Bedeckt"),
                                   QCoreApplication::translate("WeatherBar","Regen"),  QCoreApplication::translate("WeatherBar","Gewitter"),
-                                  QCoreApplication::translate("WeatherBar","Nebel")};
+                                  QCoreApplication::translate("WeatherBar","Nebel"),
+                                  QCoreApplication::translate("WeatherBar","Sturm")};
   int sum = 0;
   for(auto i:shares)
     sum += i;
