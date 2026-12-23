@@ -211,8 +211,13 @@ void ConsoleWidget::keyDownEvent(KeyEvent& e) {
     return;
     }
   if(e.key==Event::K_Tab) {
-    if(log.back().size()>0 && marvin.autoComplete(log.back()))
-      cursPos = log.back().size();
+    if(log.back().size()>0) {
+      // a copy: printing the candidates moves the lines
+      auto line = log.back();
+      marvin.autoComplete(line);
+      log.back() = line;
+      cursPos    = line.size();
+      }
     return;
     }
   if(e.key==Event::K_Return) {

@@ -258,7 +258,35 @@ bool Marvin::autoComplete(std::string& v) {
       v.push_back(' ');
     return true;
     }
-  return false;
+
+  // Several commands begin like this: list them and add what they share
+  auto lower = [](char c) { return char(std::tolower(static_cast<unsigned char>(c))); };
+  std::vector<std::string_view> found;
+  size_t common = 0;
+  for(auto& i:cmd) {
+    const auto name = i.cmd.substr(0,i.cmd.find('%'));
+    if(i.type==C_Invalid || name.size()<v.size() ||
+       !std::equal(v.begin(),v.end(),name.begin(),[&](char a, char b){ return lower(a)==lower(b); }))
+      continue;
+    if(found.empty()) {
+      common = name.size();
+      } else {
+      size_t n = 0;
+      while(n<common && n<name.size() && lower(name[n])==lower(found[0][n]))
+        ++n;
+      common = n;
+      }
+    found.push_back(name);
+    }
+  if(found.empty())
+    return false;
+  if(found.size()>1)
+    for(auto i:found)
+      print(i);
+  if(common<=v.size())
+    return false;
+  v += found[0].substr(v.size(),common-v.size());
+  return true;
   }
 
 bool Marvin::exec(std::string_view v) {
@@ -288,8 +316,10 @@ bool Marvin::exec(std::string_view v) {
       return true;
       }
     case C_ToggleRain: {
-      if(auto game = Gothic::inst().gameSession())
+      if(auto game = Gothic::inst().gameSession()) {
         game->weather().toggleRain();
+        print(game->weather().isForced() ? "Rain on (not visible indoors)" : "Weather as the day brings it");
+        }
       return true;
       }
     case C_ToggleFly: {

@@ -12,6 +12,7 @@ class Marvin {
 
     Tempest::Signal<void(std::string_view)> print;
 
+    // Completes the input as far as it is unambiguous and prints what could follow
     bool autoComplete(std::string& v);
     bool exec(std::string_view v);
 

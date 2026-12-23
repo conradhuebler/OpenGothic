@@ -245,6 +245,8 @@ const Entry entries[] = {
   {"The waves of the sea run to the shore and break there.",
    "Meereswellen laufen auf die Küste zu und brechen dort.", nullptr, nullptr},
   {"Rough sea", "Seegang", nullptr, nullptr},
+  {"Rain now", "Jetzt Regen", nullptr, nullptr},
+  {"Rain at once, whatever the day brings. Not visible indoors.", "Sofort Regen, egal was der Tag bringt. Nicht in Räumen.", nullptr, nullptr},
   {"Locate loot", "Auch Beute markieren", nullptr, nullptr},
   {"Holding V also marks chests and bodies with loot.", "V markiert auch Truhen und Leichen mit Beute.", nullptr, nullptr},
   {"Loose items too", "Auch lose Sachen", nullptr, nullptr},

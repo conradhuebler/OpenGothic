@@ -44,6 +44,11 @@ void Weather::setupSettings() {
   float      before[5];
   std::copy(std::begin(chance), std::end(chance), before);
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
+  const bool rainNow = Gothic::settingsGetI("PATCHES","rainNow")!=0;
+  if(rainNow!=this->rainNow) {
+    this->rainNow = rainNow;
+    first         = true;
+    }
   chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
   chance[Storm]    = Gothic::settingsGetF("PATCHES","weatherStorm");
@@ -92,7 +97,7 @@ Weather::Day Weather::plan(int64_t day) const {
 
 Weather::Level Weather::target(gtime time, bool& storm) const {
   storm = false;
-  if(forced)
+  if(forced || rainNow)
     return {1.f, 0.9f, 0.f};
   if(!enabled)
     return {};
@@ -121,6 +126,8 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
 
 void Weather::toggleRain() {
   forced = !forced;
+  // at once, not after the half minute the clouds take to gather
+  first  = true;
   }
 
 void Weather::tick(GameSession& game, uint64_t dt) {

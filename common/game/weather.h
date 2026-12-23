@@ -28,6 +28,7 @@ class Weather final {
     void  tick(GameSession& game, uint64_t dt);
     // Console: rain now, or back to what the day brings
     void  toggleRain();
+    bool  isForced() const { return forced; }
 
     float rain()   const { return cur.rain*outdoor; }
     float clouds() const { return cur.clouds;       }
@@ -61,6 +62,7 @@ class Weather final {
 
     bool     enabled = false;
     bool     forced  = false;
+    bool     rainNow = false;   // the switch of the menu
     bool     first   = true;
     float    chance[5] = {};
 
