@@ -351,6 +351,8 @@ class Npc final {
     void      multSpeed(float s);
 
     bool      testMove(const Tempest::Vec3& pos);
+    /// no room for a step forward (Npc_IsWayBlocked)
+    bool      isWayBlocked();
     bool      tryMove(const Tempest::Vec3& dp);
     bool      tryMove     (const Tempest::Vec3& dp, DynamicWorld::CollisionTest& out);
     bool      tryTranslate(const Tempest::Vec3& to);

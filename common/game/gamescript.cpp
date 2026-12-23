@@ -508,6 +508,7 @@ void GameScript::initCommon() {
   bindExternal("hlp_getinstanceid",              &GameScript::hlp_getinstanceid);
 
   bindExternal("wld_insertnpc",                  &GameScript::wld_insertnpc);
+  bindExternal("wld_insertnpcandrespawn",        &GameScript::wld_insertnpcandrespawn);
   bindExternal("wld_removenpc",                  &GameScript::wld_removenpc);
   bindExternal("wld_insertitem",                 &GameScript::wld_insertitem);
   bindExternal("wld_insertobject",               &GameScript::wld_insertobject);
@@ -614,6 +615,7 @@ void GameScript::initCommon() {
   bindExternal("npc_hasreadiedmeleeweapon",      &GameScript::npc_hasreadiedmeleeweapon);
   bindExternal("npc_hasreadiedrangedweapon",     &GameScript::npc_hasreadiedrangedweapon);
   bindExternal("npc_hasrangedweaponwithammo",    &GameScript::npc_hasrangedweaponwithammo);
+  bindExternal("npc_iswayblocked",               &GameScript::npc_iswayblocked);
   bindExternal("npc_isdrawingspell",             &GameScript::npc_isdrawingspell);
   bindExternal("npc_isdrawingweapon",            &GameScript::npc_isdrawingweapon);
   bindExternal("npc_perceiveall",                &GameScript::npc_perceiveall);
@@ -2644,12 +2646,22 @@ void GameScript::mdl_applyrandomfaceani(std::shared_ptr<zenkit::INpc> npcRef, st
   }
 
 void GameScript::wld_insertnpc(int npcInstance, std::string_view spawnpoint) {
+  if(npcInstance>0)
+    insertNpc(size_t(npcInstance),spawnpoint);
+  }
+
+void GameScript::wld_insertnpcandrespawn(int npcInstance, std::string_view spawnpoint, int delayHours) {
   if(npcInstance<=0)
     return;
+  if(auto npc = insertNpc(size_t(npcInstance),spawnpoint))
+    world().addRespawn(*npc,size_t(npcInstance),spawnpoint,delayHours);
+  }
 
-  auto npc = world().addNpc(size_t(npcInstance),spawnpoint);
+Npc* GameScript::insertNpc(size_t npcInstance, std::string_view spawnpoint) {
+  auto npc = world().addNpc(npcInstance,spawnpoint);
   if(npc!=nullptr)
     fixNpcPosition(*npc,0,150);
+  return npc;
   }
 
 void GameScript::wld_removenpc(int npcInstance) {
@@ -2736,6 +2748,11 @@ void GameScript::npc_exchangeroutine(std::shared_ptr<zenkit::INpc> npcRef, std::
 bool GameScript::npc_isdead(std::shared_ptr<zenkit::INpc> npcRef) {
   auto npc = findNpc(npcRef);
   return npc==nullptr || npc->attribute(ATR_HITPOINTS)<=0;
+  }
+
+bool GameScript::npc_iswayblocked(std::shared_ptr<zenkit::INpc> npcRef) {
+  auto npc = findNpc(npcRef);
+  return npc!=nullptr && npc->isWayBlocked();
   }
 
 bool GameScript::npc_knowsinfo(std::shared_ptr<zenkit::INpc> npcRef, int infoinstance) {

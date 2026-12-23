@@ -169,6 +169,7 @@ class World final {
     Npc*                 addNpc     (size_t npcInstance,    std::string_view     at);
     Npc*                 addNpc     (size_t npcInstance,    const Tempest::Vec3& at);
     void                 removeNpc  (Npc& npc);
+    void                 addRespawn (Npc& npc, size_t npcInstance, std::string_view at, int32_t delayHours);
 
     Item*                addItem    (size_t itemInstance,   std::string_view     at);
     Vob*                 addObject  (std::string_view visual, std::string_view at);

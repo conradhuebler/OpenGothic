@@ -295,6 +295,8 @@ class GameScript final {
 
     void      onWldItemRemoved(const Item& itm);
     void      fixNpcPosition(Npc& npc, float angle0, float distBias);
+    Npc*      insertNpc(size_t npcInstance, std::string_view spawnpoint);
+    Npc*      findNpcById(size_t id);
 
     void      eventPlayAni(Npc& npc, std::string_view ani);
 
@@ -344,7 +346,6 @@ class GameScript final {
     Npc*  findNpc(const std::shared_ptr<zenkit::INpc>& handle);
     Npc*  findNpcRaw(const std::shared_ptr<zenkit::INpc>& handle);
     Npc*  findNpcById (const std::shared_ptr<zenkit::DaedalusInstance>& handle);
-    Npc*  findNpcById (size_t id);
     auto  findInfo    (size_t id) -> zenkit::IInfo*;
     auto  findFocus(std::string_view name) -> zenkit::IFocus;
 
@@ -372,6 +373,7 @@ class GameScript final {
     int  wld_removeitem      (std::shared_ptr<zenkit::IItem> itemRef);
     void mob_createitems     (std::string_view tag, int itemInstance, int amount);
     void wld_insertnpc       (int npcInstance, std::string_view spawnpoint);
+    void wld_insertnpcandrespawn(int npcInstance, std::string_view spawnpoint, int delayHours);
     void wld_removenpc       (int npcInstance);
     void wld_settime         (int hour, int minute);
     int  wld_getday          ();
@@ -418,6 +420,7 @@ class GameScript final {
     int  npc_getdisttowp     (std::shared_ptr<zenkit::INpc> npcRef, std::string_view wpname);
     void npc_exchangeroutine (std::shared_ptr<zenkit::INpc> npcRef, std::string_view rname);
     bool npc_isdead          (std::shared_ptr<zenkit::INpc> npcRef);
+    bool npc_iswayblocked    (std::shared_ptr<zenkit::INpc> npcRef);
     bool npc_knowsinfo       (std::shared_ptr<zenkit::INpc> npcRef, int infoinstance);
     void npc_settalentskill  (std::shared_ptr<zenkit::INpc> npcRef, int t, int lvl);
     int  npc_gettalentskill  (std::shared_ptr<zenkit::INpc> npcRef, int skillId);

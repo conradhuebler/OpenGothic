@@ -59,6 +59,7 @@ class WorldObjects final {
     Npc*           insertPlayer(std::unique_ptr<Npc>&& npc, std::string_view at);
     auto           takeNpc(const Npc* npc) -> std::unique_ptr<Npc>;
     void           removeNpc(Npc& npc);
+    void           addRespawn(Npc& npc, size_t npcInstance, std::string_view at, int32_t delayHours);
 
     void           updateAnimation(uint64_t dt);
 
@@ -186,6 +187,15 @@ class WorldObjects final {
     std::vector<std::unique_ptr<Npc>>  npcRemoved; // removed, but may have a dangling references in game
     std::vector<Npc*>                  npcNear;
 
+    struct Respawn {
+      size_t      instance = 0;
+      std::string point;
+      int32_t     delay    = 0;       // game hours
+      Npc*        npc      = nullptr;
+      uint64_t    dueTime  = 0;       // game time, 0 while the character lives
+      };
+    std::vector<Respawn>               respawns;
+
     std::vector<AbstractTrigger*>      triggers;
     std::vector<AbstractTrigger*>      triggersTk;
     std::vector<AbstractTrigger*>      triggersDef;
@@ -205,6 +215,7 @@ class WorldObjects final {
     void             passivePerceptionProcess(PerceptionMsg& msg, Npc& npc, Npc& pl);
 
     void             tickNear(uint64_t dt);
+    void             tickRespawns();
     void             tickTriggers(uint64_t dt);
     static bool      isTargetedBy(Npc& npc,Npc& by);
   };

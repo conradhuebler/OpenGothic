@@ -96,7 +96,7 @@ auto AiQueue::describe(size_t max) const -> std::string {
     "UnEquipArmor","Output","OutputSvm","OutputSvmOverlay","ProcessInfo","StopProcessInfo","ContinueRoutine","AlignToFp",
     "AlignToWp","SetNpcsToState","SetWalkMode","FinishingMove","DrawWeapon","TakeItem","GotoItem","PointAtNpc","PointAt",
     "StopPointAt","PrintScreen","LookAt","WhirlToNpc","TurnAway","Synchronize","WaitTillEnd","AimAt","StopAim","ShootAt",
-    "DropItem","SndPlay","StopFx","ForceFall"
+    "DropItem","SndPlay","StopFx","ForceFall","TurnToPoint"
     };
   std::string ret;
   size_t n = 0;
@@ -208,6 +208,13 @@ AiQueue::AiAction AiQueue::aiWhirlToNpc(Npc *other) {
   AiAction a;
   a.act    = AI_WhirlToNpc;
   a.target = other;
+  return a;
+  }
+
+AiQueue::AiAction AiQueue::aiTurnToPoint(const WayPoint& to) {
+  AiAction a;
+  a.act   = AI_TurnToPoint;
+  a.point = &to;
   return a;
   }
 

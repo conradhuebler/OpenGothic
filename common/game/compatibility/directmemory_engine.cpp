@@ -185,6 +185,13 @@ void DirectMemory::setupEngineCalls() {
       value->set_int(0);
     GameMusic::inst().clearTrackOverride();
     });
+  // Odyssee writes the place to oCNpc.soundPosition for AI_TurnToSound; the way point itself does the same here
+  safeOverride("AI_TURNTOWP",[this](int npcId, std::string_view name) {
+    auto  npc = gameScript.findNpcById(size_t(npcId));
+    auto* wp  = gameScript.world().findWayPoint(name);
+    if(npc!=nullptr && wp!=nullptr)
+      npc->aiPush(AiQueue::aiTurnToPoint(*wp));
+    });
   safeOverride("CASTFROMINTF",[](int v) -> float {
     float f = 0;
     std::memcpy(&f,&v,sizeof(f));

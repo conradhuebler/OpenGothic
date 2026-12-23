@@ -2824,6 +2824,18 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       // currentLookAtNpc = nullptr;
       break;
       }
+    case AI_TurnToPoint: {
+      if(!prepareTurn()) {
+        queue.pushFront(std::move(act));
+        break;
+        }
+      if(act.point!=nullptr) {
+        const auto dp = act.point->position()-position();
+        if(implTurnTo(dp.x,dp.z,AnimationSolver::TurnType::Std,dt))
+          queue.pushFront(std::move(act));
+        }
+      break;
+      }
     case AI_WhirlToNpc: {
       if(!prepareTurn()) {
         queue.pushFront(std::move(act));
@@ -5104,6 +5116,13 @@ void Npc::multSpeed(float s) {
 bool Npc::testMove(const Vec3& pos) {
   DynamicWorld::CollisionTest out;
   return physic.testMove(pos,out);
+  }
+
+bool Npc::isWayBlocked() {
+  constexpr float step = 50;
+  const float     rot  = rotationRad();
+  DynamicWorld::CollisionTest out;
+  return !physic.testMove(physic.position()+Vec3(std::cos(rot),0,std::sin(rot))*step,out);
   }
 
 bool Npc::tryMove(const Vec3& dp) {

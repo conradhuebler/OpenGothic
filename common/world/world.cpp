@@ -772,6 +772,10 @@ Npc* World::addNpc(size_t npcInstance, const Tempest::Vec3& at) {
   return wobj.addNpc(npcInstance,at);
   }
 
+void World::addRespawn(Npc& npc, size_t npcInstance, std::string_view at, int32_t delayHours) {
+  wobj.addRespawn(npc,npcInstance,at,delayHours);
+  }
+
 void World::removeNpc(Npc& npc) {
   return wobj.removeNpc(npc);
   }

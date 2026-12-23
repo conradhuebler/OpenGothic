@@ -143,6 +143,22 @@ void WorldObjects::load(Serialize &fin) {
       }
     }
 
+  respawns.clear();
+  if(fin.setEntry("worlds/",fin.worldName(),"/respawns")) {
+    uint32_t version = 0;
+    fin.read(version);
+    if(version==1) {
+      fin.read(sz);
+      for(uint32_t i=0; i<sz; ++i) {
+        Respawn r;
+        r.instance = fin.readSymbol();
+        fin.read(r.point,r.delay,r.npc,r.dueTime);
+        if(r.instance!=size_t(-1))
+          respawns.push_back(std::move(r));
+        }
+      }
+    }
+
   for(auto& i:interactiveObj)
     i->postValidate();
   for(auto& i:npcArr)
@@ -181,9 +197,40 @@ void WorldObjects::save(Serialize &fout) {
   fout.write(uint32_t(1),uint32_t(scriptObjects.size()));
   for(auto& i:scriptObjects)
     fout.write(i.visual,i.object->transform());
+
+  if(!respawns.empty()) {
+    fout.setEntry("worlds/",fout.worldName(),"/respawns");
+    fout.write(uint32_t(1),uint32_t(respawns.size()));
+    for(auto& i:respawns) {
+      fout.writeSymbol(i.instance);
+      fout.write(i.point,i.delay,i.npc,i.dueTime);
+      }
+    }
+  }
+
+void WorldObjects::addRespawn(Npc& npc, size_t npcInstance, std::string_view at, int32_t delayHours) {
+  respawns.push_back({npcInstance,std::string(at),delayHours,&npc,0});
+  }
+
+void WorldObjects::tickRespawns() {
+  const uint64_t now = uint64_t(owner.time().toInt());
+  for(size_t i=0; i<respawns.size(); ++i) {
+    auto& r = respawns[i];
+    if(r.dueTime==0) {
+      if(r.npc==nullptr || r.npc->isDead())
+        r.dueTime = now + uint64_t(gtime(r.delay,0).toInt());
+      continue;
+      }
+    if(now<r.dueTime)
+      continue;
+    r.dueTime = 0;
+    r.npc     = owner.script().insertNpc(r.instance,r.point);
+    }
   }
 
 void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
+  tickRespawns();
+
   auto passive=std::move(sndPerc);
   sndPerc.clear();
 
