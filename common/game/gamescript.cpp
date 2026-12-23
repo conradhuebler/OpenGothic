@@ -2133,10 +2133,9 @@ bool GameScript::searchScheme(std::string_view sc, std::string_view listName) {
 zenkit::DaedalusVm GameScript::createVm(Gothic& gothic) {
   auto lang   = gothic.settingsGetI("GAME", "language");
   auto script = gothic.loadScript(gothic.defaultGameDatFile(), ScriptLang(lang));
+  // The original engine lets a script write to its constants: Velaya changes the title of the guild (TXT_GUILDS)
   auto exef   = zenkit::DaedalusVmExecutionFlag::ALLOW_NULL_INSTANCE_ACCESS;
-  if(DirectMemory::isRequired(script)) {
-    exef |= zenkit::DaedalusVmExecutionFlag::IGNORE_CONST_SPECIFIER;
-    }
+  exef |= zenkit::DaedalusVmExecutionFlag::IGNORE_CONST_SPECIFIER;
   return zenkit::DaedalusVm(std::move(script), exef);
   }
 
