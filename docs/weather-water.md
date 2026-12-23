@@ -98,7 +98,7 @@ change between day and night music keep their own hours. State: seen by the user
 ## Dusk and the moon by day
 
 The direct sun fades over the last hour before sunset (before: within about 17 seconds at the horizon). With moon
-phases on, a risen moon is seen pale by day. State: builds; **not tested** in the game.
+phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the user in play; sunset and the moon by day **not tested**.
 
 ## Moonlight 🤖
 
