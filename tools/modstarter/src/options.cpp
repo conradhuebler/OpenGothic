@@ -31,7 +31,7 @@ const QVector<Default>& Options::patches() {
     {"itemLocatorLoot",false},
     {"compass",        true },
     {"autosave",       true },
-    {"smoothCollision",true },
+    {"smoothCollision",false},
     {"noFriendlyFire", true },
     {"pickLockHelper", true },
     {"speedFreak",     true },
