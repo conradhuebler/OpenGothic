@@ -5119,7 +5119,7 @@ bool Npc::testMove(const Vec3& pos) {
   }
 
 bool Npc::isWayBlocked() {
-  constexpr float step = 50;
+  constexpr float step = 100;
   const float     rot  = rotationRad();
   DynamicWorld::CollisionTest out;
   return !physic.testMove(physic.position()+Vec3(std::cos(rot),0,std::sin(rot))*step,out);
