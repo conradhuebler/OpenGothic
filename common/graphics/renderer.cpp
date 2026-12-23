@@ -499,6 +499,13 @@ StorageBuffer& Renderer::usesScratch(Tempest::StorageBuffer& ret, size_t size) {
   return ret;
   }
 
+// The slider of the haze in percent. The haze saturates fast, so below 100 the slider goes with its cube: 50 is an
+// eighth of the full haze, 10 next to nothing. From 100 on it is linear
+static float hazeOfSetting() {
+  const float v = float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f;
+  return v<1.f ? v*v*v : v;
+  }
+
 void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   const Texture2d* sh[Resources::ShadowLayers] = {};
   for(size_t i=0; i<Resources::ShadowLayers; ++i)
@@ -542,7 +549,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   auto game = Gothic::inst().gameSession();
   wview.setCloudStyle(settings.cloudsFromSky && wview.sky().cloudPicture()!=nullptr, game!=nullptr ? game->weather().stormSeed() : 0.f);
   }
-  wview.setHazeStrength(float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f);
+  wview.setHazeStrength(hazeOfSetting());
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
   if(player!=nullptr && !camera.isFirstPerson() && !camera.isCutscene() && !camera.isFree()) {
@@ -1433,7 +1440,7 @@ void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
 
   auto fog = world->zoneFog().at(camera.originLwc());
   // The haze is the user's choice. Foggy weather is thick enough already
-  const float haze = float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f;
+  const float haze = hazeOfSetting();
   const float k    = haze*(1.f-0.7f*std::clamp(game->weather().fog(),0.f,1.f));
   fog.density2 *= k;
   fog.sky      *= std::min(k,1.f);

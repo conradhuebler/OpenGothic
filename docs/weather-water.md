@@ -46,6 +46,7 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   keiner.
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
+Below 100 % the setting works with its cube (50 % is an eighth of the full haze), above it linearly; not tested.
 
 ## Geprüft
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
