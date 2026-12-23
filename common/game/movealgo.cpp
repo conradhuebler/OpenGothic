@@ -1289,6 +1289,10 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
     return;
     }
 
+  // In front of somebody the hero stands still: turning him aside, as for a wall, pushes him out of doorways
+  if(npc.isPlayer() && info.npc!=nullptr && !info.preFall)
+    return;
+
   if(npc.processPolicy()!=NpcProcessPolicy::Player && bump) {
     lastBounce = npc.world().tickCount();
     if(info.npc!=nullptr)
