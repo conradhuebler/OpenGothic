@@ -70,7 +70,7 @@ struct SceneDesc {
   vec4  cloudOpt;        // x: 1 while the clouds of the weather are drawn as volumes (clouds_march.frag), else 0;
                          // y: 1 while the flat deck is shaped by a cloud picture of the game; z: number drawn for the storm cloud;
                          // w: 1 while the cover grows, -1 while it goes (the front, see cloudCoverAt)
-  vec4  cloudStorm;      // x: how far the storm cloud has gone or dissolved, 0..1; y: 1 once it has passed over
+  vec4  cloudStorm;      // xy: where the storm cloud stands, meters from the camera (x, z); z: how much of it is left to see, 1..0
   };
 
 struct LightSource {

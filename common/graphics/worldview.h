@@ -67,7 +67,7 @@ class WorldView {
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setClouds3d(bool on) { sGlobal.setClouds3d(on); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
-    void setCloudPassage(float front, const Tempest::Vec2& leaving) { sGlobal.setCloudPassage(front, leaving); }
+    void setCloudPassage(float front, const Tempest::Vec3& cell) { sGlobal.setCloudPassage(front, cell); }
     void setWindStorm(float strength, float gustPhase) { sGlobal.setWindStorm(strength, gustPhase); }
     void setWindAll(bool all) { sGlobal.setWindAll(all); }
     // The waves the scene shows at a point of the sea, nothing without a sea there
