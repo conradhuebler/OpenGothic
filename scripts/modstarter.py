@@ -103,6 +103,7 @@ class Mod:
     game: Path
     ini: str = ""
     overlay: Path | None = None
+    under: tuple = ()  # further copies of the Spine folder that fill the gaps of the overlay, lowest first
 
 
 def load_config():
@@ -171,6 +172,37 @@ def mod_inis(root):
         yield path, ini
 
 
+def spine_mods(spines):
+    """Descriptions and folders of the Spine mods: number, ini path, ini, folders with the most important one last.
+
+    Spine may keep two copies of a mod, mods/<id> and mods/mods/<id>. The newer one wins, but it holds only what an
+    update has changed: files that are missing there, an archive or the ini, come from the other one."""
+    copies = {}
+    for spine in map(Path, spines):
+        for folder in [*spine.glob("*"), *spine.glob("mods/*")]:
+            if folder.name.isdigit() and folder.is_dir():
+                present = archives(folder)
+                stamp = max((p.stat().st_mtime for p in folder.rglob("*") if p.suffix.lower() == ".mod"), default=0)
+                copies.setdefault(folder.name, []).append((stamp, folder, present))
+    for number, found in sorted(copies.items(), key=lambda i: int(i[0])):
+        found.sort(key=lambda i: i[0], reverse=True)
+        done = set()
+        for _, home, _ in found:
+            system = child(home, "System")
+            for path in sorted(system.iterdir()) if system else []:
+                if path.suffix.lower() != ".ini" or path.name.lower() in done:
+                    continue
+                ini = read_ini(path)
+                if ini is None or not ini.has_option("FILES", "VDF"):
+                    continue
+                wanted = (ini.get("FILES", "VDF") or "").lower().split()
+                sources = [next((f for _, f, present in found if name in present), None) for name in wanted]
+                if not any(sources):
+                    continue
+                done.add(path.name.lower())
+                yield number, path, ini, [f for _, f, _ in reversed(found) if f in sources or f == home]
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -219,23 +251,12 @@ def find_mods(cfg):
 
     if base is None:
         return list(mods.values())
-    # Spine may keep two copies of a mod (mods/<id> and mods/mods/<id>), take the newer one
-    newest = {}
-    for spine in map(Path, cfg["spine"]):
-        for folder in [*spine.glob("*"), *spine.glob("mods/*")]:
-            if not folder.name.isdigit():
-                continue
-            for path, ini in mod_inis(folder):
-                stamp = max((p.stat().st_mtime for p in folder.rglob("*") if p.suffix.lower() == ".mod"), default=0)
-                ident = (folder.name, path.name.lower())
-                if ident not in newest or stamp > newest[ident][0]:
-                    newest[ident] = (stamp, folder, path, ini)
-    for (number, _), (_, folder, path, ini) in sorted(newest.items(), key=lambda i: int(i[0][0])):
+    for number, path, ini, folders in spine_mods(cfg["spine"]):
         key = slug(path.stem)
         if key in mods:
             key = f"{key}-{number}"
         mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
-                        path.name, folder)
+                        path.name, folders[-1], tuple(folders[:-1]))
     return list(mods.values())
 
 
@@ -371,8 +392,8 @@ def start(cfg, mod, extra=()):
     # the last overlay wins, so the mod comes after the patches
     for folder in patch_folders(cfg):
         args += ["-overlay", str(folder)]
-    if mod.overlay:
-        args += ["-overlay", str(mod.overlay)]
+    for folder in [*mod.under, *([mod.overlay] if mod.overlay else [])]:
+        args += ["-overlay", str(folder)]
     if mod.ini:
         args.append(f"-game:{mod.ini}")
     args += extra

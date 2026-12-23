@@ -95,6 +95,76 @@ static bool isNumber(const QString& text) {
   return !text.isEmpty() && std::all_of(text.begin(),text.end(),[](QChar c) { return c>='0' && c<='9'; });
   }
 
+struct SpineMod {
+  int         number = 0;
+  Description text;
+  QStringList folders; // the most important one last
+  };
+
+// Spine may keep two copies of a mod, mods/<id> and mods/mods/<id>. The newer one wins, but it holds only what an update
+// has changed: files that are missing there, an archive or the ini, come from the other one.
+static QVector<SpineMod> spineMods(const QStringList& spines) {
+  struct Copy {
+    QDateTime     stamp;
+    QString       folder;
+    QSet<QString> present;
+    };
+  QMap<int,QMap<QString,QVector<Copy>>> copies;
+  for(auto& spine:spines)
+    for(auto& parent:{spine,spine+"/mods"})
+      for(auto& name:QDir(parent).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if(!isNumber(name))
+          continue;
+        Copy copy;
+        copy.stamp  = QDateTime::fromSecsSinceEpoch(0);
+        copy.folder = QDir::cleanPath(parent+"/"+name);
+        for(auto& i:archives(copy.folder))
+          copy.stamp = std::max(copy.stamp,i.lastModified());
+        if(const auto data = Files::child(copy.folder,{"Data"}); !data.isEmpty())
+          for(auto& i:archives(data))
+            copy.present.insert(i.fileName().toLower());
+        copies[name.toInt()][name].push_back(copy);
+        }
+
+  QVector<SpineMod> ret;
+  for(auto number=copies.begin(); number!=copies.end(); ++number)
+    for(auto& found:*number) {
+      std::stable_sort(found.begin(),found.end(),[](const Copy& a, const Copy& b) { return a.stamp>b.stamp; });
+      QSet<QString> done;
+      for(auto& home:found) {
+        const auto system = Files::child(home.folder,{"System"});
+        if(system.isEmpty())
+          continue;
+        auto files = QDir(system).entryList(QDir::Files | QDir::Hidden);
+        std::sort(files.begin(),files.end());
+        for(auto& file:files) {
+          if(!file.endsWith(".ini",Qt::CaseInsensitive) || done.contains(file.toLower()))
+            continue;
+          const auto    path = QDir(system).filePath(file);
+          const auto    ini  = Files::Ini::read(path);
+          QSet<QString> sources;
+          for(auto& name:ini.value("FILES","VDF").toLower().simplified().split(' ',Qt::SkipEmptyParts))
+            for(auto& copy:found)
+              if(copy.present.contains(name)) {
+                sources.insert(copy.folder);
+                break;
+                }
+          if(sources.isEmpty())
+            continue;
+          done.insert(file.toLower());
+          SpineMod mod;
+          mod.number = number.key();
+          mod.text   = {path,ini};
+          for(auto i=found.rbegin(); i!=found.rend(); ++i)
+            if(sources.contains(i->folder) || i->folder==home.folder)
+              mod.folders.push_back(i->folder);
+          ret.push_back(mod);
+          }
+        }
+      }
+  return ret;
+  }
+
 QVector<Mod> Mods::find(const Config& cfg) {
   QVector<Mod> mods;
   const auto known = [&](const QString& key) {
@@ -146,42 +216,17 @@ QVector<Mod> Mods::find(const Config& cfg) {
   if(base.isEmpty())
     return mods;
 
-  // Spine may keep two copies of a mod (mods/<id> and mods/mods/<id>), take the newer one
-  struct Copy {
-    int         number = 0;
-    QString     id;
-    QDateTime   stamp;
-    QString     folder;
-    Description text;
-    };
-  QVector<Copy> newest;
-  for(auto& spine:cfg.spine)
-    for(auto& parent:{spine,spine+"/mods"})
-      for(auto& name:QDir(parent).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if(!isNumber(name))
-          continue;
-        const auto folder = QDir::cleanPath(parent+"/"+name);
-        const auto texts  = descriptions(folder);
-        if(texts.isEmpty())
-          continue;
-        QDateTime stamp = QDateTime::fromSecsSinceEpoch(0);
-        for(auto& i:archives(folder))
-          stamp = std::max(stamp,i.lastModified());
-        for(auto& text:texts) {
-          const Copy copy = {name.toInt(),name+"/"+QFileInfo(text.path).fileName().toLower(),stamp,folder,text};
-          const auto old  = std::find_if(newest.begin(),newest.end(),[&](const Copy& c) { return c.id==copy.id; });
-          if(old==newest.end())
-            newest.push_back(copy);
-          else if(old->stamp<stamp)
-            *old = copy;
-          }
-        }
-  std::stable_sort(newest.begin(),newest.end(),[](const Copy& a, const Copy& b) { return a.number<b.number; });
-  for(auto& i:newest) {
+  for(auto i:spineMods(cfg.spine)) {
     auto key = slug(QFileInfo(i.text.path).completeBaseName());
     if(known(key)!=mods.end())
       key += "-"+QString::number(i.number);
-    add(toMod(i.text,key,base,i.folder));
+    auto mod = toMod(i.text,key,base,i.folders.takeLast());
+    mod.under = i.folders;
+    const auto icon = i.text.ini.value("INFO","Icon");
+    for(auto& folder:mod.under)
+      if(mod.icon.isEmpty() && icon.endsWith(".ico",Qt::CaseInsensitive))
+        mod.icon = Files::child(folder,{"System",icon});
+    add(mod);
     }
   return mods;
   }
@@ -190,8 +235,12 @@ QString Mods::description(const Mod& mod) {
   static const QString link = "!<symlink>";
   if(!mod.rtf.startsWith(link))
     return Files::fromRtf(mod.rtf.toLatin1());
-  const auto root = mod.overlay.isEmpty() ? mod.game : mod.overlay;
-  const auto path = Files::child(root,{"System",mod.rtf.mid(link.size()).trimmed()});
+  auto roots = mod.under;
+  roots.prepend(mod.overlay.isEmpty() ? mod.game : mod.overlay);
+  QString path;
+  for(auto& root:roots)
+    if(path.isEmpty())
+      path = Files::child(root,{"System",mod.rtf.mid(link.size()).trimmed()});
   QByteArray data;
   if(path.isEmpty() || QFileInfo(path).size()>4*1024*1024 || !Files::readFile(path,data))
     return "";

@@ -33,6 +33,11 @@ def build(root):
     mod(spine / "26", "Velaya.ini", "Velaya.MOD", "; x\n[INFO]\nTitle= Größe – Test \nVersion=1.1\n[FILES]\nVDF=Velaya.mod  Other.mod\n", 1000)
     mod(spine / "600", "NA.ini", "NA.mod", "[INFO]\nTitle=Old\n[FILES]\nVDF=NA.mod\n", 1000)
     mod(spine / "mods" / "600", "NA.ini", "NA.mod", "[INFO]\nTitle=New\n[FILES]\nVDF=NA.mod\n", 2000)
+    # an update brings only what it changed
+    mod(spine / "538", "Ren.INI", "Ren.mod", "[INFO]\nTitle=Partly\n[FILES]\nVDF=Ren.mod Ren_DE.mod fonts.mod\n", 1000)
+    mod(spine / "538", "Ren.INI", "fonts.mod", "[INFO]\nTitle=Partly\n[FILES]\nVDF=Ren.mod Ren_DE.mod fonts.mod\n", 1000)
+    (spine / "mods" / "538" / "Data" / "ModVDF").mkdir(parents=True)
+    (spine / "mods" / "538" / "Data" / "ModVDF" / "REN.mod").write_bytes(b"")
     mod(spine / "7", "GothicGame.ini", "X.mod", "[INFO]\nTitle=Same key\n[FILES]\nVDF=X.mod\n", 1000)
     mod(spine / "8", "Gone.ini", "Y.mod", "[FILES]\nVDF=NotThere.mod\n", 1000)
     for number in ("330", "625", "357"):
@@ -98,6 +103,7 @@ def main(binary):
             run("start", "velaya", "-window")
             change_in_game(root / "work" / "velaya")
             run("start", "na")
+            run("start", "ren")
             run("start", "archolos")
             run("start", "gothicgame-7")
             run("start", "velaya")
@@ -111,6 +117,9 @@ def main(binary):
             failed += 1
             print("python: ", a, "\nqt:     ", b, "\n")
     assert b"autosaveMinutes=20" in files_b["work/na/Gothic.ini"]
+    assert files_b["work/ren/arguments.txt"].decode().split("-overlay\n")[-2:] == \
+        ["<root>/mods/538\n", "<root>/mods/mods/538\n-game:Ren.INI\n"]
+    assert files_b["work/na/arguments.txt"].decode().count("mods/600") == 1
     assert len([n for n in files_b if n.startswith("work/velaya/backups/")]) == 30
     print(f"{len(text_a)} commands and {len(files_a)} files compared, {failed} differ")
     return failed != 0

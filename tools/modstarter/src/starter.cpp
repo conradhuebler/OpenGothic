@@ -172,6 +172,8 @@ Launch Starter::prepare(Config& cfg, const Mod& mod, const QStringList& extra) {
   for(auto& i:Options::patchFiles())
     if(const auto folder = cfg.patch(i.key) ? patchFolder(cfg,i.key) : QString(); !folder.isEmpty())
       ret.arguments += {"-overlay", folder};
+  for(auto& folder:mod.under)
+    ret.arguments += {"-overlay", folder};
   if(!mod.overlay.isEmpty())
     ret.arguments += {"-overlay", mod.overlay};
   if(!mod.ini.isEmpty())

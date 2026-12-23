@@ -14,6 +14,7 @@ struct Mod {
   QString game;    // Gothic installation
   QString ini;
   QString overlay; // Spine folder of the mod
+  QStringList under; // further copies of it that fill its gaps, lowest first
   QString authors;
   QString webpage;
   QString icon;    // ico file
