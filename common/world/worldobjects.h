@@ -37,6 +37,7 @@ class WorldObjects final {
       NoRay         = 8,
       FcOverride    = 16,
       NoEmptyLoot   = 32,
+      NoEmptyCorpse = 64,
       };
 
     struct SearchOpt final {
