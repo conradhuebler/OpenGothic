@@ -221,9 +221,11 @@ void Weather::tick(GameSession& game, uint64_t dt) {
 
   if(first) {
     // A loaded game starts in the middle of its weather
-    cur     = to;
-    outdoor = indoor ? 0.f : 1.f;
-    first   = false;
+    cur         = to;
+    outdoor     = indoor ? 0.f : 1.f;
+    first       = false;
+    towerAway   = 0;
+    towerPassed = to.tower>0 && to.clouds>=0.98f;
     }
   const float sec  = float(dt)*0.001f;
   const float pace = sec*(quick ? 3.f : 1.f);
@@ -231,10 +233,33 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   // The cloud of a storm takes its time, also when the storm was asked for by hand: a good minute
   if(cur.tower<=0.f && to.tower>0.f)
     towerSeed = quick ? float(rnd()%4096)/4096.f : hash01(uint64_t(game.time().day())*4u+5000011u);
-  cur.tower  = approach(cur.tower, to.tower, sec*(quick ? 1.5f : 1.f)/100.f);
+  const float towerPace = sec*(quick ? 1.5f : 1.f);
+  if(to.tower>=cur.tower) {
+    cur.tower   = approach(cur.tower, to.tower, towerPace/100.f);
+    towerAway   = 0;
+    // under a closed sky the storm is overhead; from then on it is seen on the side it leaves to
+    if(to.tower<=0.f)
+      towerPassed = false;
+    else if(cur.clouds>=0.98f && cur.tower>=0.9f)
+      towerPassed = true;
+    } else {
+    // A storm cloud never shrinks back into the horizon: it moves off with the wind or dissolves, as large as it was
+    towerAway = std::min(towerAway + towerPace/90.f, 1.f);
+    if(towerAway>=1.f) {
+      cur.tower   = to.tower;
+      towerAway   = 0;
+      towerPassed = false;
+      }
+    }
   // a sky that is to close waits for the cloud; the heaps of a fair day come as they like
   const bool building = to.clouds>=0.9f && cur.tower+0.2f<to.tower;
-  cur.clouds = approach(cur.clouds, building ? std::min(cur.clouds, to.clouds) : to.clouds, pace/75.f);
+  const float cloudsTo = building ? std::min(cur.clouds, to.clouds) : to.clouds;
+  // which side changes first: the one the wind comes from, whether the clouds come or go
+  if(cloudsTo>cur.clouds)
+    frontNow = approach(frontNow,  1.f, sec/6.f);
+  else if(cloudsTo<cur.clouds)
+    frontNow = approach(frontNow, -1.f, sec/6.f);
+  cur.clouds = approach(cur.clouds, cloudsTo, pace/75.f);
   cur.dark   = approach(cur.dark,   to.dark,   pace/75.f);
   // Rain falls from a closed sky only, and stops before the sky has opened again
   cur.rain   = approach(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, pace/40.f);
