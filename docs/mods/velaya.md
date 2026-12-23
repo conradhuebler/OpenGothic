@@ -1,0 +1,23 @@
+# Velaya – Geschichte einer Kriegerin (Spine 26, Version 1.1)
+
+Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. Alles andere ist gebaut, aber nicht bestätigt.
+
+## Behoben
+
+- **Totenschiff und Thorbens Tische hingen am Himmel.** Die Welt parkt sie hoch über dem Level, bis ein Schieber
+  (bewegliches Objekt, `zCMover`) sie herunterholt; mit der größeren Sichtweite wurden sie sichtbar. Was mehr als 10 m
+  über dem höchsten Punkt der Landschaft liegt, wird nicht mehr gezeichnet. **Gesehen:** Der Himmel ist frei. Offen: ob
+  Schiff und Tische später richtig erscheinen.
+- Schwarzes Bild nach dem Intro (Kamerafahrt ohne Blickziel).
+- Dar schlägt jetzt im Gespräch zu, bevor Thekla kommt. **Gesehen.**
+- Der falsche Satz über den Kommandanten am Ende von Gesprächen ist weg.
+- Der blutige Tobi führt wieder durch den Wald.
+- Zweites Schild am See (unsichtbarer Schieber mit demselben Modell).
+- Titel nach dem Bürger- oder Baronin-Werden, Zeremonie am Ende, Teleporter, Schriftrollen zum Einrichten des Hauses,
+  Geräusche der Taverne über Mitternacht.
+
+## Offen oder gemeldet
+
+- Taste `M` bricht das Intro ab (Funktion der Mod).
+- Sterbelaut von Velaya klang männlich (gemeldet, Stand nicht vermerkt).
+- Ältere Mod: Ein Teil der Bäume hat keine Windbewegung in den Daten; dafür gibt es eine zuschaltbare Option.

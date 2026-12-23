@@ -7,6 +7,8 @@ Kopien der Spiele und Mods; das Repository enthält keine Spieldaten.
 Stand 23.12.2026. Vieles ist nur auf Testbildern oder durch direkten Aufruf der Mod-Funktionen geprüft, nicht durch
 längeres Spielen.
 
+Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
+
 ## Starten
 
 - `-overlay <Ordner>` legt einen Mod-Ordner (`Data`, `System`, `_work`) über das Spiel, mehrfach möglich.
@@ -103,4 +105,4 @@ Schatten scheint schwach durch dünne Wände.
 Velaya keeps the ship of the dead and Thorben's two work tables high above the level until a mover brings them down.
 The original does not see that far; with the longer draw distance they hang in the sky. Visuals of objects more than
 10 m above the highest point of the landscape are therefore drawn far below the world. In the installed worlds this
-hits Velaya and 20 palms over Odyssee's island Tamora. State: builds; **not tested** in the game.
+hits Velaya and 20 palms over Odyssee's island Tamora. State: the sky of Velaya is clear (seen by the user in play); that ship and tables show up later is **not tested**.
