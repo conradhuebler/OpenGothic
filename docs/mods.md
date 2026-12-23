@@ -106,3 +106,8 @@ Velaya keeps the ship of the dead and Thorben's two work tables high above the l
 The original does not see that far; with the longer draw distance they hang in the sky. Visuals of objects more than
 10 m above the highest point of the landscape are therefore drawn far below the world. In the installed worlds this
 hits Velaya and 20 palms over Odyssee's island Tamora. State: the sky of Velaya is clear (seen by the user in play); that ship and tables show up later is **not tested**.
+
+## Load test of all worlds
+
+23.12.2026, build 5f2a99c9, automatic: all 63 worlds of the installed games and mods load (`-w <world>`, a new game)
+and run for 12 seconds without a crash. Looks, quests, level changes and savegames are not covered by it.
