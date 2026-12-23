@@ -1,3 +1,4 @@
+#include "graphics/worldview.h"
 #include "npc.h"
 #include "utils/feedback.h"
 
@@ -5699,7 +5700,7 @@ Matrix4x4 Npc::mkPositionMatrix() const {
 
   Matrix4x4 mt = Matrix4x4();
   mt.identity();
-  mt.translate(x,y,z);
+  mt.translate(x,y+seaBob,z);
   mt.rotateOY(90-angle);
   if(angY!=0)
     mt.rotateOX(-angY);
@@ -5721,6 +5722,17 @@ void Npc::updateAnimation(uint64_t dt, bool force) {
   if(isPlayer() && camera!=nullptr && camera->isFree())
     dt = 0;
 
+  // The surface of the sea is drawn with waves, the swimmer stays on the still water for the physics. Show the body
+  // where the water is
+  float bob = 0;
+  if(mvAlgo.isSwim() && !isDown())
+    if(auto view = owner.view())
+      bob = std::clamp(view->waterWave(position()).height, -100.f, 100.f);
+  if(bob!=seaBob) {
+    seaBob = bob;
+    durtyTranform |= TR_Pos;
+    }
+
   if(durtyTranform) {
     const auto ground = groundNormal();
     if(lastGroundNormal!=ground) {
@@ -5733,7 +5745,7 @@ void Npc::updateAnimation(uint64_t dt, bool force) {
     if(durtyTranform==TR_Pos) {
       pos = visual.transform();
       pos.set(3,0,x);
-      pos.set(3,1,y);
+      pos.set(3,1,y+seaBob);
       pos.set(3,2,z);
       } else {
       pos = mkPositionMatrix();
