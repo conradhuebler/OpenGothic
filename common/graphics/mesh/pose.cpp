@@ -78,7 +78,8 @@ uint8_t Pose::calcAniComb(const Vec3& dpos, float rotation) {
   float   l   = std::sqrt(dpos.x*dpos.x+dpos.z*dpos.z);
 
   float   dir = 180.f*std::atan2(dpos.z,dpos.x)/float(M_PI);
-  float   aXZ = (rotation-dir);
+  // the shorter way round: a target ahead must not count as one to the side when the two angles lie across 180 degrees
+  float   aXZ = std::remainder(rotation-dir, 360.f);
   float   aY  = -std::atan2(dpos.y,l)*180.f/float(M_PI);
 
   uint8_t cx  = (aXZ<-30.f) ? 0 : (aXZ<=30.f ? 1 : 2);
