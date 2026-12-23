@@ -110,7 +110,7 @@ void MainWindow::paintControllerOverlay(PaintEvent& event,int top) {
   // Let long bindings wrap instead of shrinking the whole guide to fit one line.
   const int columnWidth=std::max(1,(safe.w-2*pad)*42/100);
   constexpr int columns[]={0,1,0,1,1};
-  float scale=1.4f*std::min(std::max(uiScale(),1.f),float(h())/720.f);
+  float scale=1.4f*std::min(std::max(uiScale(),1.f)*Gothic::interfaceZoom(this),float(h())/720.f);
   auto requiredHeight=[&](float s) {
     const auto& font=Resources::font(s*0.92f);
     const int gap=std::max(4,int(6.f*s));

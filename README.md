@@ -61,6 +61,8 @@ Much of it is checked in test runs only, not in long play.
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).
+- **Interface size:** one setting scales menus, journal, inventory, dialogs and displays, windows and text together
+  ([docs/comfort.md](docs/comfort.md)).
 - **World data:** many properties of mod worlds the engine ignored before (sounds, hidden objects, triggers).
 
 All of this is AI-written; much of it has not been confirmed in play.

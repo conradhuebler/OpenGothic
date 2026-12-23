@@ -132,6 +132,10 @@ class Gothic final {
 
     static auto  options() -> const Options&;
     static float interfaceScale(const Tempest::Widget* w);
+    /// the interface scale, as far as a window of this size (at scale 1) fits the screen
+    static float interfaceScale(const Tempest::Widget* w, Tempest::Size window);
+    /// what the size setting makes of the interface, 1 for the usual size
+    static float interfaceZoom (const Tempest::Widget* w);
 
     bool         isGodMode() const { return godMode; }
     void         setGodMode(bool g) { godMode = g; }

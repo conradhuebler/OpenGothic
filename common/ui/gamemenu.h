@@ -112,11 +112,13 @@ class GameMenu : public Tempest::Widget {
     std::string                           deleteError;
     uint32_t                              curItem=0;
     Item*                                 mouseSlider=nullptr;
+    bool                                  sizePending=false; // the slider of the interface size waits for its release
     bool                                  exitFlag=false;
     bool                                  closeFlag=false;
 
     KeyCodec::Action                      kClose = KeyCodec::Escape;
 
+    float                                 menuScale() const;
     void                                  drawItem(Tempest::Painter& p, Item& it);
     void                                  drawSlider(Tempest::Painter& p, Item& it, int x, int y, int w, int h);
     void                                  drawQuestList(Tempest::Painter& p, Item& it, int x, int y, int w, int h,

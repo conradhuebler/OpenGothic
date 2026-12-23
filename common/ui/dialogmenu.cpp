@@ -666,11 +666,30 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
     }
   }
 
+/// A long list of choices takes a smaller font than the settings ask for, so that all of them stay on the screen
+float DialogMenu::choiceFontScale() const {
+  const int available = h()-margins().yMargin();
+  float     scale     = Gothic::interfaceScale(this)*choiceScale();
+  const float least   = Gothic::interfaceScale(this)/std::max(1.f,Gothic::interfaceZoom(this));
+  while(scale>least) {
+    const auto& fnt  = Resources::dialogFont(scale);
+    const int   padd = int(20*scale);
+    const int   dw   = std::min(clientRect().w,int(600*scale));
+    int         dh   = padd*3; // the frame and the gap below it
+    for(size_t i=0; i<choice.size(); ++i)
+      dh += fnt.textSize(dw-padd, choiceTitle(i)).h;
+    if(dh<=available)
+      break;
+    scale = std::max(least,scale-0.1f);
+    }
+  return scale;
+  }
+
 void DialogMenu::paintChoice(PaintEvent &e) {
   if(choice.size()==0)
     return;
 
-  const float scale    = Gothic::interfaceScale(this)*choiceScale();
+  const float scale    = choiceFontScale();
   const auto  area     = clientRect();
   const int   padd     = int(20*scale);
   const int   dw       = std::min(area.w,int(600*scale));
@@ -807,7 +826,7 @@ bool DialogMenu::tapChoice(Point pos) {
 
 size_t DialogMenu::choiceAt(Point pos) const {
   // Same layout as paintChoice.
-  const float scale = Gothic::interfaceScale(this)*choiceScale();
+  const float scale = choiceFontScale();
   const int   padd  = int(20*scale);
   const int   dw    = std::min(w(),int(600*scale));
   const auto  fnt   = Resources::dialogFont(scale);

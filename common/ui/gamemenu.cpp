@@ -152,9 +152,10 @@ struct GameMenu::SavNameDialog : Dialog {
   bool         accepted = false;
   };
 
-// The journal text size setting: 1 to 2 times the interface scale, for all text of the journal
+// Most that the labels of the journal grow in a window that keeps its size
 static constexpr float JournalLabelScale = 1.3f;
 
+// The journal size setting: 1 to 2 times the interface scale
 static float journalScale() {
   return 1.f+std::clamp(Gothic::settingsGetF("GAME","journalScale"),0.f,1.f);
   }
@@ -447,15 +448,15 @@ void GameMenu::initExtraOptions() {
       label.name=std::string(extra[i].name)+"_LABEL";
       label.handle=std::make_shared<zenkit::IMenuItem>(*sourceLabel->handle);
       label.img=sourceLabel->img;
-      label.handle->text[0]=extra[i].title;
-      label.handle->text[1]=extra[i].help;
+      label.handle->text[0]=UiText::tr(extra[i].title);
+      label.handle->text[1]=UiText::tr(extra[i].help);
       choice.name=extra[i].name;
       choice.handle=std::make_shared<zenkit::IMenuItem>(*sourceChoice->handle);
       choice.img=sourceChoice->img;
       choice.handle->on_chg_set_option_section=extra[i].section;
       choice.handle->on_chg_set_option=extra[i].option;
       choice.handle->text[0]=extra[i].values;
-      choice.handle->text[1]=extra[i].help;
+      choice.handle->text[1]=UiText::tr(extra[i].help);
       // Rows without values are sliders over a 0-1 setting, shaped like the menu's own sliders when it has one
       if(extra[i].values.empty()) {
         Item* sourceSlider=nullptr;
@@ -466,7 +467,7 @@ void GameMenu::initExtraOptions() {
           choice.img=sourceSlider->img;
           choice.handle->on_chg_set_option_section=extra[i].section;
           choice.handle->on_chg_set_option=extra[i].option;
-          choice.handle->text[1]=extra[i].help;
+          choice.handle->text[1]=UiText::tr(extra[i].help);
           if(sourceSlider->name.ends_with("_SLIDER"))
             if(auto label=find(std::string_view(sourceSlider->name).substr(0,sourceSlider->name.size()-7)))
               valueOffset[i]=sourceSlider->handle->pos_y-label->handle->pos_y;
@@ -565,8 +566,8 @@ void GameMenu::initExtraOptions() {
      "Size of the spoken lines, up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
     {"ANDROID_DIALOGUE_SIZE", "Dialogue text size", "dialogueScale", "",
      "Size of the dialogue choices, up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
-    {"ANDROID_JOURNAL_SIZE", "Journal text size", "journalScale", "",
-     "Size of the journal text, quest names and entries up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
+    {"ANDROID_JOURNAL_SIZE", "Journal size", "journalScale", "",
+     "Size of the journal, up to twice as large if there is room.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
 #if defined(__ANDROID__)
     {"ANDROID_TOUCH_LABELS", "Touch labels", "touchLabels", "Off|On",
      "Names and hints next to the touch buttons."},
@@ -977,12 +978,22 @@ void GameMenu::addMissingQuickLoad() {
   updateItem(hItems[last+1]);
   }
 
+// The journal has a size of its own: its window and its text grow together, as far as the screen has room
+float GameMenu::menuScale() const {
+  const float scale = Gothic::interfaceScale(this);
+  if(!journalMenu)
+    return scale;
+  const auto  area  = owner.clientRect();
+  const float fit   = std::min(float(area.w)/640.f,float(area.h)/480.f);
+  return std::max(scale,std::min(scale*journalScale(),fit));
+  }
+
 void GameMenu::paintEvent(PaintEvent &e) {
   // The menu is empty, the views of the mod are drawn below it
   if(auto* world = Gothic::inst().world(); statusMenu && world!=nullptr && world->script().dmaHasStatusOverview())
     return;
 
-  const float scale = Gothic::interfaceScale(this);
+  const float scale = menuScale();
 
   Painter p(e);
   const auto area = owner.clientRect();
@@ -1082,9 +1093,10 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
   int  tw  = szX;
   int  th  = szY;
 
-  if(journalMenu && &hItem!=journalContent && item->type==zenkit::MenuItemType::TEXT) {
-    // The category, day and time labels sit in frames drawn for the normal font: they grow less, to stay inside
-    fnt.setScale(Gothic::interfaceScale(this)*std::min(journalScale(),JournalLabelScale));
+  if(journalMenu && &hItem!=journalContent && item->type==zenkit::MenuItemType::TEXT &&
+     !(menu->flags & zenkit::MenuFlag::DONT_SCALE_DIMENSION)) {
+    // The category, day and time labels sit in frames that do not grow here: they grow less, to stay inside
+    fnt.setScale(std::min(menuScale(),Gothic::interfaceScale(this)*JournalLabelScale));
     }
 
   AlignFlag txtAlign=NoAlign;
@@ -1095,10 +1107,11 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
   //p.setBrush(Color(1,1,1,1));
   //p.drawRect(x,y,szX,szY);
   {
-  int padd = 0;
+  const float scale = menuScale();
+  int         padd  = 0;
   if((flags & zenkit::MenuItemFlag::MULTILINE) &&
-     std::min(tw,th)>100*2+fnt.pixelSize()) {
-    padd = 100; // TODO: find out exact padding formula
+     std::min(tw,th)>int(100*scale)*2+fnt.pixelSize()) {
+    padd = int(100*scale); // TODO: find out exact padding formula
     }
   auto tRect   = Rect(x+padd,y+fnt.pixelSize()+padd,
                       tw-2*padd, th-2*padd);
@@ -1110,14 +1123,16 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
     hItem.scroll = std::min(hItem.scroll, std::max(lineCnt-linesInView,0));
     hItem.scroll = std::max(hItem.scroll, 0);
     if(lineCnt>linesInView+hItem.scroll) {
+      const int dw = int(float(down->w())*scale), dh = int(float(down->h())*scale);
       p.setBrush(*down);
-      p.drawRect(x+(tw-down->w())/2, y+th-padd,
-                 down->w(), down->h());
+      p.drawRect(x+(tw-dw)/2, y+th-padd, dw, dh,
+                 0,0,down->w(),down->h());
       }
     if(hItem.scroll>0) {
+      const int uw = int(float(up->w())*scale), uh = int(float(up->h())*scale);
       p.setBrush(*up);
-      p.drawRect(x+(tw-up->w())/2, y+padd-up->h(),
-                 up->w(), up->h());
+      p.drawRect(x+(tw-uw)/2, y+padd-uh, uw, uh,
+                 0,0,up->w(),up->h());
       }
     } else {
     tRect.h = std::max(tRect.h, fnt.pixelSize());
@@ -1232,7 +1247,7 @@ void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
   int32_t listBegin = it.scroll;
   int32_t listEnd   = listLen;
 
-  const float scale = Gothic::interfaceScale(this)*journalScale();
+  const float scale = menuScale();
   for(size_t i=0; i<log.questCount(); i++) {
     auto& quest = log.quest(log.questCount()-i-1);
     if(!isCompatible(quest,st))
@@ -1269,14 +1284,16 @@ void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
     }
 
   if(listEnd<listLen && down!=nullptr) {
+    const int dw = int(float(down->w())*scale), dh = int(float(down->h())*scale);
     p.setBrush(*down);
-    p.drawRect(x+w-down->w(),y+h-down->h(),
-               down->w(),down->h());
+    p.drawRect(x+w-dw,y+h-dh,dw,dh,
+               0,0,down->w(),down->h());
     }
   if(listBegin>0 && up!=nullptr) {
+    const int uw = int(float(up->w())*scale), uh = int(float(up->h())*scale);
     p.setBrush(*up);
-    p.drawRect(x+w-up->w(),y,
-               up->w(),up->h());
+    p.drawRect(x+w-uw,y,uw,uh,
+               0,0,up->w(),up->h());
     }
   }
 
@@ -1498,7 +1515,7 @@ void GameMenu::requestDeleteSave(std::string_view hint) {
 void GameMenu::onTick() {
   update();
 
-  const float scale = Gothic::interfaceScale(this);
+  const float scale = menuScale();
   const float fx    = 640.0f * scale;
   const float fy    = 480.0f * scale;
 
@@ -1647,7 +1664,7 @@ int32_t GameMenu::questAt(const Item& list, Point pos) {
     return -1;
 
   const auto  st    = toStatus(item.user_string[0]);
-  const float scale = Gothic::interfaceScale(this)*journalScale();
+  const float scale = menuScale();
   auto&       fnt   = Resources::font(item.fontname,Resources::FontType::Normal,scale);
   int32_t     id    = -1;
   int         top   = y;
@@ -1763,6 +1780,13 @@ void GameMenu::dragMouse(Point pos) {
     return;
   const float value = std::clamp(float(pos.x-rect.x-knob/2)/float(rect.w-knob),0.f,1.f);
   if(mouseSlider->option!=nullptr) {
+    if(opt=="interfaceSize") {
+      // This window grows with the value: it waits for the release, or the slider runs away from the pointer
+      mouseSlider->state.index = int(std::round(value*float(mouseSlider->state.values.size()-1)));
+      sizePending              = true;
+      update();
+      return;
+      }
     ModOptions::write(*mouseSlider->option,mouseSlider->state,int(std::round(value*float(mouseSlider->state.values.size()-1))));
     update();
     return;
@@ -1794,6 +1818,13 @@ void GameMenu::dragMouse(Point pos) {
 
 void GameMenu::releaseMouse(bool activate) {
   const bool dragged = mouseSlider!=nullptr;
+  if(dragged && sizePending) {
+    const int index = mouseSlider->state.index;
+    mouseSlider->state.index = -1;
+    ModOptions::write(*mouseSlider->option,mouseSlider->state,index);
+    mouseSlider->value = index;
+    }
+  sizePending = false;
   mouseSlider = nullptr;
   if(activate && !dragged)
     onKeyboard(KeyCodec::ActionGeneric);
@@ -1896,9 +1927,7 @@ bool GameMenu::selectionIncludes(const Item& item) {
   }
 
 const GthFont& GameMenu::getTextFont(const GameMenu::Item &it) {
-  float scale = Gothic::interfaceScale(this);
-  if(journalMenu)
-    scale *= journalScale();
+  const float scale = menuScale();
   GthFont ret;
   if(!isEnabled(it.handle))
     return Resources::font(it.handle->fontname, Resources::FontType::Disabled, scale);
