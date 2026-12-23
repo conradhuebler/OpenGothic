@@ -115,7 +115,9 @@ void main() {
   float tr  = 1.0;
   // Clouds
   lum = applyClouds(lum);
-  // The weather's own clouds in front of the sky and the clouds of the sky texture
+  // The weather's own clouds in front of the sky and the clouds of the sky texture: the fleecy ones high up first
+  lum = applyCloudFleece(lum, textureLUT(tLUT, vec3(0, RPlanet+CloudFleeceHeight, 0), sunDir)*smoothstep(-0.045, 0.0, sunDir.y),
+                         skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view);
   lum = applyCloudDeck(lum, skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view, true);
   lum = lum * scene.GSunIntensity;
 

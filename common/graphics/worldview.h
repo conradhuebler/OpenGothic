@@ -69,7 +69,7 @@ class WorldView {
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setClouds3d(bool on) { sGlobal.setClouds3d(on); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
-    void setCloudPassage(float front, const Tempest::Vec3& cell) { sGlobal.setCloudPassage(front, cell); }
+    void setCloudPassage(float front, const Tempest::Vec3& cell, float fleece) { sGlobal.setCloudPassage(front, cell, fleece); }
     void setWindStorm(float strength, float gustPhase) { sGlobal.setWindStorm(strength, gustPhase); }
     void setWindAll(bool all) { sGlobal.setWindAll(all); }
     // The waves the scene shows at a point of the sea, nothing without a sea there

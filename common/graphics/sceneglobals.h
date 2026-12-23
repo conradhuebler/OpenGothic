@@ -57,10 +57,10 @@ class SceneGlobals final {
       uboGlobalCpu.cloudOpt.y = fromPicture ? 1.f : 0.f;
       uboGlobalCpu.cloudOpt.z = stormSeed;
       }
-    // front: 1 while the cover grows, -1 while it goes; cell: see Weather::stormCell
-    void setCloudPassage(float front, const Tempest::Vec3& cell) {
+    // front: 1 while the cover grows, -1 while it goes; cell: see Weather::stormCell; fleece: see Weather::fleece
+    void setCloudPassage(float front, const Tempest::Vec3& cell, float fleece) {
       uboGlobalCpu.cloudOpt.w = front;
-      uboGlobalCpu.cloudStorm = Tempest::Vec4(cell.x, cell.y, cell.z, 0);
+      uboGlobalCpu.cloudStorm = Tempest::Vec4(cell.x, cell.y, cell.z, fleece);
       }
     void setWindStorm(float strength, float gustPhase) {
       uboGlobalCpu.windStorm = strength;
@@ -192,7 +192,7 @@ class SceneGlobals final {
       float                           puddles = 0;     // how full they are
       float                           wetStrength = 0; // of the wet look, 0 for none
       Tempest::Vec4                   cloudOpt  = {};  // x: clouds as volumes, y: deck shaped by a cloud picture, z: number of the storm cloud, w: front
-      Tempest::Vec4                   cloudStorm = {}; // xy: the storm cloud, meters from the camera, z: how much of it is left to see
+      Tempest::Vec4                   cloudStorm = {}; // xy: the storm cloud, meters from the camera, z: how much of it is left to see, w: fleecy clouds
       Tempest::Vec4                   roofMap    = {}; // origin (xz), cells per cm, 1 if there is a map
       Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells
       };

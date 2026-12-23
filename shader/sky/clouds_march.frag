@@ -44,24 +44,16 @@ const float CloudFar   = 30000.0; // m, further away there is only the haze; the
 const int   StepsDeck  = 80;
 const int   StepsTower = 72;
 const int   StepsAnvil = 24;
-const int   StepsFleece = 8;
 
 const int   PartDeck   = 1;
 const int   PartColumn = 2;
 const int   PartAnvil  = 4;
 const int   PartAll    = 7;
-const int   PartFleece = 8;
 
 const float CloudWrap       = 512.0*CloudDeckCell; // m, Weather::tick starts the drift over after 512 cells
 const float CloudCellReach  = 1.7;  // how far a storm cloud reaches from its middle, in radii
 const float CloudAnvilLow   = 0.78; // where the anvil begins, in heights of the storm cloud
 const float CloudAnvilDense = 0.10; // ice is thinner than water
-
-// Fleecy clouds (altocumulus): a thin sheet of small heaps in rows, high above the heaps of the deck. Fields of
-// them pass over on fair days
-const float FleeceHeight = 4200.0; // m
-const float FleeceThick  = 260.0;
-const float FleeceSigma  = 0.006;  // 1/m: the sky shows through
 
 struct CloudSample {
   float sigma;   // extinction, 1/m
@@ -141,35 +133,7 @@ float cloudCut(float lumps, float cover) {
   }
 
 // detail: with the fine noise that eats into the rim; the light towards the sun does without. fine: see cloudBase
-// How much of the fleecy clouds there is: none under a sky that closes, none beside a storm cloud
-float fleeceAmount() {
-  return (1.0 - smoothstep(0.2, 0.5, scene.weather.y))*(1.0 - smoothstep(0.0, 0.4, scene.cloudDeck.w));
-  }
-
-// 0..1. All sizes divide CloudWrap, see cloudLumps
-float fleeceDensity(vec3 pn, float alt) {
-  const float up = alt - FleeceHeight;
-  if(up<=0.0 || up>=FleeceThick)
-    return 0.0;
-  // a part of the sky in four has them, in fields some ten kilometers wide
-  const float field = cloudNoise(pn.xz*(16.0/CloudWrap) + vec2(11.5, 4.5));
-  const float cover = smoothstep(0.52, 0.72, field);
-  if(cover<=0.0)
-    return 0.0;
-  // rows across the wind, a kilometer apart and a little bent
-  const float bend = cloudNoise(pn.xz*(64.0/CloudWrap) + vec2(3.5, 9.5));
-  const float fray = cloudNoise(pn.xz*(256.0/CloudWrap) + vec2(8.5, 2.5));
-  const float row  = 0.5 + 0.5*sin((pn.z + 1800.0*bend + 600.0*fray)*(2.0*M_PI*256.0/CloudWrap));
-  // thinner and thicker places, two kilometers across
-  const float lump = smoothstep(0.25, 0.75, cloudNoise(pn.xz*(128.0/CloudWrap) + vec2(7.5, 1.5)));
-  const float heap = textureLod(cloudNoise3d, vec3(pn.x, 0.0, pn.z)*(128.0/CloudWrap) + vec3(0.0, 0.61, 0.0), 0).b;
-  const float c    = cover*(0.34 + 0.24*row)*(0.65 + 0.35*lump);
-  const float v    = up/FleeceThick;
-  // they thin out as a whole when they go, their heaps do not shrink to dots
-  return clamp((heap - (1.0 - c))*5.0, 0.0, 1.0)*4.0*v*(1.0 - v)*fleeceAmount();
-  }
-
-// parts: which clouds are asked for (PartDeck, PartColumn, PartAnvil, PartFleece)
+// parts: which clouds are asked for (PartDeck, PartColumn, PartAnvil)
 CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const int parts) {
   CloudSample ret;
   const vec2  rel = p.xz - cam.xz;
@@ -182,11 +146,6 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
   ret.height = 0.0;
   ret.depth  = 0.0;
   ret.ice    = 0.0;
-  if((parts & PartFleece)!=0) {
-    ret.height = 0.7;
-    ret.sigma  = fleeceDensity(pn, alt)*FleeceSigma;
-    return ret;
-    }
   if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()) {
     // Where a cloud is says the field of the flat deck, which also casts the shadows
     vec2        q;
@@ -320,9 +279,8 @@ void main() {
   if(view.y<-0.01)
     return;
   setupCells();
-  const bool deck   = scene.weather.y>0.0;
-  const bool fleece = fleeceAmount()>0.0;
-  if(!deck && cellCount==0 && !fleece)
+  const bool deck = scene.weather.y>0.0;
+  if(!deck && cellCount==0)
     return;
 
   const vec3  cam   = vec3(scene.camPos.x, max(scene.camPos.y, 0.0), scene.camPos.z)*0.01;
@@ -388,25 +346,22 @@ void main() {
   const float t0 = shellDistance(cam.y, view.y, CloudDeckHeight);
   const float t1 = min(tDeckTop, CloudFar);
 
-  // The stretches of the ray, from near to far: the layer of the deck, the fleecy clouds, the anvil in front of the storm cloud,
+  // The stretches of the ray, from near to far: the layer of the deck, the anvil in front of the storm cloud,
   // the cloud itself, the anvil behind it
-  const float f0 = shellDistance(cam.y, view.y, FleeceHeight);
-  const float f1 = shellDistance(cam.y, view.y, FleeceHeight + FleeceThick);
-  float segA[5], segB[5];
-  int   segN[5], segP[5];
-  segA[0] = t0;                                 segB[0] = t1;                                segN[0] = StepsDeck;   segP[0] = PartDeck | PartColumn;
-  segA[1] = f0;                                 segB[1] = fleece ? min(f1, CloudFar) : 0.0;  segN[1] = StepsFleece; segP[1] = PartFleece;
-  segA[2] = anvIn;                              segB[2] = min(anvOut, column ? colIn : 1e9); segN[2] = StepsAnvil;  segP[2] = PartAnvil;
-  segA[3] = colIn;                              segB[3] = colOut;                            segN[3] = StepsTower;  segP[3] = PartColumn | PartAnvil;
-  segA[4] = max(anvIn, column ? colOut : 1e9);  segB[4] = anvOut;                            segN[4] = StepsAnvil;  segP[4] = PartAnvil;
+  float segA[4], segB[4];
+  int   segN[4], segP[4];
+  segA[0] = t0;                                 segB[0] = t1;                                segN[0] = StepsDeck;  segP[0] = PartDeck | PartColumn;
+  segA[1] = anvIn;                              segB[1] = min(anvOut, column ? colIn : 1e9); segN[1] = StepsAnvil; segP[1] = PartAnvil;
+  segA[2] = colIn;                              segB[2] = colOut;                            segN[2] = StepsTower; segP[2] = PartColumn | PartAnvil;
+  segA[3] = max(anvIn, column ? colOut : 1e9);  segB[3] = anvOut;                            segN[3] = StepsAnvil; segP[3] = PartAnvil;
   if(!deck && !foot)
     segB[0] = 0.0;
   if(!anvil) {
-    segB[2] = 0.0;
-    segB[4] = 0.0;
+    segB[1] = 0.0;
+    segB[3] = 0.0;
     }
   if(!column)
-    segB[3] = 0.0;
+    segB[2] = 0.0;
 
   // Every pixel starts at another depth in every frame, so that the steps do not show as ribs;
   // clouds_resolve.frag gathers the frames
@@ -418,7 +373,7 @@ void main() {
   float weight = 0.0;
 
   [[dont_unroll]]
-  for(int seg=0; seg<5; ++seg) {
+  for(int seg=0; seg<4; ++seg) {
     const float ta    = segA[seg];
     const float tb    = segB[seg];
     const int   steps = segN[seg];

@@ -51,6 +51,9 @@ class Weather final {
     // Weather passes through with the wind and never turns back. 1 while the cover grows, -1 while it goes: the side
     // the wind comes from changes first
     float front()   const { return frontNow; }
+    // Fields of fleecy clouds (altocumulus) high above the deck, on some fair days: 0 for none, 1 for a sky full of
+    // them. They are not seen through a sky that closes
+    float fleece()  const;
     // The storm cloud: where it stands, in meters from the camera (x, z), and how much of it is left to see (1..0).
     // It starts at a place of the sky drawn for the storm and goes with the wind from there
     auto  stormCell() const -> Tempest::Vec3;
@@ -74,6 +77,7 @@ class Weather final {
       float dark   = 0;
       float tower  = 0;
       float wind   = 0;
+      float fleece = 0;
       };
 
     struct Day {

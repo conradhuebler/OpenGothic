@@ -161,14 +161,26 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
     const float   drift = more(at/block) + (more(at/block+1)-more(at/block))*k*k*(3.f-2.f*k);
     fair.clouds = std::clamp(0.1f + 0.3f*(sky-0.1f)/0.9f + 0.16f*drift, 0.05f, 0.45f);
     }
+  // On two days in five fields of fleecy clouds pass over high up for some hours of the fair weather, a few on
+  // one day and a sky full of them on another
+  {
+  const uint64_t seed  = uint64_t(time.day())*4u;
+  const float    hour  = float(now)/float(hourMs);
+  const float    begin = 3.f + 13.f*hash01(seed+6000042u);
+  if(hash01(seed+6000041u)<0.4f && begin<=hour && hour<begin+4.f+8.f*hash01(seed+6000043u))
+    fair.fleece = 0.4f + 0.6f*hash01(seed+6000044u);
+  }
   if(day.kind==Clear) {
     // Fair weather is not always a bare sky: on one day in three heaps of cloud drift over the land around noon and
     // one of them towers up (cumulus congestus), without growing into a thunderstorm
     const float heaps = hash01(uint64_t(time.day())*4u+4000037u);
     const float hour  = float(now)/float(hourMs);
     const float from  = 9.f + 5.f*hash01(uint64_t(time.day())*4u+4000038u);
-    if(heaps<0.33f && from<=hour && hour<from+3.f+3.f*heaps)
-      return {0.18f + 0.5f*heaps, 0.f, 0.f, 0.f, 0.1f, 0.30f + 0.9f*heaps, cloudWind};
+    if(heaps<0.33f && from<=hour && hour<from+3.f+3.f*heaps) {
+      Level ret = {0.18f + 0.5f*heaps, 0.f, 0.f, 0.f, 0.1f, 0.30f + 0.9f*heaps, cloudWind};
+      ret.fleece = fair.fleece;
+      return ret;
+      }
     return fair;
     }
   if(now<day.begin-hourMs || day.end<now)
@@ -252,6 +264,10 @@ Vec3 Weather::stormCell() const {
   const float from = towerPassed ? 0.6f : 0.f;
   const float seen = 1.f - std::clamp((towerAway-from)/(1.f-from), 0.f, 1.f);
   return Vec3(cell.x, cell.y, cur.tower>0 ? seen : 0.f);
+  }
+
+float Weather::fleece() const {
+  return cur.fleece*(1.f - std::clamp((cur.clouds-0.55f)/0.35f, 0.f, 1.f));
   }
 
 Vec4 Weather::deck() const {
@@ -349,6 +365,8 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   cur.fog    = approach(cur.fog,    to.fog,    pace/90.f);
   cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
   cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
+  // the fields form and dissolve where they are, over a quarter of an hour
+  cur.fleece = approach(cur.fleece, to.fleece, pace/400.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
   {
   // The clock was set, by sleeping or by a script: the hours in between happened all the same

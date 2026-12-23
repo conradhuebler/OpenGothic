@@ -18,8 +18,12 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   ausgewählt. Nicht im Spiel geprüft.
 - **3D-Wolken** (`clouds3d`): flache, breite Haufenwolken, Decke, Gewitterturm und Amboss als Volumen, aus
   3D-Rauschen geschnitten (`shader/sky/clouds_march.frag`). Hoch aufgetürmt sind nur der Wolkenturm und die
-  Gewitterwolke. An heiteren Tagen ziehen Felder von Schäfchenwolken (Altocumulus) durch, auch bei sonst klarem
-  Himmel; wo und wann, folgt aus dem Wolkenzug, nicht aus dem Tageswetter. **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
+  Gewitterwolke. **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
+- **Schäfchenwolken** (Altocumulus): an zwei von fünf Tagen ziehen bei heiterem Wetter für einige Stunden Felder kleiner
+  Wolkenballen in 4200 m Höhe durch, mal wenige, mal ein Himmel voll. Ob und wann, steht im Tageswetter
+  (`Weather::fleece`). Gezeichnet als dünne Schicht in voller Auflösung (`cloudFleece` in
+  `shader/sky/cloud_deck.glsl`), nicht als Volumen, und unabhängig von `clouds3d`. Sie werfen keinen Schatten und
+  erscheinen nicht in Spiegelungen.
 - **Mondphasen und Mondbahn** (`moonPhases`, an): Monat von 29,5 Tagen; der Mond geht wie die Sonne auf und unter,
   um seine Phase später (Vollmond bei Sonnenuntergang), und steht im Monatslauf höher und tiefer. Das Nachtlicht folgt
   Phase und Höhe. Nicht im
