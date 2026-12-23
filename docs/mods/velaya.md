@@ -22,6 +22,9 @@ Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 ## Offen oder gemeldet
 
+- Taverne: Orlan und Rukhar laufen auf einer Kommode herum und kommen nicht herunter; Rukhar ist nicht ansprechbar
+  (23.12., Ursache offen).
+
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto
   vom 23.12., nach einem Schnellladen). Vermutlich bleibt die Bewegung beim Hinlegen stehen; Ursache offen.
 
