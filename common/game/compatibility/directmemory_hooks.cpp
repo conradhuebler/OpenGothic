@@ -61,6 +61,7 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::StatusScreenInit,
     HookAdr::FocusNameColor,
     HookAdr::DocumentKey,
+    HookAdr::BarUpdate,
     HookAdr::HealthBar,
     HookAdr::SwimBar,
     HookAdr::ManaBar,

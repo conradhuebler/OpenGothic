@@ -61,6 +61,7 @@ namespace HookAdr {
   constexpr uint32_t SwimBar                = 0x6C336A;
   constexpr uint32_t ManaBar                = 0x6C3421;
   constexpr uint32_t FocusBar               = 0x6C370D;
+  constexpr uint32_t BarUpdate              = 0x6C3140; // oCGame::UpdatePlayerStatus: the bars of LeGo follow the status of the player
   constexpr uint32_t DocumentKey            = 0x65F450; // zCViewDocumentManager::HandleEvent: [esp+4] = key, the hook of Odyssee turns the pages of a book
   constexpr uint32_t FocusNameColor         = 0x6C3B79; // _FOCUSNAMES of LeGo, see focusColor
   }

@@ -494,6 +494,16 @@ bool DirectMemory::focusColor(int attitude, uint32_t& color) {
   return true;
   }
 
+/// oCGame.showPlayerStatus: the bars and the icons of the buffs of LeGo are only on the screen together with the bars of
+/// the player, not in a dialog, a menu or a cutscene. The scripts do not run while the game is paused, so the hook does.
+void DirectMemory::eventPlayerStatus(bool show) {
+  if((memGame.SHOWPLAYERSTATUS!=0)==show)
+    return;
+  memGame.SHOWPLAYERSTATUS = show ? 1 : 0;
+  HookRegs r;
+  fireHook(HookAdr::BarUpdate,r);
+  }
+
 /// The hooks of OVERRIDEBARS_INIT ask one function of the mod for the state of the bar (poisoned: green) and write the
 /// texture for it into the bar of the engine. An empty name leaves the bar as it is.
 template<class ... Args>

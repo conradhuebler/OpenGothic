@@ -420,6 +420,11 @@ void GameScript::dmaStatusScreen(bool show) {
     dma->eventStatusScreen(show);
   }
 
+void GameScript::dmaPlayerStatus(bool show) {
+  if(dma!=nullptr)
+    dma->eventPlayerStatus(show);
+  }
+
 auto GameScript::dmaTakeMenuTexts() -> std::vector<std::pair<std::string,std::string>> {
   return dma==nullptr ? std::vector<std::pair<std::string,std::string>>() : dma->takeMenuTexts();
   }

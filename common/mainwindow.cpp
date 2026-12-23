@@ -370,13 +370,14 @@ void MainWindow::paintEvent(PaintEvent& event) {
       p.setBrush(Color(1.0));
 
       drawMsg(p);
+      // CoM hides the status of the player in a camera of a cutscene (OCGAME__UPDATEPLAYERSTATUS_REPLACECHECKINGGLOBALCUTSCENE)
+      const bool inCamera = world->script().dmaCutsceneStatusHidden();
+      world->script().dmaPlayerStatus(!inCamera && !Gothic::inst().isDesktop() && !dialogs.isActive() && !rootMenu.isActive());
       drawDmaOverlay(p);
 
       auto focus = world->validateFocus(player.focus());
       if(auto* pl = Gothic::inst().player())
         world->script().dmaFocus(*pl,focus);
-      // CoM hides the status of the player in a camera of a cutscene (OCGAME__UPDATEPLAYERSTATUS_REPLACECHECKINGGLOBALCUTSCENE)
-      const bool inCamera = world->script().dmaCutsceneStatusHidden();
       if(!inCamera) {
         paintFocus(p,focus,vp);
         paintFreeAim(p,*world);
