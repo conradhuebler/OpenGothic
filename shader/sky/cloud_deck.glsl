@@ -107,7 +107,7 @@ float cloudShadow(vec3 pos) {
   // Drawn as volumes (clouds_march.frag) the clouds are smaller than the field says, the noise takes their rim
   // away. The shadow follows: with this shift it covers as much of the land as the clouds cover of the sky
   // (measured in the game at a cover of 30, 50 and 70 %: within two hundredths of the sky)
-  const float rim = scene.cloudOpt.x>0.0 ? 0.08 : 0.0;
+  const float rim = scene.cloudOpt.x>0.0 ? 0.05 : 0.0;
   return 1.0 - cloudAlpha(n - rim, cloudCoverAt(rel))*(1.0 - cloudSunLeak());
   }
 
