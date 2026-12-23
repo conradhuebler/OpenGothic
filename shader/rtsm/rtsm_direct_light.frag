@@ -19,6 +19,8 @@ layout(binding = 5)         uniform texture2D   directLight;
 
 layout(location = 0) out vec4 outColor;
 
+#include "sky/cloud_deck.glsl"
+
 float lambert(vec3 normal) {
   return max(0.0, dot(scene.sunDir,normal));
   }
@@ -29,7 +31,13 @@ void main() {
   const ivec2 fragCoord = ivec2(gl_FragCoord.xy);
 
   const vec4  diff        = texelFetch(gbufDiffuse, fragCoord, 0);
-  const float shadow      = texelFetch(shadowmask,  fragCoord, 0).r;
+  float       shadow      = texelFetch(shadowmask,  fragCoord, 0).r;
+  if(shadow>0.0 && scene.weather.y>0.0) {
+    // the shadows of the clouds drift over the land
+    const float z   = texelFetch(depth, fragCoord, 0).r;
+    const vec4  pos = scene.viewProjectInv*vec4((gl_FragCoord.xy*scene.screenResInv)*2.0 - vec2(1.0), z, 1.0);
+    shadow *= cloudSunLocal(pos.xyz/pos.w);
+    }
   const vec3  localLights = texelFetch(directLight, min(fragCoord, textureSize(directLight, 0)-1), 0).rgb;
   const float light       = 1;
 

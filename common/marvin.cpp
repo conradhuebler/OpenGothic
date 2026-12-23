@@ -318,7 +318,7 @@ bool Marvin::exec(std::string_view v) {
     case C_ToggleRain: {
       if(auto game = Gothic::inst().gameSession()) {
         game->weather().toggleRain();
-        print(game->weather().isForced() ? "Rain on (not visible indoors)" : "Weather as the day brings it");
+        print(game->weather().isForced() ? "Rain is coming (not visible indoors)" : "Weather as the day brings it");
         }
       return true;
       }

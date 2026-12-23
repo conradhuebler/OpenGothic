@@ -17,6 +17,8 @@ layout(binding = 4) uniform writeonly image3D fogLut;
 layout(binding = 5) uniform writeonly image3D fogLutMs;
 #endif
 
+#include "cloud_deck.glsl"
+
 layout(local_size_x = 8, local_size_y = 8) in;
 
 #if defined(SEPARABLE)
@@ -49,6 +51,11 @@ void raymarchScattering(vec3 pos, vec3 rayDir, vec3 sunDir, float tMax, int numS
   // Haze of the weather on top of the clouds of the sky texture: overcast and rain a little, fog a lot
   const float clouds        = textureLod(cloudsLUT, vec2(scene.isNight,0), 0).a + scene.weather.y*0.15 + scene.weather.x*0.1 + scene.weather.z*0.7;
 
+  // Under the clouds of the weather the haze has less sun to scatter, and the light of a grey sky instead of a blue one
+  const float cloudSun      = cloudSunAverage();
+  const float cloudDay      = cloudDaylight();
+  const float cloudGrey     = scene.weather.y*0.8;
+
   vec3  transmittance   = vec3(1.0);
 #if defined(SEPARABLE)
   vec3  scatteredMs     = vec3(0.0);
@@ -73,10 +80,12 @@ void raymarchScattering(vec3 pos, vec3 rayDir, vec3 sunDir, float tMax, int numS
     vec3 smpDir        = vec3(0);
 #if defined(MULTI_SCATTERING)
     smpMS = psiMS * (sc.rayleighScattering + sc.mieScattering);
+    smpMS = mix(smpMS, vec3(dot(smpMS, vec3(0.2125, 0.7154, 0.0721))), cloudGrey) * cloudDay;
 #endif
 #if defined(SUN_SCATTERING)
     smpDir += sc.rayleighScattering * phaseRayleigh * transmittanceSun;
     smpDir += sc.mieScattering      * phaseMie      * transmittanceSun;
+    smpDir  = mix(smpDir, vec3(dot(smpDir, vec3(0.2125, 0.7154, 0.0721))), cloudGrey) * cloudSun;
 #endif
 
 #if !defined(SEPARABLE)

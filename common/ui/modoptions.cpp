@@ -95,13 +95,13 @@ const std::vector<Page>& ModOptions::pages() {
       {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
       {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All four together 100 % at most.", percent, " %"},
-      {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
+      {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
       {"weatherRain",     P, Kind::Range,  "Rainy days",        "Days with rain. All four together 100 % at most.", percent, " %"},
-      {"weatherNowRain",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
+      {"weatherNowRain",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
       {"weatherStorm",    P, Kind::Range,  "Thunderstorms",     "Days with a thunderstorm. All four together 100 % at most.", percent, " %"},
-      {"weatherNowStorm",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
+      {"weatherNowStorm",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
       {"weatherFog",      P, Kind::Range,  "Foggy days",        "Days with morning fog. All four together 100 % at most.", percent, " %"},
-      {"weatherNowFog",  P, Kind::Switch, "  start now",       "This weather at once, until switched off. No rain indoors."},
+      {"weatherNowFog",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
       }},
     };
   return ret;

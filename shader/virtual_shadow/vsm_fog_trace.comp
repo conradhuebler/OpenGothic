@@ -18,6 +18,7 @@ const uint NumThreads = gl_WorkGroupSize.x*gl_WorkGroupSize.y*gl_WorkGroupSize.z
 layout(binding = 0)         uniform  writeonly  image2D result;
 layout(binding = 1)         uniform  texture2D  rayData;
 layout(binding = 2, std140) uniform  UboScene   { SceneDesc scene;     };
+#include "sky/cloud_deck.glsl"
 layout(binding = 3, std430) readonly buffer Ep0 { Epipole   epipole[]; };
 layout(binding = 4)         uniform  texture2D  depth;
 layout(binding = 5)         uniform  sampler2D  tLUT;
@@ -190,7 +191,7 @@ vec3 _raymarchScattering(ivec2 pix, const uint sliceId, vec3 pos, vec3 rayDir, v
     const ScatteringValues sc = scattering[clamp(0, scattering.length()-1, id)];
 
     vec3 newPos           = pos + t*tMax*rayDir;
-    vec3 transmittanceSun = textureLUT(tLUT, newPos, sunDir);
+    vec3 transmittanceSun = textureLUT(tLUT, newPos, sunDir) * cloudSunAverage();
     //vec3 psiMS            = textureLUT(mLUT, newPos, sunDir);
     vec3 transmittanceSmp = exp(-dt*sc.extinction);
 
@@ -267,7 +268,7 @@ vec3 raymarchScattering(ivec2 pix, const uint sliceId, vec3 pos, vec3 rayDir, ve
     const ScatteringValues sc = scattering[id];
 
     vec3 newPos           = pos + t*tMax*rayDir;
-    vec3 transmittanceSun = textureLUT(tLUT, newPos, sunDir);
+    vec3 transmittanceSun = textureLUT(tLUT, newPos, sunDir) * cloudSunAverage();
     vec3 transmittanceSmp = exp(-dt*sc.extinction);
 
     vec3 scatteringSmp = vec3(0);

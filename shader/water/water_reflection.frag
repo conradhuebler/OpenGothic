@@ -31,6 +31,7 @@ layout(binding = 15) uniform sampler2D textureSm1;
 #include "lighting/shadow_sampling.glsl"
 
 #include "water/water_haze.glsl"
+#include "sky/cloud_deck.glsl"
 
 // Set per pixel in main: whether the camera looks at this water from below
 bool underWater = false;
@@ -82,7 +83,7 @@ vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
     sun = 0.0;
 
   const vec3 ambient = scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert;
-  const vec3 lit     = albedo*(scene.sunColor*sun*Fd_Lambert*waterCaustics(pos, scene.waterLevel) + ambient)*scene.exposure;
+  const vec3 lit     = albedo*(scene.sunColor*(sun*Fd_Lambert*cloudSunLocal(pos))*waterCaustics(pos, scene.waterLevel) + ambient)*scene.exposure;
   return underWater ? waterFog(lit, rayT) : lit;
   }
 #endif
@@ -160,7 +161,8 @@ vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal) {
   // Reads as lit when the shadows are not made with shadow maps
   const float shadow = calcShadow(vec4(pos,1), 0, scene, textureSm0, textureSm1);
 #endif
-  return scene.sunColor*(D*G/(4.0*nv) * shadow * scene.waterRipples);
+  // no glitter in the shadow of a cloud
+  return scene.sunColor*(D*G/(4.0*nv) * shadow * cloudSunLocal(pos) * scene.waterRipples);
   }
 
 vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {

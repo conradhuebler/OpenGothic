@@ -298,9 +298,9 @@ CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
   return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState());
   }
 
-void WorldView::setWeather(const Tempest::Vec4& w) {
-  sGlobal.setWeather(w);
-  gSky.setWeather(w.y, w.w);
+void WorldView::setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {
+  sGlobal.setWeather(w, deck);
+  gSky.setWeather(w.y, deck.z, w.w);
   }
 
 bool WorldView::updateLights(const gtime gameTime) {

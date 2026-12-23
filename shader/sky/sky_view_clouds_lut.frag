@@ -23,6 +23,8 @@ layout(binding  = 3) uniform sampler2D textureDayL1;
 layout(binding  = 4) uniform sampler2D textureNightL0;
 layout(binding  = 5) uniform sampler2D textureNightL1;
 
+#include "sky/cloud_deck.glsl"
+
 layout(location = 0) out vec4 outColor;
 
 vec3 applyClouds(vec3 skyColor, vec3 refl) {
@@ -64,6 +66,8 @@ void main() {
 
   vec3 sky = textureLod(skyLUT, uv, 0).rgb/SkyLutScale;
   sky = applyClouds(sky, rayDir);
+  // what lights the land, the water and the exposure sees the weather's clouds too; the small cells would only flicker here
+  sky = applyCloudDeck(sky, skyLUT, vec3(0,RPlanet,0), rayDir, false);
 
   outColor = vec4(sky*SkyLutScale, 1.0);
   }
