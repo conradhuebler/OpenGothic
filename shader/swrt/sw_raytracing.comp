@@ -132,7 +132,7 @@ vec4 shadowMain(ivec2 fragCoord) {
   if(d==1.0)
     return vec4(0);
 
-  if(dot(normal, scene.sunDir)<=0)
+  if(dot(normal, scene.lightDir)<=0)
     return vec4(0);
 
   const float NormalBias = 0.0015;
@@ -140,7 +140,7 @@ vec4 shadowMain(ivec2 fragCoord) {
   const vec3  wpos       = wpos4.xyz/wpos4.w + push.originLwc;
 
   const float tMax = TMax; //5000*100;
-  const vec3  hit  = rayTest(wpos, scene.sunDir, tMax);
+  const vec3  hit  = rayTest(wpos, scene.lightDir, tMax);
   if(hit.x!=tMax)
     return vec4(hit.yz, 1.0-hit.y-hit.z, 1);
   return vec4(0);

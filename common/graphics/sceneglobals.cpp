@@ -25,6 +25,7 @@ SceneGlobals::SceneGlobals() {
   auto& device = Resources::device();
 
   uboGlobalCpu.sunDir=Tempest::Vec3::normalize({1,1,-1});
+  uboGlobalCpu.lightDir=uboGlobalCpu.sunDir;
   uboGlobalCpu.viewProject.identity();
   uboGlobalCpu.viewProjectInv.identity();
   for(auto& s:uboGlobalCpu.viewShadow)
@@ -176,6 +177,8 @@ void SceneGlobals::setViewVsm(const Tempest::Matrix4x4& view, const Tempest::Mat
 void SceneGlobals::setSky(const Sky& s) {
   uboGlobalCpu.sunDir        = s.sunLight().dir();
   uboGlobalCpu.lightCl       = s.sunLight().color();
+  uboGlobalCpu.lightDir      = s.directLight().dir();
+  uboGlobalCpu.lightColor    = s.moonLight();
   uboGlobalCpu.GSunIntensity = s.sunIntensity();
   uboGlobalCpu.lightAmb      = s.ambientLight();
   uboGlobalCpu.cloudsDir[0]  = s.cloudsOffset(0, tickCount);
@@ -280,6 +283,7 @@ void SceneGlobals::commitUbo(uint8_t fId) {
 void SceneGlobals::prepareGlobals(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId) {
   static_assert(sizeof(UboGlobal)%sizeof(uint32_t)==0);
   static_assert(offsetof(UboGlobal,cameraFadeTarget)%16==0);
+  static_assert(offsetof(UboGlobal,lightDir)%16==0 && offsetof(UboGlobal,lightColor)%16==0);
 
   cmd.setDebugMarker("Update globals");
   cmd.setFramebuffer({});

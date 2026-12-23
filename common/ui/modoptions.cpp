@@ -103,6 +103,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "The clouds take their shape from the sky pictures of the game. Off: computed."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth instead of a flat deck. Costs speed."},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes, wanes, rises and sets; thin moons give darker nights."},
+      {"moonLight",       P, Kind::Range,  "Moonlight",         "Light and shadows of the moon at night. Needs moon phases.", steps(0,200,10), " %"},
       {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset, around one o'clock at noon.", steps(8,16,1), " h"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},

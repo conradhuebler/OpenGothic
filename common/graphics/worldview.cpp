@@ -34,7 +34,7 @@ WorldView::~WorldView() {
   }
 
 const LightSource& WorldView::mainLight() const {
-  return gSky.sunLight();
+  return gSky.directLight();
   }
 
 const Tempest::Vec3& WorldView::ambientLight() const {
@@ -83,7 +83,7 @@ void WorldView::logShadowCascades(const Camera& camera, const Tempest::Vec3& ldi
 
 void WorldView::preFrameUpdate(const Camera& camera, uint64_t tickCount, uint8_t fId) {
   sGlobal.objectDistance = Gothic::settingsObjectDistance();
-  const auto ldir = gSky.sunLight().dir();
+  const auto ldir = gSky.directLight().dir();
   Tempest::Matrix4x4 shadow   [Resources::ShadowLayers];
   Tempest::Matrix4x4 shadowLwc[Resources::ShadowLayers];
   for(size_t i=0; i<Resources::ShadowLayers; ++i) {

@@ -3078,7 +3078,7 @@ void Renderer::prepareFog(Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview
   // the rays fade within a third of the screen from the sun, so a sun far off screen adds nothing
   sky.sunShaftsActive = false;
   if(sky.quality==VolumetricHQ && settings.sunShafts && !shaders.sunShafts.isEmpty()) {
-    const Vec3 sun = wview.mainLight().dir();
+    const Vec3 sun = wview.sky().sunLight().dir();
     Vec4 clip = Vec4(sun.x, sun.y, sun.z, 0);
     viewProj.project(clip);
     sky.sunShaftsActive = sun.y>0 && clip.w>0 && std::abs(clip.x/clip.w)<1.7f && std::abs(clip.y/clip.w)<1.7f;
@@ -3696,7 +3696,7 @@ void Renderer::prepareDdgi(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   // A time skip (sleeping, the console) moves the sun at once; the slow blend would keep the old light for
   // many seconds, which the new exposure blows out. The scene uniforms see the new sun a frame later, so
   // the probes are refreshed in the three frames after the jump; push.reset counts them down from 3.
-  const Vec3 sunDir = wview.mainLight().dir();
+  const Vec3 sunDir = wview.sky().sunLight().dir();
   if(Vec3::dotProduct(sunDir, ddgi.sunDir) < std::cos(5.f*float(M_PI)/180.f))
     ddgi.resetFrames = 4;
   ddgi.sunDir     = sunDir;

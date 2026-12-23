@@ -74,7 +74,7 @@ void rayBbox(vec3 orig, bool activeRay) {
 
 // light/occlusion/matrix
 float lambert(vec3 normal) {
-  return max(0.0, dot(scene.sunDir,normal));
+  return max(0.0, dot(scene.lightDir,normal));
   }
 
 vec4 worldPos(ivec2 frag, float depth) {
@@ -366,8 +366,8 @@ void main() {
   const vec3  ray    = rayOrigin(wpos);
 
   bool        shadow = false;
-  shadow             = shadow || (dot(scene.sunDir, normal) <= 0 && z!=1.0);
-  shadow             = shadow || planetOcclusion(wpos.y/wpos.w, scene.sunDir);
+  shadow             = shadow || (dot(scene.lightDir, normal) <= 0 && z!=1.0);
+  shadow             = shadow || planetOcclusion(wpos.y/wpos.w, scene.lightDir);
 
   const bool  actRay = (z < 1) && !shadow;
 

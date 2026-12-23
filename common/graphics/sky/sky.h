@@ -23,6 +23,9 @@ class Sky final {
     void setWeather(float clouds, float thickness, float lightning);
 
     const LightSource&        sunLight()         const { return sun;     }
+    // The light that casts shadows: the sun, by night the moon while it gives light. The sky keeps to sunLight()
+    const LightSource&        directLight()      const { return direct;  }
+    Tempest::Vec3             moonLight()        const { return moonClr; }
     const Tempest::Vec3&      ambientLight()     const { return ambient; }
     float                     sunIntensity()     const { return GSunIntensity;  }
     float                     moonIntensity()    const { return GMoonIntensity; }
@@ -46,6 +49,8 @@ class Sky final {
     const Tempest::Texture2d*     implSkyTexture(std::string_view name, bool day, size_t id);
 
     LightSource                   sun;
+    LightSource                   direct;
+    Tempest::Vec3                 moonClr;
     Tempest::Vec3                 ambient;
 
     State                         clouds[2]; //day, night;

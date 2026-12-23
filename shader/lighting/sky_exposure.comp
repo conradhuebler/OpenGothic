@@ -155,6 +155,9 @@ void main() {
     const float maxExposure = 0.5;
 
     scene.sunColor     = sunColor * clouds;
+    // lightColor comes in with the moonlight, which is there only once the sun gives none, and does not count for the
+    // exposure: an eye that made up for it would turn the night into day
+    scene.lightColor   = (sunColor + scene.lightColor) * clouds;
     scene.ambient      = ambient  * clouds;
     scene.exposure     = 1.0 / clamp(lum*1.25, 1.0/maxExposure, 1.0/minExposure);
     scene.luminanceMed = lum;

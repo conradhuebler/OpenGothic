@@ -181,7 +181,10 @@ vec3 _raymarchScattering(ivec2 pix, const uint sliceId, vec3 pos, vec3 rayDir, v
     float t      = (float(i+0.3)/numScatteringSteps);
     float dt     = tMax/numScatteringSteps;
 
-    const float visibility = shadowTest(mix(shPos0, shPos1, t+noise), ex);
+    float       visibility = shadowTest(mix(shPos0, shPos1, t+noise), ex);
+    // no sun shadows while the shadow maps are those of the moon, see sky/fog.frag
+    if(scene.lightDir!=scene.sunDir)
+      visibility = 1.0;
     const float altitudeKM = mix(altitudeKM0, altitudeKM1, t);
 
     // const ScatteringValues sc = scatteringValues(newPos, clouds, rayleighScatteringScale);

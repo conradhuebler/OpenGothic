@@ -32,7 +32,7 @@ layout(binding = 15, std430) readonly buffer Schedule { DdgiSchedule schedule; }
 
 float shadowFactor(vec3 pos) {
   // sun below the horizon, same test as the direct light pass
-  if(rayIntersect(vec3(0, RPlanet + max(pos.y*0.1, 0), 0), scene.sunDir, RPlanet)>=0)
+  if(rayIntersect(vec3(0, RPlanet + max(pos.y*0.1, 0), 0), scene.lightDir, RPlanet)>=0)
     return 0;
   const vec4 shPos = scene.viewShadow[1]*vec4(pos,1);
   const vec3 sh    = shPos.xyz/shPos.w;
@@ -134,8 +134,8 @@ void main() {
   const vec3  pos    = origin + dir*rayT;
 
   // vegetation is lit from both sides, as rays can't capture the small light leaks through the leaves
-  const float dt     = hit.opaque ? dot(nr, scene.sunDir) : abs(dot(nr, scene.sunDir));
-  const vec3  sun    = scene.sunColor * max(dt, 0.0) * shadowFactor(pos + nr*10.0) * Fd_Lambert;
+  const float dt     = hit.opaque ? dot(nr, scene.lightDir) : abs(dot(nr, scene.lightDir));
+  const vec3  sun    = scene.lightColor * max(dt, 0.0) * shadowFactor(pos + nr*10.0) * Fd_Lambert;
 
   // multi-bounce from last frame's probes
   float w      = 0;

@@ -58,7 +58,7 @@ Much of it is checked in test runs only, not in long play.
   or started from the menu. Clouds with shadows drifting over the land, flat (shaped by the game's own sky pictures) or
   as volumes (*3D-Wolken*, off by default). Wet ground and puddles, dry under roofs and in caves; swimmers ride the
   waves ([docs/weather-water.md](docs/weather-water.md)). Desert worlds (by their name) always have sunshine (not tested). The length of the day is a
-  setting, 8 to 16 hours.
+  setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).

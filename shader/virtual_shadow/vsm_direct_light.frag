@@ -63,7 +63,7 @@ float shadowTest(vec2 page, int mip, in float refZ) {
   }
 
 float lambert(vec3 normal) {
-  return max(0.0, dot(scene.sunDir,normal));
+  return max(0.0, dot(scene.lightDir,normal));
   }
 
 vec4 worldPos(ivec2 frag, float depth) {
@@ -74,7 +74,7 @@ vec4 worldPos(ivec2 frag, float depth) {
 
 bool planetOcclusion(float viewPos) {
   const float y = RPlanet + max(viewPos*0.1, 0);
-  if(rayIntersect(vec3(0,y,0), scene.sunDir, RPlanet)>0)
+  if(rayIntersect(vec3(0,y,0), scene.lightDir, RPlanet)>0)
     return true;
   return false;
   }
@@ -142,7 +142,7 @@ void main() {
   // const vec3 linear      = vec3(1);
   const vec3 linear      = textureAlbedo(diff.rgb);
 
-  const vec3 illuminance = scene.sunColor * light * shadow;
+  const vec3 illuminance = scene.lightColor * light * shadow;
   const vec3 luminance   = linear * illuminance * Fd_Lambert;
 
   outColor = vec4(luminance * scene.exposure, 1);

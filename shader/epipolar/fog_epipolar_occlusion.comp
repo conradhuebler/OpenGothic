@@ -65,7 +65,8 @@ void trace(const vec2 inPos, const float z, ivec2 pix, const uint sliceId) {
     float shV    = dot(shPos.xy - rayA, rayDir) / (tMax-tMin);
 
     float sh     = texelFetch(rayData, ivec2(shV*NumSamples, sliceId), 0).x;
-    bool  shadow = (sh < shPos.z);
+    // no sun shadows while the shadow maps are those of the moon, see sky/fog.frag
+    bool  shadow = (sh < shPos.z) || scene.lightDir!=scene.sunDir;
 
     occlusion = occlusion | ((shadow ? 1u : 0u) << uint(i));
     }

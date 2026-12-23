@@ -103,12 +103,12 @@ float markPages() {
     return 0; // make this fragment inactive
 
   const vec3  normal = normalFetch(gbufNormal, fragCoord);
-  const float lamb   = dot(scene.sunDir, normal);
+  const float lamb   = dot(scene.lightDir, normal);
   if(lamb <= 0)
     return 0;
 
   const vec4  wpos   = worldPos(fragCoord.xy, z) + vec4(normal*NormalBias, 0);
-  if(planetOcclusion(wpos.y/wpos.w, scene.sunDir))
+  if(planetOcclusion(wpos.y/wpos.w, scene.lightDir))
     return 0;
 
   const vec4  diff   = texelFetch (gbufDiffuse, fragCoord, 0);

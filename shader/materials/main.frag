@@ -88,7 +88,7 @@ bool isFlat() {
     vec3 dx    = dFdx(pos);
     vec3 dy    = dFdy(pos);
     vec3 flatN = (cross(dx,dy));
-    if(dot(normalize(flatN),scene.sunDir)<=0.01)
+    if(dot(normalize(flatN),scene.lightDir)<=0.01)
       return true;
   }
 #endif
@@ -132,7 +132,7 @@ vec3 flatNormal() {
 #include "sky/cloud_deck.glsl"
 
 float lambert(const vec3 normal) {
-  return clamp(dot(scene.sunDir,normal), 0.0, 1.0);
+  return clamp(dot(scene.lightDir,normal), 0.0, 1.0);
   }
 
 float henyeyGreenstein(float cosTheta, float g) {
@@ -146,14 +146,14 @@ vec3 diffuseLight(float a) {
   vec3  norm   = normalize(shInp.normal);
 #if (MESH_TYPE==T_PFX)
   vec3  view   = normalize(shInp.pos - scene.camPos);
-  float light  = henyeyGreenstein(-dot(view,scene.sunDir), a*0.63);
+  float light  = henyeyGreenstein(-dot(view,scene.lightDir), a*0.63);
 #else
   float light  = lambert(norm);
 #endif
   float shadow = calcShadow(vec4(shInp.pos,1), 0, scene, textureSm0, textureSm1);
   shadow *= cloudSunLocal(shInp.pos);
 
-  vec3  lcolor  = scene.sunColor * light * shadow;
+  vec3  lcolor  = scene.lightColor * light * shadow;
   vec3  ambient = scene.ambient + (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
   vec3  sky     = vec3(0); // TODO: irradiance
 
@@ -597,10 +597,10 @@ vec4 foamColor(float thick, vec3 normal, float minLength) {
   const vec3 n = normalize(normal/max(normal.y,0.001) - vec3(slope.x, 0, slope.y));
 
   // Light goes into the froth and comes out all around, so the side off the sun is not dark
-  const float lit = clamp((dot(n, scene.sunDir) + 0.4)/1.4, 0.0, 1.0);
+  const float lit = clamp((dot(n, scene.lightDir) + 0.4)/1.4, 0.0, 1.0);
   const vec3  sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
   const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*n.y);
-  const vec3  sun = scene.sunColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(shInp.pos));
+  const vec3  sun = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(shInp.pos));
   // Thin foam has less to scatter with, and the hollows between the heaps get less light
   const vec3  albedo = vec3(0.93,0.96,0.97) * (0.82 + 0.18*smoothstep(0.0, 0.8, thick));
   return vec4((up + sun) * albedo * scene.exposure, 1.0 - exp(-8.0*thick));

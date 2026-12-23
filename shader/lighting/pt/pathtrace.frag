@@ -306,7 +306,7 @@ vec4 pathtrace(vec3 rayOrigin, vec3 rayDirection) {
     //  thruput    *= textureAlbedo(hit.diff.rgb);
 
     vec3  direct = vec3(0);
-    direct += sampleDirectLight(hit.norm, rayOrigin, scene.sunDir, true, 0.54*M_PI/180.0, rngState) * scene.sunColor;
+    direct += sampleDirectLight(hit.norm, rayOrigin, scene.lightDir, true, 0.54*M_PI/180.0, rngState) * scene.lightColor;
     //direct += sampleDirectLight(hit.norm, rayOrigin, normalize(vec3(-1,1,0)), false, 0.56*M_PI/180.0, rngState) * (vec3(0.3, 0.26, 1)*GMoonIntensity);
 #if defined(LOCAL_LIGHTS)
     direct += sampleLocalLight(hit.norm, rayOrigin, rngState) * (max(1.0, scene.exposure) / scene.exposure);

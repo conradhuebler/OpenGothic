@@ -77,7 +77,7 @@ void main() {
 
   const float linDepth = linearDepth(z, scene.clipInfo);
   const vec3  normal   = normalFetch(gbufNormal, at);
-  if(scene.sunDir.y<=0.0 || dot(normal, scene.sunDir)<=0.0) {
+  if(scene.lightDir.y<=0.0 || dot(normal, scene.lightDir)<=0.0) {
     // facing away from the sun, the lighting gives no sun anyway
     imageStore(result, at, vec4(0, 0, linDepth*0.01, 0));
     return;
@@ -93,12 +93,12 @@ void main() {
   const vec3  shPos1 = shadowCascadePos(scene.viewShadowLwc[1], textureSm1, pos, normal);
   const bool  lit    = surelyLit(textureSm0, shPos0) || (any(greaterThan(abs(shPos0.xy), vec2(0.95))) && surelyLit(textureSm1, shPos1));
   float hitT = 0;
-  const bool hit = !lit && rayTest(pos + push.originLwc + normal*offset, scene.sunDir, 1.0, MaxDistance, hitT);
+  const bool hit = !lit && rayTest(pos + push.originLwc + normal*offset, scene.lightDir, 1.0, MaxDistance, hitT);
 
   // characters within reach of the capsule list, the world ray already covers everything else
   const vec3  wpos      = pos + push.originLwc + normal*offset;
   float       blockerCm = -1;
-  const bool  character = characterOccludes(wpos, wpos + scene.sunDir*3000.0, blockerCm);
+  const bool  character = characterOccludes(wpos, wpos + scene.lightDir*3000.0, blockerCm);
 
   float distCm = hit ? hitT : -1.0;
   if(character)
