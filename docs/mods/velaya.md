@@ -22,6 +22,9 @@ Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 ## Offen oder gemeldet
 
+- Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto
+  vom 23.12., nach einem Schnellladen). Vermutlich bleibt die Bewegung beim Hinlegen stehen; Ursache offen.
+
 - Taste `M` bricht das Intro ab (Funktion der Mod).
 - Sterbelaut von Velaya klang männlich (gemeldet, Stand nicht vermerkt).
 - Ältere Mod: Ein Teil der Bäume hat keine Windbewegung in den Daten; dafür gibt es eine zuschaltbare Option.
