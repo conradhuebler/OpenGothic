@@ -635,7 +635,7 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMi
     nameAlt.resize(nameAlt.size() + 2);
     std::memcpy(&nameAlt[0]+nameAlt.size()-6, "-C.TEX", 6);
 
-    if(const auto* entry = Resources::vdfsIndex().find(nameAlt)) {
+    if(const auto* entry = Resources::vdfsIndex().find(nameAlt)) try {
       zenkit::Texture tex;
 
       auto reader = entry->open_read();
@@ -661,6 +661,10 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMi
         catch (...) {
           }
         }
+      }
+    catch(const std::exception& e) {
+      // a broken picture of a mod must not stop the world from loading
+      Log::e("unable to load texture \"",nameAlt,"\": ",e.what());
       }
     }
 
