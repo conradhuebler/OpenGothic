@@ -33,6 +33,8 @@ class CommandLine {
     std::u16string      cutscenePath() const;
     std::u16string      cutscenePath(ScriptLang lang) const;
     std::u16string_view modPath() const { return gmod; }
+    // All scripts are in the *.mod archives, there are neither loose ones nor a mod ini that names the archives
+    bool                isPackedGame()      const { return packed;       }
     // Extra game roots (-overlay), highest priority first
     auto                overlayPaths() const -> const std::vector<std::u16string>& { return overlays; }
     std::u16string      nestedPath(const std::initializer_list<const char16_t*> &name, Tempest::Dir::FileType type) const;
@@ -68,6 +70,7 @@ class CommandLine {
 
   private:
     bool                validateGothicPath() const;
+    bool                detectPackedGame() const;
 
     GraphicBackend      graphics = GraphicBackend::Vulkan;
     std::u16string      gpath, gmod;
@@ -76,6 +79,7 @@ class CommandLine {
     std::u16string      gcutscene;
     std::string         saveDef;
     std::vector<std::string> arguments;
+    bool                packed        = false;
     bool                devmode       = false;
     bool                noMenu        = false;
     bool                hasCamera     = false;
