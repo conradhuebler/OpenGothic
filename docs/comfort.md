@@ -112,5 +112,6 @@ Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
 
 ## Streuung beim freien Zielen (`aimSpread`, 100 %)
 Ohne die Mod Gothic Free Aim landet der Pfeil irgendwo im gezeichneten Kreis ums Fadenkreuz. Der Öffnungswinkel ist
-umgekehrt proportional zum Talent: 0,3° bei 100 %, 3° bei 10 %. Ersetzt für diesen Fall die Streuformel aus GFA.
+umgekehrt proportional zum Talent: 1,5° bei 100 %, 15° bei 10 %,
+höchstens 20° (Wert nach Conrads Erfahrung mit dem Bogen angehoben, vorher 0,3° bei 100 %). Ersetzt für diesen Fall die Streuformel aus GFA.
 Status: baut; **nicht getestet**.

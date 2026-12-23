@@ -894,8 +894,9 @@ float World::freeAimSpread() const {
   const auto  talent = weapon!=nullptr && weapon->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW;
   const float skill  = float(std::clamp<int>(npcPlayer->handle().hitchance[talent],5,100))/100.f;
   const float scale  = float(std::clamp(Gothic::settingsGetI("PATCHES","aimSpread"),0,300))/100.f;
-  // Inversely proportional to the talent: 0.3 degrees for a master, 3 degrees with a talent of 10 %
-  return std::tan(0.3f*scale/skill*float(M_PI)/180.f);
+  // Inversely proportional to the talent, after the user's own practice with a bow: 1.5 degrees for a master (26 cm
+  // on 10 m), 15 degrees with a talent of 10 % (2.7 m)
+  return std::tan(std::min(1.5f*scale/skill, 20.f)*float(M_PI)/180.f);
   }
 
 Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, const Interactive* inter) {
