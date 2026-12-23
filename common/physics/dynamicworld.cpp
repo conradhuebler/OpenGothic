@@ -1571,12 +1571,18 @@ void DynamicWorld::Item::setObjMatrix(const Tempest::Matrix4x4 &m) {
   }
 
 void DynamicWorld::Item::setItem(::Item* it) {
+  // a part of a model without a collision shape has no body
+  if(obj==nullptr)
+    return;
   assert(obj->getUserIndex()==DynamicWorld::C_Item);
   obj->setUserPointer(it);
   obj->setUserIndex2(P_Item);
   }
 
 void DynamicWorld::Item::setInteractive(Interactive* it) {
+  // a part of a model without a collision shape has no body
+  if(obj==nullptr)
+    return;
   assert(obj->getUserIndex() == DynamicWorld::C_Object || obj->getUserIndex() == DynamicWorld::C_Movable);
   obj->setUserPointer(it);
   obj->setUserIndex2(P_Interactive);
