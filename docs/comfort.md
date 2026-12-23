@@ -58,7 +58,14 @@ Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für s
   Rückstoß (nur mit GFA). Gothic 1 bleibt unverändert.
 - **Herkunft:** Kamerawerte und Streuformel nach [Gothic Free Aim](https://github.com/szapp/GothicFreeAim),
   Copyright (c) 2016-2024 Sören Zapp, MIT-Lizenz.
-@TESTED@
+- **Geprüft** (nur mit einem vorübergehenden Testtreiber, Gothic II, Gothic-1-Tasten, Bogen, Ork in 8 m): Ziehen,
+  Schulterkamera, Drehen mit der Maus beim Zielen, Schuss, Treffer und Schaden (10 von 10), Abschalten im laufenden
+  Spiel.
+- **Nicht geprüft:** Fadenkreuz im Bild, Gothic-2-Tasten, Armbrust, Velaya, Mods mit GFA.
+- **Offen:** Die Wirkung der Fertigkeit ist nicht belegt. Gegen den Ork in 8 m traf auch Fertigkeit 10 jedes Mal. Bei
+  Menschen und Schafen in 8 m berührten in ersten Messungen nur wenige Pfeile das Ziel, auch bei Fertigkeit 100;
+  Ursache ungeklärt.
+- **Bekannt:** Liegt eine Geländekante im Weg, kann der Pfeil hängenbleiben, obwohl die höhere Kamera darüber hinwegsieht.
 
 ## Nicht geprüft oder offen
 - Oberflächengröße: von der KI bei 3440x1384 mit Bildschirmfotos in Velaya und Gothic II geprüft (70, 100, 200, 250 %).
