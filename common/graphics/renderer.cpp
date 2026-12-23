@@ -523,6 +523,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()));
     wview.setSeaState(w.seaState());
     }
+  wview.setHazeStrength(float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
   if(player!=nullptr && !camera.isFirstPerson() && !camera.isCutscene() && !camera.isFree()) {

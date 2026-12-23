@@ -56,6 +56,7 @@ class WorldView {
     void setWaterFoam(float strength) { sGlobal.setWaterFoam(strength); }
     void setBumpMapping(float strength) { sGlobal.setBumpMapping(strength); }
     void setWeather(const Tempest::Vec4& w);
+    void setHazeStrength(float strength) { sGlobal.setHazeStrength(strength); }
     void setShadowDebug(bool on) { sGlobal.setShadowDebug(on); }
     void logShadowCascades(const Camera& camera, const Tempest::Vec3& ldir,
                            const Tempest::Matrix4x4* shadow, const Tempest::Matrix4x4* shadowLwc);

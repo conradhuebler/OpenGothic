@@ -78,7 +78,8 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           # percent of the days
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
-          "seaStrength": 100}
+          "seaStrength": 100,
+          "hazeStrength": 100}
 
 # Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",

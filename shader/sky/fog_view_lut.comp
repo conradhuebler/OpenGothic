@@ -59,7 +59,8 @@ void raymarchScattering(vec3 pos, vec3 rayDir, vec3 sunDir, float tMax, int numS
 
   for(int i=0; i<numScatteringSteps; ++i) {
     float t      = (float(i+0.5)/numScatteringSteps)*tMax;
-    float dt     = tMax/numScatteringSteps;
+    // the strength of the haze is the user's choice, the fog of the weather stays at least as dense as it is
+    float dt     = (tMax/numScatteringSteps)*mix(scene.hazeStrength, max(scene.hazeStrength,1.0), scene.weather.z);
     vec3  newPos = pos + t*rayDir;
 
     const ScatteringValues sc = scatteringValues(newPos, clouds);

@@ -67,6 +67,7 @@ const QVector<Default>& Options::values() {
     {"weatherStorm",         5       },
     {"weatherFog",           10      },
     {"seaStrength",          100     },
+    {"hazeStrength",         100     },
     };
   return ret;
   }
@@ -156,6 +157,7 @@ const QVector<Page>& Options::pages() {
         {"waterRipples", Kind::Switch, T("Kräuselwellen"), T("Kleine Wellen auf dem Wasser.")},
         {"waterFoam",    Kind::Switch, T("Schaum"),        T("Schaum am Ufer und auf hohen Wellen.")},
         {"waterCoast",   Kind::Switch, T("Küstenwellen"),  T("Meereswellen laufen auf die Küste zu und brechen dort.")},
+        {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke der bläulichen Verschleierung weit weg. Nebelwetter bleibt."), nullptr, steps(0,200,10), T(" %")},
         {"seaStrength",  Kind::Range,  T("Seegang"),       T("So sehr erhöhen Wetter und Dünung die Wellen des Meeres."), nullptr, steps(0,200,10), T(" %")},
         }},
       {T("Wetter"), {
