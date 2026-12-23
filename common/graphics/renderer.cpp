@@ -2670,12 +2670,12 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   auto& scene = wview.sceneGlobals();
 
   if(!sky.cloudNoiseReady) {
-    auto& noise = usesImage3d(sky.cloudNoise, TextureFormat::RGBA8, 64, 64, 64);
+    auto& noise = usesImage3d(sky.cloudNoise, TextureFormat::RGBA8, 128, 128, 128);
     cmd.setDebugMarker("Clouds noise");
     cmd.setFramebuffer({});
     cmd.setBinding(0, noise);
     cmd.setPipeline(shaders.cloudsNoise);
-    cmd.dispatchThreads(64, 64, 64);
+    cmd.dispatchThreads(128, 128, 128);
     sky.cloudNoiseReady = true;
     }
 

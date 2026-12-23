@@ -15,7 +15,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Sturm:** starker, böiger Wind ohne Blitz (`windStrength`); Bäume, Regen, Wolken und Meer folgen ihm.
 - **Alle Bäume im Sturm** (`windAllTrees`, aus): auch die in der Welt unbewegten Bäume und Büsche, nach Meshnamen
   ausgewählt. Nicht im Spiel geprüft.
-- **3D-Wolken** (`clouds3d`) und **verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
+- **3D-Wolken** (`clouds3d`): Haufenwolken, Decke, Gewitterturm und Amboss als Volumen, aus 3D-Rauschen geschnitten
+  (`shader/sky/clouds_march.frag`). **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
 - **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
   (`hazeStrength`).
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
@@ -30,7 +31,10 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 ## Nicht geprüft oder offen
 - Schatten unter der Wolkendecke, Regengeräusch: nicht im Spiel bestätigt. Bildrate mit Wetter nicht gemessen.
-- Ohne Schalter flache Wolken. 3D-Wolken (Schalter, Standard aus; Gewittertürme noch unbefriedigend) und Blitze: nicht im Spiel
-  geprüft, Bildrate nicht gemessen.
+- Ohne Schalter flache Wolken. 3D-Wolken (Schalter, Standard aus): von der KI im Spielfenster geprüft (Velaya und
+  Hauptspiel, Standbilder bei Bedeckung 30 bis 100 %, Mittag und tiefe Sonne, Gewitterturm in allen Stufen), von
+  Menschen noch nicht. Nicht geprüft: Bewegung über längere Zeit, Nacht, Regen und Nebel davor. Gemessen bei
+  3440x1384 auf einer RTX 5070 Ti: 1,0 ms je Bild für die Wolken, 1,5 ms mit Gewitterwolke.
+- Blitze: nicht im Spiel geprüft.
 - Keine nassen Oberflächen. Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.

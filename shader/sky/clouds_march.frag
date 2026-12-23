@@ -11,8 +11,8 @@
 //
 // The layout follows two course talks: Schneider & Vos, "The Real-time Volumetric Cloudscapes of Horizon: Zero Dawn",
 // SIGGRAPH 2015, Advances in Real-Time Rendering in Games (a cover map that says where clouds are, a shape that is
-// cut out of Perlin-Worley noise and eaten into by finer Worley noise, turned over towards the base, a march at
-// reduced size), and Hillaire, "Physically Based Sky, Atmosphere and Cloud Rendering in Frostbite", SIGGRAPH 2016,
+// cut out of Perlin-Worley noise in all three directions with finer Worley noise at its rim, a march at reduced
+// size), and Hillaire, "Physically Based Sky, Atmosphere and Cloud Rendering in Frostbite", SIGGRAPH 2016,
 // Physically Based Shading in Theory and Practice (the light of a step integrated over the step, so the result does
 // not depend on the step length). Light scattered many times is taken as a few copies of the single scattering with
 // less extinction and a rounder phase function, after Wrenninge, Kulla & Lundqvist, "Oz: the great and volumetric",
@@ -36,10 +36,21 @@ layout(binding = 3) uniform sampler3D cloudNoise3d;
 
 layout(location = 0) out vec4 outColor;
 
-const float CloudSigma = 0.035;   // extinction inside a cloud, 1/m
+const float CloudSigma = 0.03;    // extinction inside a cloud, 1/m
+const float CloudCrisp = 4.0;     // how fast a cloud gets dense behind its rim
 const float CloudFar   = 30000.0; // m, further away there is only the haze; the storm cloud is followed half as far again
-const int   StepsDeck  = 56;
+const int   StepsDeck  = 64;
 const int   StepsTower = 56;
+const int   StepsAnvil = 24;
+
+const int   PartDeck   = 1;
+const int   PartColumn = 2;
+const int   PartAnvil  = 4;
+const int   PartAll    = 7;
+
+const float CloudCellReach  = 1.7;  // how far a storm cloud reaches from its middle, in radii
+const float CloudAnvilLow   = 0.78; // where the anvil begins, in heights of the storm cloud
+const float CloudAnvilDense = 0.12; // ice is thinner than water
 
 struct CloudSample {
   float sigma;   // extinction, 1/m
@@ -95,8 +106,27 @@ float remap(float x, float low) {
   return clamp((x - low)/max(1.0 - low, 1e-3), 0.0, 1.0);
   }
 
+// The block of noise at three sizes: lumps as large as a cloud, smaller ones on them, and the small heaps that make
+// the rim of a cloud. 0..1, around one half. detail: with the small ones; the light towards the sun does without
+float cloudLumps(vec3 pn, float size, const bool detail) {
+  const vec2 lo = textureLod(cloudNoise3d, pn*(1.0/size), 0).rg;
+  const vec2 hi = textureLod(cloudNoise3d, pn*(2.7/size) + vec3(0.37,0.11,0.73), 0).rg;
+  float fine = 0.55;
+  if(detail)
+    fine = textureLod(cloudNoise3d, pn*(1.0/420.0), 0).b;
+  return lo.r*0.48 + hi.g*0.32 + fine*0.20;
+  }
+
+// A cloud is the part of the noise that rises above a level; the level is low in the middle of the cloud and goes
+// up towards its rim and its top (cover: 1 inside, 0 outside). So the rim is made of the lumps of the noise on all
+// sides, and not of a wall over an outline (Schneider & Vos, see above)
+float cloudCut(float lumps, float cover) {
+  return clamp(remap(lumps, 1.0 - cover)*CloudCrisp, 0.0, 1.0);
+  }
+
 // detail: with the fine noise that eats into the rim; the light towards the sun does without. fine: see cloudBase
-CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine) {
+// parts: which clouds are asked for (PartDeck, PartColumn, PartAnvil)
+CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const int parts) {
   CloudSample ret;
   const vec2  rel = p.xz - cam.xz;
   const float alt = p.y + dot(rel,rel)*(0.5/RPlanet);
@@ -107,22 +137,31 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine) {
   float d = 0.0;
   ret.height = 0.0;
   ret.depth  = 0.0;
-  if(scene.weather.y>0.0 && up>0.0 && up<deckThickness()*1.3) {
-    // A heap is as high as it is wide: its top rises like a dome from its rim, which is where the field of the
-    // flat deck says a cloud begins. The lumps of the noise sit on the dome, they do not cut it
+  if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()) {
+    // Where a cloud is says the field of the flat deck, which also casts the shadows
     vec2        q;
     const float n     = cloudBase(p.xz*(1.0/CloudDeckCell) + scene.cloudDeck.xy, fine, q);
     const float cover = cloudCoverAt(rel);
     const float thr   = cloudThreshold(cover);
-    if(cloudAlpha(n, cover)>0.0) {
-      const float m     = clamp((n - (thr - 0.03))*(1.0/0.25), 0.0, 1.0);
+    const float m     = clamp((n - (thr - 0.03))*(1.0/0.20), 0.0, 1.0);
+    if(m>0.0 && cover>0.0) {
       // heaps while the sky is open, a layer once it is closed
       const float layer = smoothstep(0.6, 1.0, cover);
-      const vec2  pw    = textureLod(cloudNoise3d, pn*(1.0/1700.0), 0).rg;
-      const float h     = deckThickness()*mix(0.85, 0.55, layer)*sqrt(m)*(0.55 + 0.9*pw.r);
-      d          = remap(clamp((h - up)*(1.0/260.0), 0.0, 1.0)*clamp(up*(1.0/60.0), 0.0, 1.0), (1.0 - pw.g)*0.45);
-      ret.height = clamp(up/max(h, 1.0), 0.0, 1.0);
-      ret.depth  = smoothstep(thr, thr+0.30, n);
+      // a small cloud stays low, a large one heaps up
+      const float top   = deckThickness()*mix(0.30 + 0.70*m, 0.60, layer);
+      const float y     = up/top;
+      if(y<1.0) {
+        // narrower with the height: a dome over a level base
+        const float dome = 1.0 - y*y*(3.0 - 2.0*y)*mix(1.0, 0.6, layer);
+        const float c    = mix(0.42 + 0.58*m, 1.0, layer)*dome*smoothstep(0.0, 0.06, cover);
+        const float in3 = remap(cloudLumps(pn, 2300.0, detail), 1.0 - c);
+        // the base is level under the middle of a heap and drawn up between the heaps
+        const float base = 160.0*(1.0 - smoothstep(0.0, 0.5, in3));
+        d          = clamp(in3*CloudCrisp, 0.0, 1.0)*clamp((up - base)*(1.0/90.0), 0.0, 1.0);
+        ret.height = y;
+        // deep in the field and deep in the lumps: the creases of the underside are darker than its heaps
+        ret.depth  = 0.4*smoothstep(thr, thr+0.30, n) + 0.6*smoothstep(0.05, 0.55, in3);
+        }
       }
     }
 
@@ -136,24 +175,30 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine) {
     const float radius = cells[i].size*(1300.0 + 1500.0*grown);
     const float r      = length(r2);
     float dt = 0.0;
-    if(r<radius*2.2) {
-      // the column: bulging, a little narrower in the middle, round at the top
-      const float yc   = clamp(y, 0.0, 1.0);
-      const vec2  pw   = textureLod(cloudNoise3d, pn*(1.0/5200.0) + vec3(cells[i].seed), 0).rg;
-      const float wide = radius*(1.0 - 0.25*sin(yc*M_PI)*grown)*sqrt(clamp(1.0 - yc*yc*yc, 0.0, 1.0));
-      dt = remap(clamp((wide*(0.55 + 0.9*pw.r) - r)/(radius*0.25), 0.0, 1.0)*clamp(y*50.0, 0.0, 1.0), (1.0 - pw.g)*0.5);
-      }
     const float spread = smoothstep(0.6, 1.0, grown);
-    if(i==0 && spread>0.0 && y>0.78) {
+    if((parts & PartColumn)!=0 && r<radius*CloudCellReach*(1.0 + 0.5*spread)) {
+      // the column: bulging, a little narrower in the middle, round at the top; under the ceiling it runs out
+      // into the anvil
+      const float yc   = clamp(y, 0.0, 1.0);
+      const float y2   = yc*yc;
+      const float wide = radius*(1.0 - 0.22*sin(yc*M_PI)*grown)*sqrt(clamp(1.0 - y2*y2*y2, 0.0, 1.0))*
+                         (1.0 + 0.5*spread*smoothstep(0.65, 0.9, yc));
+      const float c    = clamp((wide*1.35 - r)/(radius*0.9), 0.0, 1.0);
+      if(c>0.0)
+        dt = cloudCut(cloudLumps(pn + vec3(cells[i].seed*977.0), mix(2600.0, 5200.0, grown), detail), c)*clamp(up*(1.0/90.0), 0.0, 1.0);
+      }
+    if((parts & PartAnvil)!=0 && i==0 && spread>0.0 && y>CloudAnvilLow) {
       // the anvil: a sheet of ice under the ceiling, driven ahead of the cloud by the wind up there
       const float along  = -dot(r2, CloudUpwind);
       const float across = r2.x*CloudUpwind.y - r2.y*CloudUpwind.x;
       const float ra     = length(vec2(along*(along>0.0 ? 0.75 : 1.6), across))/(1500.0 + 20000.0*spread*spread);
       if(ra<1.5) {
         const float ya    = (y - 0.90)*10.0;
+        // combed out along the wind, thick over the cloud and torn towards the rim
         const float fibre = textureLod(cloudNoise3d, vec3(across*(1.0/9000.0), alt*(1.0/3000.0), along*(1.0/26000.0)), 0).g;
-        const float sheet = clamp((1.0 - ra*(0.7 + 0.6*fibre))*(1.0/0.3), 0.0, 1.0)*clamp(1.0 - ya*ya, 0.0, 1.0);
-        dt = max(dt, remap(sheet, (1.0 - fibre)*0.6)*0.22);
+        const float sheet = clamp((1.0 - ra*(0.7 + 0.6*fibre))*(1.0/0.45), 0.0, 1.0)*clamp(1.0 - ya*ya, 0.0, 1.0);
+        if(sheet>0.0)
+          dt = max(dt, cloudCut(cloudLumps(pn, 6500.0, detail), 0.15 + 0.85*sheet)*CloudAnvilDense);
         }
       }
     dt *= cellSeen;
@@ -162,13 +207,6 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine) {
       ret.height = clamp(y, 0.0, 1.0);
       ret.depth  = 1.0;
       }
-    }
-
-  if(detail && d>0.0) {
-    // wisps hanging down at the base, heaps welling up above it
-    float hi = textureLod(cloudNoise3d, pn*(1.0/330.0), 0).b;
-    hi = mix(1.0 - hi, hi, clamp(ret.height*4.0, 0.0, 1.0));
-    d  = remap(d, hi*0.32*(1.0 - d*0.5));
     }
 
   ret.sigma = d*CloudSigma*mix(1.0, 1.8, scene.cloudDeck.z);
@@ -209,20 +247,35 @@ void main() {
   const vec3  sun   = scene.sunDir;
   const float thick = scene.cloudDeck.z;
 
-  // Does this ray come near a storm cloud at all? Only then the layer above the deck is marched
-  float stormTopAll = 0.0;
-  bool  stormRay    = false;
+  // Where the ray is inside the round a storm cloud stands in, and where under its anvil
+  const float tDeckTop = shellDistance(cam.y, view.y, CloudDeckHeight + deckThickness());
+  float colIn = 1e9, colOut = 0.0, anvIn = 1e9, anvOut = 0.0;
+  bool  foot  = false; // the ray meets the foot of a storm cloud, in the layer of the deck
   {
-  const vec2 flat_ = view.xz/max(length(view.xz), 1e-4);
+  const float a = max(dot(view.xz, view.xz), 1e-6);
   for(int i=0; i<cellCount; ++i) {
-    stormTopAll = max(stormTopAll, stormTop(cells[i].grown, cells[i].size));
-    const float side  = abs(cells[i].at.x*flat_.y - cells[i].at.y*flat_.x);
-    const float ahead = dot(cells[i].at, flat_);
-    const float reach = cells[i].size*(1300.0 + 1500.0*cells[i].grown)*2.2;
-    if((side<reach && ahead>-reach) || length(cells[i].at)<reach || (i==0 && cells[i].grown>0.6))
-      stormRay = true;
+    const float top   = stormTop(cells[i].grown, cells[i].size);
+    const float reach = cells[i].size*(1300.0 + 1500.0*cells[i].grown)*CloudCellReach*(1.0 + 0.5*smoothstep(0.6, 1.0, cells[i].grown));
+    const float b     = dot(view.xz, cells[i].at);
+    const float disc  = b*b - a*(dot(cells[i].at, cells[i].at) - reach*reach);
+    if(disc>0.0) {
+      foot = foot || (b + sqrt(disc))/a>0.0;
+      const float tin  = max((b - sqrt(disc))/a, tDeckTop);
+      const float tout = min((b + sqrt(disc))/a, shellDistance(cam.y, view.y, CloudDeckHeight + max(deckThickness(), top*1.02)));
+      if(tout>tin) {
+        colIn  = min(colIn,  tin);
+        colOut = max(colOut, tout);
+        }
+      }
+    if(i==0 && cells[i].grown>0.6) {
+      anvIn  = max(shellDistance(cam.y, view.y, CloudDeckHeight + top*CloudAnvilLow), tDeckTop);
+      anvOut = min(shellDistance(cam.y, view.y, CloudDeckHeight + top*1.02), CloudFar*1.5);
+      }
     }
+  colOut = min(colOut, CloudFar*1.5);
   }
+  const bool column = colOut>colIn;
+  const bool anvil  = anvOut>anvIn;
 
   // light: the sun as it arrives up there, and the sky around the horizon for what comes from all sides
   const vec3  sunColor = textureLUT(tLUT, vec3(0, RPlanet+CloudDeckHeight, 0), sun)*smoothstep(-0.02, 0.05, sun.y);
@@ -237,7 +290,7 @@ void main() {
   const vec3  grey  = mix(amb, vec3(dot(amb, vec3(0.2125, 0.7154, 0.0721))), 0.75);
   // the underside is as bright as the flat deck, which is what lights the land (applyCloudDeck)
   const float dim   = 0.5*exp(-2.0*thick*smoothstep(0.3, 0.9, scene.weather.y));
-  const vec3  under = grey*(dim*0.68);
+  const vec3  under = grey*(dim*0.55);
   const vec3  over  = grey*0.55;
 
   const float cosSun = dot(view, sun);
@@ -246,8 +299,24 @@ void main() {
     phase[k] = mix(henyeyGreenstein(cosSun, 0.75*exp2(-float(k))), henyeyGreenstein(cosSun, -0.2), 0.3)*exp2(-float(k));
 
   const float t0 = shellDistance(cam.y, view.y, CloudDeckHeight);
-  const float t1 = min(shellDistance(cam.y, view.y, CloudDeckHeight + deckThickness()), CloudFar);
-  const float t2 = min(shellDistance(cam.y, view.y, CloudDeckHeight + max(deckThickness(), stormTopAll*1.02)), CloudFar*1.5);
+  const float t1 = min(tDeckTop, CloudFar);
+
+  // The stretches of the ray, from near to far: the layer of the deck, the anvil in front of the storm cloud,
+  // the cloud itself, the anvil behind it
+  float segA[4], segB[4];
+  int   segN[4], segP[4];
+  segA[0] = t0;                                 segB[0] = t1;                                segN[0] = StepsDeck;  segP[0] = PartDeck | PartColumn;
+  segA[1] = anvIn;                              segB[1] = min(anvOut, column ? colIn : 1e9); segN[1] = StepsAnvil; segP[1] = PartAnvil;
+  segA[2] = colIn;                              segB[2] = colOut;                            segN[2] = StepsTower; segP[2] = PartColumn | PartAnvil;
+  segA[3] = max(anvIn, column ? colOut : 1e9);  segB[3] = anvOut;                            segN[3] = StepsAnvil; segP[3] = PartAnvil;
+  if(!deck && !foot)
+    segB[0] = 0.0;
+  if(!anvil) {
+    segB[1] = 0.0;
+    segB[3] = 0.0;
+    }
+  if(!column)
+    segB[2] = 0.0;
 
   // Every pixel starts at another depth, so that the steps do not show as ribs; clouds_apply.frag smooths the grain
   const float jitter = interleavedGradientNoise(gl_FragCoord.xy);
@@ -258,15 +327,12 @@ void main() {
   float weight = 0.0;
 
   [[dont_unroll]]
-  for(int seg=0; seg<2; ++seg) {
-    const float ta    = seg==0 ? t0 : t1;
-    const float tb    = seg==0 ? t1 : t2;
-    const int   steps = seg==0 ? StepsDeck : StepsTower;
-    if(tb<=ta || ta>=CloudFar*1.5)
-      continue;
-    if(seg==0 && !deck && !stormRay)
-      continue;
-    if(seg==1 && !stormRay)
+  for(int seg=0; seg<4; ++seg) {
+    const float ta    = segA[seg];
+    const float tb    = segB[seg];
+    const int   steps = segN[seg];
+    const int   parts = segP[seg];
+    if(tb<=ta)
       continue;
 
     const float dt = (tb-ta)/float(steps);
@@ -276,15 +342,15 @@ void main() {
         break;
       const float t = ta + (float(i)+jitter)*dt;
       const vec3  p = cam + view*t;
-      const CloudSample s = cloudDensity(p, cam, true, exp(-t/9000.0));
+      const CloudSample s = cloudDensity(p, cam, true, exp(-t/9000.0), parts);
       if(s.sigma<=0.0)
         continue;
 
       // towards the sun: three looks further on, each over a longer stretch
-      float tau = s.sigma*60.0;
-      tau += cloudDensity(p + sun* 150.0, cam, false, 1.0).sigma* 220.0;
-      tau += cloudDensity(p + sun* 500.0, cam, false, 1.0).sigma* 600.0;
-      tau += cloudDensity(p + sun*1500.0, cam, false, 1.0).sigma*1800.0;
+      float tau = s.sigma*40.0;
+      tau += cloudDensity(p + sun* 100.0, cam, false, 1.0, PartAll).sigma* 140.0;
+      tau += cloudDensity(p + sun* 320.0, cam, false, 1.0, PartAll).sigma* 380.0;
+      tau += cloudDensity(p + sun* 950.0, cam, false, 1.0, PartAll).sigma*1000.0;
 
       float ms = 0.0;
       for(int k=0; k<3; ++k)
@@ -295,7 +361,7 @@ void main() {
       // lightning lights a part of the clouds from inside
       const float glow = smoothstep(0.35, 0.7, cloudNoise(p.xz*(0.21/CloudDeckCell) + vec2(5.5,1.5)));
       vec3 src = sunColor*(ms*3.4*powder);
-      src += mix(under*(1.0 - 0.5*s.depth), over, pow(s.height, 1.2));
+      src += mix(under*(1.0 - 0.6*s.depth), over, pow(s.height, 1.2));
       src += CloudFlashColor*(0.012*scene.weather.w*(0.15 + 1.6*glow));
 
       const float stepTrans = exp(-s.sigma*dt);
