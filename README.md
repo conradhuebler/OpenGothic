@@ -6,6 +6,8 @@ and brings all three to Android phones as one app that downloads, updates and ru
 
 You need your own copy of the games: Gothic Launcher contains no game assets or scripts.
 
+This branch adds playing Spine mods on Linux and more: see [docs/mods.md](docs/mods.md) (German).
+
 [![Latest release](https://img.shields.io/github/v/release/Solessfir/GothicLauncher?style=for-the-badge&label=Gothic%20Launcher)](https://github.com/Solessfir/GothicLauncher/releases/latest)
 
 ## Screenshots
