@@ -66,6 +66,7 @@ class AiQueue {
     static AiAction aiTurnToPoint(const WayPoint& to);
     static AiAction aiGoToNpc  (Npc *other);
     static AiAction aiGoToNextFp(std::string_view fp);
+    static AiAction aiGoToFp(std::string_view fp);
     static AiAction aiStartState(ScriptFn stateFn, int behavior, Npc *other, Npc* victim, std::string_view wp);
     static AiAction aiPlayAnim(std::string_view ani);
     static AiAction aiPlayAnimBs(std::string_view ani, BodyState bs);

@@ -232,6 +232,14 @@ AiQueue::AiAction AiQueue::aiGoToNextFp(std::string_view fp) {
   return a;
   }
 
+/// AI_GotoFP: the free point is searched when the turn of the command comes, near the place where the character is then
+AiQueue::AiAction AiQueue::aiGoToFp(std::string_view fp) {
+  AiAction a;
+  a.act = AI_GoToPoint;
+  a.s0  = fp;
+  return a;
+  }
+
 AiQueue::AiAction AiQueue::aiStartState(ScriptFn stateFn, int behavior, Npc* other, Npc* victim, std::string_view wp) {
   AiAction a;
   a.act    = AI_StartState;

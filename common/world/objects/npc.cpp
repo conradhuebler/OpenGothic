@@ -2916,6 +2916,11 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       break;
       }
     case AI_GoToPoint: {
+      // AI_GotoFP after AI_GotoWP or AI_Teleport means a free point near the new place
+      if(!act.s0.empty())
+        act.point = owner.findFreePoint(*this,act.s0);
+      if(act.point==nullptr)
+        break;
       if(isInAir() || !setInteraction(nullptr)) {
         queue.pushFront(std::move(act));
         break;

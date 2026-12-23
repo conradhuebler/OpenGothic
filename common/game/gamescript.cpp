@@ -3852,12 +3852,8 @@ void GameScript::ai_gotowp(std::shared_ptr<zenkit::INpc> npcRef, std::string_vie
 
 void GameScript::ai_gotofp(std::shared_ptr<zenkit::INpc> npcRef, std::string_view waypoint) {
   auto npc = findNpc(npcRef);
-
-  if(npc) {
-    auto to = world().findFreePoint(*npc,waypoint);
-    if(to!=nullptr)
-      npc->aiPush(AiQueue::aiGoToPoint(*to));
-    }
+  if(npc!=nullptr)
+    npc->aiPush(AiQueue::aiGoToFp(waypoint));
   }
 
 void GameScript::ai_playanibs(std::shared_ptr<zenkit::INpc> npcRef, std::string_view ani, int bs) {
