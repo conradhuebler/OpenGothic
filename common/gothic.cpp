@@ -286,6 +286,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "attackBuffer",    1);
   // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone
   defaults->set("PATCHES", "meleeReach",      30);
+  defaults->set("PATCHES", "aimSpread",       100);
   // How far the world and its objects are drawn, percent of the game's own settings
   defaults->set("PATCHES", "drawDistance",    300);
   // The moon waxes and wanes

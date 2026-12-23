@@ -73,6 +73,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow: camera over the shoulder and crosshair."},
       {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "The hero does not hurt friends unless they attack."},
       {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
+      {"aimSpread",      P, Kind::Range,  "Aim scatter",        "Free aiming without a mod: the circle around the crosshair, smaller with talent.", steps(0,300,10), " %"},
       {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further. 0 as before.", steps(0,80,10), " cm"},
       {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies. Changes the balance."},
       {"splashEnemies",  P, Kind::Range,  "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)},

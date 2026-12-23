@@ -315,6 +315,22 @@ void MainWindow::paintFreeAim(Painter& p, World& world) {
     return;
   if(!world.script().dmaFreeAim()) {
     paintCrosshair(p,aim->npc!=nullptr);
+    // the circle the arrow can land in, it narrows with the talent
+    if(auto camera = Gothic::inst().camera()) {
+      Vec3 edge = aim->eye + aim->forward*1000.f + aim->right*(1000.f*world.freeAimSpread());
+      camera->viewProj().project(edge);
+      const float radius = std::abs(edge.x)*0.5f*float(w());
+      if(radius>6.f) {
+        const int dot   = std::max(2,int(2.f*Gothic::interfaceScale(this)));
+        const int count = std::clamp(int(radius*0.4f),24,120);
+        p.setBrush(Color(1.f,1.f,1.f,0.55f));
+        for(int i=0; i<count; ++i) {
+          const float at = 2.f*float(M_PI)*float(i)/float(count);
+          p.drawRect(w()/2+int(std::cos(at)*radius)-dot/2, h()/2+int(std::sin(at)*radius)-dot/2, dot, dot);
+          }
+        p.setBrush(Color(1.0));
+        }
+      }
     return;
     }
   const int distance = std::clamp(int((aim->point-pl->centerPosition()).length()*100.f/5000.f), 0, 100);

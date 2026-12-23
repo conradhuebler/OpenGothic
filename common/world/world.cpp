@@ -887,6 +887,17 @@ auto World::freeAimPoint() const -> std::optional<FreeAim> {
   return ret;
   }
 
+float World::freeAimSpread() const {
+  if(npcPlayer==nullptr || !game.script()->freeAim() || game.script()->dmaFreeAim())
+    return 0;
+  const auto* weapon = npcPlayer->inventory().activeWeapon();
+  const auto  talent = weapon!=nullptr && weapon->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW;
+  const float skill  = float(std::clamp<int>(npcPlayer->handle().hitchance[talent],5,100))/100.f;
+  const float scale  = float(std::clamp(Gothic::settingsGetI("PATCHES","aimSpread"),0,300))/100.f;
+  // Inversely proportional to the talent: 0.3 degrees for a master, 3 degrees with a talent of 10 %
+  return std::tan(0.3f*scale/skill*float(M_PI)/180.f);
+  }
+
 Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, const Interactive* inter) {
   Tempest::Vec3 dir = {1.f,0.f,0.f};
   auto          pos = npc.mapWeaponBone();
@@ -927,6 +938,10 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
       dev = 75.f;
     else if(dev<50.f && dev>minDev)
       dev = minDev;
+    if(!game.script()->dmaFreeAim()) {
+      // without a mod the shot lands anywhere in the circle that is drawn around the crosshair
+      dev = std::sqrt(uniform(rnd))*freeAimSpread()*distance;
+      }
     const auto target = aim->eye + aim->right*(dev*std::cos(phi)) + aim->up*(dev*std::sin(phi)) + aim->forward*distance;
 
     auto& b = wobj.shootBullet(itm, pos, target-pos, 0, DynamicWorld::bulletSpeed);

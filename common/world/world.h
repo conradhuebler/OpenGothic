@@ -195,6 +195,8 @@ class World final {
       float         distance = 0;
       };
     auto                 freeAimPoint() const -> std::optional<FreeAim>;
+    // Scatter of free aiming without the configuration of a mod, as radius per distance from the camera; else 0
+    float                freeAimSpread() const;
     Bullet&              shootBullet(const Item &itmId, const Npc& npc, const Npc* target, const Interactive* inter);
     Bullet&              shootSpell(const Item &itm, const Npc &npc, const Npc *target);
 
