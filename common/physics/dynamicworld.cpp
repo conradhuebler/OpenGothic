@@ -400,10 +400,6 @@ struct DynamicWorld::NpcBodyList final {
       r = std::upper_bound(arr.begin(),arr.end(),n.pos.x+dX,[](float x,const Record& b){ return x<b.x; });
       }
 
-    const auto dist = std::distance(l,r);
-    if(dist<=1)
-      return false;
-
     bool ret=false;
     for(;l!=r;++l){
       auto& v = (*l);
