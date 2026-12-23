@@ -35,8 +35,9 @@ void main() {
 
   const vec2  ndc   = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
   const float z     = texelFetch(depth, ivec2(gl_FragCoord.xy), 0).r;
-  const vec4  near4 = scene.viewProjectInv*vec4(ndc, 0.0, 1.0);
-  const vec4  pos4  = scene.viewProjectInv*vec4(ndc, z,   1.0);
+  // from the camera: differences of places in the world jump by a pixel
+  const vec4  near4 = scene.viewProjectLwcInv*vec4(ndc, 0.0, 1.0);
+  const vec4  pos4  = scene.viewProjectLwcInv*vec4(ndc, z,   1.0);
   const vec3  near  = near4.xyz/near4.w;
   const vec3  pos   = pos4.xyz/pos4.w;
   // The wind drives the rain along z (scene.wind): in a space sheared by the slant it falls straight down again
@@ -57,7 +58,7 @@ void main() {
     if(flat_*dist<radius || flat_<0.08)
       continue;
     const float t      = radius/flat_;
-    const float height = near.y + dir.y*t;
+    const float height = scene.camPos.y + near.y + dir.y*t;
 
     const float count  = floor(2.0*M_PI*radius/Column);
     // The wind slants the rain

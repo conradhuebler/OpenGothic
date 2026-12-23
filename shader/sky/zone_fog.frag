@@ -22,8 +22,9 @@ layout(location = 0) out vec4 outColor;
 void main() {
   const vec2  ndc   = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
   const float z     = texelFetch(depth, ivec2(gl_FragCoord.xy), 0).r;
-  const vec4  near4 = scene.viewProjectInv*vec4(ndc, 0.0, 1.0);
-  const vec4  pos4  = scene.viewProjectInv*vec4(ndc, z,   1.0);
+  // from the camera: differences of places in the world jump by a pixel
+  const vec4  near4 = scene.viewProjectLwcInv*vec4(ndc, 0.0, 1.0);
+  const vec4  pos4  = scene.viewProjectLwcInv*vec4(ndc, z,   1.0);
   const vec3  ray   = pos4.xyz/pos4.w - near4.xyz/near4.w;
   const float dist2 = dot(ray,ray);
 

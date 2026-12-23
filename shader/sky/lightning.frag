@@ -51,11 +51,11 @@ float thread(float d, float w) {
 void main() {
   const vec2  ndc   = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
   const float z     = texelFetch(depth, ivec2(gl_FragCoord.xy), 0).r;
-  const vec4  far4  = scene.viewProjectInv*vec4(ndc, 1.0, 1.0);
-  const vec4  pos4  = scene.viewProjectInv*vec4(ndc, z,   1.0);
-  const vec3  cam   = scene.camPos;
-  const vec3  dir   = normalize(far4.xyz/far4.w - cam);
-  const float solid = z<1.0 ? length(pos4.xyz/pos4.w - cam) : 1e12;
+  // from the camera: differences of places in the world jump by a pixel
+  const vec4  far4  = scene.viewProjectLwcInv*vec4(ndc, 1.0, 1.0);
+  const vec4  pos4  = scene.viewProjectLwcInv*vec4(ndc, z,   1.0);
+  const vec3  dir   = normalize(far4.xyz/far4.w);
+  const float solid = z<1.0 ? length(pos4.xyz/pos4.w) : 1e12;
 
   const float seed  = push.bolt.z;
   const vec3  at    = vec3(push.bolt.x, 0, push.bolt.y); // from the camera
