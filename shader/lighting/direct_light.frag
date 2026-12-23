@@ -32,6 +32,8 @@ layout(binding = 4) uniform sampler2D textureSm0;
 layout(binding = 5) uniform sampler2D textureSm1;
 #endif
 
+#include "sky/cloud_deck.glsl"
+
 bool planetOcclusion(float viewPos, vec3 sunDir) {
   const float y = RPlanet + max(viewPos*0.1, 0);
   if(rayIntersect(vec3(0,y,0), sunDir, RPlanet)>=0)
@@ -136,7 +138,12 @@ void main(void) {
   const vec3  normal = normalFetch(gbufNormal, fragCoord);
 
   const bool  isFlat = isGBufFlat(diff.a);
-  const float light  = shadowFactor(d, normal, isFlat);
+  float light = shadowFactor(d, normal, isFlat);
+  if(light>0.0) {
+    // the shadows of the clouds drift over the land
+    const vec4 pos = worldPos(d);
+    light *= cloudSunLocal(pos.xyz/pos.w);
+    }
 
 #if defined(SHADOW_MAP)
   /*

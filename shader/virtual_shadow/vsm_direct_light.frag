@@ -26,6 +26,8 @@ layout(binding = 8, r32ui)  uniform readonly uimage2D dbg;
 
 layout(location = 0) out vec4 outColor;
 
+#include "sky/cloud_deck.glsl"
+
 uint hash(uvec3 src) {
   const uint M = 0x5bd1e995u;
   uint h = 1190494759u;
@@ -130,7 +132,12 @@ void main() {
   vec3 page = vec3(0);
   int  mip  = 0;
   const float light  = (isFlat   ? 0 : lambert(normal));
-  const float shadow = (light<=0 ? 0 : shadowTest(z, normal, page, mip));
+  float shadow = (light<=0 ? 0 : shadowTest(z, normal, page, mip));
+  if(shadow>0.0) {
+    // the shadows of the clouds drift over the land
+    const vec4 pos = scene.viewProjectInv*vec4((gl_FragCoord.xy*scene.screenResInv)*2.0 - vec2(1.0), z, 1.0);
+    shadow *= cloudSunLocal(pos.xyz/pos.w);
+    }
 
   // const vec3 linear      = vec3(1);
   const vec3 linear      = textureAlbedo(diff.rgb);

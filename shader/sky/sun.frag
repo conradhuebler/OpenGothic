@@ -13,6 +13,8 @@ layout(binding = 0, std140) uniform UboScene {
 layout(binding = 1) uniform sampler2D sunSprite;
 layout(binding = 2) uniform sampler2D tLUT;
 
+#include "sky/cloud_deck.glsl"
+
 layout(push_constant, std430) uniform UboPush {
   vec2  sunPos;
   vec2  sunSz;
@@ -63,12 +65,11 @@ void main() {
 
   lum *= push.GSunIntensity;
   lum *= scene.exposure;
-  // Hidden behind a closed cloud deck
-  lum *= (1.0-scene.weather.y)*(1.0-scene.weather.y);
-
   if(rayIntersect(pos, view, RPlanet)>=0.0) {
     lum = vec3(0.0);
     }
 
-  outColor = vec4(lum, clr.a);
+  // Behind the clouds of the weather: nothing added, and the cloud in front stays as it is
+  const float seen = cloudSkyVisibility(view);
+  outColor = vec4(lum*seen, mix(1.0, clr.a, seen));
   }

@@ -520,7 +520,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setBumpMapping(settings.bumpMapping);
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();
-    wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()));
+    wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
     wview.setSeaState(w.seaState());
     }
   wview.setHazeStrength(float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f);

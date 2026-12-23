@@ -5,6 +5,7 @@
 #include <Tempest/Sound>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <vector>
 
 #include "game/gamesession.h"
@@ -26,6 +27,10 @@ static float hash01(uint64_t v) {
   return float(v >> 40)/float(1ull << 24);
   }
 
+// How much the air thickens under rain and in a thunderstorm, as a share of fog weather
+static constexpr float rainMist  = 0.2f;
+static constexpr float stormMist = 0.3f;
+
 static float approach(float value, float target, float step) {
   return value + std::clamp(target-value, -step, step);
   }
@@ -46,13 +51,19 @@ void Weather::setupSettings() {
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
   Kind started = Clear;
   const std::pair<const char*,Kind> switches[] = {
-    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowStorm",Storm}, {"weatherNowFog",Fog}};
+    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowStorm",Storm}};
   for(auto& [key,kind]:switches)
     if(Gothic::settingsGetI("PATCHES",key)!=0)
       started = kind;
-  if(started!=now) {
-    now   = started;
-    first = true;
+  // fog comes on top of any of them
+  const bool  misty    = Gothic::settingsGetI("PATCHES","weatherNowFog")!=0;
+  const float density  = Gothic::settingsGetF("PATCHES","fogStrength");
+  const float thickness = std::isfinite(density) ? std::clamp(density, 0.f, 200.f)*0.01f : 1.f;
+  if(started!=now || misty!=fogNow || thickness!=fogStrength) {
+    now         = started;
+    fogNow      = misty;
+    fogStrength = thickness;
+    quick       = true;
     }
   chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
@@ -60,9 +71,9 @@ void Weather::setupSettings() {
   chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
   for(auto& c:chance)
     c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
-  // Changed in the menu: no waiting for the clouds to gather
+  // Changed in the menu: no waiting for an hour until the clouds have gathered
   if(wasEnabled!=enabled || !std::equal(std::begin(chance), std::end(chance), before))
-    first = true;
+    quick = true;
   const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
   seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
   }
@@ -100,22 +111,25 @@ Weather::Day Weather::plan(int64_t day) const {
   return ret;
   }
 
+// How dark a deck is that rains
+static const float rainDark = 0.55f;
+
 Weather::Level Weather::target(gtime time, bool& storm) const {
   storm = false;
   if(forced)
-    return {1.f, 0.9f, 0.f};
+    return {1.f, 0.9f, rainMist, 0.f, rainDark};
   switch(now) {
     case Clear:
       break;
     case Overcast:
       return {1.f, 0.f, 0.f};
     case Rain:
-      return {1.f, 0.9f, 0.f};
+      return {1.f, 0.9f, rainMist, 0.f, rainDark};
     case Storm:
       storm = true;
-      return {1.f, 1.f, 0.f, 1.f};
+      return {1.f, 1.f, stormMist, 1.f, 1.f, 1.f};
     case Fog:
-      return {0.4f, 0.f, 1.f};
+      break;
     }
   if(!enabled)
     return {};
@@ -132,25 +146,44 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
     case Overcast:
       return {0.75f + 0.25f*day.power, 0.f, 0.f};
     case Rain:
-      return {1.f, early ? 0.f : day.power, 0.f};
+      return {1.f, early ? 0.f : day.power, early ? 0.f : rainMist*day.power, 0.f, rainDark*day.power};
     case Storm:
       storm = !early;
-      return {1.f, early ? 0.f : 1.f, 0.f, early ? 0.f : 1.f};
+      return {1.f, early ? 0.f : 1.f, early ? 0.f : stormMist, early ? 0.f : 1.f, 1.f, 1.f};
     case Fog:
-      return {0.4f, 0.f, early ? 0.f : day.power};
+      {
+      // fog belongs to a grey day; a sunny morning with fog is the exception, one in ten
+      const float sky = hash01(uint64_t(time.day())*4u+1000003u);
+      return {sky<0.1f ? 0.f : 0.6f+0.4f*sky, 0.f, early ? 0.f : day.power};
+      }
     }
   return {};
   }
 
 void Weather::toggleRain() {
   forced = !forced;
-  // at once, not after the half minute the clouds take to gather
-  first  = true;
+  quick  = true;
+  }
+
+Vec4 Weather::deck() const {
+  // the wind of the vegetation blows along z (SceneGlobals), the clouds go with it
+  return Vec4(0.f, float(drift), cur.dark, cur.tower);
   }
 
 void Weather::tick(GameSession& game, uint64_t dt) {
   bool        storm = false;
-  const Level to    = target(game.time(), storm);
+  Level       to    = target(game.time(), storm);
+  // Fog drifts in thicker and thinner banks, a new level every quarter of an hour
+  if(fogNow)
+    to.fog = std::max(to.fog, 1.f);
+  if(to.fog>0) {
+    const int64_t quarter = hourMs/4;
+    const int64_t at      = int64_t(game.time().toInt());
+    const float   k       = float(at%quarter)/float(quarter);
+    auto          level   = [](int64_t i) { return 0.45f + 0.55f*hash01(uint64_t(i)*4u+2000003u); };
+    const float   bank    = level(at/quarter) + (level(at/quarter+1)-level(at/quarter))*k*k*(3.f-2.f*k);
+    to.fog = std::min(to.fog*bank*fogStrength, 1.f);
+    }
 
   // Under a roof it does not rain. Rooms are the closed parts of the world the scripts know by name
   bool indoor = false;
@@ -163,17 +196,31 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     outdoor = indoor ? 0.f : 1.f;
     first   = false;
     }
-  const float sec = float(dt)*0.001f;
-  cur.clouds = approach(cur.clouds, to.clouds, sec/90.f);
-  cur.rain   = approach(cur.rain,   to.rain,   sec/40.f);
-  cur.fog    = approach(cur.fog,    to.fog,    sec/90.f);
-  cur.storm  = approach(cur.storm,  to.storm,  sec/90.f);
+  const float sec  = float(dt)*0.001f;
+  const float pace = sec*(quick ? 3.f : 1.f);
+  // A thunderstorm shows itself first: its towers grow on the horizon, and only when they stand the sky closes
+  cur.tower  = approach(cur.tower, to.tower, pace/100.f);
+  const bool building = cur.tower+0.2f<to.tower;
+  cur.clouds = approach(cur.clouds, building ? std::min(cur.clouds, to.clouds) : to.clouds, pace/75.f);
+  cur.dark   = approach(cur.dark,   to.dark,   pace/75.f);
+  // Rain falls from a closed sky only, and stops before the sky has opened again
+  cur.rain   = approach(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, pace/40.f);
+  cur.rain   = std::min(cur.rain,   std::clamp((cur.clouds-0.5f)/0.4f, 0.f, 1.f));
+  cur.fog    = approach(cur.fog,    to.fog,    pace/90.f);
+  cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
+  if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog)
+    quick = false;
+
+  // Clouds travel about 10 m/s, in a storm twice as fast; 500 m is a cell of their noise, which repeats after 512
+  drift = std::fmod(drift - double(sec*(10.f + 4.f*cur.rain + 10.f*cur.storm))/500.0 + 512.0, 512.0);
 
   const float wind = 0.2f*cur.clouds + 0.2f*cur.rain + 0.5f*cur.storm;
-  sea = std::min(1.f + seaStrength*(wind + swell(game.time())), 2.f);
+  // the slider scales the whole sea, so it shows on a calm day too
+  sea = std::min(seaStrength*(1.f + wind + swell(game.time())), 3.f);
 
-  if(storm && cur.rain>0.6f)
+  // distant flashes already from the towers, before the first drop
+  if(storm && (cur.rain>0.6f || cur.tower>0.5f))
     tickLightning(dt); else
     flashIn = 0;
   lightning *= std::exp(-sec/0.12f);
@@ -204,6 +251,32 @@ void Weather::tickLightning(uint64_t dt) {
   thunderIn = 400 + rnd()%2500;
   }
 
+// Keeps the first seconds of a RIFF sound, cut at a block of its data
+static void shortenWav(std::vector<uint8_t>& data, float seconds) {
+  auto u32 = [&](size_t at) { uint32_t v=0; std::memcpy(&v,data.data()+at,4); return v; };
+  uint32_t bytesPerSec=0, block=1;
+  for(size_t at=12; at+8<=data.size();) {
+    const uint32_t size = u32(at+4);
+    if(std::memcmp(data.data()+at,"fmt ",4)==0 && at+24<=data.size()) {
+      uint16_t align=1;
+      bytesPerSec = u32(at+16);
+      std::memcpy(&align,data.data()+at+20,2);
+      block = std::max<uint32_t>(1,align);
+      }
+    else if(std::memcmp(data.data()+at,"data",4)==0) {
+      uint32_t keep = uint32_t(float(bytesPerSec)*seconds)/block*block;
+      if(keep==0 || keep>=size || at+8+keep>data.size())
+        return;
+      std::memcpy(data.data()+at+4,&keep,4);
+      data.resize(at+8+keep);
+      const uint32_t riff = uint32_t(data.size()-8);
+      std::memcpy(data.data()+4,&riff,4);
+      return;
+      }
+    at += 8+size+(size&1);
+    }
+  }
+
 void Weather::tickSound(GameSession& game) {
   // Muffled under a roof
   const float volume = cur.rain*(0.35f + 0.65f*outdoor);
@@ -211,11 +284,19 @@ void Weather::tickSound(GameSession& game) {
     rainSound = SoundEffect();
     return;
     }
+  // The rain of the game has rumbles of thunder in its second half: plain rain plays the calm beginning only
+  const bool rumble = cur.storm>0.2f;
+  if(rumble!=soundRumbles) {
+    soundRumbles = rumble;
+    rainSound    = SoundEffect();
+    }
   if(rainSound.isEmpty() || rainSound.isFinished()) {
     try {
       std::vector<uint8_t> data;
       if(!Resources::getFileData("RAIN_01.WAV", data))
         return;
+      if(!rumble)
+        shortenWav(data,8.f);
       MemReader rd(data);
       rainSound = game.loadSound(Tempest::Sound(rd));
       rainSound.play();

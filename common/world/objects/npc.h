@@ -620,6 +620,9 @@ class Npc final {
     // visual props (cache)
     uint8_t                        durtyTranform=0;
     Tempest::Vec3                  lastGroundNormal;
+    float                          seaBob = 0;   // height of the wave under a swimmer, drawn only
+    float                          strokeLift = 0;
+    Tempest::Vec2                  strokeFrom;
 
     DynamicWorld::NpcItem          physic;
 

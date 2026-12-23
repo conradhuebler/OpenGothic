@@ -6,6 +6,7 @@
 #include <Tempest/Fence>
 
 #include <cctype>
+#include <cmath>
 
 #include "utils/string_frm.h"
 #include "world/world.h"
@@ -79,9 +80,10 @@ float Sky::isNight() const {
   return 1.f - linearstep(-0.18f, 0.f, sun.dir().y);
   }
 
-void Sky::setWeather(float clouds, float flash) {
-  cloudCover = clouds;
-  lightning  = flash;
+void Sky::setWeather(float clouds, float thickness, float flash) {
+  cloudCover     = clouds;
+  cloudThickness = thickness;
+  lightning      = flash;
   }
 
 void Sky::updateLight(const gtime gameTime) {
@@ -150,9 +152,13 @@ void Sky::updateLight(const gtime gameTime) {
 
   ambient *= 0.3f;            // tuneup
 
-  // A closed cloud deck lets a tenth of the sunlight through as a beam, the rest arrives scattered
-  sun.setColor(direct*sunMul*(1.f - 0.9f*cloudCover));
-  ambient = ambient*ambMul*(1.f - 0.3f*cloudCover);
+  // The sun over the whole land, clouds and gaps taken together: cloudSunAverage in shader/sky/cloud_deck.glsl, which
+  // must stay the same formula. Where the shadow of a cloud is drawn, the shaders turn it back into the sun of the place.
+  // A closed deck lets next to nothing through as a beam, what arrives is the light of the deck itself (the sky LUT)
+  const float leak = 0.01f + 0.03f*(1.f - cloudThickness);
+  sun.setColor(direct*sunMul*(1.f - cloudCover*(1.f - leak)));
+  // the light thrown back by the land falls with the light that reaches it
+  ambient = ambient*ambMul*(1.f + cloudCover*(0.2f*std::exp(-2.f*cloudThickness) - 1.f));
   // Lightning lights the whole land for an instant
   ambient += Vec3(0.8f,0.85f,1.f)*(DirectSunLux*0.004f*lightning);
   }

@@ -80,7 +80,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
-          "hazeStrength": 100,
+          "hazeStrength": 100, "fogStrength": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 

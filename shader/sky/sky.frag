@@ -24,6 +24,8 @@ layout(binding = 7) uniform sampler2D textureDayL1;
 layout(binding = 8) uniform sampler2D textureNightL0;
 layout(binding = 9) uniform sampler2D textureNightL1;
 
+#include "cloud_deck.glsl"
+
 layout(location = 0) out vec4 outColor;
 
 vec3 inverse(vec3 pos) {
@@ -110,11 +112,9 @@ void main() {
   float tr  = 1.0;
   // Clouds
   lum = applyClouds(lum);
+  // The weather's own clouds in front of the sky and the clouds of the sky texture
+  lum = applyCloudDeck(lum, skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view, true);
   lum = lum * scene.GSunIntensity;
-  // A closed cloud deck: no blue left, darker the more rain it holds; lightning lights it from inside
-  const float cover = scene.weather.y;
-  lum  = mix(lum, vec3(dot(lum, vec3(0.3333))), cover*0.9) * (1.0 - 0.45*scene.weather.x*cover);
-  lum += vec3(0.8,0.85,1.0)*(scene.GSunIntensity*0.004*scene.weather.w);
 
   lum *= scene.exposure;
   lum += dither(gl_FragCoord.xy, SKY_DITHER_TARGET_BITS);

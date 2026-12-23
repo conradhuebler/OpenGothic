@@ -26,7 +26,7 @@ class Weather final {
     Weather(const Weather&) = delete;
 
     void  tick(GameSession& game, uint64_t dt);
-    // Console: rain now, or back to what the day brings
+    // Console: rain, or back to what the day brings
     void  toggleRain();
     bool  isForced() const { return forced; }
 
@@ -34,6 +34,9 @@ class Weather final {
     float clouds() const { return cur.clouds;       }
     float fog()    const { return cur.fog;          }
     float flash()  const { return lightning;        }
+    // For the clouds in the sky (shader/sky/cloud_deck.glsl): how far the wind has carried them, in cells of their
+    // noise (xy), how thick and dark the deck is, and how high the towers of a thunderstorm stand on the horizon
+    auto  deck()   const -> Tempest::Vec4;
     // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
     bool  isRaining() const { return cur.rain>0.3f; }
@@ -44,6 +47,8 @@ class Weather final {
       float rain   = 0;
       float fog    = 0;
       float storm  = 0;
+      float dark   = 0;
+      float tower  = 0;
       };
 
     struct Day {
@@ -64,11 +69,13 @@ class Weather final {
     bool     forced  = false;
     Kind     now     = Clear;   // started from the menu, Clear for the weather of the day
     bool     first   = true;
+    bool     quick   = false;   // asked for by hand: in the sky within a minute, not within the hour of the day's weather
     float    chance[5] = {};
 
     Level    cur;
     float    outdoor   = 1;
     float    lightning = 0;
+    double   drift     = 0;
     float    sea         = 1;
     float    seaStrength = 1;
     uint64_t flashIn   = 0;
@@ -77,4 +84,7 @@ class Weather final {
 
     std::minstd_rand     rnd;
     Tempest::SoundEffect rainSound;
+    bool                 fogNow      = false; // fog started from the menu
+    float                fogStrength = 1;
+    bool                 soundRumbles = false;
   };
