@@ -6,8 +6,6 @@ and brings all three to Android phones as one app that downloads, updates and ru
 
 You need your own copy of the games: Gothic Launcher contains no game assets or scripts.
 
-This branch adds playing Spine mods on Linux and more: see [docs/mods.md](docs/mods.md) (German).
-
 [![Latest release](https://img.shields.io/github/v/release/Solessfir/GothicLauncher?style=for-the-badge&label=Gothic%20Launcher)](https://github.com/Solessfir/GothicLauncher/releases/latest)
 
 ## Screenshots
@@ -33,6 +31,30 @@ On top of upstream OpenGothic:
 - **Distant detail:** progressive-mesh LODs for far objects and their shadows.
 - **Archolos:** Ikarus/LeGo compatibility for The Chronicles of Myrtana, including its crafting, map, music and cutscenes.
 - **Controls:** mouse in menus, dialogues, inventories and the journal; gamepad support with rebinding; auto run; target lock and auto lock; damage numbers; rotating quicksaves.
+
+## Mods and the PC mod starter (`mods` branch)
+
+On top of the features above, for playing on Linux. Details and limits in [docs/mods.md](docs/mods.md) (German).
+Much of it is checked in test runs only, not in long play.
+
+- **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
+  both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
+  A Python version with the same files is in `scripts/modstarter.py`.
+
+  ```sh
+  cmake -S tools/modstarter -B build-modstarter -DCMAKE_BUILD_TYPE=Release
+  cmake --build build-modstarter --parallel
+  build-modstarter/opengothic-modstarter
+  ```
+
+  Build the game first (see [Build Instructions](#build-instructions)). `tools/modstarter/packaging/build-appimage.sh`
+  makes an AppImage, so far only for systems about as new as the one it was built on.
+- **Spine mods:** `-overlay <folder>` puts a mod folder on top of the game; more of what mods ask of Ikarus and LeGo.
+- **Archolos 2.0** (the release as a game of its own) loads from its untouched folder.
+- **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs, autosave, compass, item
+  locator and more, built into the engine rather than taken from Union plugins.
+- **Graphics:** bloom, depth of field, sharpening, weather, sea waves running to the shore, foam.
+- **Free aim** for mods with Gothic Free Aim: first stages, untested.
 
 ## Android features
 
