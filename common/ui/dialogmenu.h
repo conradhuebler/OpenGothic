@@ -91,7 +91,7 @@ class DialogMenu : public Tempest::Widget {
     enum {
       MAX_PRINT = 3,
       ANIM_TIME = 200,
-      QUEUE_WAIT_MAX = 10000,
+      QUEUE_WAIT_MAX = 60000,
       FIGHT_WAIT_MAX = 20000,
       FIGHT_CLOSE_DELAY = 2000,
       };
