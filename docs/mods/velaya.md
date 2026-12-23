@@ -37,6 +37,15 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Offen: Das Türblatt versperrt Orlan weiter kurz den Weg, und Rukhar öffnet in seinem Zustand keine Türen. Beide
   stehen dann bis zu 20 Sekunden an der Tür.
 
+- 🤖 **Trialog der Wegelagerer auf der Brücke:** Der zweite Wegelagerer sprach nie, das Gespräch blieb nach dem ersten
+  Satz stehen. `Npc_ExchangeRoutine` beendet die alte Routine, indem es deren Endzeit auf „jetzt“ setzt. Das
+  unmittelbar folgende `AI_StartState` übernahm diese abgelaufene Zeit, der Gesprächszustand endete beim ersten
+  Durchlauf. Eine abgelaufene Endzeit wird nicht mehr übernommen (gilt für alle Spiele und Mods).
+
+  Geprüft in Testläufen ab einem Spielstand vor der Brücke, mit protokollierten Zeilen: alle 19 Zeilen werden
+  gesprochen, beide kehren auf ihren Posten zurück. **Nicht geprüft:** der Ton (Testläufe ohne Audio), die späteren
+  Brückengespräche und andere Mods.
+
 ## Offen oder gemeldet
 
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto

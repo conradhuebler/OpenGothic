@@ -3007,7 +3007,14 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       AiQueue::Saved saved;
       if(keep)
         saved = queue.take();
-      if(startState(act.func,act.s0,aiState.eTime,act.i0==0)) {
+      // Npc_ExchangeRoutine ends the state of the old routine by setting its end time to now; a state the script starts
+      // right after it must not inherit that (the second guard at the bridge of Velaya dropped out of the talk at once)
+      gtime end = aiState.eTime;
+      if(end<=owner.time()) {
+        auto& r = currentRoutine();
+        end = r.callback.isValid() ? endTime(r) : gtime::endOfTime();
+        }
+      if(startState(act.func,act.s0,end,act.i0==0)) {
         setOther(act.target);
         setVictim(act.victim);
         }
