@@ -94,3 +94,8 @@ State: builds; **not tested** in the game.
 `[PATCHES] dayLength` (menu *Mod-Optionen*, starter) sets the hours of sunshine, 8 to 16, the same before and after
 13:00; default 14 (6:00 to 20:00). Before, the sun rose at 4:45 and set at 21:33. Routines of the characters and the
 change between day and night music keep their own hours. State: seen by the user in play with the default of 14 hours (better than before); other lengths **not tested**.
+
+## Dusk and the moon by day
+
+The direct sun fades over the last hour before sunset (before: within about 17 seconds at the horizon). With moon
+phases on, a risen moon is seen pale by day. State: builds; **not tested** in the game.

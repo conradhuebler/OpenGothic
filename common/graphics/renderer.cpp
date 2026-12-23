@@ -1492,6 +1492,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
     Tempest::Matrix4x4 viewProjectInv;
     uint32_t           isSun = 0;
     float              moonPhase = 0.5f;
+    float              dayMoon   = 0;
     } push;
   push.pos     = Vec2(dx.x,dx.y)/dx.z;
   push.size.x  = 2.f/float(zbuffer.w());
@@ -1509,6 +1510,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   push.GSunIntensity  = isSun ? (GSunIntensity*intencity) : (GMoonIntensity*intencity);
   push.isSun          = isSun ? 1 : 0;
   push.moonPhase      = wview.sky().moonPhase();
+  push.dayMoon        = !isSun && Gothic::settingsGetI("PATCHES","moonPhases")!=0 ? 1.f : 0.f;
   push.sunDir         = d;
   push.viewProjectInv = scene.viewProjectLwcInv();
 
@@ -3812,7 +3814,8 @@ void Renderer::prepareExposure(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     float sunOcclusion = 1.0;
     };
   Push push;
-  push.sunOcclusion = smoothstep(0.0f, 0.01f, sunDir.y);
+  // the sun goes over the last hour before it sets, not within a few seconds at the horizon
+  push.sunOcclusion = smoothstep(0.0f, 0.15f, sunDir.y);
 
   static float override = 0;
   static float add      = 1.5f;

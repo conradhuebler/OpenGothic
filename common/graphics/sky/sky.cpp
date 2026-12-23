@@ -145,7 +145,7 @@ void Sky::updateLight(const gtime gameTime) {
   // float dayTint = std::max(dirY+0.01f, 0.f);
 
   // const  float aDirect    = linearstep(-0.0f, 0.8f, dirY);
-  const  float sunOcclude = smoothstep(0.0f, 0.01f, sun.dir().y);
+  const  float sunOcclude = smoothstep(-0.05f, 0.1f, sun.dir().y);
 
   Vec3 direct;
   direct  = DirectSunLux * Vec3(1.0f);

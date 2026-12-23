@@ -24,6 +24,7 @@ layout(push_constant, std430) uniform UboPush {
   mat4  viewProjectInv;
   uint  isSun;
   float moonPhase; // 0 new, 0.25 first quarter, 0.5 full
+  float dayMoon;   // the moon that has risen is seen by day, too
   } push;
 
 layout(location = 0) in  vec2 uv;
@@ -56,6 +57,7 @@ void main() {
 
   const vec4 clr = texture(sunSprite, uv);
   vec3 lum;
+  vec3 pale = vec3(0); // of the moon against the bright sky, already exposed
   if(push.isSun!=0) {
     //lum = srgbDecode(clr.rgb);
     lum = clr.rgb;
@@ -73,10 +75,12 @@ void main() {
     const float disc  = 1.0 - smoothstep(0.85, 1.1, r2);
     // the dark side keeps a trace of the light of the land
     lum *= mix(share*share, mix(0.03, 1.0, day), disc);
+    pale = srgbDecode(clr.rgb)*(0.15*push.dayMoon*(1.0 - scene.isNight)*disc*day);
     }
 
   lum *= push.GSunIntensity;
   lum *= scene.exposure;
+  lum += pale;
   if(rayIntersect(pos, view, RPlanet)>=0.0) {
     lum = vec3(0.0);
     }
