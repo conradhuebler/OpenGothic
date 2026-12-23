@@ -583,6 +583,7 @@ add_shader(rtsm_omni_compact.comp    rtsm/rtsm_omni_compact.comp)
 add_shader(rtsm_omni_task.comp       rtsm/rtsm_omni_task.comp)
 add_shader(rtsm_omni_primitive.comp  rtsm/rtsm_omni_primitive.comp)
 add_shader(rtsm_omni_raster.comp     rtsm/rtsm_omni_raster.comp)
+add_shader(rtsm_omni_blur.comp       rtsm/rtsm_omni_blur.comp)
 
 # software ray-tracing
 #add_shader(sw_raytracing.comp swrt/sw_raytracing.comp -DANY_HIT -DUNIFORM_TRAVERSE "--target-env" "spirv1.3")

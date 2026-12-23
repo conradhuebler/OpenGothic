@@ -365,7 +365,7 @@ float shadeLight(const vec3 pos, const vec3 normal, const LightSource lx) {
     return 0;
 
   float lambert = max(0.0, -dot(normalize(ldir), normal));
-  float light   = lambert*lightFalloff(factor);
+  float light   = lambert*lightFalloff(factor, lx.nearCap);
   if(light<=0.0)
     return 0;
 

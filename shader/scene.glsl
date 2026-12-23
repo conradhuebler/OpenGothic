@@ -75,13 +75,14 @@ struct SceneDesc {
   vec4  cloudStorm;      // xy: where the storm cloud stands, meters from the camera (x, z); z: how much of it is left to see, 1..0
   vec4  roofMap;         // the highest surface of the level over each place: origin (xz), cells per cm, 1 if there is such a map
   vec4  roofHeight;      // height of code 0 of that map, the height its codes span, 1/size of the map in cells
+  float minBrightness;   // light that every surface gets, whatever the exposure: keeps nights and cellars playable, 0 for none
   };
 
 struct LightSource {
   vec3  pos;
   float range;
   vec3  color;
-  float padd0;
+  float nearCap; // see lightFalloff
   };
 
 struct MorphDesc {

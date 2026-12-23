@@ -51,10 +51,18 @@ Vob::Vob(Vob* parent, World& owner, const zenkit::VirtualObject& vob, Flags flag
     owner.registerVob(registeredName,this);
     }
 
+  bool dynamicLight = false;
+  for(auto& i:vob.children)
+    if(i->type==zenkit::VirtualObjectType::zCVobLight && !reinterpret_cast<const zenkit::VLight&>(*i).is_static)
+      dynamicLight = true;
+
   for(auto& i:vob.children) {
     auto p = Vob::load(this,owner,*i,flags);
-    if(p!=nullptr)
-      child.emplace_back(std::move(p));
+    if(p==nullptr)
+      continue;
+    if(i->type==zenkit::VirtualObjectType::zCVobLight)
+      static_cast<VobLight&>(*p).setHost(vob, dynamicLight);
+    child.emplace_back(std::move(p));
     }
   }
 

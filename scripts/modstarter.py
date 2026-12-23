@@ -88,6 +88,8 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "seaStrength": 100,
           "hazeStrength": 100, "fogStrength": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100,
+          # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
+          "flameLightSmall": 100, "flameLightLarge": 100, "minBrightness": 0,
           # percent of the usual size, items side by side, percent of the height of the screen
           "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 

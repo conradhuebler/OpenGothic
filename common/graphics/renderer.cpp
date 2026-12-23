@@ -520,6 +520,8 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setWaterRipples(settings.waterRipples);
   wview.setWaterFoam(settings.waterFoam);
   wview.setBumpMapping(settings.bumpMapping);
+  // 100 % is about what a surface gets ten steps away from a torch
+  wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
@@ -2048,6 +2050,9 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
   // alloc resources, for omni-lights
   auto& posList        = usesScratch(rtsm.posList,        64*1024*1024); // arbitrary
   auto& outputImageClr = usesImage2d(rtsm.outputImageClr, TextureFormat::R11G11B10UF, zbuffer.size());
+  auto& omniRaw        = usesImage2d(rtsm.omniRaw,        TextureFormat::RGBA16F,     zbuffer.size());
+  auto& omniBlur       = usesImage2d(rtsm.omniBlur,       TextureFormat::RGBA16F,     zbuffer.size());
+  auto& omniEdges      = usesImage2d(rtsm.omniEdges,      TextureFormat::R32U,        tileCount(zbuffer.size(), 16));
   auto& lightTiles     = usesImage2d(rtsm.lightTiles,     TextureFormat::RG32U, tileCount(scene.zbuffer->size(), RTSM_LIGHT_TILE));
   auto& lightBins      = usesImage2d(rtsm.lightBins,      TextureFormat::RG32U, lightsTotal, 1u);
   auto& primTilesOmni  = usesImage2d(rtsm.primTilesOmni,  TextureFormat::R32U, tileCount(zbuffer.size(), RTSM_LIGHT_TILE));
@@ -2214,7 +2219,7 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     push.originLwc = scene.originLwc;
 
     cmd.setPushData(push);
-    cmd.setBinding(0, outputImageClr);
+    cmd.setBinding(0, omniRaw);
     cmd.setBinding(1, sceneUbo);
     cmd.setBinding(2, gbufNormal);
     cmd.setBinding(3, zbuffer);
@@ -2224,8 +2229,38 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     cmd.setBinding(7, buckets.textures());
     cmd.setBinding(8, Sampler::trillinear());
     cmd.setBinding(9, dbg16);
+    cmd.setBinding(10, omniEdges);
 
     cmd.setPipeline(shaders.rtsmRasterOmni);
+    cmd.dispatchThreads(omniRaw.size());
+  }
+
+  // soft edges of the shadows: a flame is no point
+  {
+    struct Push { int32_t dirX = 0, dirY = 0, last = 0; float radius = 0; } push;
+    push.radius = 9.f;
+
+    cmd.setDebugMarker("RTSM-omni-blur");
+    push.dirX = 1;
+    cmd.setPushData(push);
+    cmd.setBinding(0, omniBlur);
+    cmd.setBinding(1, sceneUbo);
+    cmd.setBinding(2, omniRaw);
+    cmd.setBinding(3, zbuffer);
+    cmd.setBinding(4, omniEdges);
+    cmd.setPipeline(shaders.rtsmBlurOmni);
+    cmd.dispatchThreads(omniBlur.size());
+
+    push.dirX = 0;
+    push.dirY = 1;
+    push.last = 1;
+    cmd.setPushData(push);
+    cmd.setBinding(0, outputImageClr);
+    cmd.setBinding(1, sceneUbo);
+    cmd.setBinding(2, omniBlur);
+    cmd.setBinding(3, zbuffer);
+    cmd.setBinding(4, omniEdges);
+    cmd.setPipeline(shaders.rtsmBlurOmni);
     cmd.dispatchThreads(outputImageClr.size());
   }
 

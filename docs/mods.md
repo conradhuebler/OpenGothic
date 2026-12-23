@@ -57,6 +57,39 @@ Regen macht das Land nass, nach einigen Minuten stehen Pfützen; unter Dächern 
 
 Wetter und Wasser im Einzelnen: [weather-water.md](weather-water.md).
 
+### Kerzen, Fackeln und Feuer
+
+Die Welt gibt Kerzen und Lagerfeuern etwa gleich große Lichtreichweiten (3 bis 5 m). Mit dem quadratischen
+Abstandsgesetz der Engine hing die Helligkeit nur an dieser Reichweite: Eine Kerze beleuchtete ein Zimmer wie ein
+Lagerfeuer, beide in der Nähe heller als die Sonne, und das Lagerfeuer endete nach wenigen Metern. Jetzt bestimmt die
+Art der Flamme die Helligkeit. Erkannt wird sie am Objekt, an dem das Licht hängt (Kerze, Öllampe, Fackel und
+Laterne am Pfahl, Lagerfeuer und Herd), sonst am Namen der Lichtvorlage oder daran, dass ein warmes Licht flackert
+(`common/world/voblight.cpp`, Stärken in `common/graphics/lightgroup.cpp`). Kerzen und Öllampen sind schwächer als
+vorher, Lagerfeuer stärker und reichen weiter, Fackeln und Laternen etwa wie vorher.
+
+- Flammen flackern leicht und bewegen sich um wenige Zentimeter. Das Licht eines Lagerfeuers sitzt 60 cm höher als in
+  der Welt, über den Scheiten statt zwischen ihnen.
+- Lichter, die das Original in die Wände eingerechnet hatte (statische Lichter ohne Flamme), leuchten mit halber
+  Helligkeit. Hat eine Flamme zusätzlich ein eigenes bewegtes Licht, bleibt das eingerechnete aus.
+- Mit Software-Strahlenschatten haben die Schatten von Punktlichtern weiche Ränder (`shader/rtsm/rtsm_omni_blur.comp`),
+  und ein Teil jedes Lichts kommt ohne Schatten an, als Ersatz für das Streulicht vom Boden.
+- Regler im Menü *Grafik*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
+  Feuer“ (`flameLightLarge`), je 0 bis 300 %, und „Mindesthelligkeit“ (`minBrightness`, Standard 0): Licht, das jede
+  Fläche mindestens bekommt, damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
+
+Geprüft von der KI im Spielfenster (Velaya und Hauptspiel, 3440x1384, RTX 5070 Ti, Software-Strahlenschatten,
+indirektes Licht Verfahren 4): Lagerfeuer nachts bei klarem Himmel und im Regen sowie mittags; Zimmer mit Kerzen nachts
+und mittags; Marktplatz von Khorinis mit Laternen und ein Tor mit Wandfackeln nachts; die drei Regler über die
+`Gothic.ini` (nicht über das Menü); ein Bild mit Ray-Query-Schatten (`-rtsm 0`).
+Gemessen je Bild: am Lagerfeuer nachts 2,7 ms vorher, 3,5 ms jetzt (Punktlichter 0,4 auf 0,9 ms, dazu 0,2 ms für die
+weichen Ränder); auf dem Marktplatz 2,5 auf 2,7 ms; in einem Zimmer mit vielen Lichtern unverändert.
+
+Nicht geprüft: von Menschen; die Regler im Menü selbst; Fackel in der Hand; Zauberlichter (unverändert, sie kommen
+aus Effekten statt aus der Welt); andere Schattenverfahren im Einzelnen (dort gelten die neuen Helligkeiten, die
+Schatten bleiben hart); andere Mods; Android. Grenzen: Die Flamme selbst (Partikel) ist nicht größer geworden. Welche
+Lichter Flammen sind, folgt aus Namen; ein Mod mit anderen Namen behält dort das alte Verhalten. Der Anteil ohne
+Schatten scheint schwach durch dünne Wände.
+
 ## Bekannte Grenzen
 
 - Spielstände des Originalspiels lassen sich nicht laden.

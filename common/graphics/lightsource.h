@@ -9,6 +9,20 @@ class LightSource final {
   public:
     LightSource();
 
+    // What burns at the place of the light. The world gives a candle and a camp fire ranges of the same size, and the
+    // range alone sets how bright a light is; so the brightness of flames follows from their kind, see LightGroup
+    enum class Flame : uint8_t {
+      None,
+      Candle,
+      Lamp,
+      Torch,
+      Campfire,
+      Baked, // no flame: a light the world had baked into its walls, to stand for the lamps of a room
+      };
+    void                 setFlame(Flame f, float size) { flameKind = f; flameSz = size; }
+    Flame                flame()     const { return flameKind; }
+    float                flameSize() const { return flameSz;   }
+
     Tempest::Vec3        dir() const { return ldir; }
     void                 setDir(const Tempest::Vec3& d);
     void                 setDir(float x,float y,float z);
@@ -65,5 +79,7 @@ class LightSource final {
     float              curRgn = 0;
 
     bool               enable = true;
+    Flame              flameKind = Flame::None;
+    float              flameSz   = 1;
   };
 

@@ -1,0 +1,112 @@
+#version 450
+
+#extension GL_GOOGLE_include_directive    : enable
+#extension GL_ARB_separate_shader_objects : enable
+#extension GL_EXT_samplerless_texture_functions : enable
+
+#include "common.glsl"
+#include "scene.glsl"
+
+// Soft edges for the shadows of point lights. A flame is no point: it has a size and moves, so its shadows have no
+// hard edge. The rays of rtsm_omni_raster start at one point; here the part of the light that got through is spread
+// along the surface, over a fixed width in the world. Two passes, across and down.
+//   source: rgb light behind the shadows, a: brightness without any shadow (first pass)
+//           rgb the part that got through, a as before (second pass)
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant, std430) uniform UboPush {
+  ivec2 dir;
+  int   last;
+  float radius; // in cm
+  } push;
+layout(binding = 0)         uniform  writeonly image2D result;
+layout(binding = 1, std140) uniform  UboScene   { SceneDesc scene; };
+layout(binding = 2)         uniform  texture2D  source;
+layout(binding = 3)         uniform  texture2D  depth;
+layout(binding = 4)         uniform  utexture2D edgeTiles; // 16x16 pixels each: 1 where a shadow has an edge
+
+const int Taps = 4;
+
+bool nearEdge(ivec2 at) {
+  const ivec2 size = textureSize(edgeTiles, 0);
+  const ivec2 tile = at/16;
+  uint ret = 0;
+  for(int y=-1; y<=1; ++y)
+    for(int x=-1; x<=1; ++x)
+      ret |= texelFetch(edgeTiles, clamp(tile + ivec2(x,y), ivec2(0), size-1), 0).x;
+  return ret!=0;
+  }
+
+float linearDepth(float z) {
+  return scene.project[3][2]/(z - scene.project[2][2]);
+  }
+
+vec4 part(ivec2 at) {
+  const vec4 v = texelFetch(source, at, 0);
+  if(push.last!=0)
+    return v;
+  return vec4(v.rgb/max(v.a, 1e-6), v.a);
+  }
+
+void store(ivec2 at, vec4 v) {
+  if(push.last!=0)
+    imageStore(result, at, vec4(v.rgb*v.a, 1)); else
+    imageStore(result, at, v);
+  }
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = textureSize(source, 0);
+  if(any(greaterThanEqual(at, size)))
+    return;
+
+  const vec4 center = part(at);
+  if(center.a<=0) {
+    imageStore(result, at, vec4(0));
+    return;
+    }
+  if(!nearEdge(at)) {
+    store(at, center);
+    return;
+    }
+
+  const float z0     = linearDepth(texelFetch(depth, at, 0).x);
+  // pixels that the width takes at this distance
+  const float pixels = min(push.radius*scene.project[1][1]*0.5*float(size.y)/max(z0, 1.0), 14.0);
+  if(pixels<0.75) {
+    store(at, center);
+    return;
+    }
+
+  // the surface runs on at the slope it has here; what leaves it belongs to another one
+  const ivec2 atA   = clamp(at + push.dir, ivec2(0), size-1);
+  const ivec2 atB   = clamp(at - push.dir, ivec2(0), size-1);
+  const float dA    = linearDepth(texelFetch(depth, atA, 0).x) - z0;
+  const float dB    = z0 - linearDepth(texelFetch(depth, atB, 0).x);
+  const float slope = abs(dA)<abs(dB) ? dA : dB;
+  const float tol   = 3.0 + 0.004*z0;
+
+  const float stride = pixels/float(Taps);
+  vec3  sum  = center.rgb;
+  float wsum = 1.0;
+  for(int i=-Taps; i<=Taps; ++i) {
+    if(i==0)
+      continue;
+    const int   px  = int(round(float(i)*stride));
+    const ivec2 atN = at + push.dir*px;
+    if(px==0 || any(lessThan(atN, ivec2(0))) || any(greaterThanEqual(atN, size)))
+      continue;
+    const vec4 v = part(atN);
+    if(v.a<=0)
+      continue;
+    const float zN = linearDepth(texelFetch(depth, atN, 0).x);
+    const float dz = (zN - (z0 + slope*float(px)))/tol;
+    const float k  = float(i)/float(Taps);
+    const float w  = exp(-2.0*k*k - dz*dz);
+    sum  += v.rgb*w;
+    wsum += w;
+    }
+
+  store(at, vec4(sum/wsum, center.a));
+  }

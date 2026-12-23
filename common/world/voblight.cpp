@@ -1,5 +1,7 @@
 #include "voblight.h"
 
+#include <cctype>
+
 #include "world/objects/lensflare.h"
 #include "world.h"
 
@@ -10,7 +12,26 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     return;
 #endif
 
-  light = world.addLight(vob);
+  light    = world.addLight(vob);
+  preset   = vob.preset;
+  range    = vob.range;
+  isStatic = vob.is_static;
+  flare    = vob.lensflare_fx;
+  for(auto& c:preset)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  for(auto& c:flare)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  if(!vob.is_static && vob.color_animation_list.size()>1 && vob.range>=250.f) {
+    // a light that changes its color and is more red than blue
+    int r = 0, b = 0;
+    for(auto& c:vob.color_animation_list) {
+      r += c.r;
+      b += c.b;
+      }
+    warmFlicker = (r*10 > b*13);
+    }
+  if(parent==nullptr)
+    setHost(vob, false);
   if(!vob.is_static && !vob.on) {
     light.setEnabled(false);
     return;
@@ -42,6 +63,54 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     // unmotivated light blobs in old-mine ("MINE_DARK"/"MINE_DARKLIGHT")
     light.setEnabled(false);
     }
+  }
+
+static bool has(std::string_view s, std::initializer_list<const char*> words) {
+  for(auto w:words)
+    if(s.find(w)!=std::string_view::npos)
+      return true;
+  return false;
+  }
+
+void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
+  using Flame = LightSource::Flame;
+  std::string vis = (host.visual!=nullptr && host.type!=zenkit::VirtualObjectType::zCVobLight) ? host.visual->name : "";
+  for(auto& c:vis)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+
+  Flame f = Flame::None;
+  bool  byVisual = true;
+  if(has(vis, {"CANDLE","KERZE","PENTAGRAMM"}))
+    f = Flame::Candle;
+  else if(has(vis, {"LAMP","LANTERN","LATERN"}))
+    f = Flame::Lamp;
+  else if(has(vis, {"FIREPLACE","BARBQ","STOVE","OFEN","FIRE.PFX","FIRE_MEDIUM.PFX","FIRE_BIG"}))
+    f = Flame::Campfire;
+  else if(has(vis, {"TORCH","FACKEL","LIGHTER","FIRE_COMPLETE"}))
+    f = Flame::Torch;
+  else
+    byVisual = false;
+
+  if(!byVisual && range>=250.f) {
+    // a light of the world mesh or one that stands alone: its preset has to tell. Smaller ones stay as they are:
+    // towns have dozens with a range of 15 cm, only there for their glow
+    if(has(preset, {"TORCH","FACKEL"}) || has(flare, {"TORCH"}))
+      f = Flame::Torch;
+    else if(has(preset, {"FIRE","FEUER"}) && !isStatic)
+      f = Flame::Lamp; // a flame of unknown size
+    else if(warmFlicker)
+      f = range<450.f ? Flame::Lamp : Flame::Torch;
+    }
+  if(f==Flame::None && isStatic)
+    f = Flame::Baked;
+  if(f==Flame::None)
+    return;
+  if(isStatic && dynamicSibling && byVisual) {
+    // the baked light of a flame that has a dynamic one as well: both lit would count the flame twice
+    light.setEnabled(false);
+    return;
+    }
+  light.setFlame(f, range);
   }
 
 void VobLight::moveEvent() {

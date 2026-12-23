@@ -164,7 +164,7 @@ void processLight(const LightSource src, const uint tilePtr, const uint inPrimit
   barrier();
 
   if(laneID==0)
-    primListPtr = allocScratch(numPrimitives+5+4);
+    primListPtr = allocScratch(numPrimitives+5+5);
   barrier();
 
   if(primListPtr==NULL) {
@@ -202,6 +202,7 @@ void insertToList(const LightSource src, ivec2 at) {
   pos.data[ptr + 1] = floatBitsToUint(src.color.g);
   pos.data[ptr + 2] = floatBitsToUint(src.color.b);
   pos.data[ptr + 3] = prevPtr;
+  pos.data[ptr + 4] = floatBitsToUint(src.nearCap);
   }
 
 void main() {

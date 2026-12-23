@@ -99,6 +99,8 @@ void main() {
   color *= ao;
   color *= scene.exposure;
 #endif
+  // a setting of the player: nights and cellars never get darker than this
+  color += linear*ao*(norm.y*0.25+0.75)*scene.minBrightness;
 
   outColor = vec4(color, 1);
   // outColor = vec4(vec3(ao), 0);

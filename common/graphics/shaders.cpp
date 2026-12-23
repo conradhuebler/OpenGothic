@@ -688,6 +688,7 @@ void Shaders::compileShaders() noexcept {
     rtsmTaskOmni     = computeShader("rtsm_omni_task.comp.sprv");
     rtsmPrimOmni     = computeShader("rtsm_omni_primitive.comp.sprv");
     rtsmRasterOmni   = computeShader("rtsm_omni_raster.comp.sprv");
+    rtsmBlurOmni     = computeShader("rtsm_omni_blur.comp.sprv");
 
     // rtsmRendering = computeShader("rtsm_rendering.comp.sprv");
     rtsmRenderingOmni= computeShader("rtsm_omni_rendering.comp.sprv");

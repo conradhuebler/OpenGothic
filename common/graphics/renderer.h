@@ -444,6 +444,8 @@ class Renderer final {
     struct {
       Tempest::StorageImage     outputImage;
       Tempest::StorageImage     outputImageClr;
+      Tempest::StorageImage     omniRaw, omniBlur; // point lights before their shadows get soft edges
+      Tempest::StorageImage     omniEdges;         // tiles of 16 pixels in which such a shadow has an edge
 
       Tempest::StorageImage     pages;
       Tempest::StorageBuffer    visList;

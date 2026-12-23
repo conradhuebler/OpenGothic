@@ -186,7 +186,7 @@ class Shaders {
     Tempest::ComputePipeline rtsmPositionOmni;
     Tempest::ComputePipeline rtsmMeshletOmni, rtsmBackfaceOmni;
     Tempest::ComputePipeline rtsmLightsOmni, rtsmBboxesOmni, rtsmCompactOmni, rtsmTaskOmni;
-    Tempest::ComputePipeline rtsmPrimOmni, rtsmRasterOmni;
+    Tempest::ComputePipeline rtsmPrimOmni, rtsmRasterOmni, rtsmBlurOmni;
 
     Tempest::ComputePipeline rtsmRendering, rtsmRenderingOmni; //reference
     Tempest::RenderPipeline  rtsmDbg;

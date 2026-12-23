@@ -51,6 +51,7 @@ class SceneGlobals final {
       uboGlobalCpu.wetStrength = strength;
       }
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
+    void setMinBrightness(float b) { uboGlobalCpu.minBrightness = b; }
     void setWindAll(bool all) { uboGlobalCpu.windAll = all ? 1.f : 0.f; }
     void setClouds3d(bool on) { uboGlobalCpu.cloudOpt.x = on ? 1.f : 0.f; }
     void setCloudStyle(bool fromPicture, float stormSeed) {
@@ -195,6 +196,7 @@ class SceneGlobals final {
       Tempest::Vec4                   cloudStorm = {}; // xy: the storm cloud, meters from the camera, z: how much of it is left to see
       Tempest::Vec4                   roofMap    = {}; // origin (xz), cells per cm, 1 if there is a map
       Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells
+      float                           minBrightness = 0; // light every surface gets, whatever the exposure
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
