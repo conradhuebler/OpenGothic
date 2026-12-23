@@ -3,6 +3,7 @@
 #include <zenkit/vobs/Trigger.hh>
 
 #include "graphics/meshobjects.h"
+#include "world/objects/pfxemitter.h"
 #include "physics/physicmesh.h"
 #include "abstracttrigger.h"
 
@@ -55,6 +56,7 @@ class MoveTrigger : public AbstractTrigger {
 
     Tempest::Matrix4x4                   pos0;
     MeshObjects::Mesh                    view;
+    PfxEmitter                           pfx;
     PhysicMesh                           physic;
     std::vector<KeyLen>                  keyframes;
     std::vector<zenkit::AnimationSample> moverKeyFrames;
