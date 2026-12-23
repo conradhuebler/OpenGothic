@@ -723,12 +723,14 @@ void GameMenu::initModPage() {
 
   constexpr int top=1650, bottom=6700;
   if(page==nullptr) {
-    int y=2300;
+    // the entries move together when there are many pages
+    const int step=std::min(700,(bottom-2000)/int(ModOptions::pages().size()));
+    int       y   =2000;
     for(auto& p:ModOptions::pages()) {
       auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),0,y,8192,500,Flag::SELECTABLE|Flag::CENTERED);
       item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
       item.handle->on_sel_action_s[0]=p.menu;
-      y+=700;
+      y+=step;
       }
     }
   else {

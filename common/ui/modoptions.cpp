@@ -87,17 +87,21 @@ const std::vector<Page>& ModOptions::pages() {
       {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing. Default: as set by GI in the graphics menu.", {-1,0,1,2,3,4}, "",
        "Default|Off|Method 1|Method 2|Method 3|Method 4"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_WATER", "Water and weather", "Waves, foam, rain, thunderstorms, gales and fog.", {
+    {"OPENGOTHIC_MODOPTIONS_WATER", "Sea and water", "Waves, foam and ripples.", {
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
       {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
-      {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
       {"seaStrength",     P, Kind::Range,  "Rough sea",         "Height of the waves of the sea, with weather and swell.", steps(0,200,10), " %"},
-      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
-      {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_SKY", "Clouds, haze and wind", "How the weather looks.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "The clouds take their shape from the sky pictures of the game. Off: computed."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth instead of a flat deck. Costs speed."},
+      {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
+      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind of the weather blows. 0 for a calm.", steps(0,200,10), " %"},
+      {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WEATHER", "Weather", "Random weather and starting it at once.", {
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
       {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All five together 100 % at most.", percent, " %"},
       {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
