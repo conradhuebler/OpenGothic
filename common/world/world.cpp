@@ -866,8 +866,12 @@ auto World::freeAimPoint() const -> std::optional<FreeAim> {
     return std::nullopt;
   fwd /= fwd.length();
 
-  // start beside the hero, so that nothing behind him is hit
-  const auto from = eye + fwd*(npcPlayer->centerPosition()-eye).length();
+  // Start abreast of the hero, so that nothing behind him is hit. Measured along the ground: the distance to the hero
+  // taken along a view that looks down would start well in front of him and leave out what is close.
+  const auto  hero = npcPlayer->centerPosition()-eye;
+  const float flat = fwd.x*fwd.x + fwd.z*fwd.z;
+  const float t    = flat>0.01f ? (hero.x*fwd.x + hero.z*fwd.z)/flat : hero.length();
+  const auto  from = eye + fwd*std::max(0.f,t);
   const auto to   = from + fwd*5000.f;
   const auto hit  = physic()->rayNpc(from,to,npcPlayer);
   FreeAim ret;

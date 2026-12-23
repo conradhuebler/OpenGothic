@@ -47,7 +47,10 @@ Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für s
   **Vorwärts** (W) zum Schießen.
 - **Bedienung, Gothic-2-Tasten:** Parade-Taste halten, dann Aktionstaste.
 - **Zielen:** Die Maus dreht den Helden und kippt die Kamera. Eine Zielsperre wird dabei gelöst.
-- **Kamera:** Bei gezogener Waffe über der Schulter, mit den Werten der Kamera `CamModGFA` aus GFA.
+- **Kamera:** Bei gezogener Waffe über der Schulter, mit den Werten der Kamera `CamModGFA` aus GFA. Die Blickrichtung folgt
+  immer der Maus; Wände und Decken rücken die Kamera nur näher (ungeprüft).
+- **Nahe Ziele:** Der Zielstrahl beginnt neben dem Helden, am Boden gemessen; der Held dreht sich nicht von selbst zum
+  Gegner (ungeprüft).
 - **Fadenkreuz:** vom Programm gezeichnet, gelb über einer Figur.
 - **Fertigkeit:** Sie streut den Pfeil nach der Formel und den Vorgaben von GFA, mit der Trefferchance des Talents als
   Genauigkeit. Bei 100 % weicht er höchstens 10 cm ab, bei wenig Fertigkeit 46 bis 75 cm.

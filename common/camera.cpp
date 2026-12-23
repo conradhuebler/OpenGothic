@@ -548,10 +548,14 @@ bool Camera::isFreeAim() const {
   auto w = Gothic::inst().world();
   if(camMarvinMod!=M_Normal || fpEnable || lbEnable || w==nullptr)
     return false;
-  // spells are only aimed with Gothic Free Aim
-  if(camMod==Magic)
-    return w->script().dmaFreeAim();
-  return camMod==Ranged && w->script().freeAim();
+  if(camMod!=Ranged && camMod!=Magic)
+    return false;
+  // Gothic II takes the ranged camera for magic too; spells are only aimed with Gothic Free Aim
+  if(w->script().dmaFreeAim())
+    return true;
+  const auto pl = w->player();
+  return pl!=nullptr && (pl->weaponState()==WeaponState::Bow || pl->weaponState()==WeaponState::CBow) &&
+         w->script().freeAim();
   }
 
 const zenkit::ICamera& Camera::cameraDef() const {
@@ -954,6 +958,17 @@ void Camera::tickThirdPerson(float dtF) {
 
   auto dir = Vec3{0,0,1};
   rotOffsetMat.project(dir);
+
+  if(isFreeAim()) {
+    // The view follows the mouse, whatever is in the way: walls and ceilings only bring the camera closer. The steep
+    // fallback view below would take the aim away from the player.
+    const auto aimed = calcLookAtAngles(inter.target + dir*range, inter.target, inter.rotOffset, state.spin);
+    if(def.collision!=0)
+      range = std::max(30.f, calcCameraColision(inter.target, dir, aimed, range));
+    origin = inter.target + dir*range;
+    angles = aimed;
+    return;
+    }
 
   if(true && def.collision!=0) {
     auto rotation = calcLookAtAngles(inter.target + dir*range, inter.target, inter.rotOffset, state.spin);
