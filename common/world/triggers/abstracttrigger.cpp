@@ -47,6 +47,14 @@ AbstractTrigger::AbstractTrigger(Vob* parent, World &world, const zenkit::Virtua
     respondToObject    = trigger.respond_to_object;
     }
 
+  // The others draw their visual themselves
+  if(data.type!=VirtualObjectType::zCMover && data.type!=VirtualObjectType::zCPFXController &&
+     data.type!=VirtualObjectType::zCCSCamera && data.visual!=nullptr && !data.visual->name.empty()) {
+    // spikes and pits of Archolos are the damage they deal
+    visual.setVisual(data,world,false);
+    visual.setObjMatrix(transform());
+    }
+
   world.addTrigger(this);
   }
 
@@ -141,6 +149,11 @@ void AbstractTrigger::onGotoMsg(const TriggerEvent&) {
 
 void AbstractTrigger::moveEvent() {
   boxNpc.setPosition(position()+bboxOrigin);
+  visual.setObjMatrix(transform());
+  }
+
+void AbstractTrigger::setVobVisual(bool show, bool collideDynamic) {
+  visual.setShown(show,collideDynamic ? 1 : 0,world,transform());
   }
 
 bool AbstractTrigger::hasTicksEnabled() const {

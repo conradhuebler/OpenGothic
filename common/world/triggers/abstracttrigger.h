@@ -7,6 +7,7 @@
 #include "world/objects/vob.h"
 #include "world/collisionzone.h"
 #include "physics/dynamicworld.h"
+#include "graphics/objvisual.h"
 
 class Npc;
 class World;
@@ -71,6 +72,7 @@ class AbstractTrigger : public Vob {
     virtual void                 onUntrigger(const TriggerEvent& evt);
     virtual void                 onGotoMsg(const TriggerEvent& evt);
     void                         moveEvent() override;
+    void                         setVobVisual(bool show, bool collideDynamic) override;
 
     bool                         isTouchable() const { return reactToOnTouch; }
     bool                         hasTicksEnabled() const;
@@ -84,6 +86,7 @@ class AbstractTrigger : public Vob {
     Cb                           callback;
     DynamicWorld::BBoxBody       box;
     CollisionZone                boxNpc;
+    ObjVisual                    visual;
     Tempest::Vec3                bboxSize, bboxOrigin;
 
     uint64_t                     fireDelay          = 0;
