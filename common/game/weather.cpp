@@ -111,7 +111,9 @@ Weather::Day Weather::plan(int64_t day) const {
     }
   // Fog comes in the morning, the rest at any time of the day
   const float start = ret.kind==Fog ? 4.f + 3.f*hash01(uint64_t(day)*4u+1u) : 5.f + 13.f*hash01(uint64_t(day)*4u+1u);
-  const float hours = 2.f + 5.f*hash01(uint64_t(day)*4u+2u);
+  // a thunderstorm passes in about an hour; the other weathers stay two to seven hours
+  const float span  = hash01(uint64_t(day)*4u+2u);
+  const float hours = ret.kind==Storm ? 0.75f + 0.5f*span : 2.f + 5.f*span;
   ret.begin = int64_t(start*float(hourMs));
   ret.end   = ret.begin + int64_t(hours*float(hourMs));
   ret.power = 0.6f + 0.4f*hash01(uint64_t(day)*4u+3u);
