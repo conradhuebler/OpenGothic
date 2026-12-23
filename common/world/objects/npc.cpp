@@ -726,8 +726,12 @@ void Npc::onNoHealth(bool death, HitSound sndMask) {
   updateWeaponSkeleton();
 
   setOther(lastHit);
+  // B_RemoveNpc queues AI_Teleport to TOT and kills the character in the same call: his body belongs there, not where he stood
+  const bool removed = death && !isPlayer() && aiQueue.hasTeleport(owner.deadPoint());
   clearAiQueue();
   attachToPoint(nullptr);
+  if(removed)
+    setPosition(owner.deadPoint().position());
 
   const char* svm   = death ? "SVM_%d_DEAD" : "SVM_%d_AARGH";
   const char* state = death ? "ZS_Dead"     : "ZS_Unconscious";

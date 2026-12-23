@@ -158,6 +158,13 @@ bool AiQueue::hasStartState(ScriptFn stateFn) const {
   return false;
   }
 
+bool AiQueue::hasTeleport(const WayPoint& to) const {
+  for(auto& i:aiActions)
+    if(i.act==AI_Teleport && i.point==&to)
+      return true;
+  return false;
+  }
+
 void AiQueue::onWldItemRemoved(const Item& itm) {
   for(auto& i:aiActions)
     if(i.item==&itm)
