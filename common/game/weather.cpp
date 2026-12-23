@@ -51,13 +51,19 @@ void Weather::setupSettings() {
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
   Kind started = Clear;
   const std::pair<const char*,Kind> switches[] = {
-    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowStorm",Storm}, {"weatherNowFog",Fog}};
+    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowStorm",Storm}};
   for(auto& [key,kind]:switches)
     if(Gothic::settingsGetI("PATCHES",key)!=0)
       started = kind;
-  if(started!=now) {
-    now   = started;
-    quick = true;
+  // fog comes on top of any of them
+  const bool  misty    = Gothic::settingsGetI("PATCHES","weatherNowFog")!=0;
+  const float density  = Gothic::settingsGetF("PATCHES","fogStrength");
+  const float thickness = std::isfinite(density) ? std::clamp(density, 0.f, 200.f)*0.01f : 1.f;
+  if(started!=now || misty!=fogNow || thickness!=fogStrength) {
+    now         = started;
+    fogNow      = misty;
+    fogStrength = thickness;
+    quick       = true;
     }
   chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
@@ -123,7 +129,7 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
       storm = true;
       return {1.f, 1.f, stormMist, 1.f, 1.f, 1.f};
     case Fog:
-      return {0.4f, 0.f, 1.f};
+      break;
     }
   if(!enabled)
     return {};
@@ -145,7 +151,7 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
       storm = !early;
       return {1.f, early ? 0.f : 1.f, early ? 0.f : stormMist, early ? 0.f : 1.f, 1.f, 1.f};
     case Fog:
-      return {0.4f, 0.f, early ? 0.f : day.power};
+      return {hash01(uint64_t(time.day())*4u+1000003u), 0.f, early ? 0.f : day.power};
     }
   return {};
   }
@@ -162,7 +168,18 @@ Vec4 Weather::deck() const {
 
 void Weather::tick(GameSession& game, uint64_t dt) {
   bool        storm = false;
-  const Level to    = target(game.time(), storm);
+  Level       to    = target(game.time(), storm);
+  // Fog drifts in thicker and thinner banks, a new level every quarter of an hour
+  if(fogNow)
+    to.fog = std::max(to.fog, 1.f);
+  if(to.fog>0) {
+    const int64_t quarter = hourMs/4;
+    const int64_t at      = int64_t(game.time().toInt());
+    const float   k       = float(at%quarter)/float(quarter);
+    auto          level   = [](int64_t i) { return 0.45f + 0.55f*hash01(uint64_t(i)*4u+2000003u); };
+    const float   bank    = level(at/quarter) + (level(at/quarter+1)-level(at/quarter))*k*k*(3.f-2.f*k);
+    to.fog = std::min(to.fog*bank*fogStrength, 1.f);
+    }
 
   // Under a roof it does not rain. Rooms are the closed parts of the world the scripts know by name
   bool indoor = false;

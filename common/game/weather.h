@@ -84,5 +84,7 @@ class Weather final {
 
     std::minstd_rand     rnd;
     Tempest::SoundEffect rainSound;
+    bool                 fogNow      = false; // fog started from the menu
+    float                fogStrength = 1;
     bool                 soundRumbles = false;
   };

@@ -245,6 +245,8 @@ const Entry entries[] = {
   {"The waves of the sea run to the shore and break there.",
    "Meereswellen laufen auf die Küste zu und brechen dort.", nullptr, nullptr},
   {"Rough sea", "Seegang", nullptr, nullptr},
+  {"Fog density", "Nebeldichte", nullptr, nullptr},
+  {"Thickness of fog and of the mist in rain. 0 for none.", "Dichte von Nebel und Regendunst. 0 für keinen.", nullptr, nullptr},
   {"  start now", "  jetzt starten", nullptr, nullptr},
   {"This weather comes up now, within a minute. No rain indoors.", "Dieses Wetter zieht jetzt auf, in einer Minute. Nicht in Räumen.", nullptr, nullptr},
   {"Locate loot", "Auch Beute markieren", nullptr, nullptr},

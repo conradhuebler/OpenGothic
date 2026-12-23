@@ -380,6 +380,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherNowRain",    0);
   defaults->set("PATCHES", "weatherNowStorm",   0);
   defaults->set("PATCHES", "weatherNowFog",     0);
+  defaults->set("PATCHES", "fogStrength",       100);
   // Bluish haze over distance in percent
   defaults->set("PATCHES", "hazeStrength",      100);
   // Always visible stats, the keys and defaults of the patch SAIS

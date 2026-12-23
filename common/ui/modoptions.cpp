@@ -93,6 +93,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
       {"seaStrength",     P, Kind::Range,  "Rough sea",         "Height of the waves of the sea, with weather and swell.", steps(0,200,10), " %"},
+      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
       {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All four together 100 % at most.", percent, " %"},
       {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
@@ -181,8 +182,8 @@ void ModOptions::write(const Option& opt, State& state, int index) {
     return;
     }
   // one weather at a time
-  if(value!=0 && std::string_view(opt.key).starts_with("weatherNow"))
-    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm","weatherNowFog"})
+  if(value!=0 && std::string_view(opt.key).starts_with("weatherNow") && std::string_view(opt.key)!="weatherNowFog")
+    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm"})
       if(std::string_view(other)!=opt.key)
         Gothic::settingsSetI(opt.section,other,0);
   Gothic::settingsSetI(opt.section,opt.key,value);
