@@ -36,7 +36,8 @@ const std::vector<Page>& ModOptions::pages() {
   static const auto  percent = steps(0,100,5);
 
   static const std::vector<Page> ret = {
-    {"OPENGOTHIC_MODOPTIONS_DISPLAY", "Display", "Experience bar, stats, compass and quest log.", {
+    {"OPENGOTHIC_MODOPTIONS_DISPLAY", "Display", "Size of the interface, experience bar, stats, compass and quest log.", {
+      {"interfaceSize", P, Kind::Range, "Interface size",     "Menus, journal, inventory, dialogs and displays, if there is room.", steps(70,250,10), " %"},
       {"xpBar",       P, Kind::Switch, "Experience bar",      "Shows the experience towards the next level."},
       {"stats",       P, Kind::Switch, "Show stats",          "Time, learning points, experience, gold and ammunition.", {}, "", "", "SAIS_GOLD-C.TEX"},
       {"compass",     P, Kind::Switch, "Compass",             "Compass in the top right corner.", {}, "", "", "PATCH_COMPASS_BACK-C.TEX"},

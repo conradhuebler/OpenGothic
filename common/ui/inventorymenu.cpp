@@ -1010,12 +1010,15 @@ bool InventoryMenu::updateLayout() {
   const int    grids    = int(pagesCount());
   const int    border   = std::max(sidePadding,margins().left) + std::max(sidePadding,margins().right);
 
-  scale = Gothic::interfaceScale(this);
-  float zoom = float(std::clamp(Gothic::settingsGetI("PATCHES","inventoryScale"),50,200))/100.f;
+  const float interfaceZoom = Gothic::interfaceZoom(this);
+  scale = Gothic::interfaceScale(this)/interfaceZoom;
+  float zoom = interfaceZoom*float(std::clamp(Gothic::settingsGetI("PATCHES","inventoryScale"),50,200))/100.f;
   if(zoom>1.f) {
-    // as large as leaves room for three rows, and for five columns on both sides
+    // as large as leaves room for three rows and all tabs, and for five columns on both sides
     const int fixed = headerTop() + headerSpacing + std::max(20,margins().bottom);
-    const int maxH  = headerHeight() + infoHeight() + 3*slotSize().h;
+    const int padd  = int(10*scale);
+    const int tabsH = categories.empty() ? 0 : int(categories.size()+1)*(Resources::font(scale).pixelSize()+padd) + padd;
+    const int maxH  = headerHeight() + infoHeight() + std::max(3*slotSize().h,tabsH);
     const int maxW  = 2*5*slotSize().w + tabsWidth();
     zoom = std::min({zoom, float(h()-fixed)/float(maxH), float(w()-border)/float(maxW)});
     zoom = std::max(zoom,1.f);

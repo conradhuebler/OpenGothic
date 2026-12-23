@@ -260,6 +260,6 @@ void ConsoleWidget::printLine(std::string_view s) {
 
 void ConsoleWidget::updateSizeHint() {
   const float scale = Gothic::interfaceScale(this);
-  setSizeHint(int(1024*scale), int(256*scale));
+  setSizeHint(std::min(int(1024*scale),std::max(1024,mainWindow.w())), int(256*scale));
   }
 

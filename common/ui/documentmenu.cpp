@@ -82,15 +82,20 @@ void DocumentMenu::keyUpEvent(KeyEvent&) {
   }
 
 void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
-  scale = Gothic::interfaceScale(this);
   float mw = 0, mh = 0;
   for(auto& i:document.pages) {
     auto back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
     if(!back)
       continue;
-    mw += float(back->w())*scale;
-    mh = std::max(mh,float(back->h())*scale);
+    mw += float(back->w());
+    mh = std::max(mh,float(back->h()));
     }
+
+  // a single page is squeezed to the width below, a book has to fit as a whole
+  const float fitW = document.pages.size()>1 ? mw : std::min(mw,800.f+float(document.margins.xMargin()));
+  scale = Gothic::interfaceScale(this,Size(int(fitW),int(mh)));
+  mw *= scale;
+  mh *= scale;
 
   float maxW = float(800.f+float(document.margins.xMargin()))*scale;
   if(document.pages.size()>1) {
@@ -189,7 +194,9 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
       p.pushState();
       p.translate(cx,cy);
       p.rotate(-pl->rotation()-90);
-      p.drawRect(-cursor->w()/2,-cursor->h()/2, cursor->w(),cursor->h());
+      const float zoom = Gothic::interfaceZoom(this);
+      const int   cw   = int(float(cursor->w())*zoom), ch = int(float(cursor->h())*zoom);
+      p.drawRect(-cw/2,-ch/2,cw,ch, 0,0,cursor->w(),cursor->h());
       p.popState();
       }
     x+=w;

@@ -79,6 +79,7 @@ const QVector<Default>& Options::values() {
     {"weatherPace",           50     },
     {"windStrength",         100     },
     {"wetnessStrength",      100     },
+    {"interfaceSize",        100     },
     {"inventoryScale",       100     },
     {"invMaxColumns",        5       },
     {"itemPreviewSize",      50      },
@@ -101,6 +102,7 @@ const QVector<Page>& Options::pages() {
   static const QVector<Page> ret = {
     {"display", T("Anzeige"), T("Was zusätzlich im Bild steht."), {
       {T("Bildschirm"), {
+        {"interfaceSize", Kind::Range, T("Oberflächengröße"),  T("Größe von Menüs, Logbuch, Inventar, Dialogen und Anzeigen, soweit auf dem Bildschirm Platz ist."), nullptr, steps(70,250,10), T(" %")},
         {"xpBar",       Kind::Switch, T("Erfahrungsleiste"),   T("Zeigt oben rechts die Erfahrung bis zur nächsten Stufe.")},
         {"stats",       Kind::Switch, T("Werte anzeigen"),     T("Uhrzeit, Lernpunkte, Erfahrung, Gold und Munition immer im Bild.")},
         {"compass",     Kind::Switch, T("Kompass"),            T("Kompass oben rechts.")},

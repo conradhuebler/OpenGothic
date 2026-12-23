@@ -89,7 +89,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "hazeStrength": 100, "fogStrength": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
-          "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
+          "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
 # Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
@@ -476,7 +476,8 @@ def window(cfg):
     row.addWidget(sea)
     sizes = QtWidgets.QHBoxLayout()
     numbers = {strength: "sprintStrength", sea: "seaStrength"}
-    for name, text, low, high, step, unit in (("inventoryScale", "Inventargröße:", 70, 200, 10, " %"),
+    for name, text, low, high, step, unit in (("interfaceSize", "Oberflächengröße:", 70, 250, 10, " %"),
+                                              ("inventoryScale", "Inventargröße:", 70, 200, 10, " %"),
                                               ("invMaxColumns", "Inventarspalten:", 3, 15, 1, ""),
                                               ("itemPreviewSize", "Großes Bild, Anteil der Höhe:", 20, 90, 5, " %")):
         box = QtWidgets.QSpinBox()

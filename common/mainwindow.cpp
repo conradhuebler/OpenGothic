@@ -358,7 +358,9 @@ void MainWindow::paintEvent(PaintEvent& event) {
           int lh = int(area.h*0.05);
           drawLoading(p,SafeArea::center(w(),lw,margins().left,margins().right), area.y+int(area.h*0.75), lw, lh);
           } else {
-          drawLoading(p,area.x+int(area.w*0.92)-loadBox->w(), area.y+int(area.h*0.12), loadBox->w(),loadBox->h());
+          const float zoom = Gothic::interfaceZoom(this);
+          const int   lw   = int(float(loadBox->w())*zoom), lh = int(float(loadBox->h())*zoom);
+          drawLoading(p,area.x+int(area.w*0.92)-lw, area.y+int(area.h*0.12), lw,lh);
           }
         }
       }
@@ -2421,7 +2423,8 @@ void MainWindow::render(){
       video.paintEvent(p);
       }
     else if(needToUpdate() || refreshFps || Gothic::inst().checkLoading()!=Gothic::LoadState::Idle) {
-      const float fpsDensity = std::max(uiScale(),1.f);
+      updateCustomCursor(); // the size of the interface may have changed
+      const float fpsDensity = std::max(uiScale(),1.f)*Gothic::interfaceZoom(this);
       const int fpsMargin = int(16.f*fpsDensity);
       const auto& fpsFont = Resources::font(fpsDensity);
 #if defined(__MOBILE_PLATFORM__)

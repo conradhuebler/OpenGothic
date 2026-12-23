@@ -292,7 +292,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "quickLootMouse",  0);
   // What quick loot picks up from the ground never counts as theft
   defaults->set("PATCHES", "quickLootNoTheft",1);
-  // Percent of the usual size of the inventory
+  // Percent of the usual size of the whole interface: menus, journal, inventory, dialogs and displays
+  defaults->set("PATCHES", "interfaceSize",   100);
+  // Percent of the usual size of the inventory, on top of the size of the interface
   defaults->set("PATCHES", "inventoryScale",  100);
   // The selected item large in front of the world, percent of the height of the screen
   defaults->set("PATCHES", "itemPreview",     1);
@@ -691,24 +693,48 @@ void Gothic::setMarvinEnabled(bool m) {
   isMarvin = m;
   }
 
-float Gothic::interfaceScale(const Tempest::Widget* w) {
-  float mul = 1;
-  if(instance->opts.interfaceScale>0.0)
-    mul = instance->opts.interfaceScale;
-
-  while(w->owner()!=nullptr) {
+static const Tempest::Widget* rootWidget(const Tempest::Widget* w) {
+  while(w->owner()!=nullptr)
     w = w->owner();
-    }
-  if(auto window = dynamic_cast<const MainWindow*>(w)) {
-    const float scale = window->uiScale() * mul;
+  return w;
+  }
+
+// The scale without the size setting
+static float baseInterfaceScale(const MainWindow& window, float mul) {
+  const float scale = window.uiScale() * mul;
 #if defined(__MOBILE_PLATFORM__)
-    const auto area = window->clientRect();
-    return std::min(scale,std::min(float(area.w)/800.f,float(area.h)/600.f));
+  const auto area = window.clientRect();
+  return std::min(scale,std::min(float(area.w)/800.f,float(area.h)/600.f));
 #else
-    return scale;
+  return scale;
 #endif
-    }
-  return mul;
+  }
+
+float Gothic::interfaceScale(const Tempest::Widget* w) {
+  // the menus of Gothic are windows of 640x480
+  return interfaceScale(w,Tempest::Size(640,480));
+  }
+
+float Gothic::interfaceScale(const Tempest::Widget* w, Tempest::Size size) {
+  const float mul    = instance->opts.interfaceScale>0.f ? instance->opts.interfaceScale : 1.f;
+  const auto* window = dynamic_cast<const MainWindow*>(rootWidget(w));
+  if(window==nullptr)
+    return mul;
+
+  const float base = baseInterfaceScale(*window,mul);
+  const float zoom = float(std::clamp(settingsGetI("PATCHES","interfaceSize"),50,300))/100.f;
+  if(zoom<=1.f)
+    return base*zoom;
+  const auto  area = window->clientRect();
+  const float fit  = std::min(float(area.w)/float(std::max(size.w,1)),float(area.h)/float(std::max(size.h,1)));
+  return std::max(base,std::min(base*zoom,fit));
+  }
+
+float Gothic::interfaceZoom(const Tempest::Widget* w) {
+  const float mul    = instance->opts.interfaceScale>0.f ? instance->opts.interfaceScale : 1.f;
+  const auto* window = dynamic_cast<const MainWindow*>(rootWidget(w));
+  const float base   = window!=nullptr ? baseInterfaceScale(*window,mul) : 0.f;
+  return base>0.f ? interfaceScale(w)/base : 1.f;
   }
 
 bool Gothic::isBenchmarkMode() const {
