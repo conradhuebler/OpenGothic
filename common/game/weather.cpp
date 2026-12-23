@@ -5,6 +5,7 @@
 #include <Tempest/Sound>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <vector>
 
 #include "game/gamesession.h"
@@ -25,6 +26,10 @@ static float hash01(uint64_t v) {
   v ^= v >> 31;
   return float(v >> 40)/float(1ull << 24);
   }
+
+// How much the air thickens under rain and in a thunderstorm, as a share of fog weather
+static constexpr float rainMist  = 0.2f;
+static constexpr float stormMist = 0.3f;
 
 static float approach(float value, float target, float step) {
   return value + std::clamp(target-value, -step, step);
@@ -106,17 +111,17 @@ static const float rainDark = 0.55f;
 Weather::Level Weather::target(gtime time, bool& storm) const {
   storm = false;
   if(forced)
-    return {1.f, 0.9f, 0.f, 0.f, rainDark};
+    return {1.f, 0.9f, rainMist, 0.f, rainDark};
   switch(now) {
     case Clear:
       break;
     case Overcast:
       return {1.f, 0.f, 0.f};
     case Rain:
-      return {1.f, 0.9f, 0.f, 0.f, rainDark};
+      return {1.f, 0.9f, rainMist, 0.f, rainDark};
     case Storm:
       storm = true;
-      return {1.f, 1.f, 0.f, 1.f, 1.f, 1.f};
+      return {1.f, 1.f, stormMist, 1.f, 1.f, 1.f};
     case Fog:
       return {0.4f, 0.f, 1.f};
     }
@@ -135,10 +140,10 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
     case Overcast:
       return {0.75f + 0.25f*day.power, 0.f, 0.f};
     case Rain:
-      return {1.f, early ? 0.f : day.power, 0.f, 0.f, rainDark*day.power};
+      return {1.f, early ? 0.f : day.power, early ? 0.f : rainMist*day.power, 0.f, rainDark*day.power};
     case Storm:
       storm = !early;
-      return {1.f, early ? 0.f : 1.f, 0.f, early ? 0.f : 1.f, 1.f, 1.f};
+      return {1.f, early ? 0.f : 1.f, early ? 0.f : stormMist, early ? 0.f : 1.f, 1.f, 1.f};
     case Fog:
       return {0.4f, 0.f, early ? 0.f : day.power};
     }
@@ -193,7 +198,8 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   // the slider scales the whole sea, so it shows on a calm day too
   sea = std::min(seaStrength*(1.f + wind + swell(game.time())), 3.f);
 
-  if(storm && cur.rain>0.6f)
+  // distant flashes already from the towers, before the first drop
+  if(storm && (cur.rain>0.6f || cur.tower>0.5f))
     tickLightning(dt); else
     flashIn = 0;
   lightning *= std::exp(-sec/0.12f);
@@ -224,6 +230,32 @@ void Weather::tickLightning(uint64_t dt) {
   thunderIn = 400 + rnd()%2500;
   }
 
+// Keeps the first seconds of a RIFF sound, cut at a block of its data
+static void shortenWav(std::vector<uint8_t>& data, float seconds) {
+  auto u32 = [&](size_t at) { uint32_t v=0; std::memcpy(&v,data.data()+at,4); return v; };
+  uint32_t bytesPerSec=0, block=1;
+  for(size_t at=12; at+8<=data.size();) {
+    const uint32_t size = u32(at+4);
+    if(std::memcmp(data.data()+at,"fmt ",4)==0 && at+24<=data.size()) {
+      uint16_t align=1;
+      bytesPerSec = u32(at+16);
+      std::memcpy(&align,data.data()+at+20,2);
+      block = std::max<uint32_t>(1,align);
+      }
+    else if(std::memcmp(data.data()+at,"data",4)==0) {
+      uint32_t keep = uint32_t(float(bytesPerSec)*seconds)/block*block;
+      if(keep==0 || keep>=size || at+8+keep>data.size())
+        return;
+      std::memcpy(data.data()+at+4,&keep,4);
+      data.resize(at+8+keep);
+      const uint32_t riff = uint32_t(data.size()-8);
+      std::memcpy(data.data()+4,&riff,4);
+      return;
+      }
+    at += 8+size+(size&1);
+    }
+  }
+
 void Weather::tickSound(GameSession& game) {
   // Muffled under a roof
   const float volume = cur.rain*(0.35f + 0.65f*outdoor);
@@ -231,11 +263,19 @@ void Weather::tickSound(GameSession& game) {
     rainSound = SoundEffect();
     return;
     }
+  // The rain of the game has rumbles of thunder in its second half: plain rain plays the calm beginning only
+  const bool rumble = cur.storm>0.2f;
+  if(rumble!=soundRumbles) {
+    soundRumbles = rumble;
+    rainSound    = SoundEffect();
+    }
   if(rainSound.isEmpty() || rainSound.isFinished()) {
     try {
       std::vector<uint8_t> data;
       if(!Resources::getFileData("RAIN_01.WAV", data))
         return;
+      if(!rumble)
+        shortenWav(data,8.f);
       MemReader rd(data);
       rainSound = game.loadSound(Tempest::Sound(rd));
       rainSound.play();

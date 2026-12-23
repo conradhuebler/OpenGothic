@@ -84,4 +84,5 @@ class Weather final {
 
     std::minstd_rand     rnd;
     Tempest::SoundEffect rainSound;
+    bool                 soundRumbles = false;
   };
