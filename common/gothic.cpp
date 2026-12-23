@@ -282,6 +282,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);
   defaults->set("PATCHES", "dofGameplay",     0);
+  // The moon waxes and wanes
+  defaults->set("PATCHES", "moonPhases",      1);
   // The hero slides along walls and around edges instead of standing still
   // off: in play it pushed the hero about at doors and objects
   defaults->set("PATCHES", "smoothCollision", 0);

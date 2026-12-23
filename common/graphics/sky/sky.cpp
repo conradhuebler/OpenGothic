@@ -150,7 +150,15 @@ void Sky::updateLight(const gtime gameTime) {
   direct  = DirectSunLux * Vec3(1.0f);
 
   ambient  = DirectSunLux  * float(1.0/M_PI) * groundAlbedo * sunOcclude;
-  ambient += DirectMoonLux * float(1.0/M_PI) * groundAlbedo;
+  // [PATCHES] moonPhases: a month of 29.5 days; the night before the first day of a new game shows a waxing moon
+  phase = 0.5f;
+  if(Gothic::settingsGetI("PATCHES","moonPhases")!=0) {
+    const float days = float(gameTime.day()) + float(gameTime.timeInDay().toInt())/float(gtime(1,0,0).toInt());
+    phase = std::fmod((days+8.f)/29.53f, 1.f);
+    }
+  // a thin moon lights the night less, but never so little that nothing is left to see
+  const float lit = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
+  ambient += DirectMoonLux * (0.5f + 0.5f*lit) * float(1.0/M_PI) * groundAlbedo;
   // ambient *= 0.78f; // atmosphere transmission is in shader
   ambient *= 0.68f;           // NdotL prediction
   ambient *= 0.5;             // maybe in shadow or maybe not
