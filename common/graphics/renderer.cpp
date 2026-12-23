@@ -3578,6 +3578,7 @@ void Renderer::prepareExposure(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   cmd.setBinding(2, sky.transLut,   Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(3, sky.cloudsLut,  Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(4, sky.irradianceLut);
+  cmd.setBinding(5, sky.viewLut,    sky.sampler);
   cmd.setPushData(&push, sizeof(push));
   cmd.setPipeline(shaders.skyExposure);
   cmd.dispatch(1);

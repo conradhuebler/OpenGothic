@@ -155,8 +155,8 @@ void Sky::updateLight(const gtime gameTime) {
   // The sun over the whole land, clouds and gaps taken together: cloudSunAverage in shader/sky/cloud_deck.glsl, which
   // must stay the same formula. Where the shadow of a cloud is drawn, the shaders turn it back into the sun of the place.
   // A closed deck lets next to nothing through as a beam, what arrives is the light of the deck itself (the sky LUT)
-  const float leak = 0.01f + 0.03f*(1.f - cloudThickness);
-  sun.setColor(direct*sunMul*(1.f - cloudCover*(1.f - leak)));
+  const float leak = 0.004f*(1.f - cloudThickness)*(1.f - cloudThickness);
+  sun.setColor(direct*sunMul*std::max(1.f - cloudCover*(1.f - leak), 0.001f));
   // the light thrown back by the land falls with the light that reaches it
   ambient = ambient*ambMul*(1.f + cloudCover*(0.2f*std::exp(-2.f*cloudThickness) - 1.f));
   // Lightning lights the whole land for an instant

@@ -70,14 +70,23 @@ float cloudCoverAt(vec2 rel) {
   return clamp(cover + 1.6*scene.cloudDeck.w*min(cover, 1.0-cover)*u, 0.0, 1.0);
   }
 
-// Share of the sun a closed deck lets through as a beam: a thin one a little, a rain cloud next to nothing
+// Share of the sun a closed deck lets through as a beam: a thin one a trace, a rain cloud nothing. More than a few
+// thousandths show as a sun shadow, because the light of the deck itself is only a tenth of a clear day or less
 float cloudSunLeak() {
-  return 0.01 + 0.03*(1.0 - scene.cloudDeck.z);
+  const float thin = 1.0 - scene.cloudDeck.z;
+  return 0.004*thin*thin;
   }
 
 // Sun over the whole land, clouds and gaps taken together. scene.sunColor carries this already (Sky::updateLight)
 float cloudSunAverage() {
-  return 1.0 - scene.weather.y*(1.0 - cloudSunLeak());
+  // never zero: the shaders divide by it to get the sun of a place
+  return max(1.0 - scene.weather.y*(1.0 - cloudSunLeak()), 0.001);
+  }
+
+// Light thrown back by the land under the deck, next to a clear day. scene.ambient carries this already, and
+// Sky::updateLight must stay the same formula
+float cloudBounce() {
+  return mix(1.0, 0.2*exp(-2.0*scene.cloudDeck.z), scene.weather.y);
   }
 
 // Light of the day that still arrives under the deck, next to a clear day

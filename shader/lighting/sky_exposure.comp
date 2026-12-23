@@ -20,6 +20,9 @@ layout(binding = 1) uniform sampler2D skyLUT;
 layout(binding = 2) uniform sampler2D tLUT;
 layout(binding = 3) uniform sampler2D cloudsLUT;
 layout(binding = 4) uniform texture2D irradiance;
+layout(binding = 5) uniform sampler2D skyClearLUT; // the sky without any clouds
+
+#include "sky/cloud_deck.glsl"
 
 const uint NumInvocations = gl_WorkGroupSize.x*gl_WorkGroupSize.y*gl_WorkGroupSize.z;
 const uint HistMid        = (NumInvocations/2);
@@ -83,6 +86,24 @@ vec3 skyIrradiance() {
 #endif
   }
 
+// What skyIrradiance() would be without the clouds of the weather
+float clearSkyIrradiance() {
+  const uint smpCount = 64;
+  float sum   = 0;
+  float count = 0;
+  for(uint i=0; i<smpCount; ++i) {
+    const vec3 up = sampleHemisphere(i, smpCount, 0);
+    for(int s=0; s<2; ++s) {
+      const vec3 dir = (s==0) ? up : -up;
+      if(dir.z<0)
+        continue;
+      sum   += luminosity(textureSkyLUT(skyClearLUT, vec3(0,RPlanet,0), dir, scene.sunDir))*dir.z;
+      count += 1;
+      }
+    }
+  return sum*2.0/max(count, 1.0) * scene.GSunIntensity;
+  }
+
 void main() {
   minSkyLuminance = 0xFFFFFFFF;
   maxSkyLuminance = 0;
@@ -112,16 +133,30 @@ void main() {
     const float objLum = dot(light, vec3(0.2125, 0.7154, 0.0721));
     const float skyLum = (vmin + vmax) * 0.5 * scene.GSunIntensity;
 
-    const float lum    = max(objLum*2.5, skyLum*clouds*1.5);
+    // Under the clouds of the weather the eye follows the light only part of the way. An exposure that made up for
+    // all of it left the land brighter under a closed deck than in the shadow of the first cloud. So the exposure
+    // starts from the light of a clear day and gives way by a power of how much less light there is in the shade:
+    // what is shown falls with the cover and with the darkness of the deck, as (light in the shade)^0.4.
+    float objRef = objLum;
+    if(scene.weather.y>0.0) {
+      const float leak     = cloudSunLeak();
+      const float irr      = luminosity(skyIrradiance());
+      const float irrClear = clearSkyIrradiance();
+      const float sunClear = luminosity(sunColor)*Fd_Lambert/cloudSunAverage();
+      const float amb      = luminosity(max(ambient - flash, vec3(0)));
+      const float ambClear = amb/cloudBounce();
+      const float shade    = sunClear*leak + amb      + irr;
+      const float shade0   = sunClear*leak + ambClear + irrClear;
+      const float ratio    = clamp(shade/max(shade0, 1e-6), 0.0, 4.0);
+      objRef = mix(objLum, (sunClear + ambClear + irrClear)*pow(ratio, 0.6), smoothstep(0.0, 0.1, scene.weather.y));
+      }
+    const float lum    = max(objRef*2.5, skyLum*clouds*1.5);
     const float minExposure = 1.0 / 262144.0;
     const float maxExposure = 0.5;
 
     scene.sunColor     = sunColor * clouds;
     scene.ambient      = ambient  * clouds;
-    // The eye does not make up for all of the light the clouds take: an overcast day stays a little duller than
-    // a clear one, a thunderstorm a lot. scene.cloudDeck.z is how thick the deck is
-    const float gloom  = mix(1.0, mix(0.85, 0.35, scene.cloudDeck.z), scene.weather.y);
-    scene.exposure     = gloom / clamp(lum*1.25, 1.0/maxExposure, 1.0/minExposure);
+    scene.exposure     = 1.0 / clamp(lum*1.25, 1.0/maxExposure, 1.0/minExposure);
     scene.luminanceMed = lum;
     }
   }
