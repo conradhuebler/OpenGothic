@@ -161,6 +161,7 @@ class SceneGlobals final {
       float                           seaState = 1; // height of the waves of the sea, 1 on a calm day up to 2
       float                           hazeStrength = 1; // of the haze over distance
       float                           padd1 = 0, padd2 = 0;
+      Tempest::Vec4                   cloudDeck = {};  // drift in noise cells, thickness of the deck, storm towers
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -175,7 +176,10 @@ class SceneGlobals final {
     void                              setWaterRipples(float strength) { uboGlobalCpu.waterRipples = strength; }
     void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setBumpMapping(float strength) { uboGlobalCpu.bumpMapping = strength; }
-    void                              setWeather(const Tempest::Vec4& w) { uboGlobalCpu.weather = w; }
+    void                              setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {
+      uboGlobalCpu.weather   = w;
+      uboGlobalCpu.cloudDeck = deck;
+      }
     void                              setHazeStrength(float s) { uboGlobalCpu.hazeStrength = s; }
     void                              setSwimmer(const Tempest::Vec4& v) { uboGlobalCpu.swimmer = v; }
     void                              setShadowDebug(bool on) { uboGlobalCpu.shadowDebug = on ? 1.f : 0.f; }

@@ -52,7 +52,7 @@ void Weather::setupSettings() {
       started = kind;
   if(started!=now) {
     now   = started;
-    first = true;
+    quick = true;
     }
   chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
@@ -60,9 +60,9 @@ void Weather::setupSettings() {
   chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
   for(auto& c:chance)
     c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
-  // Changed in the menu: no waiting for the clouds to gather
+  // Changed in the menu: no waiting for an hour until the clouds have gathered
   if(wasEnabled!=enabled || !std::equal(std::begin(chance), std::end(chance), before))
-    first = true;
+    quick = true;
   const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
   seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
   }
@@ -100,20 +100,23 @@ Weather::Day Weather::plan(int64_t day) const {
   return ret;
   }
 
+// How dark a deck is that rains
+static const float rainDark = 0.55f;
+
 Weather::Level Weather::target(gtime time, bool& storm) const {
   storm = false;
   if(forced)
-    return {1.f, 0.9f, 0.f};
+    return {1.f, 0.9f, 0.f, 0.f, rainDark};
   switch(now) {
     case Clear:
       break;
     case Overcast:
       return {1.f, 0.f, 0.f};
     case Rain:
-      return {1.f, 0.9f, 0.f};
+      return {1.f, 0.9f, 0.f, 0.f, rainDark};
     case Storm:
       storm = true;
-      return {1.f, 1.f, 0.f, 1.f};
+      return {1.f, 1.f, 0.f, 1.f, 1.f, 1.f};
     case Fog:
       return {0.4f, 0.f, 1.f};
     }
@@ -132,10 +135,10 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
     case Overcast:
       return {0.75f + 0.25f*day.power, 0.f, 0.f};
     case Rain:
-      return {1.f, early ? 0.f : day.power, 0.f};
+      return {1.f, early ? 0.f : day.power, 0.f, 0.f, rainDark*day.power};
     case Storm:
       storm = !early;
-      return {1.f, early ? 0.f : 1.f, 0.f, early ? 0.f : 1.f};
+      return {1.f, early ? 0.f : 1.f, 0.f, early ? 0.f : 1.f, 1.f, 1.f};
     case Fog:
       return {0.4f, 0.f, early ? 0.f : day.power};
     }
@@ -144,8 +147,12 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
 
 void Weather::toggleRain() {
   forced = !forced;
-  // at once, not after the half minute the clouds take to gather
-  first  = true;
+  quick  = true;
+  }
+
+Vec4 Weather::deck() const {
+  // the wind of the vegetation blows along z (SceneGlobals), the clouds go with it
+  return Vec4(0.f, float(drift), cur.dark, cur.tower);
   }
 
 void Weather::tick(GameSession& game, uint64_t dt) {
@@ -163,12 +170,24 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     outdoor = indoor ? 0.f : 1.f;
     first   = false;
     }
-  const float sec = float(dt)*0.001f;
-  cur.clouds = approach(cur.clouds, to.clouds, sec/90.f);
-  cur.rain   = approach(cur.rain,   to.rain,   sec/40.f);
-  cur.fog    = approach(cur.fog,    to.fog,    sec/90.f);
-  cur.storm  = approach(cur.storm,  to.storm,  sec/90.f);
+  const float sec  = float(dt)*0.001f;
+  const float pace = sec*(quick ? 3.f : 1.f);
+  // A thunderstorm shows itself first: its towers grow on the horizon, and only when they stand the sky closes
+  cur.tower  = approach(cur.tower, to.tower, pace/100.f);
+  const bool building = cur.tower+0.2f<to.tower;
+  cur.clouds = approach(cur.clouds, building ? std::min(cur.clouds, to.clouds) : to.clouds, pace/75.f);
+  cur.dark   = approach(cur.dark,   to.dark,   pace/75.f);
+  // Rain falls from a closed sky only, and stops before the sky has opened again
+  cur.rain   = approach(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, pace/40.f);
+  cur.rain   = std::min(cur.rain,   std::clamp((cur.clouds-0.5f)/0.4f, 0.f, 1.f));
+  cur.fog    = approach(cur.fog,    to.fog,    pace/90.f);
+  cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
+  if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog)
+    quick = false;
+
+  // Clouds travel about 10 m/s, in a storm twice as fast; 500 m is a cell of their noise, which repeats after 512
+  drift = std::fmod(drift - double(sec*(10.f + 4.f*cur.rain + 10.f*cur.storm))/500.0 + 512.0, 512.0);
 
   const float wind = 0.2f*cur.clouds + 0.2f*cur.rain + 0.5f*cur.storm;
   // the slider scales the whole sea, so it shows on a calm day too

@@ -129,6 +129,8 @@ vec3 flatNormal() {
 #endif
 
 #if defined(FORWARD)
+#include "sky/cloud_deck.glsl"
+
 float lambert(const vec3 normal) {
   return clamp(dot(scene.sunDir,normal), 0.0, 1.0);
   }
@@ -149,6 +151,7 @@ vec3 diffuseLight(float a) {
   float light  = lambert(norm);
 #endif
   float shadow = calcShadow(vec4(shInp.pos,1), 0, scene, textureSm0, textureSm1);
+  shadow *= cloudSunLocal(shInp.pos);
 
   vec3  lcolor  = scene.sunColor * light * shadow;
   vec3  ambient = scene.ambient + (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
@@ -328,6 +331,7 @@ void mainGhost(vec4 t) {
 #if defined(WATER)
 #include "water/water_haze.glsl"
 #include "lighting/caustics.glsl"
+#include "sky/cloud_deck.glsl"
 
 vec4 underWaterColorDepth(vec3 normal) {
   const vec2  fragCoord = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
@@ -594,7 +598,7 @@ vec4 foamColor(float thick, vec3 normal, float minLength) {
   const float lit = clamp((dot(n, scene.sunDir) + 0.4)/1.4, 0.0, 1.0);
   const vec3  sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
   const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*n.y);
-  const vec3  sun = scene.sunColor * lit * Fd_Lambert * 1.5;
+  const vec3  sun = scene.sunColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(shInp.pos));
   // Thin foam has less to scatter with, and the hollows between the heaps get less light
   const vec3  albedo = vec3(0.93,0.96,0.97) * (0.82 + 0.18*smoothstep(0.0, 0.8, thick));
   return vec4((up + sun) * albedo * scene.exposure, 1.0 - exp(-8.0*thick));
