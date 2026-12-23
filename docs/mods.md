@@ -52,6 +52,7 @@ Wetter und Wasser im Einzelnen: [weather-water.md](weather-water.md).
 ## Bekannte Grenzen
 
 - Spielstände des Originalspiels lassen sich nicht laden.
-- New Adventure zeigt bei unvollständiger Installation falsche Umlaute.
+- New Adventure: Bei doppelter Spine-Installation ergänzt der Starter fehlende Archive aus der älteren Kopie
+  (falsche Umlaute, fehlende Stimmen; im Spiel noch nicht bestätigt).
 - Archolos 2.0: Mod-Skripte melden Fehler beim Lesen fremder Inventare.
 - Android wurde mit diesen Änderungen nicht gebaut oder getestet.
