@@ -7,6 +7,8 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
 ## Was es gibt
 - **Beute:** Quickloot auf `G` (Leiche, offene Truhe, lose Gegenstände in der Nähe; fremdes Eigentum bleibt liegen,
   abschaltbar), optional auch rechte Maustaste. Geleerte Leichen erscheinen nicht im Fokus.
+- **Abrollen** (`smoothCollision`, an): Der Held gleitet an Wänden entlang und um Kanten herum, ohne breiter oder
+  schmaler zu werden. Nicht im Spiel geprüft.
 - **Finden:** `V` halten markiert lose Gegenstände, optional Truhen und Leichen mit Beute.
 - **Inventar:** Reiter, Suche, Größe und Spalten einstellbar, ausgewählter Gegenstand dreht sich groß im Vordergrund.
 - **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.

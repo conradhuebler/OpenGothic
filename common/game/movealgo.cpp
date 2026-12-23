@@ -1037,6 +1037,45 @@ Tempest::Vec3 MoveAlgo::keepBackFree(const Tempest::Vec3& dp) const {
   return dp + fwd*(back-std::max(free,-maxStep));
   }
 
+// [PATCHES] smoothCollision: like a probe sphere rolling over a surface. First along the wall that was hit, then, for an
+// edge met head on, a little to the side of it. The body keeps its size, so doors stay as wide as they are
+bool MoveAlgo::rollAlong(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt) {
+  if(Gothic::settingsGetI("PATCHES","smoothCollision")==0)
+    return false;
+  const float len = std::sqrt(dp.x*dp.x + dp.z*dp.z);
+  if(len<=0.f)
+    return false;
+  const auto pos = npc.position();
+
+  auto normal = Tempest::Vec3(info.normal.x,0,info.normal.z);
+  if(normal.quadLength()>0.01f) {
+    normal = Tempest::Vec3::normalize(normal);
+    auto slide = Tempest::Vec3(dp.x,0,dp.z);
+    slide -= normal*Tempest::Vec3::dotProduct(slide,normal);
+    // too little of the step is left when the wall is met nearly head on
+    if(slide.quadLength()>len*len*0.04f) {
+      slide.y = dp.y;
+      if(npc.tryMove(pos+slide))
+        return true;
+      }
+    }
+
+  // Is there room to get past within a hand's breadth or two to either side? Then drift over
+  const auto  side  = Tempest::Vec3(-dp.z,0,dp.x)*(1.f/len);
+  const float ahead = std::max(len,15.f);
+  const auto  fwd   = Tempest::Vec3(dp.x,0,dp.z)*(ahead/len);
+  const float drift = std::max(150.f*float(dt)/1000.f, 2.5f);
+  for(float off:{8.f,16.f,26.f,36.f})
+    for(float s:{off,-off}) {
+      if(!npc.testMove(pos+side*s+fwd))
+        continue;
+      const float now = std::min(std::abs(s),drift)*(s<0 ? -1.f : 1.f);
+      if(npc.tryMove(pos+side*now+dp) || npc.tryMove(pos+side*now))
+        return true;
+      }
+  return false;
+  }
+
 void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt) {
   static float threshold = 0.4f;
   static float speed     = 360.f;
@@ -1066,6 +1105,10 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
     npc.implFaiWait(0);
     return;
     }
+
+  // the hero rolls past what he only clips, instead of standing still at every corner
+  if(npc.isPlayer() && !info.preFall && rollAlong(dp,info,dt))
+    return;
 
   if(npc.processPolicy()!=NpcProcessPolicy::Player && bump) {
     lastBounce = npc.world().tickCount();

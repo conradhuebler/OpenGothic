@@ -75,6 +75,7 @@ class MoveAlgo final {
     bool    isInWater() const;
     bool    isSwim()    const;
     float   waveSwimFactor(const Tempest::Vec3& dp) const;
+    bool    rollAlong(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt);
     bool    isDive()    const;
 
     auto    state() const { return flags; }

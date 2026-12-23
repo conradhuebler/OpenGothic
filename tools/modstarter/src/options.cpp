@@ -31,6 +31,7 @@ const QVector<Default>& Options::patches() {
     {"itemLocatorLoot",false},
     {"compass",        true },
     {"autosave",       true },
+    {"smoothCollision",true },
     {"noFriendlyFire", true },
     {"pickLockHelper", true },
     {"speedFreak",     true },
@@ -141,6 +142,7 @@ const QVector<Page>& Options::pages() {
         {"sprintStrength", Kind::Range,  T("Stärke zum Rennen"),  T("So viel Stärke braucht der Held zum Rennen."), "sprint", steps(0,200,10)},
         }},
       {T("Kampf"), {
+        {"smoothCollision",Kind::Switch,T("An Kanten abrollen"), T("Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.")},
         {"noFriendlyFire", Kind::Switch, T("Freunde schonen"), T("Der Held verletzt keine Freunde und Begleiter, außer sie greifen an.")},
         {"splash",         Kind::Switch, T("Rundumhiebe"),     T("Schwert- und Axthiebe treffen mehrere Gegner. Ändert die Spielbalance.")},
         {"splashEnemies",  Kind::Range,  T("Weitere Gegner"),  T("So viele weitere Gegner trifft ein Hieb."), "splash", steps(1,10,1)},

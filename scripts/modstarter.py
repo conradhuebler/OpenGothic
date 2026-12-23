@@ -44,6 +44,7 @@ PATCHES = {
     "itemLocatorLoot": "Markierung auch für Truhen und Leichen mit Beute",
     "compass": "Kompass oben rechts",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
+    "smoothCollision": "An Wänden und Kanten abrollen statt hängenbleiben",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",

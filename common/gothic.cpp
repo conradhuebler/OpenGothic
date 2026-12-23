@@ -282,6 +282,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);
   defaults->set("PATCHES", "dofGameplay",     0);
+  // The hero slides along walls and around edges instead of standing still
+  defaults->set("PATCHES", "smoothCollision", 1);
   // The item locator also marks chests and bodies that hold loot
   defaults->set("PATCHES", "itemLocatorLoot", 0);
   // Quick loot also takes what lies around, and may sit on the right mouse button as well
