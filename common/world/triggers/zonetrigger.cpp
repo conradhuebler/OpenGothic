@@ -12,11 +12,9 @@ ZoneTrigger::ZoneTrigger(Vob* parent, World &world, const zenkit::VTriggerChange
   }
 
 void ZoneTrigger::onIntersect(Npc &n) {
-  if(!isEnabled() || !isTouchable())
-    return;
+  // The ships of Odyssee leave after a few seconds (fire_delay)
   if(n.isPlayer())
-    onTrigger(TriggerEvent()); else
-    AbstractTrigger::onTrigger(TriggerEvent());
+    AbstractTrigger::onIntersect(n);
   }
 
 void ZoneTrigger::onTrigger(const TriggerEvent& evt) {

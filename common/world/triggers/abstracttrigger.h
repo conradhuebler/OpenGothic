@@ -74,7 +74,6 @@ class AbstractTrigger : public Vob {
     void                         moveEvent() override;
     void                         setVobVisual(bool show, bool collideDynamic) override;
 
-    bool                         isTouchable() const { return reactToOnTouch; }
     bool                         hasTicksEnabled() const;
     void                         enableTicks();
     void                         disableTicks();
