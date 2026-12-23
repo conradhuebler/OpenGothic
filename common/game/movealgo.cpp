@@ -812,6 +812,9 @@ bool MoveAlgo::isClose(const Npc& npc, const WayPoint& p, float dist) {
   const float high = std::max(p.groundPos.y, p.pos.y);
   auto        dp   = p.groundPos - feet;
   dp.y = feet.y<low ? low-feet.y : (feet.y>high ? feet.y-high : 0.f);
+  // A swimmer hangs below a way point on the water, the pool of Velaya's bath has them 2.6 m above the feet
+  if((npc.isSwim() || npc.isDive()) && feet.y<low && low-feet.y<500.f)
+    dp.y = 0;
   return dp.quadLength()<dist*dist;
   }
 
