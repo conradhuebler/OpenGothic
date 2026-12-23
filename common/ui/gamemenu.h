@@ -43,6 +43,8 @@ class GameMenu : public Tempest::Widget {
     bool overwriteSelectedSave();
     void renameSelectedSave();
 
+    /// the overview of the talents that a mod shows instead of the status screen: true if there is one
+    bool pointOverview(Tempest::Point pos, bool click);
     bool hoverMouse  (Tempest::Point pos);
     bool pressMouse  (Tempest::Point pos);
     void dragMouse   (Tempest::Point pos);

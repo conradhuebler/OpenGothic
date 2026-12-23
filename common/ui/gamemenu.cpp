@@ -976,6 +976,10 @@ void GameMenu::addMissingQuickLoad() {
   }
 
 void GameMenu::paintEvent(PaintEvent &e) {
+  // The menu is empty, the views of the mod are drawn below it
+  if(auto* world = Gothic::inst().world(); statusMenu && world!=nullptr && world->script().dmaHasStatusOverview())
+    return;
+
   const float scale = Gothic::interfaceScale(this);
 
   Painter p(e);
@@ -1661,7 +1665,18 @@ int32_t GameMenu::questAt(const Item& list, Point pos) {
   return -1;
   }
 
+bool GameMenu::pointOverview(Point pos, bool click) {
+  auto* world = Gothic::inst().world();
+  if(!statusMenu || world==nullptr || !world->script().dmaHasStatusOverview())
+    return false;
+  pos += this->pos();
+  world->script().dmaStatusPointer(pos.x,pos.y,click);
+  return true;
+  }
+
 bool GameMenu::hoverMouse(Point pos) {
+  if(pointOverview(pos,false))
+    return true;
   if(ctrlInput!=nullptr || pendingDelete!=nullptr || mouseSlider!=nullptr)
     return false;
   // The opened quest text has nothing to point at; the wheel scrolls it.
@@ -1708,6 +1723,8 @@ bool GameMenu::hoverMouse(Point pos) {
 
 bool GameMenu::pressMouse(Point pos) {
   mouseSlider = nullptr;
+  if(pointOverview(pos,true))
+    return false;
   if(ctrlInput!=nullptr || pendingDelete!=nullptr)
     return false;
   hoverMouse(pos);

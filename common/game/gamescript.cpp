@@ -420,6 +420,15 @@ void GameScript::dmaStatusScreen(bool show) {
     dma->eventStatusScreen(show);
   }
 
+bool GameScript::dmaHasStatusOverview() const {
+  return dma!=nullptr && dma->hasStatusOverview();
+  }
+
+void GameScript::dmaStatusPointer(int x, int y, bool click) {
+  if(dma!=nullptr)
+    dma->eventStatusPointer(x,y,click);
+  }
+
 void GameScript::dmaPlayerStatus(bool show) {
   if(dma!=nullptr)
     dma->eventPlayerStatus(show);

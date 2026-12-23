@@ -240,6 +240,8 @@ void MenuRoot::mouseDownEvent(MouseEvent& event) {
     return;
     }
 #endif
+  if(current->pointOverview(event.pos()-current->pos(),true))
+    return;
   // A stray screen tap must not confirm permanent deletion.
   if(!current->isDeletingSave())
     current->onKeyboard(KeyCodec::ActionGeneric);

@@ -467,9 +467,17 @@ void DirectMemory::eventStatusScreen(bool show) {
     HookRegs r;
     fireHook(adr,r);
     };
+  // the overview stays while the game is paused, a frame function of the mod closes it afterwards
+  memGame.PAUSE_SCREEN = show ? 1 : 0;
   if(!show) {
     fire(HookAdr::StatusScreenClose);
     return;
+    }
+  if(hasStatusOverview()) {
+    fire(HookAdr::OpenStatusScreen);
+    // the menu has a pointer of its own, see eventStatusPointer
+    if(auto* hide = vm.find_symbol_by_name("CURSOR_HIDE"); hide!=nullptr && hide->type()==zenkit::DaedalusDataType::FUNCTION)
+      vm.call_function(hide);
     }
   fire(HookAdr::StatusScreenInit);
   fire(HookAdr::StatusScreenShow);
@@ -492,6 +500,25 @@ bool DirectMemory::focusColor(int attitude, uint32_t& color) {
     return false;
   color = uint32_t(vm.call_function<int>(name));
   return true;
+  }
+
+/// The pointer over the overview: the values of the cursor of LeGo (pixels of the screen), then its buttons react to it.
+/// The frame functions that do this in the original engine do not run here while the game is paused.
+void DirectMemory::eventStatusPointer(int x, int y, bool click) {
+  auto* px     = vm.find_symbol_by_name("CURSOR_X");
+  auto* py     = vm.find_symbol_by_name("CURSOR_Y");
+  auto* left   = vm.find_symbol_by_name("CURSOR_LEFT");
+  auto* update = vm.find_symbol_by_name("BUTTONS_DO");
+  for(auto* i:{px,py,left})
+    if(i==nullptr || i->type()!=zenkit::DaedalusDataType::INT)
+      return;
+  if(update==nullptr || update->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return;
+  px->set_int(x);
+  py->set_int(y);
+  left->set_int(click ? 1 : 0); // KEY_PRESSED, KEY_UP
+  vm.call_function(update);
+  left->set_int(0);
   }
 
 /// oCGame.showPlayerStatus: the bars and the icons of the buffs of LeGo are only on the screen together with the bars of

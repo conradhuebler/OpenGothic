@@ -125,6 +125,8 @@ class DirectMemory {
     bool        inFinalBoards();
     bool        takeInventoryClose();
     void        eventStatusScreen(bool show);
+    bool        hasStatusOverview() const { return hasHook(0x73D980); }
+    void        eventStatusPointer(int x, int y, bool click);
     void        eventPlayerStatus(bool show);
     bool        focusColor(int attitude, uint32_t& color);
     auto        healthBarTexture(Npc& player) -> std::string_view;
