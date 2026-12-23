@@ -28,10 +28,18 @@ class CoastMap final {
       float         sea        = 0;
       };
 
+    struct Wave final {
+      float         height = 0; // cm above the still water
+      Tempest::Vec2 dir;        // where the waves run
+      float         push   = 0; // how hard they push a swimmer along dir, 0..1
+      };
+
     explicit CoastMap(const zenkit::Mesh& mesh);
 
     bool   isEmpty() const { return texels.empty(); }
     Sample sample(float x, float z) const;
+    // The waves of shader/water/coast.glsl on the clock of the scene, without the chop and the ripples on top
+    Wave   wave(float x, float z, uint32_t tickCount) const;
     size_t byteSize() const { return texels.capacity()*sizeof(Texel); }
 
     Tempest::Vec2      origin;

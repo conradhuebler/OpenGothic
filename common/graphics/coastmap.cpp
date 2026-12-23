@@ -340,3 +340,89 @@ CoastMap::Sample CoastMap::sample(float x, float z) const {
     }
   return ret;
   }
+
+static float valueHash(int x, int z) {
+  // wangHash in shader/common.glsl
+  uint32_t seed = uint32_t(x)*73856093u ^ uint32_t(z)*19349663u;
+  seed  = (seed ^ 61u) ^ (seed >> 16);
+  seed *= 9u;
+  seed  = seed ^ (seed >> 4);
+  seed *= 0x27d4eb2du;
+  seed  = seed ^ (seed >> 15);
+  return float(seed & 0xFFFFu)/65535.f;
+  }
+
+static float valueNoise(float x, float z) {
+  const int   ix = int(std::floor(x)), iz = int(std::floor(z));
+  const float fx = x-float(ix), fz = z-float(iz);
+  const float ux = fx*fx*(3.f-2.f*fx), uz = fz*fz*(3.f-2.f*fz);
+  const float a  = valueHash(ix,iz)*(1.f-ux)   + valueHash(ix+1,iz)*ux;
+  const float b  = valueHash(ix,iz+1)*(1.f-ux) + valueHash(ix+1,iz+1)*ux;
+  return a*(1.f-uz) + b*uz;
+  }
+
+static float smoothstep(float a, float b, float v) {
+  const float t = std::clamp((v-a)/(b-a), 0.f, 1.f);
+  return t*t*(3.f-2.f*t);
+  }
+
+// Follows seaWave() in shader/water/coast.glsl line by line, keep both alike
+CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount) const {
+  static constexpr float Pi     = float(M_PI);
+  static constexpr float Period = 512.f;
+  static constexpr int   Count  = 96;
+  static const Vec2      wind   = {-0.825336f, -0.564642f};
+
+  Wave ret;
+  const auto c = sample(x,z);
+  if(c.sea<=0.f)
+    return ret;
+  const float time     = float(tickCount%512000u)*0.001f;
+  const float dirLen   = c.dir.length();
+  const float shore    = c.sea*smoothstep(0.35f, 0.8f, dirLen)*(1.f-smoothstep(8.f, 18.f, c.travelTime));
+  const float strength = c.sea*c.open;
+
+  const float swell = strength*(1.f-shore)*smoothstep(0.f, 300.f, c.depth);
+  if(swell>0.f) {
+    static const float len[3] = {3900,2600,1700}, height[3] = {22,12,8}, turn[3] = {-0.12f,0.28f,-0.42f};
+    for(int i=0; i<3; ++i) {
+      const float k     = 2.f*Pi/len[i];
+      const float s     = std::sin(turn[i]), co = std::cos(turn[i]);
+      const Vec2  dir   = {wind.x*co - wind.y*s, wind.x*s + wind.y*co};
+      const float speed = std::round(std::sqrt(981.f*k)*Period/(2.f*Pi))*(2.f*Pi/Period);
+      ret.height += height[i]*swell*std::cos((dir.x*x + dir.y*z)*k - time*speed);
+      }
+    }
+
+  float surf = 0;
+  if(shore>0.f) {
+    const float power  = std::max(strength, 0.15f*c.sea);
+    const float depth  = std::max(c.depth, 0.f);
+    const float bend   = 0.45f*valueNoise(x*0.00025f, z*0.00025f) + 0.12f*valueNoise(x*0.0009f+17.f, z*0.0009f+17.f);
+    const float t      = (time + c.travelTime)*float(Count)/Period + bend;
+    const float phase  = t-std::floor(t);
+    const int   id     = ((int(std::floor(t+0.5f))%Count)+Count)%Count;
+    const float set    = 0.45f + 0.55f*valueNoise(x*0.0007f+float(id)*7.31f, z*0.0007f+float(id)*3.77f);
+    const float green  = 46.f*power*std::pow(400.f/std::clamp(depth,40.f,400.f), 0.25f);
+    const float limit  = 0.78f*depth*0.6f + 9.f*power;
+    const float beach  = smoothstep(-90.f, -10.f, c.depth);
+    const float height = std::min(green*set, limit)*beach;
+    const float level  = 0.35f*std::min(green*0.7f, limit)*beach;
+    const float sharp  = 4.5f - 3.5f*smoothstep(40.f, 400.f, depth);
+    const float low    = std::exp(-2.f*sharp);
+    const float crest  = (std::exp(sharp*(std::cos(2.f*Pi*phase)-1.f)) - low)/(1.f - low);
+
+    ret.height += (height*crest - level)*shore;
+    surf        = shore*power*crest*smoothstep(0.75f, 1.25f, green*set/std::max(limit,1.f));
+    }
+
+  Vec2 dir = wind*(1.f-shore);
+  if(dirLen>0.f)
+    dir += c.dir*(shore/dirLen);
+  const float l = dir.length();
+  if(l>0.f)
+    ret.dir = dir/l;
+  // A steady push where waves run, a shove when a breaking crest passes
+  ret.push = std::clamp(0.4f*strength + 0.6f*surf, 0.f, 1.f);
+  return ret;
+  }

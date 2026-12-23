@@ -42,6 +42,7 @@ class SceneGlobals final {
     void setWorld(const WorldView& wview);
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
+    bool hasCoast() const { return uboGlobalCpu.coastSize.x>0; }
     void setWaterLevel(float y, float waves);
     void setCameraObstructionFade(float distance, const Tempest::Vec4& target);
 

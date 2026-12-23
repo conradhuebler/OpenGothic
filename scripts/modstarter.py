@@ -51,17 +51,18 @@ PATCHES = {
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
+    "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
 }
 
 # Off until switched on
-OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping"}
+OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping", "waveSwim"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 
 # Switches the engine reads from another section than [PATCHES]
 SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENGINE",
-            "waterCoast": "ENGINE"}
+            "waterCoast": "ENGINE", "waveSwim": "ENGINE"}
 
 # Settings of the patches with their defaults
 VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,

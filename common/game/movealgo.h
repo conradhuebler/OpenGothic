@@ -74,6 +74,7 @@ class MoveAlgo final {
     bool    isClimb()   const;
     bool    isInWater() const;
     bool    isSwim()    const;
+    float   waveSwimFactor(const Tempest::Vec3& dp) const;
     bool    isDive()    const;
 
     auto    state() const { return flags; }

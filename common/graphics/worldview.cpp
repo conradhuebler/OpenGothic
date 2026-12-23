@@ -2,7 +2,6 @@
 
 #include <Tempest/Application>
 
-#include "graphics/coastmap.h"
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "game/gametime.h"
 #include "world/objects/pfxemitter.h"
@@ -291,6 +290,12 @@ const DrawBuckets& WorldView::drawBuckets() const {
 
 const Tempest::StorageBuffer& WorldView::instanceSsbo() const {
   return visuals.instanceSsbo();
+  }
+
+CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
+  if(!sGlobal.hasCoast() || std::abs(pos.y-coast->level)>400.f)
+    return {};
+  return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount));
   }
 
 void WorldView::setWeather(const Tempest::Vec4& w) {

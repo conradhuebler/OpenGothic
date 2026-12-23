@@ -5,6 +5,7 @@
 
 #include <zenkit/world/VobTree.hh>
 
+#include "graphics/coastmap.h"
 #include "graphics/mesh/landscape.h"
 #include "graphics/meshobjects.h"
 #include "graphics/mesh/protomesh.h"
@@ -20,7 +21,6 @@ class Camera;
 class ParticleFx;
 class PfxEmitter;
 class PackedMesh;
-class CoastMap;
 class gtime;
 
 class WorldView {
@@ -63,6 +63,8 @@ class WorldView {
     void setWaterLevel(float y, float waves) { sGlobal.setWaterLevel(y, waves); }
     void setSwimmer(const Tempest::Vec4& v) { sGlobal.setSwimmer(v); }
     void setWaterCoast(bool enabled, const Tempest::Vec3& camera) { sGlobal.setCoast(enabled ? coast.get() : nullptr, camera); }
+    // The waves the scene shows at a point of the sea, nothing without a sea there
+    CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;
     void setSkyIrradiance(const Tempest::Texture2d& t) { sGlobal.skyIrradiance = &t; }
 
     void dbgLights      (DbgPainter& p) const;

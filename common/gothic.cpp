@@ -346,6 +346,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waterFoam",          1.f);
   // Waves of the sea run to the shore and break there, 0 for the same waves everywhere
   defaults->set("ENGINE", "waterCoast",         1);
+  // The waves of the sea carry the swimming hero along or hold him back, needs waterCoast
+  defaults->set("ENGINE", "waveSwim",           0);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
   // Random weather: with weather=1 each day brings one of these with the given chance in percent, else a clear sky

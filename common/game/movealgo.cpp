@@ -6,6 +6,7 @@
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
 #include "world/world.h"
+#include "graphics/worldview.h"
 #include "gamesession.h"
 #include "serialize.h"
 #include "gothic.h"
@@ -216,7 +217,9 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   const bool grav  = (state==InAir || state==Falling || state==JumpUp);
   const auto bs    = npc.bodyStateMasked();
   const auto pos0  = npc.position();
-  const auto dp    = (!grav && state!=Slide) ? npcMoveSpeed(dt,moveFlg) : npcFallSpeed(dt);
+  auto       dp    = (!grav && state!=Slide) ? npcMoveSpeed(dt,moveFlg) : npcFallSpeed(dt);
+  if(swim && npc.isPlayer())
+    dp *= waveSwimFactor(dp);
   if(grav)
     fallTop = std::max(fallTop, pos0.y);
   // the walk mode does not let a character step into the void, but a jump has to go off the edge, whatever the walk mode is
@@ -868,6 +871,19 @@ bool MoveAlgo::isClimb() const {
 
 bool MoveAlgo::isInWater() const {
   return flags==InWater;
+  }
+
+// [ENGINE] waveSwim: the waves carry the hero along or hold him back, by a tenth on the open sea and up to 30% in the surf
+float MoveAlgo::waveSwimFactor(const Tempest::Vec3& dp) const {
+  if(Gothic::settingsGetI("ENGINE","waveSwim")==0)
+    return 1.f;
+  const auto  view = npc.world().view();
+  const float len  = std::sqrt(dp.x*dp.x + dp.z*dp.z);
+  if(view==nullptr || len<=0.f)
+    return 1.f;
+  const auto  wave  = view->waterWave(npc.position());
+  const float along = (dp.x*wave.dir.x + dp.z*wave.dir.y)/len;
+  return 1.f + 0.3f*wave.push*along;
   }
 
 bool MoveAlgo::isSwim() const {
