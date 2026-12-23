@@ -67,6 +67,19 @@ Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für s
   Ursache ungeklärt.
 - **Bekannt:** Liegt eine Geländekante im Weg, kann der Pfeil hängenbleiben, obwohl die höhere Kamera darüber hinwegsieht.
 
+## Schläge merken (`attackBuffer`, an)
+Status: 🤖 KI-geschrieben. Im Spiel nicht geprüft.
+
+- **Vorher:** Ein Schlag (vorn, links, rechts), gedrückt während der Held taumelt (360 ms), pariert (600 ms) oder
+  zurückweicht (560 ms), wurde verworfen.
+- **Jetzt:** Der letzte solche Druck wird höchstens 700 ms gehalten und folgt, sobald der Held frei ist. Eine danach
+  gedrückte Parade verwirft ihn. Kombofenster, Schaden und Dauer der Animationen bleiben gleich.
+- **Annahme:** Ob das Original einen solchen Druck merkt, ist nicht belegt. Deshalb ein Schalter.
+- **Gemessen** (Daten des Spiels, HUMANS, Velaya gleich): `T_STUMBLE` 9 Bilder bei 25 Bildern je Sekunde = 360 ms;
+  Einhandschlag ohne Talent bis Treffer-Ende 840 ms.
+- **Geprüft:** Übersetzung, Test `attack-buffer` für das Halten und Verfallen.
+- **Offen:** Ob der Held im Original bei jedem Treffer taumelt. Hier bricht jeder Treffer den eigenen Schlag ab.
+
 ## Nicht geprüft oder offen
 - Freies Zielen muss noch abgestimmt werden (Conrad, 23.12.2026): Auf sehr kurze Entfernung sind Steuerung und
   Zielauswahl nicht frei.

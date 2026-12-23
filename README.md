@@ -61,6 +61,8 @@ Much of it is checked in test runs only, not in long play.
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
+- **Remembered attacks:** a strike pressed while staggered, parrying or stepping back follows right after instead of
+  being lost (`attackBuffer`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).
 - **Interface size:** one setting scales menus, journal, inventory, dialogs and displays, windows and text together

@@ -6,6 +6,7 @@
 #include "world/focus.h"
 #include "utils/keycodec.h"
 #include "utils/attacktap.h"
+#include "utils/attackbuffer.h"
 #include "constants.h"
 
 #include <array>
@@ -199,6 +200,7 @@ class PlayerControl final {
     bool           controllerReleaseAttack=false;
     bool           controllerBlockPending=false;
     AttackTap      controllerEmptyAttack;
+    AttackBuffer   attackBuffer;
     BufferedShot   controllerBowShot;
     StuckWatch     stuckWatch;
     size_t         controllerBowWeapon=size_t(-1);
@@ -258,6 +260,7 @@ class PlayerControl final {
     void           setAnimRotate (Npc& pl, float rotation, int anim, bool force, uint64_t dt);
     void           processAutoRotate(Npc& pl, float& rot, uint64_t dt);
     void           assistMeleeAttack(Npc& pl);
+    void           bufferAttack(Npc& pl);
 
 
     //////////////////////////////////

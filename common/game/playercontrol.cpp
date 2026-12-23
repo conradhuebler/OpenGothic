@@ -445,6 +445,37 @@ void PlayerControl::assistMeleeAttack(Npc& pl) {
     }
   }
 
+void PlayerControl::bufferAttack(Npc& pl) {
+  const auto ws = pl.weaponState();
+  if((ws!=WeaponState::Fist && ws!=WeaponState::W1H && ws!=WeaponState::W2H) ||
+     Gothic::settingsGetI("PATCHES","attackBuffer")==0) {
+    attackBuffer.clear();
+    return;
+    }
+
+  const auto     bs  = pl.bodyStateMasked();
+  const uint64_t now = pl.world().tickCount();
+  if(bs!=BS_STUMBLE && bs!=BS_PARADE) {
+    const int held = attackBuffer.take(now);
+    if(held>=0 && !actrl[ActForward] && !actrl[ActMove] && !actrl[ActLeft] && !actrl[ActRight])
+      actrl[held] = true;
+    return;
+    }
+
+  // a later parry overrules the held swing
+  if(actrl[ActBack])
+    attackBuffer.clear();
+  // the swing would be refused now and the press would be lost
+  for(auto a:{ActForward,ActMove,ActLeft,ActRight}) {
+    if(!actrl[a])
+      continue;
+    attackBuffer.put(a==ActMove ? ActForward : a, now);
+    actrl[a] = false;
+    if(a==ActForward)
+      movement.reset();
+    }
+  }
+
 void PlayerControl::controllerCombat(int direction,bool pressed,bool cancel,uint64_t holdMs) {
   // Explicit combat requests must not turn movement into an attack modifier.
   if(direction<0 || direction>=7) return;
@@ -1062,6 +1093,7 @@ void PlayerControl::clearInput(bool preserveTarget) {
   controllerBlockPending=false;
   controllerEmptyAttack.cancel();
   controllerBowShot.cancel();
+  attackBuffer.clear();
   pendingEquipment=size_t(-1);
   if(auto pl = Gothic::inst().player())
     pl->setWalkOverride(std::nullopt);
@@ -1601,6 +1633,8 @@ void PlayerControl::implMove(uint64_t dt) {
         }
       }
     }
+
+  bufferAttack(pl);
 
   if(actrl[ActForward] || actrl[ActMove]) {
     assistMeleeAttack(pl);

@@ -72,6 +72,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow: camera over the shoulder and crosshair."},
       {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "The hero does not hurt friends unless they attack."},
+      {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
       {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies. Changes the balance."},
       {"splashEnemies",  P, Kind::Range,  "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)},
       {"splashDistance", P, Kind::Range,  "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"},
