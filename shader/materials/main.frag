@@ -437,18 +437,20 @@ float waterFoam(float height, float amplitude) {
   // Surf: bands of foam run up the shallows, the waterline itself stays white
   const float run   = smoothstep(0.3, 1.0, sin(depth*0.11 + time*1.4 + 2.0*sin(dot(q, vec2(0.21,0.13)))));
   float       surf  = 1.0 - smoothstep(0.0, 130.0, depth);
-  if(surf>0.0 && depth>12.0) {
-    // Shallows have shallow water around them. A swimmer or a boat just under the surface of deep water
-    // is no shore: look a meter and a half to each side
+  float       edge  = 0.8*(1.0 - smoothstep(2.0, 16.0, depth));
+  if(surf>0.0 || edge>0.0) {
+    // Look a meter and a half to each side. A shore has water as shallow on at least one side; a body, a leg or a
+    // post standing in the water has deeper water all around and gets no foam. A swimmer or a boat just under the
+    // surface of deep water is no surf either.
     const vec2 px = clamp(150.0/vec2(length(dFdx(shInp.pos)), length(dFdy(shInp.pos))), vec2(2), vec2(64));
-    float around = 0.0;
-    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(px.x,0)).y);
-    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(px.x,0)).y);
-    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(0,px.y)).y);
-    around = max(around, shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(0,px.y)).y);
-    surf *= 1.0 - smoothstep(150.0, 300.0, around);
+    const float a0 = shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(px.x,0)).y;
+    const float a1 = shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(px.x,0)).y;
+    const float a2 = shInp.pos.y - waterBottom(gl_FragCoord.xy + vec2(0,px.y)).y;
+    const float a3 = shInp.pos.y - waterBottom(gl_FragCoord.xy - vec2(0,px.y)).y;
+    const float object = smoothstep(10.0, 40.0, min(min(a0,a1), min(a2,a3)) - max(depth,0.0));
+    edge *= 1.0 - object;
+    surf *= (1.0 - object) * (1.0 - smoothstep(150.0, 300.0, max(max(a0,a1), max(a2,a3))));
     }
-  const float edge  = 0.8*(1.0 - smoothstep(2.0, 16.0, depth));
   const float shore = max(edge, surf*surf*(0.2 + 0.7*run));
 
   // Whitecaps need waves of some height, a harbour or a pond has none
