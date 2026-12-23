@@ -402,21 +402,69 @@ vec4 waterShading(vec4 t, const vec3 normal, const bool underWater) {
   }
 
 // Hashed on integers: a float hash of world coordinates rounds differently in each corner and tears the noise
-float foamHash(ivec2 p) {
-  uint seed = uint(p.x)*73856093u ^ uint(p.y)*19349663u;
-  return float(wangHash(seed) & 0xFFFFu)/65535.0;
+uint foamSeed(ivec3 p) {
+  uint seed = uint(p.x)*73856093u ^ uint(p.y)*19349663u ^ uint(p.z)*83492791u;
+  return wangHash(seed);
   }
 
-float foamNoise(vec2 p) {
-  const ivec2 i = ivec2(floor(p));
-  const vec2  f = fract(p);
-  const vec2  u = f*f*(3.0-2.0*f);
-  return mix(mix(foamHash(i),            foamHash(i+ivec2(1,0)), u.x),
-             mix(foamHash(i+ivec2(0,1)), foamHash(i+ivec2(1,1)), u.x), u.y);
+float foamHash(ivec3 p) {
+  return float(foamSeed(p) & 0xFFFFu)/65535.0;
   }
 
-// How much of the surface foam covers: where the water runs out on a shore or against anything standing in it,
-// and on the crests of high waves. Thin foam tears into drifting patches.
+vec2 foamHash2(ivec2 p) {
+  const uint h = foamSeed(ivec3(p,7));
+  return vec2(float(h & 0xFFFFu), float(h >> 16))/65535.0;
+  }
+
+float foamNoise(vec3 p) {
+  const ivec3 i = ivec3(floor(p));
+  const vec3  f = fract(p);
+  const vec3  u = f*f*(3.0-2.0*f);
+  const ivec2 o = ivec2(0,1);
+  return mix(mix(mix(foamHash(i+o.xxx), foamHash(i+o.yxx), u.x),
+                 mix(foamHash(i+o.xyx), foamHash(i+o.yyx), u.x), u.y),
+             mix(mix(foamHash(i+o.xxy), foamHash(i+o.yxy), u.x),
+                 mix(foamHash(i+o.xyy), foamHash(i+o.yyy), u.x), u.y), u.z);
+  }
+
+// Bubbles scattered over the water, each around a point that wanders in its grid cell (cellular noise: S. Worley,
+// "A Cellular Texture Basis Function", SIGGRAPH 1996, doi:10.1145/237170.237267).
+// x: distance to the middle of the nearest bubble; y: 0 half way to the next nearest, growing from there;
+// z: a random number per bubble
+vec3 foamBubbles(vec2 p, float time) {
+  const ivec2 i  = ivec2(floor(p));
+  const vec2  f  = fract(p);
+  float       d1 = 8.0, d2 = 8.0, id = 0.0;
+  for(int y=-1; y<=1; ++y)
+    for(int x=-1; x<=1; ++x) {
+      const vec2  h = foamHash2(i+ivec2(x,y));
+      const vec2  c = vec2(x,y) + 0.5 + 0.45*sin(time*(0.5+h.yx) + 6.2831*h) - f;
+      const float d = dot(c,c);
+      if(d<d1) {
+        d2 = d1;
+        d1 = d;
+        id = h.y;
+        }
+      else if(d<d2) {
+        d2 = d;
+        }
+      }
+  d1 = sqrt(d1);
+  return vec3(d1, sqrt(d2)-d1, id);
+  }
+
+// How much density the foam needs to close over this spot: most in the middle of a burst bubble. Bubbles are round
+// and of any size, neighbours run into one hole, and a thin wall between two of them holds a little longer.
+// lod: 0 where a pixel is larger than the bubbles and only their average is left
+float foamHoles(vec2 p, float time, float lod) {
+  if(lod<=0.0)
+    return 0.3;
+  const vec3  b      = foamBubbles(p, time);
+  const float radius = 0.30 + 0.45*b.z;
+  const float hole   = (1.0 - smoothstep(0.25, 1.0, b.x/radius)) * (0.5 + 0.5*smoothstep(0.0, 0.10, b.y)) * (0.6 + 0.4*b.z);
+  return mix(0.3, hole, lod);
+  }
+
 vec3 waterBottom(vec2 fragCoord) {
   const vec2  uv    = fragCoord*scene.screenResInv;
   const float depth = textureLod(gbufferDepth, uv, 0).r;
@@ -424,23 +472,25 @@ vec3 waterBottom(vec2 fragCoord) {
   return pos4.xyz/pos4.w;
   }
 
-float waterFoam(float height, float amplitude) {
+// How much foam there is, 0 to 1: where the water runs out on a shore or against anything standing in it,
+// and on the crests of high waves. open: 0 for sheltered water, 1 for the open sea. depth: of the water here, cm
+float waterFoam(float height, float amplitude, float open, out float depth) {
   const vec3  bottom = waterBottom(gl_FragCoord.xy);
   // Depth of the water under this point; what rises above the water tells nothing about it, so there only
   // the place where it enters the water counts
-  float depth = shInp.pos.y - bottom.y;
+  depth = shInp.pos.y - bottom.y;
   if(depth<-5.0)
     depth = length(bottom - shInp.pos)*3.0;
 
   const float time = float(scene.tickCount32%10000000u)*0.001;
   const vec2  q    = shInp.pos.xz*0.01;
-  const vec2  flow = vec2(0.13,0.09)*time;
-  const float gaps = 0.5*foamNoise(q*2.3 + flow) + 0.3*foamNoise(q*6.1 - flow*1.7) + 0.2*foamNoise(q*17.0 + flow*3.0);
 
-  // Surf: bands of foam run up the shallows, the waterline itself stays white
-  const float run   = smoothstep(0.3, 1.0, sin(depth*0.11 + time*1.4 + 2.0*sin(dot(q, vec2(0.21,0.13)))));
-  float       surf  = 1.0 - smoothstep(0.0, 130.0, depth);
-  float       edge  = 0.8*(1.0 - smoothstep(2.0, 16.0, depth));
+  // Surf: bands of foam run up the shallows. Open coasts have a broad white waterline, a harbour or a pond
+  // only a narrow fringe
+  const float wob   = 5.0*foamNoise(vec3(q*0.35, time*0.07));
+  const float run   = smoothstep(0.2, 1.0, sin(depth*0.11 + time*1.4 + wob));
+  float       surf  = (1.0 - smoothstep(0.0, 130.0, depth))*(0.6 + 0.4*open);
+  float       edge  = (0.45 + 0.45*open)*(1.0 - smoothstep(0.0, 30.0 + 30.0*open, depth));
   if(surf>0.0 || edge>0.0) {
     // Look a meter and a half to each side. A shore has water as shallow on at least one side; a body, a leg or a
     // post standing in the water has deeper water all around and gets no foam. A swimmer or a boat just under the
@@ -459,20 +509,95 @@ float waterFoam(float height, float amplitude) {
   // Whitecaps need waves of some height, a harbour or a pond has none
   const float crest = smoothstep(0.4, 0.8, height/amplitude) * smoothstep(12.0, 40.0, amplitude);
 
-  float       cover = clamp(max(shore, crest)*scene.waterFoam, 0.0, 1.0);
-  if(scene.swimmer.w>0.0 && abs(shInp.pos.y - scene.swimmer.y)<250.0)
-    cover *= smoothstep(scene.swimmer.w, scene.swimmer.w*1.6, length(shInp.pos.xz - scene.swimmer.xz));
-  // Bubbles give the patches their grain
-  const float grain = 0.75 + 0.25*foamNoise(q*53.0 - flow*5.0);
-  return smoothstep(0.0, 0.25, cover*1.1 - gaps) * grain;
+  return clamp(max(shore, crest)*scene.waterFoam, 0.0, 1.0);
   }
 
-// Foam scatters all light that falls on it. The water pass has no shadows, so the sun counts in shade too
-vec3 foamColor() {
-  const vec3 sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
-  const vec3 up  = scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert;
-  const vec3 sun = scene.sunColor * max(scene.sunDir.y, 0.0) * Fd_Lambert;
-  return (up + sun) * scene.exposure;
+// How thick the foam lies, 0 for clear water. Foam is a froth of bubbles: thick it is a closed white mass, thinner
+// it opens into a net of bubble walls with clear water in the holes, and the thinnest tears into shreds and streaks.
+// cover: how much foam there is, 0 to 1. lay: a number that changes across the shore or the wave and not along it.
+// at: the place on the still water (cm) of the water that is here now
+float foamThickness(float cover, float lay, vec2 at, float minLength) {
+  if(scene.swimmer.w>0.0 && abs(shInp.pos.y - scene.swimmer.y)<250.0)
+    cover *= smoothstep(scene.swimmer.w, scene.swimmer.w*1.6, length(shInp.pos.xz - scene.swimmer.xz));
+  // In any case: derivatives are taken of it
+  const float layW = fwidth(lay);
+  if(cover<=0.01)
+    return 0.0;
+
+  const float time = float(scene.tickCount32%10000000u)*0.001;
+  const vec2  q    = at*0.01;
+  // Size of a pixel on the water in meters: structure finer than that would flicker, so it fades to its average
+  const float pix = minLength*0.01;
+  #define FOAM_LOD(freq) (1.0 - smoothstep(0.12, 0.4, pix*(freq)))
+
+  // Where the foam has torn open. lay is the third coordinate of the noise, which draws the tears out into
+  // streaks along shoreline and crest
+  const vec2  drift = vec2(0.02,0.014)*time;
+  const vec2  warp  = vec2(foamNoise(vec3(q*0.9 + 3.1, time*0.05)), foamNoise(vec3(q*0.9 - 7.7, time*0.05 + 5.0))) - 0.5;
+  const vec3  s     = vec3(q + drift + warp*0.6, lay + time*0.05);
+  const float nL = foamNoise(s*vec3(0.17,0.17,0.3)                    + 71.0) - 0.5;
+  const float n0 = foamNoise(s*vec3(0.45,0.45,0.5)                    + 51.0) - 0.5;
+  const float n1 = foamNoise(s*vec3(1.3,1.3,1.0))                              - 0.5;
+  const float n2 = foamNoise(s*vec3(3.7,3.7,2.1) + vec3(0,0,time*0.07) + 11.0) - 0.5;
+  const float n3 = foamNoise(s*vec3(9.1,9.1,4.3) - vec3(0,0,time*0.09) + 23.0) - 0.5;
+  const float n4 = foamNoise(s*vec3(23.,23.,8.0) + vec3(0,0,time*0.13) + 37.0) - 0.5;
+  const float tear = 0.5 + 0.30*nL*FOAM_LOD(max(0.17, layW*0.3/pix)) + 0.40*n0*FOAM_LOD(max(0.45, layW*0.5/pix)) + 0.40*n1*FOAM_LOD(max(1.3,  layW/pix)) +
+                           0.28*n2*FOAM_LOD(max(3.7,  layW*2.1/pix)) + 0.20*n3*FOAM_LOD(max(9.1,  layW*4.3/pix)) +
+                           0.12*n4*FOAM_LOD(max(23.0, layW*8.0/pix));
+  const float dense = cover*1.3 - tear;
+  if(dense<=-0.05)
+    return 0.0;
+
+  // Bubbles burst and leave holes, of three sizes; the eddies that tear the foam also push the bubbles out of line
+  const vec2  p     = q + drift + warp*0.25 + vec2(0.10*n2 + 0.04*n3, 0.04*n2 - 0.10*n3);
+  // Here more of the large ones, there more of the small
+  const float large = clamp(0.6 + 1.6*n1 + 0.8*n2, 0.15, 1.0);
+  const float holes = max(max(large*foamHoles(p*2.3,       time*0.25, FOAM_LOD( 2.3)),
+                              0.55*foamHoles(p*8.3  + 5.3, time*0.35, FOAM_LOD( 8.3))),
+                              0.33*foamHoles(p*21.0 + 9.1, time*0.50, FOAM_LOD(21.0)));
+  // The froth itself is heaped up of the smallest bubbles
+  const float lodD  = FOAM_LOD(60.0);
+  float       dome  = 0.6;
+  if(lodD>0.0)
+    dome = mix(dome, 1.0 - smoothstep(0.1, 0.7, foamBubbles(p*60.0 + 2.7, time*0.8).x), lodD);
+  // Thick in the middle of a patch, thin where it is about to open
+  // and heaped unevenly
+  const float heap  = clamp(0.40 + 0.20*dome + 0.25*smoothstep(0.1, 0.9, dense) + (0.5*n3 + 0.3*n4)*FOAM_LOD(9.1), 0.15, 1.0);
+  const float near  = smoothstep(0.0, 0.3, dense - holes - 0.12*(1.0 - dome)) * heap;
+  // From afar a pixel holds froth and holes alike: a veil that is the whiter the more foam there is
+  const float far   = 0.11*smoothstep(-0.1, 0.9, dense);
+  const float thick = mix(far, near, FOAM_LOD(2.3));
+  #undef FOAM_LOD
+  return thick;
+  }
+
+// Foam scatters all light that falls on it: sun and sky, by the slope of the wave and of the foam's own heaps.
+// The water pass has no shadows, so the sun counts in shade too.
+// rgb: colour, a: how much of the water the foam hides
+vec4 foamColor(float thick, vec3 normal, float minLength) {
+  if(normal.y<0.0)
+    normal = -normal;
+  // Slope of the foam's surface from its thickness in the neighbour pixels
+  const vec2  q   = shInp.pos.xz*0.01;
+  const vec2  qx  = dFdx(q), qy = dFdy(q);
+  const float hx  = dFdx(thick), hy = dFdy(thick);
+  const float det = qx.x*qy.y - qx.y*qy.x;
+  vec2 slope = vec2(0);
+  if(abs(det)>1e-12)
+    slope = vec2(hx*qy.y - hy*qx.y, hy*qx.x - hx*qy.x)/det;
+  // A few centimeters high; nothing left of it where a pixel covers more than a bubble
+  slope *= 0.08 * (1.0 - smoothstep(0.01, 0.08, minLength*0.01));
+  slope  = slope/max(1.0, length(slope)*0.5);
+  const vec3 n = normalize(normal/max(normal.y,0.001) - vec3(slope.x, 0, slope.y));
+
+  // Light goes into the froth and comes out all around, so the side off the sun is not dark
+  const float lit = clamp((dot(n, scene.sunDir) + 0.4)/1.4, 0.0, 1.0);
+  const vec3  sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
+  const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*n.y);
+  const vec3  sun = scene.sunColor * lit * Fd_Lambert * 1.5;
+  // Thin foam has less to scatter with, and the hollows between the heaps get less light
+  const vec3  albedo = vec3(0.93,0.96,0.97) * (0.82 + 0.18*smoothstep(0.0, 0.8, thick));
+  return vec4((up + sun) * albedo * scene.exposure, 1.0 - exp(-8.0*thick));
   }
 
 void mainWater(vec4 t) {
@@ -515,11 +640,23 @@ void mainWater(vec4 t) {
   outColor       = waterShading(t,fromBelow ? wx.normal : refrNormal,fromBelow);
   float foam = 0.0;
   if(scene.waterFoam>0.0 && !fromBelow) {
-    foam         = waterFoam(wx.offset.y-sea.height, chop);
+    float       depth = 0.0;
+    float       cover = waterFoam(wx.offset.y-sea.height, chop, coast.sea*coast.open, depth);
     // On a coast the breaking waves say where the foam lies
-    foam         = max(foam*(1.0 - 0.7*sea.shore), breakerFoam(sea, shInp.pos));
-    // Thin foam lets the water show through
-    outColor.rgb = mix(outColor.rgb, foamColor()*(0.75 + 0.25*foam), foam*0.92);
+    // The little waves of sheltered water break without much white
+    cover             = max(cover*(1.0 - 0.7*sea.shore), breakerFoam(sea)*(0.45 + 0.55*coast.open));
+    // Streaks follow the lines of equal depth, and the wave crests where the coast map knows them
+    const float lay   = min(depth, 300.0)*0.035 + wx.offset.y*0.015 + coast.travelTime*coast.sea*2.5;
+    // Foam lies on the water and goes where the water goes: sideways with the chop, to the shore and back
+    // under the crests that run there
+    vec2 at = shInp.pos.xz;
+    if(waveMaxAmplitude>0.0)
+      at -= wx.offset.xz + normalize(coast.dir + vec2(1e-5))*(sea.height*sea.shore*1.5);
+    const float thick = foamThickness(cover, lay, at, minLength);
+    const vec4  fcol  = foamColor(thick, wx.normal, minLength);
+    // The holes in the foam stay clear water, bottom and mirror image untouched
+    foam         = fcol.a;
+    outColor.rgb = mix(outColor.rgb, fcol.rgb, foam);
     }
   // The reflection pass mirrors less where foam lies
   outDiffuse.rgb = vec3(foam);

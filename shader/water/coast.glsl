@@ -158,12 +158,16 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   // Travel time falls along dir
   w.slope  -= normalize(c.dir + vec2(1e-5))*(height*fade*dcrest*k);
 
-  // White water starts on the front of the breaking crest and stays behind it as a carpet that tears
-  const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(nextId*7.31, nextId*3.77));
+  // White water starts on the front of the breaking crest and stays behind it as a carpet that tears.
+  // The front of the white water is no straight line: it runs ahead in tongues
+  const float xf      = x + 0.08*(valueNoise(pos*0.004) - 0.5) + 0.035*(valueNoise(pos*0.013 + vec2(5.0)) - 0.5);
+  const float phaseF  = fract(xf);
+  const int   foamId  = ((int(floor(xf)) % coastWaveCount) + coastWaveCount) % coastWaveCount;
+  const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(foamId*7.31, foamId*3.77));
   const float wet     = smoothstep(-60.0, 0.0, c.depth);
-  w.foam  = (smoothstep(0.93, 0.985, phase)*breaking(green*set, limit)*set +
-             (1.0-smoothstep(0.0, 0.05, phase))*step(phase,0.5)*breaking(green*carpet, limit)*carpet) * wet;
-  w.trail = exp(-3.5*phase)*breaking(green*carpet, limit)*carpet*wet;
+  w.foam  = (smoothstep(0.93, 0.985, phaseF)*breaking(green*set, limit)*set +
+             (1.0-smoothstep(0.0, 0.05, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*carpet) * wet;
+  w.trail = exp(-3.5*phaseF)*breaking(green*carpet, limit)*carpet*wet;
   }
 
 SeaWave seaWave(Coast c, vec2 pos, float minLength) {
@@ -185,19 +189,10 @@ SeaWave seaWave(Coast c, vec2 pos, float minLength) {
   return w;
   }
 
-// Foam of the breaking waves: a torn line on the crest, strands behind it
-float breakerFoam(SeaWave w, vec3 pos) {
-  const vec2  q     = pos.xz*0.01;
-  const float gaps  = 0.5*valueNoise(q*2.3) + 0.3*valueNoise(q*6.1) + 0.2*valueNoise(q*17.0);
-  const float a     = 1.0 - abs(2.0*valueNoise(q*1.9 + gaps) - 1.0);
-  const float b     = 1.0 - abs(2.0*valueNoise(q*5.3 - gaps) - 1.0);
-  const float crest = smoothstep(0.0, 0.5, w.foam*scene.waterFoam*1.3 - gaps);
-  const float left  = min(w.trail*scene.waterFoam, 1.0);
-  const float trail = left<=0.0 ? 0.0 : smoothstep(0.0, 0.35, 0.55*a*a + 0.45*b*b - (1.0 - left))*(0.35 + 0.65*left);
-  float ret = max(crest, trail);
-  if(scene.swimmer.w>0.0 && abs(pos.y - scene.swimmer.y)<250.0)
-    ret *= smoothstep(scene.swimmer.w, scene.swimmer.w*1.6, length(pos.xz - scene.swimmer.xz));
-  return ret;
+// How much foam the breaking waves make, 0 to 1: most on the crest, less in what it leaves behind.
+// What that foam looks like is the business of the water shader (foamThickness in materials/main.frag)
+float breakerFoam(SeaWave w) {
+  return clamp(max(w.foam*1.3, min(pow(w.trail, 0.6)*0.9, 0.8))*scene.waterFoam, 0.0, 1.0);
   }
 
 // Share of the aimless chop that is left between waves with a direction
