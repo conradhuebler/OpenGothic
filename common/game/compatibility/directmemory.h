@@ -121,6 +121,7 @@ class DirectMemory {
     const std::string& lastCallOther() const { return lastCallOtherName; }
     /// Trialoge of LeGo: the commands for the self of the scripts go to the character who speaks now
     auto        triaRedirect(Npc* npc) -> Npc*;
+    auto        interactMob(Npc& npc) const -> Interactive*;
     bool        trialogFinishPending() const;
     bool        underwaterPickup() const { return hasHook(0x699C60); }
     bool        inFinalBoards();

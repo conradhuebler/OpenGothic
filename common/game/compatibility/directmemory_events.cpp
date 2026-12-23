@@ -224,6 +224,15 @@ auto DirectMemory::mobPointer(Interactive& mob) -> ptr32_t {
   return mobBase + i*uint32_t(sizeof(Compatibility::MobSlot));
   }
 
+/// The mob that a script names as used by the character (oCNpc.interactMob)
+auto DirectMemory::interactMob(Npc& npc) const -> Interactive* {
+  const auto ptr = uint32_t(npc.handle().compat_interact_mob);
+  if(mobBase==0 || ptr<mobBase)
+    return nullptr;
+  const size_t i = (ptr-mobBase)/sizeof(Compatibility::MobSlot);
+  return i<mobs.size() ? mobs[i] : nullptr;
+  }
+
 void DirectMemory::clearMobs() {
   std::fill(mobs.begin(),mobs.end(),nullptr);
   mobIndex.clear();

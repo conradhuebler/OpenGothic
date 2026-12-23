@@ -3237,6 +3237,13 @@ void GameScript::npc_sendpassiveperc(std::shared_ptr<zenkit::INpc> npcRef, int i
   auto other  = findNpc(otherRef);
   auto victim = findNpc(victimRef);
 
+  if(id==PERC_ASSESSUSEMOB && dma!=nullptr && other!=nullptr && other->interactive()==nullptr) {
+    // The lock picking spell of the mods sets oCNpc.interactMob only for the time of this call: the perception comes in the next
+    // frame here, and the witnesses would find no chest
+    if(auto* mob = dma->interactMob(*other))
+      other->setDetectedMob(mob);
+    }
+
   if(npc && other && victim)
     world().sendPassivePerc(*npc,*other,*victim,id);
   else if(npc && other)
@@ -3477,9 +3484,9 @@ bool GameScript::npc_isdetectedmobownedbynpc(std::shared_ptr<zenkit::INpc> usrRe
   auto npc = findNpc(npcRef);
   auto usr = findNpc(usrRef);
 
-  if(npc!=nullptr && usr!=nullptr && usr->interactive()!=nullptr){
+  if(npc!=nullptr && usr!=nullptr && usr->detectedMob()!=nullptr){
     auto* inst = vm.find_symbol_by_index(npc->instanceSymbol());
-    auto  ow   = usr->interactive()->ownerName();
+    auto  ow   = usr->detectedMob()->ownerName();
     return inst->name() == ow;
     }
   return false;
