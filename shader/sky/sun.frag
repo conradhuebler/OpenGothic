@@ -84,6 +84,6 @@ void main() {
   // Behind the clouds of the weather: nothing added, and the cloud in front stays as it is
   float seen = cloudSkyVisibility(view);
   if(scene.cloudOpt.x>0.0)
-    seen = textureLod(clouds3d, gl_FragCoord.xy*scene.screenResInv, 0).a;
+    seen *= textureLod(clouds3d, gl_FragCoord.xy*scene.screenResInv, 0).a;
   outColor = vec4(lum*seen, mix(1.0, clr.a, seen));
   }

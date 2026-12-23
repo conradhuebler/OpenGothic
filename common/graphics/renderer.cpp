@@ -526,11 +526,12 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setSeaState(w.seaState());
     wview.setWetness(w.wetness(), w.puddles(), w.wetnessStrength());
     wview.setWindStorm(w.wind(), w.gustPhase());
-    wview.setCloudPassage(w.front(), w.stormCell());
+    wview.setCloudPassage(w.front(), w.stormCell(), w.fleece());
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
-    // also under a clear sky: fields of fleecy clouds pass over on fair days (clouds_march.frag)
+    // nothing of the volumes is made under a clear sky
     sky.clouds3dActive = settings.clouds3d && sky.quality!=PathTrace && !settings.pathTraceEnabled &&
-                         !shaders.cloudsMarch.isEmpty();
+                         !shaders.cloudsMarch.isEmpty() &&
+                         (w.clouds()>0 || w.deck().w>0);
     } else {
     sky.clouds3dActive = false;
     }

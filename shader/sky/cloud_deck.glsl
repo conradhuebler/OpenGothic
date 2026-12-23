@@ -358,14 +358,210 @@ vec4 cloudTower(vec3 view, vec3 grey, float flash) {
   return vec4(mix(anvil.rgb, body.rgb, body.a), anvil.a + body.a*(1.0-anvil.a));
   }
 
+// Fleecy clouds (altocumulus): a thin sheet of small heaps high above the deck, in fields that pass over on some
+// fair days (scene.cloudStorm.w, from Weather). At that height a cloud of some hundred meters is a few degrees
+// wide and has no sides to look at, so it is drawn as a sheet of varying thickness and not as a volume: at the
+// full size of the picture, and the same in every frame.
+// The heaps are points strewn over a grid, each with its own size, whose surroundings add up where they overlap
+// (after Worley, "A Cellular Texture Basis Function", SIGGRAPH 1996, doi:10.1145/237170.237267, and Blinn,
+// "A Generalization of Algebraic Surface Drawing", ACM Trans. Graph. 1 (1982), 235-256, doi:10.1145/357306.357310);
+// where they stand and how many of them is drawn from value noise (Perlin, see above).
+const float CloudFleeceHeight = 4200.0; // m
+
+// period: after how many cells the noise repeats, a power of two. The drift of the clouds starts over after
+// 256 km (Weather::tick), which every size used here divides
+float fleeceHash(ivec2 p, int period) {
+  const uvec2 q = uvec2(p & (period-1));
+  uint h = q.x*0x8da6b343u ^ q.y*0xd8163841u;
+  h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
+  return float(h & 0xFFFFu)*(1.0/65535.0);
+  }
+
+float fleeceNoise(vec2 p, int period) {
+  const vec2  i = floor(p);
+  const vec2  f = p - i;
+  const vec2  u = f*f*(3.0 - 2.0*f);
+  const ivec2 c = ivec2(i);
+  return mix(mix(fleeceHash(c,            period), fleeceHash(c+ivec2(1,0), period), u.x),
+             mix(fleeceHash(c+ivec2(0,1), period), fleeceHash(c+ivec2(1,1), period), u.x), u.y);
+  }
+
+// Heaps of every size up to a cell, some cells without one. x: 0 between them, around 1 in the middle of a heap,
+// more where several run into each other; yz: how x changes along p
+vec3 fleeceHeaps(vec2 p) {
+  const vec2  i = floor(p);
+  const vec2  f = p - i;
+  const ivec2 c = ivec2(i);
+  vec3 ret = vec3(0);
+  for(int y=-1; y<=1; ++y)
+    for(int x=-1; x<=1; ++x) {
+      const ivec2 cell = c + ivec2(x,y);
+      const float h1   = fleeceHash(cell, 256);
+      const float h2   = fleeceHash(cell + ivec2(57,113), 256);
+      const float h3   = fract(h1*61.7 + h2*23.3);
+      if(h3<0.12)
+        continue;
+      const vec2  d    = vec2(x,y) + vec2(h1,h2) - f;
+      const float r    = 0.35 + 0.65*fract(h3*7.3);
+      const float k    = max(1.0 - dot(d,d)/(r*r), 0.0);
+      ret += vec3(k*k*k, d*(6.0*k*k/(r*r)));
+      }
+  return ret;
+  }
+
+// What changes slowly over the sheet: how much cloud there is at a place, where the heaps are, and how small
+struct FleeceField {
+  vec2  at;     // km, after the warp
+  float amount; // 0: no cloud, around 0.4: single heaps, 1 and more: a closed sheet of them
+  float small;  // 0: large heaps, 1: small ones
+  };
+
+// q: place in the sheet, km. grain: what a pixel covers of it, km
+FleeceField fleeceField(vec2 q, float grain) {
+  FleeceField ret;
+  ret.at     = q;
+  ret.amount = 0.0;
+  ret.small  = 0.0;
+  // fields some ten kilometers wide; a day has few or many of them
+  const float field = fleeceNoise(q*(1.0/8.0) + vec2(11.5, 4.5), 32)*0.5 +
+                      fleeceNoise(q*(1.0/4.0) + vec2(3.5, 17.5), 64)*0.3 +
+                      fleeceNoise(q*(1.0/2.0) + vec2(27.5, 9.5), 128)*0.2;
+  const float low   = mix(0.66, 0.36, scene.cloudStorm.w);
+  const float cover = smoothstep(low, low+0.26, field);
+  if(cover<=0.0)
+    return ret;
+  // nothing stands in a row: the places are pushed about, far by large eddies and a little by small ones
+  const vec2 bend = vec2(fleeceNoise(q*0.5 + vec2(31.5, 7.25), 128), fleeceNoise(q*0.5 + vec2(3.75, 53.5), 128)) - 0.5;
+  const vec2 curl = vec2(fleeceNoise(q*2.0 + vec2(5.5, 41.5), 256),  fleeceNoise(q*2.0 + vec2(19.5, 13.5), 256)) - 0.5;
+  ret.at = q + 0.5*bend + 0.08*curl;
+  // thicker and thinner places of one and of half a kilometer
+  const float lump  = fleeceNoise(ret.at + vec2(7.5, 1.5), 256)*0.6 + fleeceNoise(ret.at*2.0 + vec2(13.5, 22.5), 256)*0.4;
+  // in parts of a field the heaps stand in waves across the wind (undulatus), 1.28 km from crest to crest
+  const float wavy  = smoothstep(0.45, 0.7, fleeceNoise(q*(1.0/4.0) + vec2(41.5, 30.5), 64));
+  const float phase = (ret.at.y + 0.8*bend.x)*(6.2831853/1.28);
+  const float wave  = mix(0.5, 0.5 + 0.5*sin(phase), 1.0 - smoothstep(0.25, 0.6, grain/1.28));
+  ret.amount = cover*(0.50 + 1.0*lump)*mix(1.0, 0.6 + 0.6*wave, 0.8*wavy);
+  ret.small  = smoothstep(0.35, 0.65, fleeceNoise(q*(1.0/2.0) + vec2(8.5, 37.5), 128));
+  return ret;
+  }
+
+// Thickness of the sheet at a place, 0 for none, around 1 in a thick heap. at: km; along: the way the view goes
+// over the sheet. lee: the thickness a few steps towards the sun (sun: that way, km), from the slope of the heaps
+float fleeceThickness(const FleeceField f, vec2 at, float grain, vec2 along, vec2 sun, out float lee) {
+  // no heap is round
+  at += (vec2(fleeceNoise(at*6.0 + vec2(1.5, 7.5), 256), fleeceNoise(at*6.0 + vec2(9.5, 3.5), 256)) - 0.5)*
+        (0.05*(1.0 - smoothstep(0.03, 0.09, grain)));
+  // ragged at the rim
+  const float rag   = (fleeceNoise(at*16.0 + vec2(2.5, 6.5), 256) - 0.5)*(1.0 - smoothstep(0.02, 0.06, grain)) +
+                      (fleeceNoise(at*40.0 + vec2(9.5, 4.5), 256) - 0.5)*(1.0 - smoothstep(0.008, 0.025, grain))*0.5;
+  // Where there is less cloud there are fewer heaps and thinner ones, in patches: a heap comes and goes as a
+  // whole and does not shrink to a dot. Where there is much, the gaps between them fill up
+  const float part  = fleeceNoise(at*3.0 + vec2(4.5, 8.5), 256);
+  const float there = smoothstep(0.25, 0.55, f.amount + (part - 0.5)*0.7);
+  const float level = rag*0.5 - 0.12 + max(f.amount - 0.9, 0.0)*0.6;
+  // Towards the horizon a pixel covers a strip of the sheet that is as long as a heap: the sheet is looked at in
+  // three places of the strip there, one alone would show stripes
+  const int   taps  = grain>0.03 ? 3 : 1;
+  float ret = 0.0;
+  lee = 0.0;
+  for(int i=0; i<taps; ++i) {
+    const vec2 p = at + along*(grain*(float(i) - 0.5*float(taps-1))/float(taps));
+    // heaps of 100 to 250 m and of half that: one to five degrees of the sky, the apparent width the cloud atlas
+    // gives for the elements of altocumulus (WMO, International Cloud Atlas, "Altocumulus (Ac)",
+    // https://cloudatlas.wmo.int/en/altocumulus-ac.html)
+    vec3 heaps = vec3(0);
+    if(f.small<1.0)
+      heaps += fleeceHeaps(p*4.0)*vec3(1.0, 4.0, 4.0)*(1.0 - f.small);
+    if(f.small>0.0)
+      heaps += fleeceHeaps(p*7.0 + vec2(3.7, 9.1))*vec3(1.0, 7.0, 7.0)*f.small;
+    const float v = heaps.x*0.9 + level;
+    ret += max(v, 0.0);
+    lee += max(v + 0.9*dot(heaps.yz, sun), 0.0);
+    }
+  lee *= there/float(taps);
+  return ret*there/float(taps);
+  }
+
+// Distance along the view to the sheet, m
+float cloudFleeceDistance(vec3 view) {
+  const float b = RPlanet*view.y;
+  return -b + sqrt(b*b + 2.0*RPlanet*CloudFleeceHeight + CloudFleeceHeight*CloudFleeceHeight);
+  }
+
+// rgb: light per unit of sun light, a: cover. sunColor: the sun as it arrives at that height; grey: light of the
+// sky around the horizon
+vec4 cloudFleece(vec3 view, vec3 sunColor, vec3 grey) {
+  if(scene.cloudStorm.w<=0.0 || view.y<=0.0)
+    return vec4(0);
+  const float dist  = cloudFleeceDistance(view);
+  // the air in front: far fields fade into the sky
+  const float clear = exp(-dist/50000.0)*smoothstep(0.0, 0.03, view.y);
+  if(clear<0.01)
+    return vec4(0);
+  const vec2  q     = (scene.camPos.xz*0.01 + view.xz*dist)*0.001 + vec2(0.0, scene.cloudDeck.y*(CloudDeckCell*0.001));
+  // the sheet is seen at a slant: a pixel covers a long strip of it towards the horizon
+  const float slant = 1.0/sqrt(view.y*view.y + 2.0*CloudFleeceHeight/RPlanet);
+  const float grain = dist*0.001*CLOUD_PIXEL*slant;
+
+  const FleeceField f = fleeceField(q, grain);
+  if(f.amount<=0.0)
+    return vec4(0);
+
+  // Heaps smaller than a pixel would glitter: there the sheet is what its heaps come to on average
+  const float fine  = 1.0 - smoothstep(0.07, 0.18, grain);
+  const float even  = smoothstep(0.35, 1.15, f.amount);
+  float thick = 0.45*even, lee = thick;
+  if(fine>0.0) {
+    // a little way towards the sun: light that comes through a thick heap leaves its neighbour grey
+    const vec2 sun   = scene.sunDir.xz*(0.05/max(length(scene.sunDir.xz), 1e-3));
+    const vec2 along = view.xz/max(length(view.xz), 1e-3);
+    float l = 0.0;
+    thick = mix(thick, fleeceThickness(f, f.at, grain, along, sun, l), fine);
+    lee   = mix(lee, l, fine);
+    }
+  if(thick<=0.0)
+    return vec4(0);
+
+  // more cloud in the way at a slant, the gaps close towards the horizon. The rim of a heap is a veil that sets
+  // in softly
+  const float alpha = 1.0 - exp(-thick*thick/(thick + 0.2)*3.2*min(slant, 2.5));
+  // seen from below: thin parts shine white and let the sky through, thick ones are grey in the middle; around
+  // the sun the thin parts glow. A low sun lights the underside itself
+  const float low    = 1.0 - smoothstep(0.0, 0.3, scene.sunDir.y);
+  const float pass   = mix(exp(-2.2*(0.5*thick + 0.5*lee)), 0.6, 0.6*low);
+  const float toSun  = clamp(dot(view, scene.sunDir), 0.0, 1.0);
+  const float silver = toSun*toSun*toSun*toSun*toSun*toSun;
+  const vec3  color  = sunColor*((0.05 + 0.27*pass)*(1.0 + 2.5*silver*pass)) +
+                       grey*(0.45 - 0.2*smoothstep(0.2, 1.0, thick));
+  return vec4(color, alpha*clear);
+  }
+
+// The fleecy clouds in front of the sky. They are the highest clouds, everything else is drawn in front of them
+vec3 applyCloudFleece(vec3 skyColor, vec3 sunColor, in sampler2D skyLUT, vec3 plPos, vec3 view) {
+  if(scene.cloudStorm.w<=0.0 || view.y<=0.0)
+    return skyColor;
+  const vec2 side = abs(view.x)+abs(view.z)>1e-4 ? view.xz : vec2(1,0);
+  vec3 amb = vec3(0);
+  amb += textureSkyLUT(skyLUT, plPos, vec3( side.x, 0.0, side.y), scene.sunDir);
+  amb += textureSkyLUT(skyLUT, plPos, vec3(-side.x, 0.0, side.y), scene.sunDir);
+  amb += textureSkyLUT(skyLUT, plPos, vec3(-side.x, 0.0,-side.y), scene.sunDir);
+  amb += textureSkyLUT(skyLUT, plPos, vec3( side.x, 0.0,-side.y), scene.sunDir);
+  amb *= 0.25;
+  const vec3 grey = mix(amb, vec3(dot(amb, vec3(0.2125, 0.7154, 0.0721))), 0.75);
+  const vec4 c    = cloudFleece(view, sunColor, grey);
+  return mix(skyColor, c.rgb, c.a);
+  }
+
 // How much of what is behind the clouds shows in this direction: the sun disc, the moon
 float cloudSkyVisibility(vec3 view) {
   // drawn as volumes, the clouds come as a picture: the shader looks there (sun.frag)
+  // thin as they are, the fleecy clouds let a pale sun through
+  const float fleece = 1.0 - 0.85*cloudFleece(view, vec3(0), vec3(0)).a;
   if((scene.weather.y<=0.0 && scene.cloudDeck.w<=0.0) || scene.cloudOpt.x>0.0)
-    return 1.0;
+    return fleece;
   const float deck  = cloudDeckTrace(view, true).alpha;
   const float tower = cloudTower(view, vec3(0), 0.0).a;
-  return (1.0-deck)*(1.0-tower);
+  return (1.0-deck)*(1.0-tower)*fleece;
   }
 
 // The sky with the weather's clouds in front. skyColor: the clear sky per unit of sun light, light: the sky at the

@@ -72,7 +72,8 @@ struct SceneDesc {
   vec4  cloudOpt;        // x: 1 while the clouds of the weather are drawn as volumes (clouds_march.frag), else 0;
                          // y: 1 while the flat deck is shaped by a cloud picture of the game; z: number drawn for the storm cloud;
                          // w: 1 while the cover grows, -1 while it goes (the front, see cloudCoverAt)
-  vec4  cloudStorm;      // xy: where the storm cloud stands, meters from the camera (x, z); z: how much of it is left to see, 1..0
+  vec4  cloudStorm;      // xy: where the storm cloud stands, meters from the camera (x, z); z: how much of it is left to see, 1..0;
+                         // w: fleecy clouds high above the deck, 0 for none up to 1 (cloudFleece)
   vec4  roofMap;         // the highest surface of the level over each place: origin (xz), cells per cm, 1 if there is such a map
   vec4  roofHeight;      // height of code 0 of that map, the height its codes span, 1/size of the map in cells
   };
