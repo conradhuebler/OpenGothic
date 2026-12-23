@@ -45,6 +45,7 @@ PATCHES = {
     "compass": "Kompass oben rechts",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "smoothCollision": "An Wänden und Kanten abrollen statt hängenbleiben",
+    "freeAimAll": "Freies Zielen mit Bogen und Armbrust (Schulterkamera, Fadenkreuz)",
     "moonPhases": "Mond nimmt zu und ab",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
@@ -69,7 +70,7 @@ PATCHES = {
 # Off until switched on
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
-            "smoothCollision"}
+            "smoothCollision", "freeAimAll"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}

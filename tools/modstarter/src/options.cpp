@@ -32,6 +32,7 @@ const QVector<Default>& Options::patches() {
     {"compass",        true },
     {"autosave",       true },
     {"smoothCollision",false},
+    {"freeAimAll",     false},
     {"moonPhases",     true },
     {"noFriendlyFire", true },
     {"pickLockHelper", true },
@@ -152,6 +153,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Kampf"), {
         {"smoothCollision",Kind::Switch,T("An Kanten abrollen"), T("Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.")},
+        {"freeAimAll",     Kind::Switch, T("Freies Zielen"),   T("Bogen und Armbrust: Kamera über der Schulter und Fadenkreuz, der Pfeil fliegt dorthin.")},
         {"noFriendlyFire", Kind::Switch, T("Freunde schonen"), T("Der Held verletzt keine Freunde und Begleiter, außer sie greifen an.")},
         {"splash",         Kind::Switch, T("Rundumhiebe"),     T("Schwert- und Axthiebe treffen mehrere Gegner. Ändert die Spielbalance.")},
         {"splashEnemies",  Kind::Range,  T("Weitere Gegner"),  T("So viele weitere Gegner trifft ein Hieb."), "splash", steps(1,10,1)},

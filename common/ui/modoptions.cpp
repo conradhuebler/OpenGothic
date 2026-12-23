@@ -70,6 +70,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, companions keep up."},
       {"sprintStrength", P, Kind::Range,  "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)},
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
+      {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow: camera over the shoulder and crosshair."},
       {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "The hero does not hurt friends unless they attack."},
       {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies. Changes the balance."},
       {"splashEnemies",  P, Kind::Range,  "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)},

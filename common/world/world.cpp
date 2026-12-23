@@ -887,10 +887,13 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
   Tempest::Vec3 dir = {1.f,0.f,0.f};
   auto          pos = npc.mapWeaponBone();
 
-  const bool freeAim = npc.isPlayer() && game.script()->dmaFreeAim();
+  const bool freeAim = npc.isPlayer() && game.script()->freeAim();
   if(const auto aim = freeAim ? freeAimPoint() : std::nullopt) {
     // The steps of GFA_SetupProjectile: scatter, recoil, gravity
-    int drawForce = 100, accuracy = 50, recoil = 0;
+    // Without the configuration of a mod the talent is the accuracy, as in the defaults of Gothic Free Aim
+    const auto* weapon = npcPlayer->inventory().activeWeapon();
+    const auto  talent = weapon!=nullptr && weapon->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW;
+    int drawForce = 100, accuracy = std::clamp<int>(npcPlayer->handle().hitchance[talent],1,100), recoil = 0;
     game.script()->dmaFreeAimShot(*npcPlayer, drawForce, accuracy, recoil);
 
     const float hitDistance = (aim->point-npc.centerPosition()).length();
@@ -917,6 +920,7 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
     auto& b = wobj.shootBullet(itm, pos, target-pos, 0, DynamicWorld::bulletSpeed);
     // no gravity on the first part of the flight, little afterwards; more of it for a weak draw
     b.setBallistics(float(std::max(2,drawForce*2)), drawForce<25 ? 0.45f : 0.15f);
+    b.setAimed();
     if(recoil>0) {
       if(auto camera = Gothic::inst().camera())
         camera->onRotateMouse(Tempest::PointF(-15.f*float(recoil)/100.f, 0.f)); // GFA_MAX_RECOIL

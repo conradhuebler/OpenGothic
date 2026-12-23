@@ -18,10 +18,11 @@ class CameraDefinitions final {
     const zenkit::ICamera& swimCam()      const { return camModSwim;   }
     const zenkit::ICamera& diveCam()      const { return camModDive;   }
     const zenkit::ICamera& fallCam()      const { return camModFall;   }
-    const zenkit::ICamera* freeAimCam()   const { return hasCamModFreeAim ? &camModFreeAim : nullptr; }
+    const zenkit::ICamera& freeAimCam()   const { return camModFreeAim; }
     const zenkit::ICamera& mobsiCam(std::string_view tag, std::string_view pos) const;
 
   private:
+    static zenkit::ICamera shoulderCam(zenkit::ICamera base);
     zenkit::ICamera getCam(std::string_view name);
 
     std::vector<std::pair<std::string, zenkit::ICamera>> cameras;
@@ -31,5 +32,4 @@ class CameraDefinitions final {
     zenkit::ICamera camModDialog, camModInventory, camModDeath, camModSwim, camModDive, camModFall;
     zenkit::ICamera camModMelee, camModRange, camModMage;
     zenkit::ICamera camModFreeAim;
-    bool            hasCamModFreeAim = false;
   };

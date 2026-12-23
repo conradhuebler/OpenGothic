@@ -31,6 +31,9 @@ class Bullet final : public DynamicWorld::BulletCallback {
     void     setDirection (const Tempest::Vec3& dir);
     void     setTargetRange(float tgRange);
     void     setBallistics(float gravityDelayMs, float gravityScale);
+    // aimed by the player: what it reaches within bow range, it hits
+    void     setAimed     ();
+    bool     isAimed() const { return aimed; }
 
     void     setView      (MeshObjects::Mesh&&   m);
     void     setView      (Effect&& p);
@@ -73,6 +76,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
     DamageCalculator::Damage  dmg        = {};
     float                     hitCh      = 1.f;
     float                     critCh     = 0.f;
+    bool                      aimed      = false;
 
     MeshObjects::Mesh         view;
     Effect                    vfx;
