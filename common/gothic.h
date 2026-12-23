@@ -241,6 +241,7 @@ class Gothic final {
     static float                          settingsVoiceVolume();
     static int                            settingsFpsLimit();
     static float                          settingsLandscapeDistance();
+    static float settingsDistanceFactor();
     static float                          settingsObjectDistance();
     static float                          settingsObjectDistanceScale();
     static void                           setObjectDistanceScale(float scale);

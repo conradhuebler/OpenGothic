@@ -78,6 +78,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"waveSwim",       E, Kind::Switch, "Waves carry you", "Swimming with the waves is faster. Needs coastal waves."},
       }},
     {"OPENGOTHIC_MODOPTIONS_GRAPHICS", "Graphics", "Bloom, depth of field, sharpening, relief and light.", {
+      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world and its objects are drawn, next to the game's own limit.", steps(100,500,50), " %"},
       {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
       {"bloomStrength",   P, Kind::Range,  "Bloom strength",    "How strongly bright surfaces glow.", percent, " %"},
       {"dof",             P, Kind::Switch, "Depth of field",    "Blurs the background in dialogs and cutscenes."},

@@ -77,6 +77,7 @@ const QVector<Default>& Options::values() {
     {"seaStrength",          100     },
     {"hazeStrength",         100     },
     {"fogStrength",          100     },
+    {"drawDistance",         300     },
     {"weatherPace",           50     },
     {"windStrength",         100     },
     {"wetnessStrength",      100     },
@@ -161,6 +162,7 @@ const QVector<Page>& Options::pages() {
       }},
     {"graphics", T("Grafik"), T("Zusätzliche Bildeffekte. Auflösung, Schatten und Kantenglättung stehen im Grafikmenü des Spiels."), {
       {T("Licht"), {
+        {"drawDistance", Kind::Range,  T("Sichtweite"), T("Wie weit Welt und Objekte gezeichnet werden, gemessen an der Grenze des Spiels."), nullptr, steps(100,500,50), T(" %")},
         {"bloom",         Kind::Switch, T("Leuchten (Bloom)"), T("Helle Flächen leuchten.")},
         {"bloomStrength", Kind::Range,  T("Leuchtstärke"),     T("So stark leuchten helle Flächen."), "bloom", percent, T(" %")},
         {"flameLightSmall", Kind::Range, T("Kerzen und Lampen"), T("So hell beleuchten Kerzen, Öllampen und Laternen ihre Umgebung."), nullptr, steps(0,300,10), T(" %")},

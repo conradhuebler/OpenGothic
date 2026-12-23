@@ -282,6 +282,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);
   defaults->set("PATCHES", "dofGameplay",     0);
+  // How far the world and its objects are drawn, percent of the game's own settings
+  defaults->set("PATCHES", "drawDistance",    300);
   // The moon waxes and wanes
   defaults->set("PATCHES", "moonPhases",      1);
   // The hero slides along walls and around edges instead of standing still
@@ -1346,7 +1348,14 @@ static std::vector<float> parsePercentChoices(std::string_view text) {
 
 float Gothic::settingsLandscapeDistance() {
   const int sight = std::clamp(settingsGetI("PERFORMANCE","sightValue"),0,14);
-  return 25000.f*(float(sight)+1.f)*0.2f;
+  return 25000.f*(float(sight)+1.f)*0.2f*settingsDistanceFactor();
+  }
+
+// [PATCHES] drawDistance in percent: the limits of the game were made for the hardware of its time. The far plane is
+// flat, so what lies beyond it shows when the view turns and it comes to the edge of the screen: keep it far away
+float Gothic::settingsDistanceFactor() {
+  const int percent = settingsGetI("PATCHES","drawDistance");
+  return percent<=0 ? 1.f : float(std::clamp(percent,100,500))*0.01f;
   }
 
 float Gothic::settingsObjectDistanceScale() {
@@ -1384,7 +1393,7 @@ void Gothic::setObjectDistanceScale(float scale) {
   }
 
 float Gothic::settingsObjectDistance() {
-  return std::min(10000.f*settingsObjectDistanceScale(),settingsLandscapeDistance());
+  return std::min(10000.f*settingsObjectDistanceScale()*settingsDistanceFactor(),settingsLandscapeDistance());
   }
 
 void Gothic::setObjectDistanceMenu(std::string_view choices) {

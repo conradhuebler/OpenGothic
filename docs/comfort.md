@@ -9,6 +9,8 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
   abschaltbar), optional auch rechte Maustaste. Geleerte Leichen erscheinen nicht im Fokus.
 - **Abrollen** (`smoothCollision`, aus): Der Held geht bis an ein Hindernis heran und gleitet mit dem Rest des Schritts
   daran entlang, statt sich wegzudrehen. Einzelheiten unten.
+- **Sichtweite** (`drawDistance`, 300 %): Welt und Objekte werden weiter gezeichnet als im Spiel eingestellt. Nicht
+  im Spiel geprüft, Bildrate nicht gemessen.
 - **Finden:** `V` halten markiert lose Gegenstände, optional Truhen und Leichen mit Beute.
 - **Oberflächengröße** (`interfaceSize`, 70 bis 250 %, Seite *Anzeige*): vergrößert Fenster und Text gemeinsam, also
   Menüs, Logbuch, Statusseite, Inventar, Dialoge, Briefe und Bücher, Kapitelbild, Meldungen und Anzeigen im Bild. Kein

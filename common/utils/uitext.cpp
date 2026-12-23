@@ -266,6 +266,7 @@ const Entry entries[] = {
   {"The waves of the sea run to the shore and break there.",
    "Meereswellen laufen auf die Küste zu und brechen dort.", nullptr, nullptr},
   {"Rough sea", "Seegang", nullptr, nullptr},
+  {"How far the world and its objects are drawn, next to the game's own limit.", "Wie weit Welt und Objekte gezeichnet werden, gemessen an der Grenze des Spiels.", nullptr, nullptr},
   {"Moon phases", "Mondphasen", nullptr, nullptr},
   {"The moon waxes, wanes, rises and sets; thin moons give darker nights.", "Der Mond nimmt zu und ab, geht auf und unter; ohne ihn sind die Nächte dunkler.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},

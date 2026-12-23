@@ -87,7 +87,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10, "weatherGale": 5,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
-          "hazeStrength": 100, "fogStrength": 100, "weatherPace": 50, "windStrength": 100,
+          "hazeStrength": 100, "fogStrength": 100, "drawDistance": 300, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
           "flameLightSmall": 100, "flameLightLarge": 100, "minBrightness": 0,
