@@ -88,3 +88,9 @@ started from the menu or the console does nothing there. A world is a desert whe
 `[PATCHES] dryWorlds` in `Gothic.ini`. The thin clouds of the game's own sky textures stay.
 
 State: builds; **not tested** in the game.
+
+## Day length
+
+`[PATCHES] dayLength` (menu *Mod-Optionen*, starter) sets the hours of sunshine, 8 to 16, the same before and after
+13:00; default 14 (6:00 to 20:00). Before, the sun rose at 4:45 and set at 21:33. Routines of the characters and the
+change between day and night music keep their own hours. State: builds; **not tested** in the game.

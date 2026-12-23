@@ -96,10 +96,11 @@ void Sky::setWeather(float clouds, float thickness, float flash) {
 void Sky::updateLight(const gtime gameTime) {
   const int64_t now = gameTime.timeInDay().toInt();
 
-  // https://www.suncalc.org/#/52.4561,13.4033,5/2020.06.28/13:09/1/3
-  const int64_t rise         = gtime( 4,45).toInt();
-  const int64_t meridian     = gtime(13, 9).toInt();
-  const int64_t set          = gtime(21,33).toInt();
+  // [PATCHES] dayLength: hours of sunshine, the same before and after one o'clock
+  const int     hours        = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
+  const int64_t meridian     = gtime(13,0).toInt();
+  const int64_t rise         = meridian - gtime(hours,0).toInt()/2;
+  const int64_t set          = meridian + gtime(hours,0).toInt()/2;
   const int64_t midnight     = gtime(1,0,0).toInt();
   const float   shadowLength = 0.56f;
 
