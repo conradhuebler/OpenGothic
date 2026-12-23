@@ -183,6 +183,10 @@ class Npc final {
     void       clearSlotItem (std::string_view slot);
     void       setDecor      (MeshObjects::Mesh&& itm, std::string_view slot);
     void       clearDecor    (std::string_view slot);
+    /// a thing that a script puts into the hand and that does not belong to the inventory (oCNpc::PutInSlot)
+    void       setProp       (std::string_view slot, std::string_view visual);
+    void       clearProp     (std::string_view slot);
+    void       clearProps    ();
     void       setPhysic     (DynamicWorld::NpcItem&& item);
     void       setFatness    (float f);
     void       setScale      (float x,float y,float z);
@@ -633,6 +637,12 @@ class Npc final {
       uint64_t                 nextAt  = 0;          // 0: not planned (the base animation does not play)
       };
     std::vector<RandomAni>         randomAni;
+
+    struct Prop {
+      std::string slot;
+      std::string visual;
+      };
+    std::vector<Prop>              props;
     int32_t                        trGuild                 =GIL_NONE;
     int32_t                        talentsSk[TALENT_MAX_G2]={};
     int32_t                        talentsVl[TALENT_MAX_G2]={};

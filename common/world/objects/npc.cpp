@@ -284,6 +284,12 @@ void Npc::save(Serialize &fout, size_t id, std::string_view directory) {
         fout.write(i);
       }
     }
+  if(!props.empty()) {
+    fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-props");
+    fout.write(uint8_t(1),uint32_t(props.size()));
+    for(auto& i:props)
+      fout.write(i.slot,i.visual);
+    }
   if(auto* light = owner.script().findSymbol("SPL_LIGHT"); light!=nullptr && light->type()==zenkit::DaedalusDataType::INT) {
     const uint64_t remaining = visual.spellRemainingTime(light->get_int(),owner.tickCount());
     if(remaining>0) {
@@ -391,6 +397,20 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
           r.list.push_back(std::move(name));
           }
         randomAni.push_back(std::move(r));
+        }
+      }
+    }
+
+  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/compat-props")) {
+    uint8_t  version = 0;
+    uint32_t count   = 0;
+    fin.read(version);
+    if(version==1) {
+      fin.read(count);
+      for(uint32_t i=0; i<count && i<16; ++i) {
+        std::string slot, mesh;
+        fin.read(slot,mesh);
+        setProp(slot,mesh);
         }
       }
     }
@@ -697,6 +717,7 @@ void Npc::onNoHealth(bool death, HitSound sndMask) {
     visual.dropWeapon(*this);
   visual.dropShield(*this);
   dropTorch();
+  clearProps();
   visual.setToFightMode(WeaponState::NoWeapon);
   updateWeaponSkeleton();
 
@@ -1093,6 +1114,27 @@ void Npc::setDecor(MeshObjects::Mesh&& itm, std::string_view slot) {
 
 void Npc::clearDecor(std::string_view slot) {
   visual.clearDecor(slot);
+  }
+
+void Npc::setProp(std::string_view slot, std::string_view visual) {
+  clearProp(slot);
+  props.push_back({std::string(slot),std::string(visual)});
+  setDecor(owner.addView(visual),slot);
+  }
+
+void Npc::clearProp(std::string_view slot) {
+  for(size_t i=0; i<props.size(); ++i) {
+    if(props[i].slot!=slot)
+      continue;
+    clearDecor(slot);
+    props.erase(props.begin()+ptrdiff_t(i));
+    return;
+    }
+  }
+
+void Npc::clearProps() {
+  while(!props.empty())
+    clearProp(std::string(props.back().slot));
   }
 
 void Npc::updateWeaponSkeleton() {

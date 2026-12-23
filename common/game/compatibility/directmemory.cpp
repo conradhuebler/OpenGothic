@@ -2523,6 +2523,23 @@ void DirectMemory::setupNpcFunctions() {
     return handles.pointerTo(it->handlePtr());
     });
 
+  // oCNpc::PutInSlot and RemoveFromSlot: Odyssee gives the characters fishing rods, ladles, barrels and boxes for their
+  // work. The script takes the item out of the inventory right away, so only its visual stays in the hand.
+  const ptr32_t OCNPC__PUTINSLOT      = 7642288; // 0x749cb0
+  const ptr32_t OCNPC__REMOVEFROMSLOT = 7643760; // 0x74a270
+  cpu.register_thiscall(OCNPC__PUTINSLOT,[this,npcAt](ptr32_t self, std::string slot, ptr32_t object, int32_t /*keepInInventory*/) {
+    auto* npc  = npcAt(self);
+    auto  inst = handles.instanceAt(object);
+    auto* item = dynamic_cast<zenkit::IItem*>(inst.get());
+    if(npc!=nullptr && item!=nullptr && !item->visual.empty())
+      npc->setProp(slot,item->visual);
+    });
+  cpu.register_thiscall(OCNPC__REMOVEFROMSLOT,[npcAt](ptr32_t self, std::string slot, int32_t /*drop*/, int32_t /*stopEffect*/) -> ptr32_t {
+    if(auto* npc = npcAt(self))
+      npc->clearProp(slot);
+    return 0;
+    });
+
   // WEAPON_STATCHECK drops a readied weapon immediately, without an item-drop
   // animation. Resolve the actual hand/bone so the second hand cannot drop it twice.
   const ptr32_t OCNPC__DROPFROMSLOT = 7644560; // 0x74a590
