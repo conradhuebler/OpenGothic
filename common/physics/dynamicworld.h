@@ -121,6 +121,12 @@ class DynamicWorld final {
 
         bool  hasCollision() const;
 
+        // for the hero rolling along walls and edges, see MoveAlgo::rollAlong
+        bool  isFree   (const Tempest::Vec3& pos, CollisionTest& out);
+        float stepSize() const;
+        float bodyRadius() const;
+        bool  rollNormal(const Tempest::Vec3& pos, float soft, float low, Tempest::Vec3& nearest, Tempest::Vec3& smooth) const;
+
       private:
         DynamicWorld*       owner  = nullptr;
         NpcBody*            obj    = nullptr;
