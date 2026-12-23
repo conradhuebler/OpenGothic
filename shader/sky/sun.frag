@@ -73,8 +73,11 @@ void main() {
     const vec3  n     = vec3(p, sqrt(max(1.0 - r2, 0.0)));
     const float day   = smoothstep(-0.06, 0.12, dot(n, vec3(sin(a), 0.0, -cos(a))));
     const float disc  = 1.0 - smoothstep(0.85, 1.1, r2);
+    // the glow lies around the lit side only, all around at full moon
+    const float side  = smoothstep(-0.3, 0.8, p.x*sign(sin(a))/max(length(p), 1e-3));
+    const float glow  = share*share*mix(side, 1.0, share*share*share*share);
     // the dark side keeps a trace of the light of the land
-    lum *= mix(share*share, mix(0.03, 1.0, day), disc);
+    lum *= mix(glow, mix(0.03, 1.0, day), disc);
     pale = srgbDecode(clr.rgb)*(0.15*push.dayMoon*(1.0 - scene.isNight)*disc*day);
     }
 
