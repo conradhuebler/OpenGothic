@@ -1,0 +1,59 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The switches and values of scripts/modstarter.py as pages of the game menu. Everything is read from and written to
+// Gothic.ini, the starter takes over what changed there.
+namespace ModOptions {
+
+  enum class Kind {
+    Switch, // off or on
+    Range,  // slider over values
+    Choice, // values with names
+    Color,  // RRGGBB or off
+    };
+
+  struct Option {
+    const char*      key;
+    const char*      section;
+    Kind             kind;
+    const char*      title;
+    const char*      help;
+    std::vector<int> values = {};
+    const char*      unit   = "";      // behind the number of a Range
+    const char*      names  = "";      // a|b|c for a Choice
+    const char*      file   = nullptr; // comes with a patch, which the starter only loads while the switch is on
+    };
+
+  struct Page {
+    const char*         menu;
+    const char*         title;
+    const char*         help;
+    std::vector<Option> options;
+    };
+
+  // The page that lists the others
+  inline constexpr std::string_view MenuName = "OPENGOTHIC_MODOPTIONS";
+
+  const std::vector<Page>& pages();
+  const Page*              find(std::string_view menu);
+  bool                     isMenu(std::string_view menu);
+
+  // What an item of the menu shows: the values it steps through and where it stands among them
+  struct State {
+    std::vector<int> values;
+    int              index = 0;
+    std::string      text; // of a choice box, all of its values
+    };
+
+  // A value set by hand in the ini becomes a step of its own
+  State       read (const Option& opt);
+  void        write(const Option& opt, State& state, int index);
+  std::string valueText(const Option& opt, const State& state);
+  // The help of the option, or what is missing for it
+  std::string help (const Option& opt);
+  // The color a Color option stands on, false for none
+  bool        color(const State& state, int& rgb);
+  }

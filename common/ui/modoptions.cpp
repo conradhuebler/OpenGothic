@@ -1,0 +1,187 @@
+#include "modoptions.h"
+
+#include <algorithm>
+#include <charconv>
+#include <cstdio>
+
+#include "game/gamesession.h"
+#include "utils/uitext.h"
+#include "gothic.h"
+#include "resources.h"
+
+using namespace ModOptions;
+
+static const int NoColor = -1;
+
+static const struct { int rgb; const char* name; } colors[] = {
+  {NoColor,  "None"},
+  {0xFFC040, "Gold"},
+  {0xFF9030, "Orange"},
+  {0xFF6060, "Red"},
+  {0x70E070, "Green"},
+  {0x70B8FF, "Blue"},
+  };
+
+static std::vector<int> steps(int from, int to, int step) {
+  std::vector<int> ret;
+  for(int i=from; i<=to; i+=step)
+    ret.push_back(i);
+  return ret;
+  }
+
+const std::vector<Page>& ModOptions::pages() {
+  static const char* P = "PATCHES";
+  static const char* E = "ENGINE";
+  static const auto  percent = steps(0,100,5);
+
+  static const std::vector<Page> ret = {
+    {"OPENGOTHIC_MODOPTIONS_DISPLAY", "Display", "Experience bar, stats, compass and quest log.", {
+      {"xpBar",       P, Kind::Switch, "Experience bar",      "Shows the experience towards the next level."},
+      {"stats",       P, Kind::Switch, "Show stats",          "Time, learning points, experience, gold and ammunition.", {}, "", "", "SAIS_GOLD-C.TEX"},
+      {"compass",     P, Kind::Switch, "Compass",             "Compass in the top right corner.", {}, "", "", "PATCH_COMPASS_BACK-C.TEX"},
+      {"itemLocator", P, Kind::Switch, "Locate items",        "Hold V to mark the items nearby."},
+      {"orderedLog",  P, Kind::Switch, "Sort quest log",      "Quests with new entries come first and are colored."},
+      {"logColor",    P, Kind::Color,  "Color of new entries","Color of quests with new entries, needs the sorted quest log."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", "Convenience", "Quick loot, inventory, autosave and fast forward.", {
+      {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
+      {"advInventory",   P, Kind::Switch, "Inventory tabs",     "Tabs with Q and E, search with F, your own stock while trading."},
+      {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
+      {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, never during fights and dialogs."},
+      {"autosaveMinutes",P, Kind::Range,  "Minutes between",    "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"},
+      {"autosaveSlots",  P, Kind::Range,  "Autosave slots",     "So many autosaves are kept, the oldest one is overwritten.", steps(1,10,1)},
+      {"autosaveEvents", P, Kind::Switch, "Save after quests",  "Autosaves also after a solved quest and at a new chapter."},
+      {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
+      {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_PLAY", "Gameplay", "Sprinting, fighting and swimming.", {
+      {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, companions keep up."},
+      {"sprintStrength", P, Kind::Range,  "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)},
+      {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "The hero does not hurt friends unless they attack."},
+      {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies. Changes the balance."},
+      {"splashEnemies",  P, Kind::Range,  "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)},
+      {"splashDistance", P, Kind::Range,  "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"},
+      {"diveAngle",      P, Kind::Range,  "Angle to dive",      "The hero dives when you look down steeper than this.", steps(20,85,5), " degrees"},
+      {"waveSwim",       E, Kind::Switch, "Waves carry you", "Swimming with the waves is faster. Needs coastal waves."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_GRAPHICS", "Graphics", "Bloom, depth of field, sharpening, relief and light.", {
+      {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
+      {"bloomStrength",   P, Kind::Range,  "Bloom strength",    "How strongly bright surfaces glow.", percent, " %"},
+      {"dof",             P, Kind::Switch, "Depth of field",    "Blurs the background in dialogs and cutscenes."},
+      {"dofGameplay",     P, Kind::Switch, "Also while playing","Blurs the distance while playing too."},
+      {"dofStrength",     P, Kind::Range,  "Blur strength",     "How strong the blur of the depth of field is.", percent, " %"},
+      {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture. Not with TAA, FSR and DLSS."},
+      {"sharpenStrength", P, Kind::Range,  "Sharpen strength",  "How strongly the picture is sharpened.", percent, " %"},
+      {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
+      {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing. Default: as set by GI in the graphics menu.", {-1,0,1,2,3,4}, "",
+       "Default|Off|Method 1|Method 2|Method 3|Method 4"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WATER", "Water and weather", "Waves, foam, rain, thunderstorms and fog.", {
+      {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
+      {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
+      {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
+      {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,200,10), " %"},
+      {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
+      {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All four together 100 % at most.", percent, " %"},
+      {"weatherRain",     P, Kind::Range,  "Rainy days",        "Days with rain. All four together 100 % at most.", percent, " %"},
+      {"weatherStorm",    P, Kind::Range,  "Thunderstorms",     "Days with a thunderstorm. All four together 100 % at most.", percent, " %"},
+      {"weatherFog",      P, Kind::Range,  "Foggy days",        "Days with morning fog. All four together 100 % at most.", percent, " %"},
+      }},
+    };
+  return ret;
+  }
+
+const Page* ModOptions::find(std::string_view menu) {
+  for(auto& p:pages())
+    if(p.menu==menu)
+      return &p;
+  return nullptr;
+  }
+
+bool ModOptions::isMenu(std::string_view menu) {
+  return menu==MenuName || find(menu)!=nullptr;
+  }
+
+static int readColor(const Option& opt) {
+  const auto hex = Gothic::settingsGetS(opt.section,opt.key);
+  int        rgb = 0;
+  if(hex.size()!=6 || std::from_chars(hex.data(),hex.data()+hex.size(),rgb,16).ptr!=hex.data()+hex.size())
+    return NoColor;
+  return rgb;
+  }
+
+State ModOptions::read(const Option& opt) {
+  State ret;
+  int   value = 0;
+  switch(opt.kind) {
+    case Kind::Switch:
+      // relief and water also take strengths in the ini, any of them is on
+      ret.values = {0,1};
+      ret.text   = UiText::tr("Off|On");
+      value      = Gothic::settingsGetF(opt.section,opt.key)!=0.f ? 1 : 0;
+      break;
+    case Kind::Range:
+      ret.values = opt.values;
+      value      = Gothic::settingsGetI(opt.section,opt.key);
+      if(std::find(ret.values.begin(),ret.values.end(),value)==ret.values.end())
+        ret.values.insert(std::lower_bound(ret.values.begin(),ret.values.end(),value),value);
+      break;
+    case Kind::Choice:
+      ret.values = opt.values;
+      ret.text   = UiText::tr(opt.names);
+      value      = std::clamp(Gothic::settingsGetI(opt.section,opt.key),opt.values.front(),opt.values.back());
+      break;
+    case Kind::Color: {
+      value = readColor(opt);
+      for(auto& c:colors) {
+        ret.values.push_back(c.rgb);
+        ret.text += (ret.text.empty() ? "" : "|");
+        ret.text += UiText::tr(c.name);
+        }
+      if(std::find(ret.values.begin(),ret.values.end(),value)==ret.values.end()) {
+        char hex[16] = {};
+        std::snprintf(hex,sizeof(hex),"|%06X",unsigned(value));
+        ret.values.push_back(value);
+        ret.text += hex;
+        }
+      break;
+      }
+    }
+  ret.index = int(std::find(ret.values.begin(),ret.values.end(),value)-ret.values.begin());
+  return ret;
+  }
+
+void ModOptions::write(const Option& opt, State& state, int index) {
+  index = std::clamp(index,0,int(state.values.size())-1);
+  if(index==state.index)
+    return;
+  state.index = index;
+  const int value = state.values[size_t(index)];
+  if(opt.kind==Kind::Color) {
+    char hex[16] = "off";
+    if(value!=NoColor)
+      std::snprintf(hex,sizeof(hex),"%06X",unsigned(value));
+    Gothic::settingsSetS(opt.section,opt.key,hex);
+    return;
+    }
+  Gothic::settingsSetI(opt.section,opt.key,value);
+  // the key that ends the fast forward is gone with the switch
+  if(std::string_view(opt.key)=="speedFreak" && value==0)
+    if(auto g = Gothic::inst().gameSession())
+      g->setTimeMultiplyer(1.f);
+  }
+
+std::string ModOptions::valueText(const Option& opt, const State& state) {
+  return std::to_string(state.values[size_t(state.index)])+std::string(UiText::tr(opt.unit));
+  }
+
+std::string ModOptions::help(const Option& opt) {
+  if(opt.file!=nullptr && !Resources::hasFile(opt.file))
+    return std::string(UiText::tr("Pictures missing: switch on, restart with the mod starter."));
+  return std::string(UiText::tr(opt.help));
+  }
+
+bool ModOptions::color(const State& state, int& rgb) {
+  rgb = state.values[size_t(state.index)];
+  return rgb!=NoColor;
+  }

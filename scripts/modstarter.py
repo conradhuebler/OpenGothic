@@ -11,7 +11,8 @@
 
 The comfort patches (experience bar, sprint, quick loot, ordered quest log, stats on screen) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
-the working folder.
+the working folder. What is changed in the game (options menu, "Mod-Optionen") is taken over from there,
+for all mods, only the light belongs to the one mod.
 
 Before every start the savegames that are new are copied to <work folder>/backups.
 
@@ -78,6 +79,9 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
          2: "Licht: Verfahren 2", 3: "Licht: Verfahren 3", 4: "Licht: Verfahren 4"}
 LIGHT_DEFAULTS = {}
+
+# What the starter wrote into the Gothic.ini of a working folder: whatever differs later was changed in the game
+WRITTEN = "modstarter-written.json"
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "opengothic" / "modstarter.json"
 
@@ -234,6 +238,66 @@ def light_of(cfg, mod):
     return cfg["light"].get(mod.key, LIGHT_DEFAULTS.get(mod.key))
 
 
+def ini_settings(cfg, mod):
+    """All settings of a mod as (section, key) -> value."""
+    switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
+    light = light_of(cfg, mod)
+    return ({(SECTIONS.get(name, "PATCHES"), name): value for name, value in switches.items()}
+            | {("PATCHES", name): value for name, value in {**VALUES, **cfg["values"]}.items()}
+            | {("ENGINE", "giMethod"): -1 if light is None else light})
+
+
+def write_settings(work, settings):
+    for section in sorted({section for section, _ in settings}, reverse=True):
+        write_section(work / "Gothic.ini", section, {k: v for (s, k), v in settings.items() if s == section})
+    (work / WRITTEN).write_text(json.dumps({f"{s}.{k}": v for (s, k), v in settings.items()}, indent=2) + "\n")
+
+
+def number(text):
+    """The game writes 1 and 1.000000 for the same number; None for other texts."""
+    try:
+        value = float(text)
+        return int(value) if value.is_integer() else value
+    except (ValueError, OverflowError):
+        return None
+
+
+def adopt_settings(cfg):
+    """Take over what was changed in the game since the last start, the latest change wins."""
+    folders = [p.parent for p in Path(cfg["workdir"]).glob(f"*/{WRITTEN}") if (p.parent / "Gothic.ini").is_file()]
+    changed = False
+    for work in sorted(folders, key=lambda f: (f / "Gothic.ini").stat().st_mtime):
+        ini = read_ini(work / "Gothic.ini")
+        try:
+            written = json.loads((work / WRITTEN).read_text())
+        except ValueError:
+            continue
+        found = {}
+        for name, old in written.items():
+            section, key = name.split(".", 1)
+            text = ini.get(section, key, fallback=None) if ini else None
+            if text is None:
+                continue
+            value = number(text)
+            if value is None or key == "logColor":
+                value = text.strip()
+            if str(value).lower() != str(old).lower():
+                found[name] = value
+        for name, value in found.items():
+            key = name.split(".", 1)[1]
+            if key == "giMethod":
+                cfg["light"][work.name] = value if value in LIGHT else None
+            elif key in PATCHES:
+                cfg["patches"][key] = bool(value)
+            else:
+                cfg["values"][key] = value
+        if found:
+            save_config(cfg)
+            (work / WRITTEN).write_text(json.dumps(written | found, indent=2) + "\n")
+            changed = True
+    return changed
+
+
 def backup_saves(work, keep=30):
     """A copy of every state of every savegame, the newest ones are kept."""
     store = work / "backups"
@@ -272,11 +336,8 @@ def start(cfg, mod, extra=()):
     work = Path(cfg["workdir"]) / mod.key
     work.mkdir(parents=True, exist_ok=True)
     backup_saves(work)
-    switches = {name: int(bool(cfg["patches"].get(name))) for name in PATCHES}
-    write_section(work / "Gothic.ini", "PATCHES",
-                  {k: v for k, v in switches.items() if k not in SECTIONS} | {**VALUES, **cfg["values"]})
-    for name, section in SECTIONS.items():
-        write_section(work / "Gothic.ini", section, {name: switches[name]})
+    adopt_settings(cfg)
+    write_settings(work, ini_settings(cfg, mod))
     args = [str(binary), "-g", str(mod.game)]
     # the last overlay wins, so the mod comes after the patches
     for folder in patch_folders(cfg):
@@ -285,9 +346,6 @@ def start(cfg, mod, extra=()):
         args += ["-overlay", str(mod.overlay)]
     if mod.ini:
         args.append(f"-game:{mod.ini}")
-    light = light_of(cfg, mod)
-    if light is not None and "-gi" not in extra:
-        args += ["-gi", str(light)]
     args += extra
     with open(work / "console.log", "wb") as log:
         return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT)
@@ -338,11 +396,13 @@ def window(cfg):
     layout.addLayout(options)
     group = QtWidgets.QGroupBox("Patches")
     switches = QtWidgets.QVBoxLayout(group)
+    boxes = {}
     for name, text in PATCHES.items():
         box = QtWidgets.QCheckBox(text)
         box.setChecked(bool(cfg["patches"].get(name)))
         box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save_config(cfg)))
         switches.addWidget(box)
+        boxes[name] = box
     row = QtWidgets.QHBoxLayout()
     strength = QtWidgets.QSpinBox()
     strength.setRange(0, 500)
@@ -360,7 +420,8 @@ def window(cfg):
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):
-        colour.setStyleSheet(f"background-color: #{value}; color: black")
+        known = QtGui.QColor("#" + value).isValid()
+        colour.setStyleSheet(f"background-color: #{value}; color: black" if known else "")
 
     def pick_colour():
         chosen = QtWidgets.QColorDialog.getColor(QtGui.QColor("#" + cfg["values"].get("logColor", "FFC040")), win)
@@ -408,6 +469,23 @@ def window(cfg):
             cfg["light"][mod.key] = list(LIGHT)[index]
             save_config(cfg)
 
+    def sync(*_):
+        """Show what was changed in the game meanwhile."""
+        if app.applicationState() != QtCore.Qt.ApplicationActive or not adopt_settings(cfg):
+            return
+        values = {strength: "sprintStrength", sea: "seaStrength"}
+        for widget in [*boxes.values(), *values]:
+            widget.blockSignals(True)
+        for name, box in boxes.items():
+            box.setChecked(bool(cfg["patches"].get(name)))
+        for widget, name in values.items():
+            widget.setValue(int(cfg["values"][name]))
+        for widget in [*boxes.values(), *values]:
+            widget.blockSignals(False)
+        show_colour(cfg["values"]["logColor"])
+        show_light()
+
+    app.applicationStateChanged.connect(sync)
     table.currentItemChanged.connect(show_light)
     light.activated.connect(set_light)
 
@@ -415,6 +493,7 @@ def window(cfg):
         item = table.currentItem()
         if item is None:
             return
+        sync()
         extra = (["-window"] if in_window.isChecked() else []) + (["-devmode"] if marvin.isChecked() else [])
         try:
             start(cfg, item.data(0, QtCore.Qt.UserRole), extra)
@@ -459,6 +538,7 @@ def window(cfg):
 
 def main(argv):
     cfg = load_config()
+    adopt_settings(cfg)
     if not argv:
         return window(cfg)
     command, *rest = argv

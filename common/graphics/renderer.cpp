@@ -260,9 +260,13 @@ void Renderer::setupSettings() {
       break;
     }
 
-  // the menu option, unless -gi or the debug toggle picked a method
-  if(!CommandLine::inst().hasGiArg() && !settings.giToggled)
-    settings.giMethod = Gothic::settingsGetI("ENGINE","globalIllumination")!=0 ? GiMethod::Ddgi : GiMethod::None;
+  // the menu options, unless -gi or the debug toggle picked a method
+  if(!CommandLine::inst().hasGiArg() && !settings.giToggled) {
+    const int method = Gothic::settingsGetI("ENGINE","giMethod");
+    if(method>=0)
+      settings.giMethod = GiMethod(std::min(method,int(GiMethod::Count)-1)); else
+      settings.giMethod = Gothic::settingsGetI("ENGINE","globalIllumination")!=0 ? GiMethod::Ddgi : GiMethod::None;
+    }
 
   const auto gi = settings.giMethod;
   if(gi==GiMethod::Probes && Shaders::isGi1Supported() && Shaders::options().doRtScene) {

@@ -22,6 +22,8 @@ class Weather final {
       };
 
     Weather();
+    ~Weather();
+    Weather(const Weather&) = delete;
 
     void  tick(GameSession& game, uint64_t dt);
     // Console: rain now, or back to what the day brings
@@ -53,6 +55,7 @@ class Weather final {
     auto  plan(int64_t day) const -> Day;
     auto  target(gtime time, bool& storm) const -> Level;
     float swell(gtime time) const;
+    void  setupSettings();
     void  tickSound(GameSession& game);
     void  tickLightning(uint64_t dt);
 
