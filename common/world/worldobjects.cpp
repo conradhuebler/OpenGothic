@@ -10,6 +10,7 @@
 #include "world/triggers/cscamera.h"
 #include "graphics/dynamic/frustrum.h"
 #include "world/triggers/pfxcontroller.h"
+#include "world/triggers/triggeruntouch.h"
 #include "world/triggers/triggerworldstart.h"
 #include "world/triggers/abstracttrigger.h"
 #include "world.h"
@@ -643,6 +644,10 @@ void WorldObjects::detectItem(const float x, const float y, const float z,
     }
   }
 
+void WorldObjects::addUntouch(TriggerUntouch* tg) {
+  untouch.push_back(tg);
+  }
+
 void WorldObjects::addTrigger(AbstractTrigger* tg) {
   triggers.emplace_back(tg);
   }
@@ -760,6 +765,8 @@ size_t WorldObjects::hasItems(std::string_view tag, size_t itemCls) {
 void WorldObjects::onItemRemoved(const Item& itm) {
   for(auto& i:npcArr)
     i->onWldItemRemoved(itm);
+  for(auto i:untouch)
+    i->onItemRemoved(itm);
   owner.script().onWldItemRemoved(itm);
   }
 

@@ -17,6 +17,7 @@ class Item;
 class Vob;
 class StaticObj;
 class Interactive;
+class TriggerUntouch;
 class World;
 class Serialize;
 class TriggerEvent;
@@ -91,6 +92,7 @@ class WorldObjects final {
     CsCamera*      currentCs() const;
 
     void           addTrigger(AbstractTrigger* trigger);
+    void           addUntouch(TriggerUntouch* trigger);
     void           enableDefTrigger(AbstractTrigger& trigger);
     void           triggerEvent(const TriggerEvent& e);
     bool           triggerOnStart(bool firstTime);
@@ -199,6 +201,7 @@ class WorldObjects final {
     std::vector<Respawn>               respawns;
 
     std::vector<AbstractTrigger*>      triggers;
+    std::vector<TriggerUntouch*>       untouch;
     std::vector<AbstractTrigger*>      triggersTk;
     std::vector<AbstractTrigger*>      triggersDef;
     std::vector<PerceptionMsg>         sndPerc;

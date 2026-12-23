@@ -1067,6 +1067,10 @@ void World::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, flo
   sfx.play();
   }
 
+void World::addUntouch(TriggerUntouch* trigger) {
+  wobj.addUntouch(trigger);
+  }
+
 void World::addTrigger(AbstractTrigger* trigger) {
   wobj.addTrigger(trigger);
   }

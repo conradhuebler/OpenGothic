@@ -26,6 +26,7 @@ class VisualFx;
 class GlobalEffects;
 class ParticleFx;
 class Interactive;
+class TriggerUntouch;
 class VersionInfo;
 class GlobalFx;
 class Vob;
@@ -215,6 +216,7 @@ class World final {
                                             float volumeMul = 1.f);
 
     void                 addTrigger    (AbstractTrigger* trigger);
+    void                 addUntouch    (TriggerUntouch* trigger);
     void                 addInteractive(Interactive* inter);
     void                 addStartPoint (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
     void                 addFreePoint  (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
