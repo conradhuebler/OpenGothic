@@ -4,7 +4,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 ## Was es gibt
 - **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel), Anteile
-  einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden. Spielstände brauchen dafür nichts.
+  einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden; außerhalb davon
+  und an klaren Tagen ziehen lockere Wolken, ganz wolkenlos ist nur etwa jeder zehnte Tag. Spielstände brauchen dafür nichts.
 - **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
 - **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten. Mit `cloudsFromSky=1`
   (Standard) geben Himmelsbilder des Spiels der Decke Ränder und Struktur (`SKYRAINCLOUDS`, sonst die Tageswolken;

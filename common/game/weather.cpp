@@ -150,6 +150,17 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
 
   const Day     day = plan(time.day());
   const int64_t now = time.timeInDay().toInt();
+  // A sky without any cloud is the exception: one day in ten. Else some drift by, more and less over the hours
+  Level       fair;
+  const float sky = hash01(uint64_t(time.day())*4u+6000011u);
+  if(sky>=0.1f) {
+    const int64_t at    = int64_t(time.toInt());
+    const int64_t block = 2*hourMs;
+    const float   k     = float(at%block)/float(block);
+    auto          more  = [](int64_t i) { return hash01(uint64_t(i)*4u+6000013u) - 0.5f; };
+    const float   drift = more(at/block) + (more(at/block+1)-more(at/block))*k*k*(3.f-2.f*k);
+    fair.clouds = std::clamp(0.1f + 0.3f*(sky-0.1f)/0.9f + 0.16f*drift, 0.05f, 0.45f);
+    }
   if(day.kind==Clear) {
     // Fair weather is not always a bare sky: on one day in three heaps of cloud drift over the land around noon and
     // one of them towers up (cumulus congestus), without growing into a thunderstorm
@@ -158,10 +169,10 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
     const float from  = 9.f + 5.f*hash01(uint64_t(time.day())*4u+4000038u);
     if(heaps<0.33f && from<=hour && hour<from+3.f+3.f*heaps)
       return {0.18f + 0.5f*heaps, 0.f, 0.f, 0.f, 0.1f, 0.30f + 0.9f*heaps, cloudWind};
-    return {};
+    return fair;
     }
   if(now<day.begin-hourMs || day.end<now)
-    return {};
+    return fair;
   // The clouds gather an hour before anything falls from them
   const bool early = now<day.begin;
   switch(day.kind) {
