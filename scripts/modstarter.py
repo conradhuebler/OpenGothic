@@ -53,6 +53,7 @@ PATCHES = {
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
     "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
     "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Sturm, Nebel)",
+    "clouds3d": "Grafik: 3D-Wolken statt der flachen Wolkendecke (kostet Rechenzeit)",
     "bumpMapping": "Grafik: Relief auf Texturen",
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
@@ -61,7 +62,7 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping", "waveSwim",
+OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used

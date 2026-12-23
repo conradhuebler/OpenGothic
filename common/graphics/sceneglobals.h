@@ -43,6 +43,7 @@ class SceneGlobals final {
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
+    void setClouds3d(bool on) { uboGlobalCpu.cloudOpt.x = on ? 1.f : 0.f; }
     void setWindStorm(float strength, float gustPhase) {
       uboGlobalCpu.windStorm = strength;
       uboGlobalCpu.windGust  = gustPhase;
@@ -167,6 +168,7 @@ class SceneGlobals final {
       float                           windStorm = 0; // wind of the weather: 0 on a calm day, 1 in a gale
       float                           windGust  = 0; // phase of the gusts that travel with the wind
       Tempest::Vec4                   cloudDeck = {};  // drift in noise cells, thickness of the deck, storm towers
+      Tempest::Vec4                   cloudOpt  = {};  // x: 1 while the clouds are drawn as volumes
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

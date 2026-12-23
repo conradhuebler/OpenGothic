@@ -45,6 +45,7 @@ const QVector<Default>& Options::patches() {
     {"waterFoam",      true },
     {"waterCoast",     true },
     {"waveSwim",       false},
+    {"clouds3d",       false},
     };
   return ret;
   }
@@ -180,6 +181,7 @@ const QVector<Page>& Options::pages() {
         {"weatherStorm",    Kind::Range,  T("Gewittertage"),      T("Tage mit Gewitter."),    "weather", percent, T(" %")},
         {"weatherFog",      Kind::Range,  T("Nebeltage"),         T("Tage mit Morgennebel."), "weather", percent, T(" %")},
         {"weatherGale",     Kind::Range,  T("Sturmtage"),         T("Tage mit Sturm, ohne Gewitter."), "weather", percent, T(" %")},
+        {"clouds3d",        Kind::Switch, T("3D-Wolken"),         T("Wolken mit Höhe und Tiefe statt einer flachen Decke. Kostet Rechenzeit.")},
         }},
       }},
     };

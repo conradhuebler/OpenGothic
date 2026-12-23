@@ -42,8 +42,13 @@ Wasser. Die Komfortfunktionen sind eigene Nachbauten in der Engine, nicht die Un
 
 ## Grafik
 
-Bloom, Tiefenschärfe, Nachschärfen, Oberflächenrelief, Wetter (Regen, Gewitter, Nebel), Wasser mit Kräuselwellen,
-Küstenwellen und Schaum, wetterabhängiger Seegang, begrenzte Helligkeit nahe Lichtquellen.
+Bloom, Tiefenschärfe, Nachschärfen, Oberflächenrelief, Wasser mit Kräuselwellen, Küstenwellen und Schaum,
+wetterabhängiger Seegang, begrenzte Helligkeit nahe Lichtquellen.
+
+Wetter: bedeckte Tage, Regen, Gewitter, Sturm und Nebel, zufällig je Tag oder im Menü gestartet. Die Wolken kommen
+ohne Texturen aus, ihre Schatten ziehen über das Land, unter geschlossener Decke gibt es keinen Sonnenschatten. Ein
+Gewitter baut erst Wolkentürme am Horizont auf. Im Sturm biegen sich Bäume und Gras in Böen, der Regen fällt schräg.
+Der Schalter „3D-Wolken“ (aus) zeichnet die Wolken als Volumen statt als flache Decke.
 
 ## Bekannte Grenzen
 

@@ -399,6 +399,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherNowRain",    0);
   defaults->set("PATCHES", "weatherNowStorm",   0);
   defaults->set("PATCHES", "weatherNowGale",    0);
+  // the clouds of the weather as volumes with a march through them, instead of the flat deck; costs a few ms
+  defaults->set("PATCHES", "clouds3d",          0);
   defaults->set("PATCHES", "weatherNowFog",     0);
   defaults->set("PATCHES", "fogStrength",       100);
   // Bluish haze over distance in percent

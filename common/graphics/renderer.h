@@ -91,6 +91,7 @@ class Renderer final {
     void prepareSky       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareSSAO      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareFog       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
+    void prepareClouds3d  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareShadowMask(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareIrradiance(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareGi        (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
@@ -179,6 +180,7 @@ class Renderer final {
       bool           waterCoast         = true;
       float          bumpMapping        = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
+      bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
       bool           fsrEnabled         = false; // FSR2 or DLSS: upscaling, or their native anti-aliasing at full resolution
       bool           dlss               = false;
@@ -276,6 +278,11 @@ class Renderer final {
       Tempest::StorageImage  cloudsLut, fogLut3D, fogLut3DMs;
       Tempest::StorageImage  occlusionLut, irradianceLut, sunShafts;
       bool                   sunShaftsActive = false;
+      // the clouds of the weather as volumes: their noise, made once, and their picture at a third of the screen
+      Tempest::StorageImage  cloudNoise;
+      Tempest::Attachment    clouds3d;
+      bool                   cloudNoiseReady = false;
+      bool                   clouds3dActive  = false;
       } sky;
 
     struct SSAO {

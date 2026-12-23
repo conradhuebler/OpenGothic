@@ -376,6 +376,29 @@ void Shaders::compileShaders() noexcept {
   sun          = device.pipeline(Triangles, state, vsLight, fsLight);
   }
 
+  try {
+    // what the clouds let through of the sky times the sky, plus their own light; sky pixels only
+    RenderState state;
+    state.setBlendSource  (RenderState::BlendMode::One);
+    state.setBlendDest    (RenderState::BlendMode::SrcAlpha);
+    state.setZTestMode    (RenderState::ZTestMode::LEqual);
+    state.setZWriteEnabled(false);
+
+    auto sh     = shaderSource("triangle.vert.sprv");
+    auto vs     = device.shader(sh.data,sh.len);
+    sh          = shaderSource("clouds_apply.frag.sprv");
+    auto fs     = device.shader(sh.data,sh.len);
+    cloudsApply = device.pipeline(Triangles, state, vs, fs);
+    cloudsMarch = postEffect("clouds_march");
+    cloudsNoise = computeShader("clouds_noise.comp.sprv");
+    }
+  catch(const std::system_error& e) {
+    Log::e("Volumetric clouds are unavailable: ", e.what());
+    cloudsNoise = ComputePipeline();
+    cloudsMarch = RenderPipeline();
+    cloudsApply = RenderPipeline();
+    }
+
   {
   RenderState state;
   state.setCullFaceMode (RenderState::CullMode::Front);
