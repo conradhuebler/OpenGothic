@@ -750,10 +750,16 @@ void PlayerControl::quickLoot() {
 // What lies around, taken like single pickups: owners notice a theft
 void PlayerControl::quickLootGround(World& w, Npc& pl) {
   static const auto nofocus = 1 << 23; // ITEM_NFOCUS: in use by an npc
+  const bool         honest  = Gothic::settingsGetI("PATCHES","quickLootNoTheft")!=0;
   std::vector<Item*> near;
   w.detectItem(pl.position(),300.f,[&](Item& it) {
-    if((it.itemFlag() & nofocus)==0 && pl.canSeeItem(it,true))
-      near.push_back(&it);
+    if((it.itemFlag() & nofocus)!=0 || !pl.canSeeItem(it,true))
+      return;
+    // somebody's property: marked as such, or lying in a room of a guild other than the hero's
+    if(honest && (it.handle().owner!=0 || it.handle().owner_guild!=0 ||
+                  (w.isPrivateRoom(it.midPosition()) && w.guildOfRoom(pl.portalName())!=int32_t(pl.guild()))))
+      return;
+    near.push_back(&it);
     });
   for(auto* i:near) {
     const size_t id    = i->clsId();

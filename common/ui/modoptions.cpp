@@ -47,6 +47,7 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_COMFORT", "Convenience", "Quick loot, inventory, autosave and fast forward.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
       {"quickLootItems", P, Kind::Switch, "Loose items too",    "G also picks up what lies around. Owners notice a theft."},
+      {"quickLootNoTheft",P, Kind::Switch, "Leave property",     "Loose items that belong to somebody are not picked up."},
       {"quickLootMouse", P, Kind::Switch, "Right mouse button", "The right mouse button loots too, with the weapon put away."},
       {"advInventory",   P, Kind::Switch, "Inventory tabs",     "Tabs with Q and E, search with F, your own stock while trading."},
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},

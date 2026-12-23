@@ -34,6 +34,7 @@ PATCHES = {
     "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
     "quickLootItems": "Quickloot nimmt auch lose Gegenstände in der Nähe mit",
+    "quickLootNoTheft": "Quickloot lässt fremdes Eigentum liegen",
     "quickLootMouse": "Quickloot auch mit der rechten Maustaste",
     "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
