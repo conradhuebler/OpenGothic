@@ -12,6 +12,7 @@ layout(binding = 0, std140) uniform UboScene {
   };
 layout(binding = 1) uniform sampler2D sunSprite;
 layout(binding = 2) uniform sampler2D tLUT;
+layout(binding = 3) uniform sampler2D clouds3d; // rgb: light, a: what shows of the sky behind; read only with scene.cloudOpt.x
 
 #include "sky/cloud_deck.glsl"
 
@@ -70,6 +71,8 @@ void main() {
     }
 
   // Behind the clouds of the weather: nothing added, and the cloud in front stays as it is
-  const float seen = cloudSkyVisibility(view);
+  float seen = cloudSkyVisibility(view);
+  if(scene.cloudOpt.x>0.0)
+    seen = textureLod(clouds3d, gl_FragCoord.xy*scene.screenResInv, 0).a;
   outColor = vec4(lum*seen, mix(1.0, clr.a, seen));
   }

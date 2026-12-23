@@ -196,7 +196,8 @@ vec4 cloudTower(vec3 view, vec3 grey, float flash) {
 
 // How much of what is behind the clouds shows in this direction: the sun disc, the moon
 float cloudSkyVisibility(vec3 view) {
-  if(scene.weather.y<=0.0 && scene.cloudDeck.w<=0.0)
+  // drawn as volumes, the clouds come as a picture: the shader looks there (sun.frag)
+  if((scene.weather.y<=0.0 && scene.cloudDeck.w<=0.0) || scene.cloudOpt.x>0.0)
     return 1.0;
   const float deck  = cloudDeckTrace(view, true).alpha;
   const float tower = cloudTower(view, vec3(0), 0.0).a;
@@ -218,6 +219,11 @@ vec3 applyCloudDeck(vec3 skyColor, vec3 light, vec3 view, const bool eye) {
 
   // below the horizon the sky model shows land under a clear sun
   vec3 ret = skyColor*mix(1.0, cloudDaylight(), 1.0 - smoothstep(-0.05, 0.0, view.y));
+
+  // drawn as volumes, the clouds are put in front of the sky by clouds_apply.frag. What lights the land keeps the
+  // flat deck: it is cut from the same field
+  if(eye && scene.cloudOpt.x>0.0)
+    return ret;
 
   const float flash = eye ? scene.weather.w : 0.0;
   const vec4  tower = cloudTower(view, mix(amb, vec3(lum), 0.6), flash);

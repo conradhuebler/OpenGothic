@@ -163,6 +163,7 @@ void Renderer::setupSettings() {
   settings.cameraObstructionDistance = Gothic::settingsGetI("ENGINE","cameraObstructionFade")!=0 && std::isfinite(fadeDistance)
                                       ? std::clamp(fadeDistance,50.f,500.f) : 0.f;
   settings.zFogRadial         = Gothic::settingsGetI("RENDERER_D3D","zFogRadial")!=0;
+  settings.clouds3d           = Gothic::settingsGetI("PATCHES","clouds3d")!=0;
   const float ripples = Gothic::settingsGetF("ENGINE","waterRipples");
   settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
   const float foam = Gothic::settingsGetF("ENGINE","waterFoam");
@@ -524,7 +525,14 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setSeaState(w.seaState());
     wview.setWindStorm(w.wind(), w.gustPhase());
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
+    // nothing of the volumes is made under a clear sky
+    sky.clouds3dActive = settings.clouds3d && sky.quality!=PathTrace && !settings.pathTraceEnabled &&
+                         !shaders.cloudsMarch.isEmpty() &&
+                         (w.clouds()>0 || w.deck().w>0);
+    } else {
+    sky.clouds3dActive = false;
     }
+  wview.setClouds3d(sky.clouds3dActive);
   wview.setHazeStrength(float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
@@ -933,6 +941,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   prepareSSAO(cmd, wview);
   prepareShadowMask(cmd, wview);
   prepareFog (cmd, wview);
+  prepareClouds3d(cmd, wview);
   prepareGi  (cmd, wview);
   prepareMicrorendering(cmd, wview);
   prepareSurfels(cmd, wview);
@@ -981,6 +990,21 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
   drawZoneFog(cmd, wview, camera);
+  if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().bolt().w>0 && !camera.isInWater()) {
+    // the bolt of a flash, on top of clouds and haze and behind the land
+    struct Push {
+      Vec4  bolt;
+      float flash = 0;
+      } push;
+    push.bolt  = game->weather().bolt();
+    push.flash = game->weather().flash();
+    cmd.setDebugMarker("Lightning");
+    cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, zbuffer, Sampler::nearest());
+    cmd.setPushData(push);
+    cmd.setPipeline(shaders.lightning);
+    cmd.draw(nullptr, 0, 3);
+    }
   if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().rain()>0 && !camera.isInWater()) {
     cmd.setDebugMarker("Rain");
     cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
@@ -1481,6 +1505,9 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, isSun ? wview.sky().sunImage() : wview.sky().moonImage());
   cmd.setBinding(2, sky.transLut, sky.sampler);
+  if(sky.clouds3dActive && !sky.clouds3d.isEmpty())
+    cmd.setBinding(3, sky.clouds3d, Sampler::bilinear(ClampMode::ClampToEdge)); else
+    cmd.setBinding(3, Resources::fallbackBlack(), Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setPushData(push);
   cmd.setPipeline(shaders.sun);
   cmd.draw(nullptr, 0, 6);
@@ -2611,6 +2638,50 @@ void Renderer::drawSky(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   cmd.setBinding(8, *wview.sky().cloudsNight().lay[0], Sampler::trillinear());
   cmd.setBinding(9, *wview.sky().cloudsNight().lay[1], Sampler::trillinear());
   cmd.setPipeline(skyShader);
+  cmd.draw(nullptr, 0, 3);
+
+  if(sky.clouds3dActive && !sky.clouds3d.isEmpty()) {
+    cmd.setDebugMarker("Clouds");
+    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, sky.clouds3d, Sampler::bilinear(ClampMode::ClampToEdge));
+    cmd.setPipeline(shaders.cloudsApply);
+    cmd.draw(nullptr, 0, 3);
+    }
+  }
+
+void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
+  if(!sky.clouds3dActive) {
+    if(!settings.clouds3d && !sky.clouds3d.isEmpty()) {
+      // switched off: the memory goes back as well
+      Resources::recycle(std::move(sky.clouds3d));
+      Resources::recycle(std::move(sky.cloudNoise));
+      sky.cloudNoiseReady = false;
+      }
+    return;
+    }
+  auto& scene = wview.sceneGlobals();
+
+  if(!sky.cloudNoiseReady) {
+    auto& noise = usesImage3d(sky.cloudNoise, TextureFormat::RGBA8, 64, 64, 64);
+    cmd.setDebugMarker("Clouds noise");
+    cmd.setFramebuffer({});
+    cmd.setBinding(0, noise);
+    cmd.setPipeline(shaders.cloudsNoise);
+    cmd.dispatchThreads(64, 64, 64);
+    sky.cloudNoiseReady = true;
+    }
+
+  // a third of the screen: clouds are soft, and only the sky shows them, so nothing has to be fitted to edges
+  auto& target = usesAttachment(sky.clouds3d, TextureFormat::RGBA16F, uint32_t(zbuffer.w()+2)/3, uint32_t(zbuffer.h()+2)/3);
+  auto  sz     = Vec2(float(target.w()), float(target.h()));
+  cmd.setDebugMarker("Clouds march");
+  cmd.setFramebuffer({{target, Tempest::Discard, Tempest::Preserve}});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, sky.transLut, Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(2, sky.viewLut,  sky.sampler);
+  cmd.setBinding(3, sky.cloudNoise, Sampler::bilinear());
+  cmd.setPushData(&sz, sizeof(sz));
+  cmd.setPipeline(shaders.cloudsMarch);
   cmd.draw(nullptr, 0, 3);
   }
 

@@ -10,6 +10,7 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Sturm:** starker, böiger Wind ohne Blitz (`windStrength`); Bäume, Regen, Wolken und Meer folgen ihm.
 - **Alle Bäume im Sturm** (`windAllTrees`, aus): auch die in der Welt unbewegten Bäume und Büsche, nach Meshnamen
   ausgewählt. Nicht im Spiel geprüft.
+- **3D-Wolken** (`clouds3d`) und **verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
 - **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
   (`hazeStrength`).
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
@@ -23,6 +24,7 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 ## Nicht geprüft oder offen
 - Schatten unter der Wolkendecke, Regengeräusch: nicht im Spiel bestätigt. Bildrate mit Wetter nicht gemessen.
-- Flache statt räumlicher Wolken; keine sichtbaren Blitze. 3D-Wolken und Blitze sind in Arbeit.
+- Ohne Schalter flache Wolken. 3D-Wolken (Schalter, Standard aus; Gewittertürme noch unbefriedigend) und Blitze: nicht im Spiel
+  geprüft, Bildrate nicht gemessen.
 - Keine nassen Oberflächen. Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.

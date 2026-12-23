@@ -53,7 +53,9 @@ Much of it is checked in test runs only, not in long play.
 - **Archolos 2.0** (the release as a game of its own) loads from its untouched folder.
 - **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
-- **Graphics:** bloom, depth of field, sharpening, weather, sea waves running to the shore, foam.
+- **Graphics:** bloom, depth of field, sharpening, sea waves running to the shore, foam.
+- **Weather:** overcast days, rain, thunderstorms, gales and fog, drawn from the day or started from the menu. Clouds
+  without textures whose shadows drift over the land; optionally as volumes (*3D-Wolken*, off by default).
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
 - **Weather:** drifting clouds with cloud shadows, rain, building thunderstorms, fog banks and local fog zones, each
   startable from the menu ([docs/weather-water.md](docs/weather-water.md)).
