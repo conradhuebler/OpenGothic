@@ -14,6 +14,7 @@ layout(push_constant, std430) uniform UboPush {
   float GSunIntensity;
   mat4  viewProjectInv;
   uint  isSun;
+  float moonPhase; // 0 new, 0.25 first quarter, 0.5 full
   } push;
 
 layout(location = 0) out vec2 uv;

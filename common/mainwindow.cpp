@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "game/compatibility/gapreport.h"
 #include "mainwindow.h"
 #include "utils/saveloadprofile.h"
@@ -125,6 +126,9 @@ MainWindow::MainWindow(Device& device)
   if(Gothic::inst().version().game==2)
     setWindowTitle("Gothic II"); else
     setWindowTitle("Gothic");
+  // Test runs: a window rule of the desktop may put windows with this title out of the way
+  if(std::getenv("OG_TEST_WINDOW")!=nullptr)
+    setWindowTitle("OpenGothic-Test");
 
   if(!CommandLine::inst().isWindowMode()) {
     setFullscreen(true);

@@ -4,7 +4,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 ## Was es gibt
 - **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel), Anteile
-  einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden. Spielstände brauchen dafür nichts.
+  einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden; außerhalb davon
+  und an klaren Tagen ziehen lockere Wolken, ganz wolkenlos ist nur etwa jeder zehnte Tag. Spielstände brauchen dafür nichts.
 - **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
 - **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten. Mit `cloudsFromSky=1`
   (Standard) geben Himmelsbilder des Spiels der Decke Ränder und Struktur (`SKYRAINCLOUDS`, sonst die Tageswolken;
@@ -19,6 +20,10 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   3D-Rauschen geschnitten (`shader/sky/clouds_march.frag`). Hoch aufgetürmt sind nur der Wolkenturm und die
   Gewitterwolke. An heiteren Tagen ziehen Felder von Schäfchenwolken (Altocumulus) durch, auch bei sonst klarem
   Himmel; wo und wann, folgt aus dem Wolkenzug, nicht aus dem Tageswetter. **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
+- **Mondphasen und Mondbahn** (`moonPhases`, an): Monat von 29,5 Tagen; der Mond geht wie die Sonne auf und unter,
+  um seine Phase später (Vollmond bei Sonnenuntergang), und steht im Monatslauf höher und tiefer. Das Nachtlicht folgt
+  Phase und Höhe. Nicht im
+  Spiel geprüft.
 - **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
   (`hazeStrength`).
 - **Nasses Land** (`wetness=1`, Stärke `wetnessStrength`): Regen macht alles unter freiem Himmel dunkler und

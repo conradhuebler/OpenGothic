@@ -75,7 +75,6 @@ class MoveAlgo final {
     bool    isInWater() const;
     bool    isSwim()    const;
     float   waveSwimFactor(const Tempest::Vec3& dp) const;
-    bool    rollAlong(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt);
     bool    isDive()    const;
 
     auto    state() const { return flags; }
@@ -96,6 +95,12 @@ class MoveAlgo final {
     bool    checkLastBounce() const;
 
   private:
+    enum Roll : uint8_t {
+      R_None,
+      R_Moved,
+      R_Blocked,
+      };
+
     void    tickMobsi (uint64_t dt);
     void    tickClimb (uint64_t dt);
     void    tickJumpup(uint64_t dt);
@@ -120,6 +125,13 @@ class MoveAlgo final {
     auto    go2NpcMoveSpeed (const Tempest::Vec3& dp, const Npc &tg) -> Tempest::Vec3;
     auto    go2WpMoveSpeed  (Tempest::Vec3 dp, const Tempest::Vec3& to) -> Tempest::Vec3;
 
+    bool    canStepTo(const Tempest::Vec3& pos, const Tempest::Vec3& dp, bool rolling) const;
+    float   freePart (const Tempest::Vec3& from, const Tempest::Vec3& dp, bool rolling, DynamicWorld::CollisionTest& out,
+                      float precision = 0.1f) const;
+    auto    rollAlong(Tempest::Vec3& dp, DynamicWorld::CollisionTest& info) const -> Roll;
+    bool    isNpcClose(const Tempest::Vec3& dp) const;
+    auto    passEdge (const Tempest::Vec3& pos, const Tempest::Vec3& dp, float soft) const -> Tempest::Vec3;
+    void    touchMob (const DynamicWorld::CollisionTest& info);
     auto    keepBackFree(const Tempest::Vec3& dp) const -> Tempest::Vec3;
     void    onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt);
     void    onGravityFailed(const DynamicWorld::CollisionTest& info, uint64_t dt);

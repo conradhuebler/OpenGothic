@@ -230,6 +230,20 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   const bool walk  = npc.walkOverride.value_or(bool(npc.wlkMode & WalkBit::WM_Walk)) && (state==Run) && !jumping;
 
   DynamicWorld::CollisionTest info;
+  const auto                  input = dp;
+  switch(rollAlong(dp,info)) {
+    case R_None:
+      break;
+    case R_Moved:
+      if(isForward(input))
+        touchMob(info);
+      break;
+    case R_Blocked:
+      // head on, or in a corner: he stops and keeps looking where he looks
+      info.normal = Tempest::Vec3::normalize(dp)*-1.f;
+      onMoveFailed(dp,info,dt);
+      return false;
+    }
   if(!tryMove(dp,info)) {
     info.preFall = false;
     if(state==Slide) {
@@ -1037,55 +1051,214 @@ Tempest::Vec3 MoveAlgo::keepBackFree(const Tempest::Vec3& dp) const {
   return dp + fwd*(back-std::max(free,-maxStep));
   }
 
-// [PATCHES] smoothCollision: like a probe sphere rolling over a surface. First along the wall that was hit, then, for an
-// edge met head on, a little to the side of it. The body keeps its size, so doors stay as wide as they are
-bool MoveAlgo::rollAlong(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt) {
+// The part of a step that the ground decides: the same limits as in implTick
+bool MoveAlgo::canStepTo(const Tempest::Vec3& pos, const Tempest::Vec3& dp, bool rolling) const {
+  bool        valid  = false;
+  const float ground = dropRay(pos,valid);
+  const auto  norm   = normalRay(pos);
+  if(!valid)
+    return !rolling;
+  if(ground-pos.y>stepHeight())
+    return false;
+  if(pos.y-ground>=stepHeight()) {
+    // rolling never takes the hero over a ledge; into deep water he may go
+    const float water = waterRay(pos);
+    return !rolling || ground+waterDepthChest()<water;
+    }
+  DynamicWorld::CollisionTest tmp;
+  if(testSlide(pos,norm,tmp) && (rolling || Tempest::Vec3::dotProduct(norm,dp)<0.45f))
+    return false;
+  return ground<=pos.y || hasHeadroom(pos,ground-pos.y);
+  }
+
+// How much of the step is free, 0..1. The body moves on by less than its radius at a time, so nothing thin is skipped
+float MoveAlgo::freePart(const Tempest::Vec3& from, const Tempest::Vec3& dp, bool rolling, DynamicWorld::CollisionTest& out,
+                         float precision) const {
+  const float len   = dp.length();
+  const int   count = std::max(1, int(std::ceil(len/std::max(npc.physic.stepSize(),1.f))));
+  auto isFree = [&](float k, DynamicWorld::CollisionTest& res) {
+    const auto pos = from + dp*k;
+    return npc.physic.isFree(pos,res) && canStepTo(pos,dp,rolling);
+    };
+
+  for(int i=1; i<=count; ++i) {
+    float hit = float(i)/float(count);
+    if(isFree(hit,out))
+      continue;
+    float ok = float(i-1)/float(count);
+    while((hit-ok)*len>precision) {
+      const float                 mid = (ok+hit)*0.5f;
+      DynamicWorld::CollisionTest res;
+      if(isFree(mid,res)) {
+        ok  = mid;
+        } else {
+        hit = mid;
+        out = res;
+        }
+      }
+    return ok;
+    }
+  return 1.f;
+  }
+
+// [PATCHES] smoothCollision: the hero moves up to what he hits and spends the rest of the step along its surface. The
+// direction comes from a probe wider than the body, like the solvent accessible surface of a molecule
+// (Lee and Richards 1971, doi:10.1016/0022-2836(71)90324-X): it rolls over small ledges and corners. What counts as a hit stays the body itself, so every gap is as wide as before.
+// A step that is free is left alone, and so is one that ends at a character
+MoveAlgo::Roll MoveAlgo::rollAlong(Tempest::Vec3& dp, DynamicWorld::CollisionTest& info) const {
+  static const float soft     = 12.f; // width of the probe beyond the body
+  static const float minSlide = 0.1f; // of the step; less is running against a wall
+
+  const auto bs = npc.bodyStateMasked();
+  if(!npc.isPlayer() || (flags!=Run && flags!=InWater) || (dp.x==0.f && dp.z==0.f))
+    return R_None;
+  if(bs!=BS_RUN && bs!=BS_WALK && bs!=BS_SPRINT && bs!=BS_SNEAK)
+    return R_None;
+  if(npc.moveHint()!=Npc::GT_No || npc.isAttackAnim() || npc.isJumpAnim() || npc.isFlyAnim())
+    return R_None;
   if(Gothic::settingsGetI("PATCHES","smoothCollision")==0)
-    return false;
-  const float len = std::sqrt(dp.x*dp.x + dp.z*dp.z);
-  if(len<=0.f)
-    return false;
-  const auto pos = npc.position();
+    return R_None;
 
-  // somebody standing in the way is not an edge: nothing moves the hero around or past a character
-  const auto ahead3  = pos + Tempest::Vec3(dp.x,0,dp.z)*(70.f/len);
-  bool       someone = false;
-  npc.world().detectNpc(ahead3, 100.f, [&](Npc& other) {
-    if(&other!=&npc && !other.isDown() && std::abs(other.position().y-pos.y)<150.f)
-      someone = true;
+  // tryMove lets the view run ahead of the body by up to 2 cm
+  const auto                  step = dp;
+  DynamicWorld::CollisionTest hit;
+  const auto                  view = npc.position();
+  const auto                  pos0 = npc.physic.isFree(view,hit) ? view : npc.physic.position();
+  if(!npc.physic.isFree(pos0,hit))
+    return R_None;
+
+  struct KeepCache {
+    const MoveAlgo&  mv;
+    const CacheLand  land;
+    const CacheWater water;
+    explicit KeepCache(const MoveAlgo& mv):mv(mv), land(mv.cache), water(mv.cacheW) {}
+    ~KeepCache() { mv.cache = land; mv.cacheW = water; }
+    } keep(*this);
+
+  const float part = freePart(pos0,step,false,hit);
+  if(part>=1.f || hit.npc!=nullptr || isNpcClose(step))
+    return R_None;
+  info = hit;
+
+  const float len  = Tempest::Vec2(step.x,step.z).length();
+  auto        pos  = pos0 + step*part;
+  auto        rem  = Tempest::Vec3(step.x,0,step.z)*(1.f-part);
+  auto        wall = Tempest::Vec3();
+  for(int i=0; i<3 && rem.length()>0.05f; ++i) {
+    // a character is no wall to roll along
+    if(hit.npc!=nullptr)
+      break;
+    Tempest::Vec3 normal[2];
+    if(!npc.physic.rollNormal(pos,soft,hit.landCol ? 0.f : stepHeight(),normal[0],normal[1]))
+      break;
+
+    Tempest::Vec3               move, moveN;
+    DynamicWorld::CollisionTest moveHit;
+    float                       movePart = 0;
+    for(auto& n:normal) {
+      const float into = Tempest::Vec3::dotProduct(rem,n);
+      if(into>=0.f)
+        continue;
+      auto dir = rem - n*(into*1.02f); // a trace outwards, against rounding
+      if(dir.length()>rem.length())
+        dir *= rem.length()/dir.length();
+      if(Tempest::Vec3::dotProduct(dir,wall)<0.f || Tempest::Vec3::dotProduct(dir,step)<=0.f)
+        continue; // a corner
+      DynamicWorld::CollisionTest res;
+      const float p = freePart(pos,dir,true,res);
+      if(p*dir.length()>movePart*move.length()) {
+        move     = dir;
+        moveN    = n;
+        moveHit  = res;
+        movePart = p;
+        }
+      }
+    if(movePart<=0.f)
+      break;
+    // the body goes straight to where the path ends
+    const auto next = pos + move*movePart;
+    DynamicWorld::CollisionTest res;
+    if(freePart(pos0,next-pos0,true,res)<1.f)
+      break;
+    pos  = next;
+    rem  = move*(1.f-movePart);
+    wall = moveN;
+    hit  = moveHit;
+    }
+
+  const auto done = pos-pos0;
+  if(Tempest::Vec2(done.x,done.z).length()<len*minSlide) {
+    const auto side = passEdge(pos,Tempest::Vec3(step.x,0,step.z),soft);
+    if(side==Tempest::Vec3())
+      return R_Blocked;
+    pos += side;
+    }
+  // never more than the hero would have walked
+  const float walk = Tempest::Vec2(pos.x-view.x,pos.z-view.z).length();
+  if(walk>len)
+    pos = view + (pos-view)*(len/walk);
+  if(!npc.physic.isFree(pos,hit) || !canStepTo(pos,dp,true))
+    return R_Blocked;
+  dp = pos-view;
+  return R_Moved;
+  }
+
+// Somebody in the way or at arm's length, in a door for example: there the hero moves as he always did
+bool MoveAlgo::isNpcClose(const Tempest::Vec3& dp) const {
+  const auto pos   = npc.position();
+  bool       found = false;
+  npc.world().detectNpc(pos,150.f,[&](Npc& other) {
+    const auto to = other.position()-pos;
+    if(&other!=&npc && !other.isDown() && (to.length()<100.f || Tempest::Vec3::dotProduct(to,dp)>0.f))
+      found = true;
     });
-  if(someone)
-    return false;
+  return found;
+  }
 
-  auto normal = Tempest::Vec3(info.normal.x,0,info.normal.z);
-  if(normal.quadLength()>0.01f) {
-    normal = Tempest::Vec3::normalize(normal);
-    auto slide = Tempest::Vec3(dp.x,0,dp.z);
-    slide -= normal*Tempest::Vec3::dotProduct(slide,normal);
-    // too little of the step is left when the wall is met nearly head on
-    if(slide.quadLength()>len*len*0.04f) {
-      slide.y = dp.y;
-      if(npc.tryMove(pos+slide))
-        return true;
+// The hero stands in front of the last hand's breadth of a wall, a door frame or a post. The wide probe reaches past that
+// edge on one side and rolls off to it: slower the less of it is past the edge, always slower than the hero walks.
+// In front of a wall, between two ways that are alike, and with a character in the way, he stays where he is
+Tempest::Vec3 MoveAlgo::passEdge(const Tempest::Vec3& pos, const Tempest::Vec3& dp, float soft) const {
+  static const float grid = 4.f;
+
+  const float len   = dp.length();
+  const float r     = npc.physic.bodyRadius();
+  const float reach = r + soft;
+  const auto  fwd   = dp*(1.f/len);
+  const auto  side  = Tempest::Vec3(-fwd.z,0,fwd.x);
+
+  // the shift that opens the way, on both sides
+  float open[2] = {};
+  for(int i=0; i<2; ++i) {
+    const auto dir = side*(i==0 ? 1.f : -1.f);
+    for(float off=grid; off<=reach+grid; off+=grid) {
+      DynamicWorld::CollisionTest hit;
+      if(freePart(pos+dir*(off-grid),dir*grid,true,hit,grid)<1.f) {
+        if(hit.npc!=nullptr)
+          return Tempest::Vec3();
+        break;
+        }
+      if(freePart(pos+dir*off,fwd*(2.f*reach),true,hit,2.f*reach)>=1.f) {
+        open[i] = off;
+        break;
+        }
+      if(hit.npc!=nullptr)
+        return Tempest::Vec3();
       }
     }
+  if((open[0]>0.f)==(open[1]>0.f))
+    return Tempest::Vec3();
 
-  // Is there a way past within a hand's breadth or two, on one side only? Then drift over to it. Head on in front of a
-  // wall both sides look alike, and the hero stays where he is
-  const auto  side  = Tempest::Vec3(-dp.z,0,dp.x)*(1.f/len);
-  const auto  fwd   = Tempest::Vec3(dp.x,0,dp.z)*(60.f/len);
-  const float drift = std::max(100.f*float(dt)/1000.f, 2.5f);
-  for(float off:{8.f,16.f,26.f}) {
-    const bool right = npc.testMove(pos+side*off) && npc.testMove(pos+side*off+fwd);
-    const bool left  = npc.testMove(pos-side*off) && npc.testMove(pos-side*off+fwd);
-    if(right && left)
-      return false;
-    if(!right && !left)
-      continue;
-    const float now = std::min(off,drift)*(right ? 1.f : -1.f);
-    return npc.tryMove(pos+side*now+dp) || npc.tryMove(pos+side*now);
-    }
-  return false;
+  const float off  = std::max(open[0],open[1]);
+  const float roll = 0.6f - 0.35f*std::clamp((off-r)/soft,0.f,1.f);
+  return side*((open[0]>0.f ? 1.f : -1.f)*std::min(off,len*roll));
+  }
+
+void MoveAlgo::touchMob(const DynamicWorld::CollisionTest& info) {
+  if(info.vob==nullptr || npc.interactive()==info.vob)
+    return;
+  npc.setDetectedMob(info.vob);
+  npc.perceptionProcess(npc,nullptr,0,PERC_MOVEMOB);
   }
 
 void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::CollisionTest& info, uint64_t dt) {
@@ -1101,10 +1274,8 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
   const bool  forward = isForward(dp);
   const bool  bump    = checkLastBounce() && (npc.processPolicy()!=NpcProcessPolicy::AiFar2 || npc.moveHint()!=Npc::GT_No);
 
-  if(info.vob!=nullptr && forward && npc.interactive()!=info.vob) {
-    npc.setDetectedMob(info.vob);
-    npc.perceptionProcess(npc,nullptr,0,PERC_MOVEMOB);
-    }
+  if(forward)
+    touchMob(info);
 
   if(npc.moveHint() == Npc::GT_No && npc.processPolicy() > NpcProcessPolicy::AiNormal) {
     // far away interactions. Normally causes issues if npc's have spawns close to one another
@@ -1118,8 +1289,8 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
     return;
     }
 
-  // the hero rolls past what he only clips, instead of standing still at every corner
-  if(npc.isPlayer() && !info.preFall && info.npc==nullptr && info.vob==nullptr && rollAlong(dp,info,dt))
+  // In front of somebody the hero stands still: turning him aside, as for a wall, pushes him out of doorways
+  if(npc.isPlayer() && info.npc!=nullptr && !info.preFall)
     return;
 
   if(npc.processPolicy()!=NpcProcessPolicy::Player && bump) {

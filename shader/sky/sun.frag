@@ -23,6 +23,7 @@ layout(push_constant, std430) uniform UboPush {
   float GSunIntensity;
   mat4  viewProjectInv;
   uint  isSun;
+  float moonPhase; // 0 new, 0.25 first quarter, 0.5 full
   } push;
 
 layout(location = 0) in  vec2 uv;
@@ -62,6 +63,16 @@ void main() {
     lum *= textureLUT(tLUT, pos, push.sunDir).rgb;
     } else {
     lum = textureEmmisive(clr.rgb);
+    // The disc of the picture as a ball lit from one side; the glow around it grows with the lit part
+    const float a     = 6.2831853*push.moonPhase;
+    const vec2  p     = (uv*2.0 - 1.0)/0.38;
+    const float r2    = dot(p,p);
+    const float share = 0.5 - 0.5*cos(a);
+    const vec3  n     = vec3(p, sqrt(max(1.0 - r2, 0.0)));
+    const float day   = smoothstep(-0.06, 0.12, dot(n, vec3(sin(a), 0.0, -cos(a))));
+    const float disc  = 1.0 - smoothstep(0.85, 1.1, r2);
+    // the dark side keeps a trace of the light of the land
+    lum *= mix(share*share, mix(0.03, 1.0, day), disc);
     }
 
   lum *= push.GSunIntensity;

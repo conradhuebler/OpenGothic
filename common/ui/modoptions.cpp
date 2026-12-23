@@ -98,6 +98,7 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_SKY", "Clouds, haze and wind", "How the weather looks.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "The clouds take their shape from the sky pictures of the game. Off: computed."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth instead of a flat deck. Costs speed."},
+      {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes, wanes, rises and sets; thin moons give darker nights."},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind of the weather blows. 0 for a calm.", steps(0,200,10), " %"},

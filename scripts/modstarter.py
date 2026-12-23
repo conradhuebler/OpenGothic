@@ -45,6 +45,7 @@ PATCHES = {
     "compass": "Kompass oben rechts",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "smoothCollision": "An Wänden und Kanten abrollen statt hängenbleiben",
+    "moonPhases": "Mond nimmt zu und ab",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",

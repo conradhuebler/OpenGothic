@@ -1462,6 +1462,96 @@ bool DynamicWorld::NpcItem::hasCollision() const {
   return owner->hasCollision(*this,info);
   }
 
+/// Strict: unlike tryMove, a body that touches something already gets no free pass
+bool DynamicWorld::NpcItem::isFree(const Tempest::Vec3& pos, CollisionTest& out) {
+  const auto prev = obj->pos;
+  out = CollisionTest();
+  implSetPosition(pos);
+  const bool hit = owner->hasCollision(*this,out);
+  implSetPosition(prev);
+  return !hit;
+  }
+
+float DynamicWorld::NpcItem::stepSize() const {
+  return obj->stepSz;
+  }
+
+float DynamicWorld::NpcItem::bodyRadius() const {
+  return CollisionWorld::toCentimeters(btVector3(static_cast<const HumShape*>(obj->getCollisionShape())->getRadius(),0,0)).x;
+  }
+
+/// Horizontal normals of what surrounds the body at pos, felt by a probe that is wider than the body by soft.
+/// nearest is the one of the closest surface, smooth the mean of all of them, close ones counting more.
+/// low>0 probes the part between that height and the collision body, where only the ground ray stops the hero
+bool DynamicWorld::NpcItem::rollNormal(const Tempest::Vec3& pos, float soft, float low,
+                                       Tempest::Vec3& nearest, Tempest::Vec3& smooth) const {
+  struct CallBack : btCollisionWorld::ContactResultCallback {
+    btVector3 center;
+    btVector3 near    = {0,0,0};
+    btVector3 sum     = {0,0,0};
+    float     minDist = std::numeric_limits<float>::max();
+
+    CallBack() {
+      m_collisionFilterMask = btBroadphaseProxy::DefaultFilter | btBroadphaseProxy::StaticFilter;
+      }
+
+    bool needsCollision(btBroadphaseProxy* proxy) const override {
+      const auto cat = reinterpret_cast<btCollisionObject*>(proxy->m_clientObject)->getUserIndex();
+      if(cat==C_Water || cat==C_Ghost || cat==C_Item)
+        return false;
+      return ContactResultCallback::needsCollision(proxy);
+      }
+
+    btScalar addSingleResult(btManifoldPoint& p, const btCollisionObjectWrapper*, int, int,
+                             const btCollisionObjectWrapper*, int, int) override {
+      btVector3 n = p.m_normalWorldOnB;
+      n.setY(0);
+      // floors and ceilings do not steer
+      if(n.length2()<0.25f)
+        return 0;
+      n.normalize();
+      if(n.dot(center-p.m_positionWorldOnB)<0)
+        n = -n;
+      const float dist = p.getDistance();
+      sum += n*std::max(gContactBreakingThreshold-dist, 0.f);
+      if(dist<minDist) {
+        minDist = dist;
+        near    = n;
+        }
+      return 0;
+      }
+    };
+
+  const float r      = bodyRadius();
+  const float bodyLo = obj->groundOffset() - static_cast<const HumShape*>(obj->getCollisionShape())->getHalfHeight()*100.f - r;
+  const float bodyHi = 2.f*obj->groundOffset() - bodyLo;
+  const float lo     = low>0.f ? low    : bodyLo;
+  const float hi     = low>0.f ? bodyLo : bodyHi;
+  const float R      = r + soft;
+
+  HumShape          shape(R, std::max(hi-lo-2.f*R, 1.f));
+  btCollisionObject probe;
+  btTransform       at;
+  at.setIdentity();
+  at.setOrigin(CollisionWorld::toMeters(pos + Tempest::Vec3(0,(lo+hi)*0.5f,0)));
+  probe.setCollisionShape(&shape);
+  probe.setWorldTransform(at);
+
+  CallBack cb;
+  cb.center = at.getOrigin();
+  owner->world->updateAabbs();
+  owner->world->contactTest(&probe,cb);
+  if(cb.minDist==std::numeric_limits<float>::max())
+    return false;
+  nearest = {cb.near.x(), 0, cb.near.z()};
+  smooth  = nearest;
+  if(cb.sum.length2()>1e-8f) {
+    cb.sum.normalize();
+    smooth = {cb.sum.x(), 0, cb.sum.z()};
+    }
+  return true;
+  }
+
 DynamicWorld::Item::~Item() {
   delete obj;
   delete shp;

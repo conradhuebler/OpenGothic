@@ -1464,8 +1464,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   auto  d     = sun.dir();
 
   if(!isSun) {
-    // fixed pos for now
-    d = Vec3::normalize({-1,1,0});
+    d = wview.sky().moonDirection();
     }
 
   auto  dx = d;
@@ -1482,6 +1481,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
     float              GSunIntensity = 0;
     Tempest::Matrix4x4 viewProjectInv;
     uint32_t           isSun = 0;
+    float              moonPhase = 0.5f;
     } push;
   push.pos     = Vec2(dx.x,dx.y)/dx.z;
   push.size.x  = 2.f/float(zbuffer.w());
@@ -1498,6 +1498,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   push.size          *= isSun ? sunSize : (moonSize*0.25f);
   push.GSunIntensity  = isSun ? (GSunIntensity*intencity) : (GMoonIntensity*intencity);
   push.isSun          = isSun ? 1 : 0;
+  push.moonPhase      = wview.sky().moonPhase();
   push.sunDir         = d;
   push.viewProjectInv = scene.viewProjectLwcInv();
 
