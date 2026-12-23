@@ -145,6 +145,11 @@ class GameScript final {
     /// The mods of Ikarus and LeGo (CoM) keep the party members out of the focus of a player with a weapon
     bool         dmaHidesPartyFocus() const;
     bool         dmaFocusColor(const Npc& player, const Npc& other, uint32_t& argb) const;
+    /// the textures that a mod wants for the bars, empty for the usual ones
+    auto         dmaHealthBar(Npc& player) const -> std::string_view;
+    auto         dmaManaBar() const -> std::string_view;
+    auto         dmaSwimBar(int percent) const -> std::string_view;
+    auto         dmaFocusBar(Npc& npc) const -> std::string_view;
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);

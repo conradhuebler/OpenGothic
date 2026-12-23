@@ -494,6 +494,36 @@ bool DirectMemory::focusColor(int attitude, uint32_t& color) {
   return true;
   }
 
+/// The hooks of OVERRIDEBARS_INIT ask one function of the mod for the state of the bar (poisoned: green) and write the
+/// texture for it into the bar of the engine. An empty name leaves the bar as it is.
+template<class ... Args>
+auto DirectMemory::barTexture(uint32_t hook, std::string_view state, Args ... args) -> std::string_view {
+  if(!hasHook(hook))
+    return "";
+  auto* fn  = vm.find_symbol_by_name(state);
+  auto* tex = vm.find_symbol_by_name("BAR_TEX");
+  if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION || tex==nullptr || tex->type()!=zenkit::DaedalusDataType::STRING)
+    return "";
+  const int id = vm.call_function<int>(fn,args...);
+  return id>0 && uint32_t(id)<tex->count() ? std::string_view(tex->get_string(uint16_t(id))) : "";
+  }
+
+auto DirectMemory::healthBarTexture(Npc& player) -> std::string_view {
+  return barTexture(HookAdr::HealthBar,"GETNPCHEALTHSTATE",player.handlePtr());
+  }
+
+auto DirectMemory::manaBarTexture() -> std::string_view {
+  return barTexture(HookAdr::ManaBar,"GETPCMANASTATE");
+  }
+
+auto DirectMemory::swimBarTexture(int percent) -> std::string_view {
+  return barTexture(HookAdr::SwimBar,"GETPCSWIMSTATE",percent);
+  }
+
+auto DirectMemory::focusBarTexture(Npc& npc) -> std::string_view {
+  return barTexture(HookAdr::FocusBar,"GETNPCFOCUSSTATE",npc.handlePtr());
+  }
+
 auto DirectMemory::takeMenuTexts() -> std::vector<std::pair<std::string,std::string>> {
   auto ret = std::move(menuTexts);
   menuTexts.clear();

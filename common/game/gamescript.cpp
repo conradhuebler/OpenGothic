@@ -271,6 +271,22 @@ bool GameScript::dmaFocusColor(const Npc& player, const Npc& other, uint32_t& ar
   return dma!=nullptr && dma->focusColor(int(personAttitude(player,other)),argb);
   }
 
+auto GameScript::dmaHealthBar(Npc& player) const -> std::string_view {
+  return dma!=nullptr ? dma->healthBarTexture(player) : "";
+  }
+
+auto GameScript::dmaManaBar() const -> std::string_view {
+  return dma!=nullptr ? dma->manaBarTexture() : "";
+  }
+
+auto GameScript::dmaSwimBar(int percent) const -> std::string_view {
+  return dma!=nullptr ? dma->swimBarTexture(percent) : "";
+  }
+
+auto GameScript::dmaFocusBar(Npc& npc) const -> std::string_view {
+  return dma!=nullptr ? dma->focusBarTexture(npc) : "";
+  }
+
 bool GameScript::dmaHidesPartyFocus() const {
   return dma!=nullptr && dma->hidesPartyFocus();
   }

@@ -126,6 +126,10 @@ class DirectMemory {
     bool        takeInventoryClose();
     void        eventStatusScreen(bool show);
     bool        focusColor(int attitude, uint32_t& color);
+    auto        healthBarTexture(Npc& player) -> std::string_view;
+    auto        manaBarTexture() -> std::string_view;
+    auto        swimBarTexture(int percent) -> std::string_view;
+    auto        focusBarTexture(Npc& npc) -> std::string_view;
     void        eventCsCamera(bool trigger);
     auto        takeMenuTexts() -> std::vector<std::pair<std::string,std::string>>;
     void        eventDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, GameScript::DmaDamage& d);
@@ -432,6 +436,8 @@ class DirectMemory {
     static bool isHookAnswered(uint32_t address);
     static bool isHookReplaced(std::string_view name);
     auto        ptrOf(Npc& npc) -> ptr32_t;
+    template<class ... Args>
+    auto        barTexture(uint32_t hook, std::string_view state, Args ... args) -> std::string_view;
     auto        ptrOf(Item& item) -> ptr32_t;
 
     // files of the scripts (LeGo keeps the handles of PermMem in the savegame through the functions of Windows)

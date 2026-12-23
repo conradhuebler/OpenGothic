@@ -310,6 +310,14 @@ void MainWindow::paintFreeAim(Painter& p, World& world) {
   p.setBrush(Color(1.0));
   }
 
+// The bar of a mod (green when poisoned), or the usual one
+static const Texture2d* modBar(std::string_view name, const Texture2d* bar) {
+  if(name.empty())
+    return bar;
+  auto* tex = Resources::loadTexture(name.find('.')==std::string_view::npos ? std::string(name)+".TGA" : std::string(name));
+  return tex!=nullptr ? tex : bar;
+  }
+
 void MainWindow::paintEvent(PaintEvent& event) {
   Painter p(event);
   auto world = Gothic::inst().world();
@@ -396,12 +404,12 @@ void MainWindow::paintEvent(PaintEvent& event) {
           const int right  = w()-std::max(pad,margins().right);
           int       barY   = h()-std::max(pad,margins().bottom);
           if(showHealthBar) {
-            drawBar(p,barHp, centered ? w()/2 : left, barY, hp,
+            drawBar(p,modBar(world->script().dmaHealthBar(*pl),barHp), centered ? w()/2 : left, barY, hp,
                     (centered ? AlignHCenter : AlignLeft) | AlignBottom);
             if(centered) barY-=row;
             }
           if(showManaBar) {
-            drawBar(p,barMana, centered ? w()/2 : right, barY, mp,
+            drawBar(p,modBar(world->script().dmaManaBar(),barMana), centered ? w()/2 : right, barY, mp,
                     (centered ? AlignHCenter : AlignRight) | AlignBottom);
             if(centered) barY-=row;
             }
@@ -414,7 +422,8 @@ void MainWindow::paintEvent(PaintEvent& event) {
             auto     v  = float(pl->world().script().guildVal().dive_time[gl]);
             if(v>0) {
               auto t = float(pl->diveTime())/1000.f;
-              drawBar(p,barMisc,w()/2,barY, (v-t)/(v), AlignHCenter | AlignBottom);
+              const float breath = (v-t)/v;
+              drawBar(p,modBar(world->script().dmaSwimBar(int(breath*100.f)),barMisc),w()/2,barY, breath, AlignHCenter | AlignBottom);
               }
             }
           }
@@ -1372,7 +1381,7 @@ void MainWindow::paintFocus(Painter& p, const Focus& focus, const Matrix4x4& vp)
   if(focus.npc!=nullptr && !focus.npc->isDead() &&
      !(focus.npc->handle().aivar[15]!=0 && world->script().dmaHidesPartyFocus())) {   // CoM: no bar for the companions
     float hp = float(focus.npc->attribute(ATR_HITPOINTS))/float(focus.npc->attribute(ATR_HITPOINTSMAX));
-    drawBar(p,barHp, w()/2,std::max(10,margins().top), hp, AlignHCenter|AlignTop);
+    drawBar(p,modBar(world->script().dmaFocusBar(*focus.npc),barHp), w()/2,std::max(10,margins().top), hp, AlignHCenter|AlignTop);
     }
 
   const int foc = Gothic::settingsGetI("GAME","highlightMeleeFocus");

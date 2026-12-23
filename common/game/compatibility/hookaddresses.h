@@ -56,6 +56,11 @@ namespace HookAdr {
   // LeGo mods that write further values of the status screen, also answered when it is shown
   constexpr uint32_t StatusScreenValues     = 0x47E8A0;
   constexpr uint32_t StatusScreenInit       = 0x47D650;
+  // the bars of the player and of the focus: New Adventure changes their textures, see barTexture
+  constexpr uint32_t HealthBar              = 0x6C3263;
+  constexpr uint32_t SwimBar                = 0x6C336A;
+  constexpr uint32_t ManaBar                = 0x6C3421;
+  constexpr uint32_t FocusBar               = 0x6C370D;
   constexpr uint32_t DocumentKey            = 0x65F450; // zCViewDocumentManager::HandleEvent: [esp+4] = key, the hook of Odyssee turns the pages of a book
   constexpr uint32_t FocusNameColor         = 0x6C3B79; // _FOCUSNAMES of LeGo, see focusColor
   }
