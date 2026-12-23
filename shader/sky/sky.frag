@@ -24,6 +24,8 @@ layout(binding = 7) uniform sampler2D textureDayL1;
 layout(binding = 8) uniform sampler2D textureNightL0;
 layout(binding = 9) uniform sampler2D textureNightL1;
 
+layout(binding = 10) uniform sampler2D cloudTexture;
+#define CLOUD_TEXTURE 1
 #include "cloud_deck.glsl"
 
 layout(location = 0) out vec4 outColor;

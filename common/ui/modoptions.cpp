@@ -95,6 +95,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"seaStrength",     P, Kind::Range,  "Rough sea",         "Height of the waves of the sea, with weather and swell.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
       {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},
+      {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "The clouds take their shape from the sky pictures of the game. Off: computed."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth instead of a flat deck. Costs speed."},
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind of the weather blows. 0 for a calm.", steps(0,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},

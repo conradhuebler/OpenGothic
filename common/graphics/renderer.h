@@ -181,6 +181,7 @@ class Renderer final {
       float          bumpMapping        = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
+      bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
       bool           fsrEnabled         = false; // FSR2 or DLSS: upscaling, or their native anti-aliasing at full resolution
       bool           dlss               = false;

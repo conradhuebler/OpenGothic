@@ -45,6 +45,10 @@ class SceneGlobals final {
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
     void setWindAll(bool all) { uboGlobalCpu.windAll = all ? 1.f : 0.f; }
     void setClouds3d(bool on) { uboGlobalCpu.cloudOpt.x = on ? 1.f : 0.f; }
+    void setCloudStyle(bool fromPicture, float stormSeed) {
+      uboGlobalCpu.cloudOpt.y = fromPicture ? 1.f : 0.f;
+      uboGlobalCpu.cloudOpt.z = stormSeed;
+      }
     void setWindStorm(float strength, float gustPhase) {
       uboGlobalCpu.windStorm = strength;
       uboGlobalCpu.windGust  = gustPhase;
@@ -171,7 +175,7 @@ class SceneGlobals final {
       Tempest::Vec4                   cloudDeck = {};  // drift in noise cells, thickness of the deck, storm towers
       float                           windAll = 0; // unmarked trees sway in a gale
       float                           padd3 = 0, padd4 = 0, padd5 = 0;
-      Tempest::Vec4                   cloudOpt  = {};  // x: 1 while the clouds are drawn as volumes
+      Tempest::Vec4                   cloudOpt  = {};  // x: clouds as volumes, y: deck shaped by a cloud picture, z: number of the storm cloud
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

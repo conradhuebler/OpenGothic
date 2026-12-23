@@ -30,6 +30,9 @@ class Sky final {
     const Tempest::Texture2d& sunImage()  const { return *sunImg;  }
     const Tempest::Texture2d& moonImage() const { return *moonImg; }
 
+    // A cloud picture of the game that shapes the deck of the weather: the rain clouds of the original sky, else the
+    // clouds of the day. nullptr if the game data has neither
+    const Tempest::Texture2d* cloudPicture() const { return cloudPic; }
     const State&              cloudsDay()   const { return clouds[0]; }
     const State&              cloudsNight() const { return clouds[1]; }
     Tempest::Vec2             cloudsOffset(int layer, uint64_t tickCount) const;
@@ -44,6 +47,7 @@ class Sky final {
 
     State                         clouds[2]; //day, night;
 
+    const Tempest::Texture2d*     cloudPic = nullptr;
     const Tempest::Texture2d*     sunImg   = &Resources::fallbackBlack();
     const Tempest::Texture2d*     moonImg  = &Resources::fallbackBlack();
 

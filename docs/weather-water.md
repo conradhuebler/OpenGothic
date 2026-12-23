@@ -6,7 +6,12 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel), Anteile
   einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden. Spielstände brauchen dafür nichts.
 - **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
-- **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten; Gewittertürme am Horizont.
+- **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten. Mit `cloudsFromSky=1`
+  (Standard) geben Himmelsbilder des Spiels der Decke Ränder und Struktur (`SKYRAINCLOUDS`, sonst die Tageswolken;
+  zur Laufzeit aus den Spieldaten, nichts wird mitgeliefert), mit `0` sind es die berechneten Wolken.
+- **Gewitterwolke:** meist eine, selten zwei oder drei. Sie wächst über gut eine Minute von der Haufenwolke über den
+  Wolkenturm (Cumulus congestus) zum Cumulonimbus, dessen Amboss sich über den Himmel schiebt; dann schließt die Decke.
+  An einem von drei klaren Tagen ziehen mittags Haufenwolken auf, eine davon türmt sich auf, ohne Gewitter.
 - **Sturm:** starker, böiger Wind ohne Blitz (`windStrength`); Bäume, Regen, Wolken und Meer folgen ihm.
 - **Alle Bäume im Sturm** (`windAllTrees`, aus): auch die in der Welt unbewegten Bäume und Büsche, nach Meshnamen
   ausgewählt. Nicht im Spiel geprüft.

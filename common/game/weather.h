@@ -46,6 +46,8 @@ class Weather final {
     // For the clouds in the sky (shader/sky/cloud_deck.glsl): how far the wind has carried them, in cells of their
     // noise (xy), how thick and dark the deck is, and how high the towers of a thunderstorm stand on the horizon
     auto  deck()   const -> Tempest::Vec4;
+    // A number in 0..1 drawn for the storm cloud that is growing: how many there are and where they stand
+    float stormSeed() const { return towerSeed; }
     // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
     bool  isRaining() const { return cur.rain>0.3f; }
@@ -88,6 +90,7 @@ class Weather final {
     float    lightning = 0;
     Tempest::Vec4 boltNow;
     double   drift     = 0;
+    float    towerSeed = 0;
     double   gustAt    = 0;
     double   windTime  = 0;
     float    windStrength = 1;

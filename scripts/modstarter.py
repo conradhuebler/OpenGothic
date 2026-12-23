@@ -54,6 +54,7 @@ PATCHES = {
     "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
     "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Sturm, Nebel)",
     "clouds3d": "Grafik: 3D-Wolken statt der flachen Wolkendecke (kostet Rechenzeit)",
+    "cloudsFromSky": "Grafik: Wolken aus den Himmelsbildern des Spiels geformt (aus: berechnet)",
     "bumpMapping": "Grafik: Relief auf Texturen",
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",

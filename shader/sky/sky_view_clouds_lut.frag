@@ -23,6 +23,10 @@ layout(binding  = 3) uniform sampler2D textureDayL1;
 layout(binding  = 4) uniform sampler2D textureNightL0;
 layout(binding  = 5) uniform sampler2D textureNightL1;
 
+layout(binding = 6) uniform sampler2D cloudTexture;
+#define CLOUD_TEXTURE 1
+// the sky is kept in 512 pixels around
+#define CLOUD_PIXEL (2.0*M_PI/512.0)
 #include "sky/cloud_deck.glsl"
 
 layout(location = 0) out vec4 outColor;

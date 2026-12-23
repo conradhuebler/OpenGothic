@@ -164,6 +164,7 @@ void Renderer::setupSettings() {
                                       ? std::clamp(fadeDistance,50.f,500.f) : 0.f;
   settings.zFogRadial         = Gothic::settingsGetI("RENDERER_D3D","zFogRadial")!=0;
   settings.clouds3d           = Gothic::settingsGetI("PATCHES","clouds3d")!=0;
+  settings.cloudsFromSky      = Gothic::settingsGetI("PATCHES","cloudsFromSky")!=0;
   const float ripples = Gothic::settingsGetF("ENGINE","waterRipples");
   settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
   const float foam = Gothic::settingsGetF("ENGINE","waterFoam");
@@ -533,6 +534,10 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     sky.clouds3dActive = false;
     }
   wview.setClouds3d(sky.clouds3dActive);
+  {
+  auto game = Gothic::inst().gameSession();
+  wview.setCloudStyle(settings.cloudsFromSky && wview.sky().cloudPicture()!=nullptr, game!=nullptr ? game->weather().stormSeed() : 0.f);
+  }
   wview.setHazeStrength(float(std::clamp(Gothic::settingsGetI("PATCHES","hazeStrength"),0,200))*0.01f);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
@@ -769,6 +774,7 @@ void Renderer::prepareSky(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldVi
   cmd.setBinding(3, *wview.sky().cloudsDay()  .lay[1], Sampler::trillinear());
   cmd.setBinding(4, *wview.sky().cloudsNight().lay[0], Sampler::trillinear());
   cmd.setBinding(5, *wview.sky().cloudsNight().lay[1], Sampler::trillinear());
+  cmd.setBinding(6, wview.sky().cloudPicture()!=nullptr ? *wview.sky().cloudPicture() : Resources::fallbackBlack(), Sampler::trillinear());
   cmd.setPushData(&sz, sizeof(sz));
   cmd.setPipeline(shaders.skyViewCldLut);
   cmd.draw(nullptr, 0, 3);
@@ -2637,6 +2643,7 @@ void Renderer::drawSky(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   cmd.setBinding(7, *wview.sky().cloudsDay()  .lay[1], Sampler::trillinear());
   cmd.setBinding(8, *wview.sky().cloudsNight().lay[0], Sampler::trillinear());
   cmd.setBinding(9, *wview.sky().cloudsNight().lay[1], Sampler::trillinear());
+  cmd.setBinding(10, wview.sky().cloudPicture()!=nullptr ? *wview.sky().cloudPicture() : Resources::fallbackBlack(), Sampler::trillinear());
   cmd.setPipeline(skyShader);
   cmd.draw(nullptr, 0, 3);
 

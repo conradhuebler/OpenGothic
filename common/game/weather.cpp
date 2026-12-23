@@ -146,7 +146,17 @@ Weather::Level Weather::target(gtime time, bool& storm) const {
 
   const Day     day = plan(time.day());
   const int64_t now = time.timeInDay().toInt();
-  if(day.kind==Clear || now<day.begin-hourMs || day.end<now)
+  if(day.kind==Clear) {
+    // Fair weather is not always a bare sky: on one day in three heaps of cloud drift over the land around noon and
+    // one of them towers up (cumulus congestus), without growing into a thunderstorm
+    const float heaps = hash01(uint64_t(time.day())*4u+4000037u);
+    const float hour  = float(now)/float(hourMs);
+    const float from  = 9.f + 5.f*hash01(uint64_t(time.day())*4u+4000038u);
+    if(heaps<0.33f && from<=hour && hour<from+3.f+3.f*heaps)
+      return {0.18f + 0.5f*heaps, 0.f, 0.f, 0.f, 0.1f, 0.30f + 0.9f*heaps, cloudWind};
+    return {};
+    }
+  if(now<day.begin-hourMs || day.end<now)
     return {};
   // The clouds gather an hour before anything falls from them
   const bool early = now<day.begin;
@@ -218,8 +228,12 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   const float sec  = float(dt)*0.001f;
   const float pace = sec*(quick ? 3.f : 1.f);
   // A thunderstorm shows itself first: its towers grow on the horizon, and only when they stand the sky closes
-  cur.tower  = approach(cur.tower, to.tower, pace/100.f);
-  const bool building = cur.tower+0.2f<to.tower;
+  // The cloud of a storm takes its time, also when the storm was asked for by hand: a good minute
+  if(cur.tower<=0.f && to.tower>0.f)
+    towerSeed = quick ? float(rnd()%4096)/4096.f : hash01(uint64_t(game.time().day())*4u+5000011u);
+  cur.tower  = approach(cur.tower, to.tower, sec*(quick ? 1.5f : 1.f)/100.f);
+  // a sky that is to close waits for the cloud; the heaps of a fair day come as they like
+  const bool building = to.clouds>=0.9f && cur.tower+0.2f<to.tower;
   cur.clouds = approach(cur.clouds, building ? std::min(cur.clouds, to.clouds) : to.clouds, pace/75.f);
   cur.dark   = approach(cur.dark,   to.dark,   pace/75.f);
   // Rain falls from a closed sky only, and stops before the sky has opened again

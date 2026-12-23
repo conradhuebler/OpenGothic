@@ -114,6 +114,8 @@ float cloudSunLocal(vec3 pos) {
 
 // The deck along a view ray from the camera
 struct CloudDeckHit {
+  float tone;   // brightness of the game's cloud picture at this place, around 1; 1 without it
+  bool  drawn;  // shaped by that picture
   float alpha;
   float density;
   float threshold;
@@ -122,8 +124,18 @@ struct CloudDeckHit {
   vec2  at;     // in the field
   };
 
+// With CLOUD_TEXTURE defined and a `sampler2D cloudTexture` in scope, the deck takes its ragged edges and the
+// structure of its underside from a cloud picture of the game itself (SKYRAINCLOUDS, see Sky), while scene.cloudOpt.y
+// is set. Where clouds are stays with the field, so the shadows on the land still lie under them.
+// CLOUD_PIXEL: the angle one pixel of the target covers, for the mip level of that picture.
+#if !defined(CLOUD_PIXEL)
+#define CLOUD_PIXEL (scene.screenResInv.y*1.2)
+#endif
+
 CloudDeckHit cloudDeckTrace(vec3 view, const bool detail) {
   CloudDeckHit ret;
+  ret.tone  = 1.0;
+  ret.drawn = false;
   ret.alpha = 0.0;
   if(scene.weather.y<=0.0)
     return ret;
@@ -132,7 +144,24 @@ CloudDeckHit cloudDeckTrace(vec3 view, const bool detail) {
   const float dist = -b + sqrt(b*b + 2.0*RPlanet*CloudDeckHeight + CloudDeckHeight*CloudDeckHeight);
   const vec2  rel  = view.xz*dist;
   vec2        q;
-  float       n    = cloudBase((scene.camPos.xz*0.01 + rel)*(1.0/CloudDeckCell) + scene.cloudDeck.xy, exp(-dist/9000.0), q);
+  const vec2  at   = (scene.camPos.xz*0.01 + rel)*(1.0/CloudDeckCell) + scene.cloudDeck.xy;
+  float       n    = cloudBase(at, exp(-dist/9000.0), q);
+#if defined(CLOUD_TEXTURE)
+  if(scene.cloudOpt.y>0.0) {
+    // The picture twice, 3.2 km and 1.28 km wide and laid crosswise, so that no tile shows as one. Both sizes
+    // divide the 256 km after which the drift of the field wraps
+    const float texel = dist*CLOUD_PIXEL/max(view.y, 0.05);
+    const vec4  a     = textureLod(cloudTexture, at*(CloudDeckCell/3200.0), log2(max(texel*(512.0/3200.0), 1.0)));
+    const vec4  b     = textureLod(cloudTexture, at.yx*(CloudDeckCell/1280.0) + vec2(0.37,0.11), log2(max(texel*(512.0/1280.0), 1.0)));
+    // the smallest mip is the average of the picture: a mod may bring a darker or a brighter one
+    const vec3  lumW  = vec3(0.2125, 0.7154, 0.0721);
+    const float avg   = max(dot(textureLod(cloudTexture, vec2(0.5), 32.0).rgb, lumW), 0.05);
+    const float tone  = clamp((dot(a.rgb, lumW)*0.6 + dot(b.rgb, lumW)*0.4)/avg, 0.4, 1.8);
+    n += (a.a*0.6 + b.a*0.4 - 0.5)*0.45*exp(-dist/14000.0);
+    ret.tone  = mix(1.0, tone, exp(-dist/20000.0));
+    ret.drawn = true;
+    } else
+#endif
   if(detail)
     n += cloudDetail(q)*exp(-dist/5000.0);
 
@@ -151,8 +180,85 @@ float cloudTowerPuffs(vec2 p) {
   return cloudPuff(p)*0.5 + cloudPuff(p*2.1 + vec2(7.5,3.5))*0.3 + cloudPuff(p*4.3 + vec2(1.5,9.5))*0.2;
   }
 
-// Towers of a thunderstorm over the horizon where the wind comes from: a wall of round heads that grows with
-// scene.cloudDeck.w. Drawn in angles of the sky, they are too far away to move against the land.
+// The cloud a thunderstorm grows from, over the horizon where the wind comes from. Mostly one, sometimes two or
+// three (scene.cloudOpt.z, a number drawn for the storm). With scene.cloudDeck.w it goes through its stages: a small
+// heap (cumulus humilis, mediocris), a tower much taller than wide with a hard, heaped top over a flat dark base
+// (cumulus congestus), then the cumulonimbus whose top spreads out as an anvil over the sky.
+// Drawn in angles of the sky, it is too far away to move against the land.
+const float CloudTowerDist = 11000.0; // m, where the storm cloud is taken to stand; its anvil is a sheet at the height of its top
+const float CloudTowerBase = 0.035;   // rad over the horizon
+
+float cloudTowerTop(float grown, float size) {
+  return size*(0.04 + 0.66*pow(grown, 1.3));
+  }
+
+// x: sideways from the middle of the cloud, e: over the horizon (rad). rgb: light per unit of sun light, a: cover
+vec4 cloudTowerBody(vec2 dir, float x, float e, float grown, float size, float seed, vec3 grey, float flash) {
+  const float top   = cloudTowerTop(grown, size);
+  const float halfW = size*(0.10 + 0.10*grown);
+  if(abs(x)>halfW*1.9 || e>CloudTowerBase + top*1.35)
+    return vec4(0);
+  const float y     = (e - CloudTowerBase)/top;
+  // heaps as large as the cloud allows, welling up while it grows
+  const vec2  q     = vec2(x, e)*(1.9/halfW) + vec2(seed*7.0, -grown*2.0);
+  const float puff  = cloudTowerPuffs(q);
+  const float lean  = 0.25*halfW*y;
+  const float prof  = halfW*sqrt(clamp(1.0 - pow(clamp(y, 0.0, 2.0), 2.2), 0.0, 1.0));
+  const float edge  = (prof*(0.70 + 0.60*puff) - abs(x - lean))/halfW;
+  float alpha = smoothstep(0.0, 0.10, edge)*smoothstep(CloudTowerBase-0.004, CloudTowerBase+0.004, e);
+
+  // relief: the heaps are brighter on the side of the sun, and the whole cloud with the sun behind the eye
+  const float sunFlat = max(length(scene.sunDir.xz), 1e-3);
+  const vec2  sun     = scene.sunDir.xz/sunFlat;
+  const float side    = sun.x*CloudUpwind.y - sun.y*CloudUpwind.x;
+  const float relief  = clamp(0.55 + 2.2*(puff - cloudTowerPuffs(q + vec2(0.22*side, 0.22))), 0.0, 1.0);
+  const float lit     = mix(0.5, 1.0, 0.5 - 0.5*dot(dir, sun))*smoothstep(-0.05, 0.1, scene.sunDir.y);
+
+  const vec3  bright  = grey*(2.8*lit*(0.35 + 0.65*relief));
+  const vec3  dark    = grey*mix(0.30, 0.07, grown);
+  vec3 color = mix(dark, bright, smoothstep(0.05, 0.45, y + 0.2*(puff-0.5)));
+  color += CloudFlashColor*(0.012*flash*(0.3 + 1.4*puff));
+
+  // rain falls out of the base of the grown cloud
+  const float veil = scene.weather.x*smoothstep(0.6, 1.0, grown)*(1.0 - smoothstep(0.5*halfW, 0.9*halfW, abs(x)))*
+                     smoothstep(0.0, 0.01, e)*(e<CloudTowerBase+0.004 ? 0.75 : 0.0);
+  if(veil>alpha) {
+    color = grey*0.12;
+    alpha = veil;
+    }
+  return vec4(color, alpha);
+  }
+
+// The anvil: ice that spreads out from the top of the storm cloud, towards the camera, where the wind blows it,
+// and at last over the whole sky. az0: where the cloud stands, from the direction of the wind
+vec4 cloudAnvil(vec3 view, float az0, float grown, vec3 grey) {
+  const float spread = smoothstep(0.6, 1.0, grown);
+  if(spread<=0.0 || view.y<=0.02)
+    return vec4(0);
+  const float height = CloudTowerDist*tan(CloudTowerBase + cloudTowerTop(grown, 1.0)*0.93);
+  const float dist   = height/view.y;
+  const vec2  wind   = vec2(CloudUpwind.x*cos(az0) + CloudUpwind.y*sin(az0), CloudUpwind.y*cos(az0) - CloudUpwind.x*sin(az0));
+  const vec2  rel    = view.xz*dist - wind*CloudTowerDist;
+  const float along  = -dot(rel, wind);
+  const float across = rel.x*wind.y - rel.y*wind.x;
+  const float radius = 1500.0 + 20000.0*spread*spread;
+  const float r      = length(vec2(along*(along>0.0 ? 0.75 : 1.6), across))/radius;
+  if(r>1.5)
+    return vec4(0);
+  // fibres along the wind
+  float fibre = cloudNoise(vec2(across*(1.0/2500.0) + 3.5, along*(1.0/9000.0) + 1.5))*0.6 +
+                cloudNoise(vec2(across*(1.0/ 700.0) + 8.5, along*(1.0/5000.0) + 2.5))*0.4;
+#if defined(CLOUD_TEXTURE)
+  if(scene.cloudOpt.y>0.0)
+    fibre = mix(fibre, textureLod(cloudTexture, vec2(across*(1.0/6000.0), along*(1.0/14000.0)), log2(max(dist*CLOUD_PIXEL/view.y*(512.0/6000.0), 1.0))).a, 0.5);
+#endif
+  const float alpha = smoothstep(0.0, 0.30, 1.0 - r*(0.7 + 0.7*fibre))*smoothstep(0.02, 0.06, view.y)*exp(-dist/90000.0);
+  // thin and bright at the rim, grey where it is thick
+  const float lit   = smoothstep(-0.05, 0.1, scene.sunDir.y);
+  const vec3  color = grey*(mix(2.0, 0.55, smoothstep(0.0, 0.6, 1.0 - r))*(0.7 + 0.6*fibre)*mix(1.0, 0.55, scene.cloudDeck.z)*lit);
+  return vec4(color, alpha);
+  }
+
 // rgb: light per unit of sun light, a: cover. grey: light of the sky around the horizon
 vec4 cloudTower(vec3 view, vec3 grey, float flash) {
   const float tower = scene.cloudDeck.w;
@@ -163,35 +269,29 @@ vec4 cloudTower(vec3 view, vec3 grey, float flash) {
   const float az    = atan(dir.x*CloudUpwind.y - dir.y*CloudUpwind.x, dot(dir, CloudUpwind));
   const float el    = atan(view.y, flat_);
 
-  const float sigma = mix(0.45, 1.0, tower);
-  const float env   = max(exp(-az*az/(2.0*sigma*sigma)) - 0.03, 0.0);
-  const float top   = tower*0.50*env*(0.45 + cloudNoise(vec2(az*1.9 + 40.5, 3.5)));
-  if(top<=0.0 || el>top*1.6)
-    return vec4(0);
+  const float seed  = scene.cloudOpt.z;
+  const float pick  = fract(seed*7.13);
+  const int   count = pick<0.70 ? 1 : (pick<0.92 ? 2 : 3);
+  const float place[3] = float[3](0.0, 0.85, -0.9);
+  const float sizes[3] = float[3](1.0, 0.7, 0.55);
 
-  // the same puffs in every direction, welling up while the tower grows
-  const vec2  q     = vec2(az*5.0, el*5.0 - tower*1.6);
-  const float b     = cloudTowerPuffs(q);
-  const float edge  = 1.0 - el/max(top, 1e-3) + (b - 0.45);
-  const float alpha = smoothstep(0.0, 0.12, edge)*smoothstep(-0.01, 0.01, el)*smoothstep(0.0, 0.02, top);
-  if(alpha<=0.0)
-    return vec4(0);
-
-  // relief: the heads are brighter on the side of the sun
-  const float sunFlat = max(length(scene.sunDir.xz), 1e-3);
-  const vec2  sun     = scene.sunDir.xz/sunFlat;
-  const float side    = sun.x*CloudUpwind.y - sun.y*CloudUpwind.x;
-  const float relief  = clamp(0.55 + 2.2*(b - cloudTowerPuffs(q + vec2(0.22*side, 0.22))), 0.0, 1.0);
-  // lit from the front with the sun behind the eye
-  const float front   = 0.5 - 0.5*dot(dir, sun);
-  const float lit     = mix(0.5, 1.0, front)*smoothstep(-0.05, 0.1, scene.sunDir.y);
-  const float h       = clamp(el/max(top*1.3, 1e-3), 0.0, 1.0);
-
-  const vec3  bright  = grey*(2.8*lit*(0.35 + 0.65*relief));
-  const vec3  dark    = grey*mix(0.30, 0.07, tower);
-  vec3 color = mix(dark, bright, smoothstep(0.1, 0.55, h + 0.25*(b-0.5)));
-  color += CloudFlashColor*(0.012*flash*(0.3 + 1.4*b));
-  return vec4(color, alpha);
+  vec4 ret = vec4(0);
+  for(int k=count-1; k>=0; --k) {
+    // the others come later and stay smaller
+    const float grown = clamp((tower - 0.15*float(k))/(1.0 - 0.15*float(k)), 0.0, 1.0);
+    if(grown<=0.0)
+      continue;
+    const float az0 = (fract(seed*13.7 + float(k)*0.61) - 0.5)*0.5 + place[k];
+    if(k==0) {
+      const vec4 anvil = cloudAnvil(view, az0, grown, grey);
+      ret = vec4(mix(ret.rgb, anvil.rgb, anvil.a), ret.a + anvil.a*(1.0-ret.a));
+      }
+    float x = az - az0;
+    x -= 2.0*M_PI*floor(x/(2.0*M_PI) + 0.5);
+    const vec4 body = cloudTowerBody(dir, x, el, grown, sizes[k], seed + float(k), grey, flash);
+    ret = vec4(mix(ret.rgb, body.rgb, body.a), ret.a + body.a*(1.0-ret.a));
+    }
+  return ret;
   }
 
 // How much of what is behind the clouds shows in this direction: the sun disc, the moon
@@ -240,10 +340,12 @@ vec3 applyCloudDeck(vec3 skyColor, vec3 light, vec3 view, const bool eye) {
   const float depth = smoothstep(hit.threshold, hit.threshold+0.30, hit.density);
   // while the deck is open the sun reaches the flanks of the clouds
   const float sunny = (1.0 - smoothstep(0.55, 1.0, hit.cover))*(1.0 - 0.7*thick)*smoothstep(0.0, 0.1, sun.y);
-  const vec3  under = grey*(dim*(1.0 - 0.6*depth)*(0.62 + 0.38*clamp(view.y, 0.0, 1.0))*mix(1.0, 2.8, sunny));
+  // with the cloud picture of the game its brightness draws the underside, without it only how deep the cloud is
+  const float shade = hit.drawn ? (1.0 - 0.35*depth)*hit.tone : (1.0 - 0.6*depth);
+  const vec3  under = grey*(dim*shade*(0.62 + 0.38*clamp(view.y, 0.0, 1.0))*mix(1.0, 2.8, sunny));
   const float rim   = (1.0 - smoothstep(hit.threshold, hit.threshold+0.22, hit.density))*sunny;
   const float toSun = clamp(dot(view, sun), 0.0, 1.0);
-  const vec3  edge  = grey*(1.25 + 1.6*toSun*toSun*toSun*toSun);
+  const vec3  edge  = grey*((1.25 + 1.6*toSun*toSun*toSun*toSun)*hit.tone);
   vec3 color = mix(under, edge, rim);
 
   // lightning lights a part of the deck from inside

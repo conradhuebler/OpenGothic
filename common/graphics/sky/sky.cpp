@@ -54,6 +54,13 @@ Sky::Sky(std::string_view wname) {
     clouds[1].lay[i] = skyTexture(name,false,i);
     }
 
+  // only the name is asked for: the picture is whatever the game or a mod has under it
+  cloudPic = Resources::loadTexture("SKYRAINCLOUDS.TGA", true);
+  if(cloudPic==nullptr || cloudPic==&Resources::fallbackTexture() || cloudPic==&Resources::fallbackBlack())
+    cloudPic = clouds[0].lay[0];
+  if(cloudPic==&Resources::fallbackBlack())
+    cloudPic = nullptr;
+
   GSunIntensity  = DirectSunLux;
   GMoonIntensity = DirectMoonLux;
 
