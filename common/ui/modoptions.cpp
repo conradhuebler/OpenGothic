@@ -186,7 +186,7 @@ void ModOptions::write(const Option& opt, State& state, int index) {
     }
   // one weather at a time
   if(value!=0 && std::string_view(opt.key).starts_with("weatherNow") && std::string_view(opt.key)!="weatherNowFog")
-    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm"})
+    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm","weatherNowGale"})
       if(std::string_view(other)!=opt.key)
         Gothic::settingsSetI(opt.section,other,0);
   Gothic::settingsSetI(opt.section,opt.key,value);
