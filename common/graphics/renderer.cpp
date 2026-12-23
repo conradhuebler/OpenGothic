@@ -1464,8 +1464,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   auto  d     = sun.dir();
 
   if(!isSun) {
-    // fixed pos for now
-    d = Vec3::normalize({-1,1,0});
+    d = wview.sky().moonDirection();
     }
 
   auto  dx = d;

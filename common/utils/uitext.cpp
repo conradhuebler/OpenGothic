@@ -258,7 +258,7 @@ const Entry entries[] = {
    "Meereswellen laufen auf die Küste zu und brechen dort.", nullptr, nullptr},
   {"Rough sea", "Seegang", nullptr, nullptr},
   {"Moon phases", "Mondphasen", nullptr, nullptr},
-  {"The moon waxes and wanes, thin moons give darker nights.", "Der Mond nimmt zu und ab, bei schmaler Sichel sind die Nächte dunkler.", nullptr, nullptr},
+  {"The moon waxes, wanes, rises and sets; thin moons give darker nights.", "Der Mond nimmt zu und ab, geht auf und unter; ohne ihn sind die Nächte dunkler.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},
   {"The hero slides along walls and around corners instead of sticking.", "Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.", nullptr, nullptr},
   {"Weather pace", "Wettertempo", nullptr, nullptr},

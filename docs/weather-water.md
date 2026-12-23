@@ -20,7 +20,9 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   3D-Rauschen geschnitten (`shader/sky/clouds_march.frag`). Hoch aufgetürmt sind nur der Wolkenturm und die
   Gewitterwolke. An heiteren Tagen ziehen Felder von Schäfchenwolken (Altocumulus) durch, auch bei sonst klarem
   Himmel; wo und wann, folgt aus dem Wolkenzug, nicht aus dem Tageswetter. **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
-- **Mondphasen** (`moonPhases`, an): Monat von 29,5 Tagen; das Nachtlicht folgt der beleuchteten Fläche. Nicht im
+- **Mondphasen und Mondbahn** (`moonPhases`, an): Monat von 29,5 Tagen; der Mond geht wie die Sonne auf und unter,
+  um seine Phase später (Vollmond bei Sonnenuntergang), und steht im Monatslauf höher und tiefer. Das Nachtlicht folgt
+  Phase und Höhe. Nicht im
   Spiel geprüft.
 - **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
   (`hazeStrength`).

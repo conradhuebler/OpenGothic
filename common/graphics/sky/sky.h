@@ -28,6 +28,7 @@ class Sky final {
     float                     moonIntensity()    const { return GMoonIntensity; }
     // 0 new moon, 0.25 first quarter, 0.5 full
     float                     moonPhase()        const { return phase; }
+    Tempest::Vec3             moonDirection()    const { return moonDir; }
 
     const Tempest::Texture2d& sunImage()  const { return *sunImg;  }
     const Tempest::Texture2d& moonImage() const { return *moonImg; }
@@ -56,6 +57,7 @@ class Sky final {
     float                         GSunIntensity  = 0;
     float                         GMoonIntensity = 0;
     float                         phase          = 0.5f;
+    Tempest::Vec3                 moonDir        = {-0.707f,0.707f,0.f};
     float                         cloudCover     = 0;
     float                         cloudThickness = 0;
     float                         lightning      = 0;

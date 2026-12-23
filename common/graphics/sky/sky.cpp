@@ -156,8 +156,27 @@ void Sky::updateLight(const gtime gameTime) {
     const float days = float(gameTime.day()) + float(gameTime.timeInDay().toInt())/float(gtime(1,0,0).toInt());
     phase = std::fmod((days+8.f)/29.53f, 1.f);
     }
-  // a thin moon lights the night less, but never so little that nothing is left to see
-  const float lit = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
+  // The moon takes the path of the sun, later by its phase: a new moon goes with the sun, a full one rises as the sun
+  // sets, about 50 minutes later from day to day. Its orbit is tilted, so it stands higher and lower over the month
+  moonDir = Vec3::normalize({-1,1,0});
+  if(Gothic::settingsGetI("PATCHES","moonPhases")!=0) {
+    const float day  = float(midnight);
+    const float t    = std::fmod(float(now) - phase*day + 2.f*day, day);
+    float       high = 0.f;
+    if(float(rise)<=t && t<float(meridian))
+      high = (t-float(rise))/float(meridian-rise);
+    else if(float(meridian)<=t && t<float(set))
+      high = 1.f - (t-float(meridian))/float(set-meridian);
+    else if(float(set)<=t)
+      high = -(t-float(set))/(day-float(set));
+    else
+      high = -1.f + t/float(rise);
+    const float month = (float(gameTime.day())+float(now)/day)*2.f*float(M_PI)/27.3f;
+    const float az    = 2.f*float(M_PI)*(1.f - std::fmod(t/day+0.25f, 1.f));
+    moonDir = Vec3::normalize({-std::sin(az)*shadowLength, high + 0.12f*std::sin(month), std::cos(az)*shadowLength});
+    }
+  // a thin moon, or one below the horizon, lights the night less, but never so little that nothing is left to see
+  const float lit = (0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase))*smoothstep(-0.05f, 0.15f, moonDir.y);
   ambient += DirectMoonLux * (0.5f + 0.5f*lit) * float(1.0/M_PI) * groundAlbedo;
   // ambient *= 0.78f; // atmosphere transmission is in shader
   ambient *= 0.68f;           // NdotL prediction
