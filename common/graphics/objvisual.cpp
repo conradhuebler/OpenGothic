@@ -169,7 +169,8 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
         }
 
       // Swaying trees still collide, the level data turns collision off for grass and bushes
-      if(vob.show_visual && enableCollision) {
+      // Hidden ones collide as well: the ships of Odyssee wait on hidden planks high above the ground
+      if(enableCollision) {
         mesh.physic = PhysicMesh(*view,*world.physic(),false);
         }
       break;
@@ -195,7 +196,7 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
           mdl.view.setVisualBody(world,world.addView(view));
         }
 
-      if(vob.show_visual && enableCollision) {
+      if(enableCollision) {
         mdl.physic = PhysicMesh(*view,*world.physic(),true);
         mdl.physic.setSkeleton(view->skeleton.get());
         }
