@@ -34,6 +34,8 @@ static constexpr uint32_t ZCSNDSYS_MSS__REMOVEALLACTIVESOUNDS = 5167008;
 
 /// The matrix of the vob (zCVob.trafoObjToWorld) is at 60 in the memory of a character and of an item
 static constexpr size_t   TRAFO = 60;
+/// oCNpc.focus_vob: the member of the script is registered to INpc, its offset is not the one of the engine
+static constexpr size_t   FOCUS_VOB = 2476;
 
 namespace {
 Npc* npcOf(const std::shared_ptr<zenkit::DaedalusInstance>& inst) {
@@ -53,6 +55,12 @@ void DirectMemory::syncHandleObject(uint8_t* raw, zenkit::DaedalusInstance& inst
     item = reinterpret_cast<Item*>(inst.user_ptr);
   if(npc==nullptr && item==nullptr)
     return;
+
+  if(npc!=nullptr && !write) {
+    // PLAYER_MOB_MISSING_ITEM of CoM reads the pointer to the focus from the memory of the player
+    const int32_t focus = npc->handle().compat_focus_vob;
+    std::memcpy(raw+FOCUS_VOB,&focus,sizeof(focus));
+    }
 
   const Tempest::Vec3 pos = npc!=nullptr ? npc->position() : item->position();
   float m[16] = {};
@@ -202,6 +210,8 @@ void DirectMemory::setupEngineCalls() {
     std::memcpy(&v,&f,sizeof(v));
     return v;
     });
+
+  mem32.pin(&playerPtr,0xAB2684,4,"oCNpc::player");
 
   // the state of the keys: MEM_KeyPressed(key) reads a byte of this table
   mem32.pin(keyEvents,9246328,uint32_t(sizeof(keyEvents)),"key events");

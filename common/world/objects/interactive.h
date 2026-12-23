@@ -66,6 +66,7 @@ class Interactive : public Vob {
     bool                isLadder() const;
     std::string_view    pickLockCode() const { return pickLockStr; }
     std::string_view    keyName() const { return keyInstance; }
+    std::string_view    useWithItemName() const { return useWithItem; }
     void                setAsCracked(bool c) { isLockCracked = c; }
     void                setPickLockCode(std::string_view s) { pickLockStr = s; }
     bool                isCracked() const { return isLockCracked; }

@@ -268,6 +268,7 @@ void DirectMemory::memoryCallback(Compatibility::MobSlot& m, uint32_t index, std
     };
   text("PICKLOCKSTR",mob->pickLockCode());
   text("KEYINSTANCE",mob->keyName());
+  text("_OCMOBINTER_USEWITHITEM",mob->useWithItemName());
   }
 
 /// The player looks at a character, an item or a mob: oCNpc.focus_vob is the pointer
@@ -280,6 +281,7 @@ void DirectMemory::eventFocus(Npc& player, const Focus& focus) {
   else if(focus.interactive!=nullptr)
     ptr = int32_t(mobPointer(*focus.interactive));
   player.handle().compat_focus_vob = ptr;
+  playerPtr = ptrOf(player);
   }
 
 // --- the magic: Focus_Magic of the scripts is a place in the memory that the lock picking spell of CoM changes
