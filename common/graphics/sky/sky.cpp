@@ -160,19 +160,20 @@ void Sky::updateLight(const gtime gameTime) {
   // sets, about 50 minutes later from day to day. Its orbit is tilted, so it stands higher and lower over the month
   moonDir = Vec3::normalize({-1,1,0});
   if(Gothic::settingsGetI("PATCHES","moonPhases")!=0) {
-    const float day  = float(midnight);
-    const float t    = std::fmod(float(now) - phase*day + 2.f*day, day);
-    float       high = 0.f;
-    if(float(rise)<=t && t<float(meridian))
-      high = (t-float(rise))/float(meridian-rise);
-    else if(float(meridian)<=t && t<float(set))
-      high = 1.f - (t-float(meridian))/float(set-meridian);
-    else if(float(set)<=t)
-      high = -(t-float(set))/(day-float(set));
-    else
-      high = -1.f + t/float(rise);
+    // Culmination moves once round the clock in a month. A new moon stays up as long as the sun, a full one as long
+    // as the night lasts, so that it rises as the sun sets and sets as the sun rises
+    const float day   = float(midnight);
+    const float full  = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
+    const float up    = float(set-rise)*(1.f-full) + (day-float(set-rise))*full;
+    const float half  = 0.5f*up;
+    // time from culmination, within half a day to either side
+    float       h     = std::fmod(float(now) - float(meridian) - phase*day + 3.f*day, day);
+    if(h>0.5f*day)
+      h -= day;
+    const float high  = std::abs(h)<half ? (1.f - std::abs(h)/half)*(1.f-0.4f*full)
+                                         : -(std::abs(h)-half)/(0.5f*day-half);
     const float month = (float(gameTime.day())+float(now)/day)*2.f*float(M_PI)/27.3f;
-    const float az    = 2.f*float(M_PI)*(1.f - std::fmod(t/day+0.25f, 1.f));
+    const float az    = 2.f*float(M_PI)*(1.f - std::fmod((float(meridian)+h)/day+1.25f, 1.f));
     moonDir = Vec3::normalize({-std::sin(az)*shadowLength, high + 0.12f*std::sin(month), std::cos(az)*shadowLength});
     }
   // a thin moon, or one below the horizon, lights the night less, but never so little that nothing is left to see
