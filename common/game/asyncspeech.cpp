@@ -4,6 +4,7 @@
 #include <Tempest/MemReader>
 
 #include <algorithm>
+#include <cctype>
 #include <zenkit/CutsceneLibrary.hh>
 
 #include "resources.h"
@@ -83,7 +84,12 @@ uint32_t AsyncSpeech::messageTimeCached(std::string_view id) const {
   }
 
 std::string_view AsyncSpeech::messageByName(std::string_view id) const {
+  // block_by_name returns the next name in the alphabet when there is no such line. Velaya ends its talks with the line
+  // NODIALOG that does not exist, the player read SVM_10_ABS_COMMANDER instead
+  static const auto equal = [](char a, char b) { return std::toupper(uint8_t(a))==std::toupper(uint8_t(b)); };
   auto block = dialogs.block_by_name(id);
+  if(block!=nullptr && !std::equal(block->name.begin(),block->name.end(),id.begin(),id.end(),equal))
+    return "";
   auto msg   = block ? block->get_message() : nullptr;
   return msg ? std::string_view(msg->text) : std::string_view("");
   }
