@@ -17,8 +17,8 @@ Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   Geräusche der Taverne über Mitternacht.
 
 - Übung am Wasserfall: Die Antwort „Bad“ erscheint erst, wenn die Übung gezeigt ist; die Kamerafahrt ohne
-  Zielpunkt schaut auf Velaya, solange sie darin kreist; kommt sie nach dem Bad schwimmend nicht ans Ufer, wird sie
-  nach einigen Sekunden hingesetzt (alles nicht getestet).
+  Zielpunkt schaut auf Velaya, solange sie darin kreist; schwimmend gilt ein Wegpunkt an der Oberfläche als
+  erreicht. **Gesehen:** Die Szene läuft durch.
 
 ## Offen oder gemeldet
 
