@@ -14,6 +14,7 @@ class World;
 class LightGroup final {
   public:
     LightGroup(const SceneGlobals& scene);
+    ~LightGroup();
 
     class Light final {
       public:
@@ -31,6 +32,7 @@ class LightGroup final {
         void     setColor (const Tempest::Vec3& c);
         void     setColor (const std::vector<Tempest::Vec3>& c, float fps, bool smooth);
         void     setTimeOffset(uint64_t t);
+        void     setFlame(LightSource::Flame f, float dataRange);
 
         uint64_t effectPrefferedTime() const;
 
@@ -68,7 +70,7 @@ class LightGroup final {
       Tempest::Vec3 pos;
       float         range  = 0;
       Tempest::Vec3 color;
-      float         pading = 0;
+      float         nearCap = 0.1f; // see lightFalloff in shader/common.glsl
       };
 
     struct VsmSsbo {
@@ -83,6 +85,13 @@ class LightGroup final {
     void                       resetDurty();
 
     const zenkit::LightPreset& findPreset(std::string_view preset) const;
+
+    LightSsbo                  mkSsbo(const LightSource& l, size_t id) const;
+    void                       setupSettings();
+
+    uint64_t                         tickCount  = 0;
+    float                            flameSmall = 1;
+    float                            flameLarge = 1;
 
     std::vector<zenkit::LightPreset> presets;
 

@@ -1,5 +1,8 @@
 #include "lightgroup.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <Tempest/Dir>
 #include <Tempest/Log>
 
@@ -17,6 +20,52 @@ using namespace Tempest;
 static float clampRange(float r) {
   return std::min(r, 2000.f);
   //return r;
+  }
+
+// Flames by kind. Gothic lit its world with a brightness that fell linearly up to the range, and the range was set for
+// looks: candles and camp fires both have 3 to 5 meters. With the inverse square, which reaches the brightness of the
+// color at a fixed part of the range, a candle then lights a room like a camp fire, and both like a small sun.
+//   strength: distance in cm at which a surface gets as bright as under the bare inverse square of a light whose
+//             range is that distance; the brightness of a flame grows with its square
+//   typicalRange: the usual range of the kind in the world, flames with a larger one are somewhat stronger
+//   lift:     the light is that far above its place in the world: camp fires have theirs among the logs
+//   sway:     the flame moves by that many cm
+//   flicker:  and its brightness by that part
+//   reach:    the light ends at that many times its strength. The inverse square alone would go on for much longer,
+//             but the cost of the shadow rays grows with the lit part of the picture, and towns have many lamps
+struct FlameDesc {
+  float strength = 0, typicalRange = 0, lift = 0, sway = 0, flicker = 0, reach = 0;
+  };
+static const FlameDesc flames[] = {
+  {},
+  { 200.f, 300.f,  0.f, 1.0f, 0.10f, 1.4f}, // candle
+  { 300.f, 400.f,  0.f, 1.5f, 0.06f, 1.4f}, // oil lamp
+  { 500.f, 500.f,  0.f, 3.0f, 0.10f, 1.5f}, // torch, lantern on a post
+  { 650.f, 500.f, 60.f, 6.0f, 0.12f, 1.7f}, // camp fire, hearth
+  {},
+  };
+// Lights the world had baked into its walls keep their range, at half of the brightness: they are up to 16 m
+// wide, and several of them in a room lit it like daylight, at night too
+static const float bakedStrength = 0.7f;
+static const float bakedMaxLum   = 0.35f;
+// no surface gets brighter than this part of the color of the flame, however close
+static const float flameMaxLum = 0.4f;
+
+static float hash01(uint32_t v) {
+  v ^= v >> 16; v *= 0x7feb352du;
+  v ^= v >> 15; v *= 0x846ca68bu;
+  v ^= v >> 16;
+  return float(v & 0xFFFFFF)/float(0xFFFFFF);
+  }
+
+// smooth noise in -1..1
+static float noise1(float t, uint32_t seed) {
+  const float fl = std::floor(t);
+  const float a  = t-fl;
+  const float k  = a*a*(3.f-2.f*a);
+  const auto  i  = uint32_t(int64_t(fl));
+  const float n0 = hash01(i*2654435761u + seed), n1 = hash01((i+1u)*2654435761u + seed);
+  return (n0 + (n1-n0)*k)*2.f - 1.f;
   }
 
 LightGroup::Light::Light(LightGroup::Light&& oth):owner(oth.owner), id(oth.id) {
@@ -44,8 +93,7 @@ void LightGroup::Light::setPosition(const Vec3& p) {
   auto& data = owner->lightSourceDesc[id];
   data.setPosition(p);
 
-  auto& ssbo = owner->lightSourceData[id];
-  ssbo.pos = p;
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
   owner->markAsDurty(id);
   }
 
@@ -55,8 +103,7 @@ void LightGroup::Light::setEnabled(bool e) {
   auto& data = owner->lightSourceDesc[id];
   data.setEnabled(e);
 
-  auto& ssbo = owner->lightSourceData[id];
-  ssbo.range = 0;
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
   owner->markAsDurty(id);
   }
 
@@ -66,8 +113,7 @@ void LightGroup::Light::setRange(float r) {
   auto& data = owner->lightSourceDesc[id];
   data.setRange(r);
 
-  auto& ssbo = owner->lightSourceData[id];
-  ssbo.range = data.isEnabled() ? clampRange(r) : 0;
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
   owner->markAsDurty(id);
   }
 
@@ -77,8 +123,7 @@ void LightGroup::Light::setColor(const Vec3& c) {
   auto& data = owner->lightSourceDesc[id];
   data.setColor(c);
 
-  auto& ssbo = owner->lightSourceData[id];
-  ssbo.color = c;
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
   owner->markAsDurty(id);
   }
 
@@ -88,9 +133,23 @@ void LightGroup::Light::setColor(const std::vector<Vec3>& c, float fps, bool smo
   auto& data = owner->lightSourceDesc[id];
   data.setColor(c,fps,smooth);
 
-  auto& ssbo = owner->lightSourceData[id];
-  ssbo.color = data.currentColor();
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
   owner->markAsDurty(id);
+  }
+
+void LightGroup::Light::setFlame(LightSource::Flame f, float dataRange) {
+  if(owner==nullptr)
+    return;
+  std::lock_guard<std::mutex> guard(owner->sync);
+  auto& data = owner->lightSourceDesc[id];
+  // how large the world makes this flame among its kind; a part of it is kept
+  const float typical = flames[size_t(f)].typicalRange;
+  const float size    = typical>0 ? std::clamp(std::sqrt(dataRange/typical), 0.5f, 1.3f) : 1.f;
+  data.setFlame(f, size);
+  if(f!=LightSource::Flame::None && f!=LightSource::Flame::Baked)
+    owner->animatedLights.insert(id);
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
+  owner->markAsDurtyNoSync(id);
   }
 
 void LightGroup::Light::setTimeOffset(uint64_t t) {
@@ -130,6 +189,12 @@ LightGroup::LightGroup(const SceneGlobals& scene) {
   catch(...) {
     Log::e("unable to load Zen-file: \"LIGHTPRESETS.ZEN\"");
     }
+  setupSettings();
+  Gothic::inst().onSettingsChanged.bind(this,&LightGroup::setupSettings);
+  }
+
+LightGroup::~LightGroup() {
+  Gothic::inst().onSettingsChanged.ubind(this,&LightGroup::setupSettings);
   }
 
 LightGroup::Light LightGroup::add(const zenkit::LightPreset& vob) {
@@ -154,13 +219,10 @@ LightGroup::Light LightGroup::add(const zenkit::LightPreset& vob) {
   size_t id = alloc(l.isDynamic());
   auto   lx = Light(*this, id);
 
-  auto& ssbo = lightSourceData[lx.id];
-  ssbo.pos   = l.position();
-  ssbo.range = l.isEnabled() ? clampRange(l.range()) : 0;
-  ssbo.color = l.color();
-
   auto& data = lightSourceDesc[lx.id];
   data = std::move(l);
+  data.update(tickCount);
+  lightSourceData[lx.id] = mkSsbo(data, lx.id);
 
   markAsDurtyNoSync(lx.id);
   return lx;
@@ -306,15 +368,73 @@ const zenkit::LightPreset& LightGroup::findPreset(std::string_view preset) const
   return zero;
   }
 
+LightGroup::LightSsbo LightGroup::mkSsbo(const LightSource& l, size_t id) const {
+  LightSsbo ssbo;
+  ssbo.pos   = l.position();
+  ssbo.color = l.currentColor();
+  ssbo.range = l.isEnabled() ? clampRange(l.currentRange()) : 0;
+  if(l.flame()==LightSource::Flame::None || ssbo.range<=0)
+    return ssbo;
+
+  const auto& f     = flames[size_t(l.flame())];
+  const bool  small = (l.flame()==LightSource::Flame::Candle || l.flame()==LightSource::Flame::Lamp || l.flame()==LightSource::Flame::Baked);
+  const float gain  = small ? flameSmall : flameLarge;
+  if(gain<=0) {
+    ssbo.range = 0;
+    return ssbo;
+    }
+  if(l.flame()==LightSource::Flame::Baked) {
+    const float d0 = bakedStrength*std::sqrt(0.25f/float(M_PI)/bakedMaxLum);
+    ssbo.color  *= bakedStrength*bakedStrength*gain;
+    ssbo.nearCap = d0*d0;
+    return ssbo;
+    }
+  // the shader has color*Fd_Lambert*0.25 * range^2/distance^2, see lightFalloff; here the same with strength^2
+  const float strength = f.strength*l.flameSize();
+  const float reach    = clampRange(strength*f.reach);
+  // an animated range of the world stays as a breathing of the flame
+  const float breath   = l.range()>0 ? l.currentRange()/l.range() : 1.f;
+  const float t        = float(tickCount%(1u<<22))*0.001f;
+  const auto  seed     = uint32_t(id)*7919u;
+  const float flick    = 1.f + f.flicker*(0.65f*noise1(t*3.1f, seed) + 0.35f*noise1(t*9.7f, seed+1u));
+  const float ratio    = strength/reach;
+
+  ssbo.range   = reach;
+  ssbo.color  *= (ratio*ratio)*(breath*breath)*gain*flick;
+  // distance below which the brightness stays at flameMaxLum: 0.25*Fd_Lambert*strength^2/d^2 = flameMaxLum
+  const float d0 = strength*std::sqrt(0.25f/float(M_PI)/flameMaxLum);
+  ssbo.nearCap = (d0*d0)/(reach*reach);
+  ssbo.pos    += Tempest::Vec3(f.sway*noise1(t*1.7f, seed+2u),
+                               f.lift + f.sway*0.5f*noise1(t*2.3f, seed+3u),
+                               f.sway*noise1(t*1.9f, seed+4u));
+  return ssbo;
+  }
+
+void LightGroup::setupSettings() {
+  const auto percent = [](const char* key) {
+    return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,400))/100.f;
+    };
+  const float small = percent("flameLightSmall"), large = percent("flameLightLarge");
+  if(small==flameSmall && large==flameLarge)
+    return;
+  std::lock_guard<std::mutex> guard(sync);
+  flameSmall = small;
+  flameLarge = large;
+  for(size_t i=0; i<lightSourceDesc.size(); ++i) {
+    if(lightSourceDesc[i].flame()==LightSource::Flame::None)
+      continue;
+    lightSourceData[i] = mkSsbo(lightSourceDesc[i], i);
+    markAsDurtyNoSync(i);
+    }
+  }
+
 void LightGroup::tick(uint64_t time) {
+  tickCount = time;
   for(size_t i : animatedLights) {
     auto& light = lightSourceDesc[i];
     light.update(time);
 
-    LightSsbo ssbo;
-    ssbo.pos   = light.position();
-    ssbo.color = light.currentColor();
-    ssbo.range = light.isEnabled() ? clampRange(light.currentRange()) : 0;
+    const LightSsbo ssbo = mkSsbo(light, i);
 
     auto& dst = lightSourceData[i];
     if(std::memcmp(&dst, &ssbo, sizeof(ssbo))==0)

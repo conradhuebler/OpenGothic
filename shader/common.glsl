@@ -110,10 +110,15 @@ float safeacos(const float x) {
 // Falloff of point lights, factor is the squared distance over the squared range. Inverse square with a window, and limited
 // near the light: Gothic places the light of a candle right in front of a wall, with a range of several meters. The bare
 // inverse square exceeds there many times what the tonemapper can show, and the wall is a white spot.
-float lightFalloff(const float factor) {
-  const float maxFalloff   = 10.0;
+// nearCap is the factor below which the brightness stays level, LightSource::nearCap. Lights of the world have 0.1;
+// flames have a color scaled down and a longer range instead, and their own cap (see LightGroup::mkSsbo).
+float lightFalloff(const float factor, const float nearCap) {
   const float smoothFactor = max(1.0 - factor*factor, 0.0);
-  return (smoothFactor*smoothFactor)/sqrt(factor*factor + 1.0/(maxFalloff*maxFalloff));
+  return (smoothFactor*smoothFactor)/sqrt(factor*factor + nearCap*nearCap);
+  }
+
+float lightFalloff(const float factor) {
+  return lightFalloff(factor, 0.1);
   }
 
 vec3 srgbDecode(vec3 color){

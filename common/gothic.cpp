@@ -304,6 +304,11 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "dofStrength",     50);
   defaults->set("PATCHES", "sharpen",         0);
   defaults->set("PATCHES", "sharpenStrength", 50);
+  // Percent of the light of candles and lamps, and of torches and fires; 100 is the look they are made for
+  defaults->set("PATCHES", "flameLightSmall", 100);
+  defaults->set("PATCHES", "flameLightLarge", 100);
+  // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
+  defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "speedFreakMultiplier", 3);
   defaults->set("PATCHES", "splashEnemies",   2);
   defaults->set("PATCHES", "splashDistance",  300);

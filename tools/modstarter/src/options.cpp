@@ -80,6 +80,9 @@ const QVector<Default>& Options::values() {
     {"weatherPace",           50     },
     {"windStrength",         100     },
     {"wetnessStrength",      100     },
+    {"flameLightSmall",      100     },
+    {"flameLightLarge",      100     },
+    {"minBrightness",        0       },
     {"interfaceSize",        100     },
     {"inventoryScale",       100     },
     {"invMaxColumns",        5       },
@@ -160,6 +163,9 @@ const QVector<Page>& Options::pages() {
       {T("Licht"), {
         {"bloom",         Kind::Switch, T("Leuchten (Bloom)"), T("Helle Flächen leuchten.")},
         {"bloomStrength", Kind::Range,  T("Leuchtstärke"),     T("So stark leuchten helle Flächen."), "bloom", percent, T(" %")},
+        {"flameLightSmall", Kind::Range, T("Kerzen und Lampen"), T("So hell beleuchten Kerzen, Öllampen und Laternen ihre Umgebung."), nullptr, steps(0,300,10), T(" %")},
+        {"flameLightLarge", Kind::Range, T("Fackeln und Feuer"), T("So hell beleuchten Fackeln, Lagerfeuer und Herdfeuer ihre Umgebung."), nullptr, steps(0,300,10), T(" %")},
+        {"minBrightness",   Kind::Range, T("Mindesthelligkeit"), T("Dunkler werden Nächte und Keller nie. 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         }},
       {T("Kamera"), {
         {"dof",         Kind::Switch, T("Tiefenschärfe"),      T("Unscharfer Hintergrund in Gesprächen und Zwischensequenzen.")},

@@ -61,7 +61,7 @@ vec3 pointLights(vec3 pos, vec3 nr, uint seed) {
       continue;
     const float factor  = dist*dist/(l.range*l.range);
     const float lambert = max(0.0, -dot(d/max(dist,0.001), nr));
-    const vec3  c       = l.color * (lambert*lightFalloff(factor));
+    const vec3  c       = l.color * (lambert*lightFalloff(factor, l.nearCap));
     const float w       = dot(c, vec3(0.2125, 0.7154, 0.0721));
     if(w<=0)
       continue;

@@ -25,6 +25,7 @@ layout(binding = 4, std430) readonly buffer SsboLighting {
 layout(location = 0) out vec4 cenPosition;
 layout(location = 1) out vec3 color;
 layout(location = 2) out flat uint lightId;
+layout(location = 3) out flat float nearCap;
 
 bool testFrustrum(in vec3 at, in float R){
   for(int i=0; i<6; i++) {
@@ -42,6 +43,7 @@ void main(void) {
     gl_Position = vec4(0.0,0.0,-1.0,1.0);
     cenPosition = vec4(0.0);
     color       = vec3(0.0);
+    nearCap     = 0.1;
     return;
     }
 
@@ -73,4 +75,5 @@ void main(void) {
   cenPosition = vec4(light.pos,light.range);
   color       = light.color;
   lightId     = gl_InstanceIndex;
+  nearCap     = light.nearCap;
   }
