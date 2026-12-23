@@ -14,12 +14,13 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 
 ## Geprüft
+- Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
+  Wellen funktioniert.
 - Automatisch: nur die Mischung der Nebelzonen (`tests/zonefog`). Alles andere: baut, teils Vorschaubilder außerhalb
   des Spiels, teils Rückmeldungen beim Spielen.
 
 ## Nicht geprüft oder offen
-- Helligkeit und Schatten unter der Wolkendecke, Gewitteraufbau, Regengeräusch, Mitschwimmen: nach den letzten
-  Änderungen nicht im Spiel bestätigt. Bildrate mit Wetter nicht gemessen.
+- Schatten unter der Wolkendecke, Regengeräusch, Sturm: nicht im Spiel bestätigt. Bildrate mit Wetter nicht gemessen.
 - Flache statt räumlicher Wolken; keine sichtbaren Blitze. 3D-Wolken und Blitze sind in Arbeit.
 - Keine nassen Oberflächen. Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.

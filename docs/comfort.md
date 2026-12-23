@@ -13,7 +13,8 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
 - **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.
 
 ## Nicht geprüft oder offen
-- Quickloot-Erweiterungen, Beutemarkierung, Inventargröße und große Gegenstandsansicht sind nicht im Spiel bestätigt.
+- Von Conrad im Spiel bestätigt (23.12.2026): das große Gegenstandsbild im Inventar funktioniert.
+- Quickloot-Erweiterungen, Beutemarkierung und Inventargröße sind nicht im Spiel bestätigt.
 - Was als fremdes Eigentum gilt (Besitzvermerk oder Raum einer anderen Gilde), ist eine eigene Regel und muss nicht
   mit den Diebstahlregeln der Skripte übereinstimmen.
 - Die Funktionen sind eigene Nachbauten, nicht die Union-Plugins.
