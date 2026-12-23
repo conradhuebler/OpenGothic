@@ -394,6 +394,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "windStrength",      100.f);
   // Percent of the extra height the weather and the swell of the day give the waves of the sea, 0 for the same sea every day
   defaults->set("PATCHES", "seaStrength",       100.f);
+  // How fast weather comes and goes, percent; 100 is a storm within a minute and a half
+  defaults->set("PATCHES", "weatherPace",       50);
   // In a gale also the trees and bushes sway that the world keeps still
   defaults->set("PATCHES", "windAllTrees",      0);
   // weather started from the menu, whatever the day brings

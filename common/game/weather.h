@@ -116,5 +116,6 @@ class Weather final {
     bool                 windSoundMissing = false;
     bool                 fogNow      = false; // fog started from the menu
     float                fogStrength = 1;
+    float                changeSpeed = 0.5f; // of coming and going
     bool                 soundRumbles = false;
   };

@@ -102,6 +102,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},
       }},
     {"OPENGOTHIC_MODOPTIONS_WEATHER", "Weather", "Random weather and starting it at once.", {
+      {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
       {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All five together 100 % at most.", percent, " %"},
       {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
