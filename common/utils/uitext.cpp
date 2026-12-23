@@ -258,7 +258,6 @@ const Entry entries[] = {
   {"Distance haze", "Dunst in der Ferne", nullptr, nullptr},
   {"Strength of the bluish haze far away. Fog weather stays.", "Stärke des blauen Dunsts in der Ferne. Nebel bleibt.", nullptr, nullptr},
   {"Height of the waves of the sea, with weather and swell.", "Höhe der Meereswellen, samt Wetter und Dünung.", nullptr, nullptr},
-   "So sehr erhöhen Wetter und Dünung die Wellen des Meeres.", nullptr, nullptr},
   {"Random weather", "Zufälliges Wetter", nullptr, nullptr},
   {"Every day brings its own weather, with the chances below.",
    "Jeder Tag bringt sein eigenes Wetter, mit den Anteilen darunter.", nullptr, nullptr},
