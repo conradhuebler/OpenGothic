@@ -3,8 +3,11 @@
 #extension GL_GOOGLE_include_directive : enable
 
 // Noise for the volumetric clouds (clouds_march.frag), made once: a block that repeats in all three directions.
-// r: heaps for the shape, Worley noise turned over (Worley, "A Cellular Texture Basis Function", SIGGRAPH 1996,
-//    doi:10.1145/237170.237267) in two sizes with some value noise, g: the same heaps, finer
+// r: Perlin-Worley noise as in Schneider & Vos (see clouds_march.frag): value noise whose hollows are filled up by
+//    the heaps of Worley noise turned over (Worley, "A Cellular Texture Basis Function", SIGGRAPH 1996,
+//    doi:10.1145/237170.237267), which gives lumps that hang together
+// g: the Worley heaps alone, three sizes
+// b: finer Worley heaps, for what eats into the rim of a cloud
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
@@ -54,7 +57,11 @@ void main() {
   if(any(greaterThanEqual(at, size)))
     return;
   const vec3  p = (vec3(at)+0.5)/vec3(size);
-  const float r = 0.55*worley(p*4.0, 4) + 0.25*worley(p*8.0, 8) + 0.2*valueNoise(p*8.0, 8);
-  const float g = 0.6 *worley(p*8.0, 8) + 0.4 *worley(p*16.0, 16);
-  imageStore(result, at, vec4(r, g, 0, 1));
+  const float heaps = 0.625*worley(p*4.0, 4) + 0.25*worley(p*8.0, 8)  + 0.125*worley(p*16.0, 16);
+  const float value = 0.5*valueNoise(p*4.0, 4) + 0.3*valueNoise(p*8.0, 8) + 0.2*valueNoise(p*16.0, 16);
+  const float low   = (1.0-heaps)*0.6;
+  const float r     = clamp((value - low)/(1.0 - low), 0.0, 1.0)*0.5 + heaps*0.5;
+  const float g     = heaps;
+  const float b     = 0.625*worley(p*8.0, 8) + 0.25*worley(p*16.0, 16) + 0.125*worley(p*32.0, 32);
+  imageStore(result, at, vec4(r, g, b, 1));
   }
