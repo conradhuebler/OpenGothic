@@ -32,6 +32,7 @@ struct WorldSound::WSound final {
   float          sndRadius      = 2500;
 
   bool           loop           = false;
+  bool           random         = false;   // comes back after a random pause
   bool           active         = false;
   uint64_t       delay          = 0;
   uint64_t       delayVar       = 0;
@@ -39,6 +40,13 @@ struct WorldSound::WSound final {
 
   gtime          sndStart;
   gtime          sndEnd;
+
+  uint64_t       pause() const {
+    // delay +/- delayVar
+    const uint64_t lo   = delay>delayVar ? delay-delayVar : 0;
+    const uint64_t span = delay+delayVar-lo;
+    return lo + (span>0 ? uint64_t(std::rand())%span : 0);
+    }
   };
 
 struct WorldSound::Zone final {
@@ -143,7 +151,9 @@ void WorldSound::save(Serialize& fout) const {
   fout.write(uint32_t(worldEff.size()));
   for(auto& sound:worldEff) {
     const uint64_t remaining = sound.restartTimeout>owner.tickCount() ? sound.restartTimeout-owner.tickCount() : 0;
-    fout.write(sound.vobName,uint8_t(sound.active),remaining);
+    // A random sound that is off is marked as 2: older versions switched them off after the first time
+    const uint8_t  state     = sound.active ? 1 : (sound.random ? 2 : 0);
+    fout.write(sound.vobName,state,remaining);
     }
   }
 
@@ -171,7 +181,11 @@ void WorldSound::load(Serialize& fin) {
       // an unrelated sound after a changed world file.
       if(i>=worldEff.size() || worldEff[i].vobName!=name)
         continue;
-      worldEff[i].active = active!=0;
+      if(worldEff[i].random && active==0) {
+        worldEff[i].restartTimeout = owner.tickCount()+worldEff[i].pause();
+        continue;
+        }
+      worldEff[i].active = active==1;
       const auto now = owner.tickCount();
       worldEff[i].restartTimeout = now+std::min(remaining,UINT64_MAX-now);
       }
@@ -183,10 +197,13 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
   WSound s;
   s.vobName   = vob.vob_name;
   s.loop      = vob.mode==zenkit::SoundMode::LOOP;
+  s.random    = vob.mode==zenkit::SoundMode::RANDOM;
   s.active    = vob.initially_playing;
   s.delay     = uint64_t(vob.random_delay * 1000);
   s.delayVar  = uint64_t(vob.random_delay_var * 1000);
   s.eff0      = vob.sound_name;
+  if(s.random && s.delay+s.delayVar>0) // not all birds of the forest at once
+    s.restartTimeout = owner.tickCount() + uint64_t(std::rand())%(s.delay+s.delayVar);
 
   s.pos       = {vob.position.x,vob.position.y,vob.position.z};
   s.sndRadius = vob.radius;
@@ -302,6 +319,8 @@ void WorldSound::tick(Npc& player) {
   for(auto& i:worldEff) {
     if(!i.active || !i.current.isFinished())
       continue;
+    if(i.random && !i.current.isEmpty())
+      i.restartTimeout = owner.tickCount() + i.pause();
     i.current.setLooping(false);
     i.current = Sound();
 
@@ -314,20 +333,19 @@ void WorldSound::tick(Npc& player) {
     auto time = owner.time();
     time = gtime(0,time.hour(),time.minute());
 
-    bool& err = i.sndStart <= time && time < i.sndEnd ? i.err0 : i.err1;
+    const bool first = i.sndStart <= time && time < i.sndEnd;
+    bool&      err   = first ? i.err0 : i.err1;
     if(err)
       continue;
 
-    std::string_view name = i.sndStart <= time && time < i.sndEnd ? i.eff0 : i.eff1;
+    std::string_view name = first ? i.eff0 : i.eff1;
     if(name.empty())
       continue;
 
     i.current        = Gothic::inst().emitWorldSound(T_Vob, name, i.pos, i.sndRadius, false, 1.f, &owner);
-    i.restartTimeout = owner.tickCount() + i.delay;
-    if(i.delayVar>0)
-      i.restartTimeout += uint64_t(std::rand())%i.delayVar;
+    i.restartTimeout = owner.tickCount() + (i.random ? i.pause() : i.delay);
 
-    if(!i.loop)
+    if(!i.loop && !i.random)
       i.active = false;
 
     if(i.current.isEmpty())
