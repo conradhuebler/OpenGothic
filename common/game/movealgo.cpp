@@ -1047,6 +1047,16 @@ bool MoveAlgo::rollAlong(const Tempest::Vec3& dp, const DynamicWorld::CollisionT
     return false;
   const auto pos = npc.position();
 
+  // somebody standing in the way is not an edge: nothing moves the hero around or past a character
+  const auto ahead3  = pos + Tempest::Vec3(dp.x,0,dp.z)*(70.f/len);
+  bool       someone = false;
+  npc.world().detectNpc(ahead3, 100.f, [&](Npc& other) {
+    if(&other!=&npc && !other.isDown() && std::abs(other.position().y-pos.y)<150.f)
+      someone = true;
+    });
+  if(someone)
+    return false;
+
   auto normal = Tempest::Vec3(info.normal.x,0,info.normal.z);
   if(normal.quadLength()>0.01f) {
     normal = Tempest::Vec3::normalize(normal);
@@ -1060,19 +1070,21 @@ bool MoveAlgo::rollAlong(const Tempest::Vec3& dp, const DynamicWorld::CollisionT
       }
     }
 
-  // Is there room to get past within a hand's breadth or two to either side? Then drift over
+  // Is there a way past within a hand's breadth or two, on one side only? Then drift over to it. Head on in front of a
+  // wall both sides look alike, and the hero stays where he is
   const auto  side  = Tempest::Vec3(-dp.z,0,dp.x)*(1.f/len);
-  const float ahead = std::max(len,15.f);
-  const auto  fwd   = Tempest::Vec3(dp.x,0,dp.z)*(ahead/len);
-  const float drift = std::max(150.f*float(dt)/1000.f, 2.5f);
-  for(float off:{8.f,16.f,26.f,36.f})
-    for(float s:{off,-off}) {
-      if(!npc.testMove(pos+side*s+fwd))
-        continue;
-      const float now = std::min(std::abs(s),drift)*(s<0 ? -1.f : 1.f);
-      if(npc.tryMove(pos+side*now+dp) || npc.tryMove(pos+side*now))
-        return true;
-      }
+  const auto  fwd   = Tempest::Vec3(dp.x,0,dp.z)*(60.f/len);
+  const float drift = std::max(100.f*float(dt)/1000.f, 2.5f);
+  for(float off:{8.f,16.f,26.f}) {
+    const bool right = npc.testMove(pos+side*off) && npc.testMove(pos+side*off+fwd);
+    const bool left  = npc.testMove(pos-side*off) && npc.testMove(pos-side*off+fwd);
+    if(right && left)
+      return false;
+    if(!right && !left)
+      continue;
+    const float now = std::min(off,drift)*(right ? 1.f : -1.f);
+    return npc.tryMove(pos+side*now+dp) || npc.tryMove(pos+side*now);
+    }
   return false;
   }
 
@@ -1107,7 +1119,7 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
     }
 
   // the hero rolls past what he only clips, instead of standing still at every corner
-  if(npc.isPlayer() && !info.preFall && rollAlong(dp,info,dt))
+  if(npc.isPlayer() && !info.preFall && info.npc==nullptr && info.vob==nullptr && rollAlong(dp,info,dt))
     return;
 
   if(npc.processPolicy()!=NpcProcessPolicy::Player && bump) {
