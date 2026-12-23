@@ -23,7 +23,6 @@ const QVector<Default>& Options::patches() {
     {"quickLootItems", true },
     {"quickLootNoTheft",true},
     {"quickLootMouse", false},
-    {"windAllTrees",   false},
     {"advInventory",   true },
     {"itemPreview",    true },
     {"orderedLog",     true },
@@ -47,6 +46,7 @@ const QVector<Default>& Options::patches() {
     {"waterCoast",     true },
     {"waveSwim",       false},
     {"clouds3d",       false},
+    {"windAllTrees",   false},
     };
   return ret;
   }
@@ -70,10 +70,10 @@ const QVector<Default>& Options::values() {
     {"weatherStorm",         5       },
     {"weatherFog",           10      },
     {"weatherGale",          5       },
-    {"windStrength",         100     },
     {"seaStrength",          100     },
     {"hazeStrength",         100     },
     {"fogStrength",          100     },
+    {"windStrength",         100     },
     {"inventoryScale",       100     },
     {"invMaxColumns",        5       },
     {"itemPreviewSize",      50      },

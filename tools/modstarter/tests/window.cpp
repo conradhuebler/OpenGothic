@@ -114,7 +114,7 @@ void WindowTest::weatherStaysWithinHundred() {
   store.change([](Config& cfg) { cfg.setPatch("weather",true); });
   auto rain = row<QSlider>(view,"[PATCHES] weatherRain");
   rain->setValue(rain->maximum());
-  QCOMPARE(saved("values","weatherRain").toInt(),60);
+  QCOMPARE(saved("values","weatherRain").toInt(),55); // five kinds, gales take 5 %
   }
 
 void WindowTest::gameEndsWithError() {
