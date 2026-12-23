@@ -10,18 +10,18 @@ using namespace Tempest;
 StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob, Flags flags)
   : Vob(parent, world, vob, flags) {
   visual.setVisual(vob,world,(flags & Flags::Static));
-  visual.setObjMatrix(transform());
+  visual.setObjMatrix(viewTransform());
 
   scheme = vob.visual->name;
   }
 
 void StaticObj::setVobVisual(bool show, bool collideDynamic) {
-  visual.setShown(show,collideDynamic ? 1 : 0,world,transform());
+  visual.setShown(show,collideDynamic ? 1 : 0,world,viewTransform());
   }
 
 void StaticObj::moveEvent() {
   Vob::moveEvent();
-  visual.setObjMatrix(transform());
+  visual.setObjMatrix(viewTransform());
   }
 
 bool StaticObj::setMobState(std::string_view sc, int32_t st) {

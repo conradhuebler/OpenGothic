@@ -33,6 +33,9 @@ class Vob {
     Tempest::Vec3 position() const;
     auto          transform() const -> const Tempest::Matrix4x4& { return pos; }
     void          setGlobalTransform(const Tempest::Matrix4x4& p);
+    /// Where to draw the visual. Levels park things high above the land until a mover brings them down (the ship of the
+    /// dead and two work tables of Velaya), the original does not see that far. Those are drawn far below instead
+    auto          viewTransform() const -> Tempest::Matrix4x4;
 
     auto          localTransform() const -> const Tempest::Matrix4x4& { return local; }
     void          setLocalTransform(const Tempest::Matrix4x4& p);

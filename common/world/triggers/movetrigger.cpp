@@ -157,7 +157,7 @@ void MoveTrigger::invalidateView() {
     // fires and magic that move, the light of the teleports in Velaya
     if(pfx.isEmpty()) {
       pfx = world.addPfxView(visualName);
-      pfx.setObjMatrix(transform());
+      pfx.setObjMatrix(viewTransform());
       pfx.setActive(true);
       pfx.setLooped(true);
       }
@@ -169,13 +169,13 @@ void MoveTrigger::invalidateView() {
   if(state!=Idle || isDynamic())
     setView(world.addView(visualName)); else
     setView(world.addStaticView(visualName));
-  view.setObjMatrix(transform());
+  view.setObjMatrix(viewTransform());
   }
 
 void MoveTrigger::moveEvent() {
   AbstractTrigger::moveEvent();
-  view  .setObjMatrix(transform());
-  pfx   .setObjMatrix(transform());
+  view  .setObjMatrix(viewTransform());
+  pfx   .setObjMatrix(viewTransform());
   physic.setObjMatrix(transform());
   }
 

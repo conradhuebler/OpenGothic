@@ -23,6 +23,7 @@
 #include "world/triggers/cscamera.h"
 #include "world/voblight.h"
 #include "world/world.h"
+#include "graphics/worldview.h"
 #include "game/serialize.h"
 
 using namespace Tempest;
@@ -88,6 +89,18 @@ void Vob::setGlobalTransform(const Matrix4x4& p) {
     m.mul(local);
     local = m;
     }
+  }
+
+Matrix4x4 Vob::viewTransform() const {
+  auto view = world.view();
+  // 10 m of slack for what stands on the highest peak; only Velaya and a few palms of Odyssee are higher than that
+  if(view==nullptr || pos.at(3,1)<=view->bbox().second.y+1000.f)
+    return pos;
+  Matrix4x4 sunk;
+  sunk.identity();
+  sunk.translate(0,-1000000,0);
+  sunk.mul(pos);
+  return sunk;
   }
 
 void Vob::setLocalTransform(const Matrix4x4& p) {

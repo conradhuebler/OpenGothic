@@ -72,7 +72,7 @@ Item::Item(World &owner, Serialize &fin, Type type)
     }
 
   setLocalTransform(mat);
-  visual.setObjMatrix(mat);
+  visual.setObjMatrix(viewTransform());
   physic.setObjMatrix(mat);
   }
 
@@ -162,7 +162,7 @@ void Item::setObjMatrix(const Tempest::Matrix4x4 &m) {
   pos.y = m.at(3,1);
   pos.z = m.at(3,2);
   setLocalTransform(m);
-  visual.setObjMatrix(m);
+  visual.setObjMatrix(viewTransform());
   }
 
 bool Item::isMission() const {
@@ -387,7 +387,7 @@ void Item::updateMatrix() {
   }
 
 void Item::moveEvent() {
-  visual.setObjMatrix(transform());
+  visual.setObjMatrix(viewTransform());
   physic.setObjMatrix(transform());
   if(!isDynamic())
     world.invalidateVobIndex();

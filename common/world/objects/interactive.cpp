@@ -141,7 +141,7 @@ void Interactive::load(Serialize &fin) {
 
   fin.setEntry("worlds/", fin.worldName(), "/mobsi/", vobObjectID, "/visual");
   visual.load(fin, *this);
-  visual.setObjMatrix(transform());
+  visual.setObjMatrix(viewTransform());
   visual.syncPhysics();
   compatPickLockProgress = 0;
   if(fin.setEntry("worlds/",fin.worldName(),"/mobsi/",vobObjectID,"/compat-lock")) {
@@ -245,7 +245,7 @@ void Interactive::resetPositionToTA(int32_t state) {
 
 void Interactive::setVisual(const zenkit::VirtualObject& vob) {
   visual.setVisual(vob,world,true);
-  visual.setObjMatrix(transform());
+  visual.setObjMatrix(viewTransform());
   visual.setInteractive(this);
   animChanged = true;
   if(auto mesh = visual.protoMesh()) {
@@ -665,7 +665,7 @@ float Interactive::qDistTo(const Npc &npc, const Interactive::Pos &to) const {
 
 void Interactive::setVobVisual(bool show, bool collideDynamic) {
   showVisual = show;
-  visual.setShown(show,collideDynamic ? 1 : 0,world,transform());
+  visual.setShown(show,collideDynamic ? 1 : 0,world,viewTransform());
   // Recreated collision bodies must still identify their owning door/mob.
   visual.setInteractive(this);
   visual.syncPhysics();
@@ -1143,7 +1143,7 @@ void Interactive::marchInteractives(DbgPainter &p) const {
 
 void Interactive::moveEvent() {
   Vob::moveEvent();
-  visual.setObjMatrix(transform());
+  visual.setObjMatrix(viewTransform());
   }
 
 float Interactive::extendedSearchRadius() const {

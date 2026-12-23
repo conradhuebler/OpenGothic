@@ -97,3 +97,10 @@ Schatten scheint schwach durch dünne Wände.
   (falsche Umlaute, fehlende Stimmen; im Spiel noch nicht bestätigt).
 - Archolos 2.0: Mod-Skripte melden Fehler beim Lesen fremder Inventare.
 - Android wurde mit diesen Änderungen nicht gebaut oder getestet.
+
+## Things parked in the sky
+
+Velaya keeps the ship of the dead and Thorben's two work tables high above the level until a mover brings them down.
+The original does not see that far; with the longer draw distance they hang in the sky. Visuals of objects more than
+10 m above the highest point of the landscape are therefore drawn far below the world. In the installed worlds this
+hits Velaya and 20 palms over Odyssee's island Tamora. State: builds; **not tested** in the game.
