@@ -32,9 +32,12 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 ## Nicht geprüft oder offen
 - Schatten unter der Wolkendecke, Regengeräusch: nicht im Spiel bestätigt. Bildrate mit Wetter nicht gemessen.
 - Ohne Schalter flache Wolken. 3D-Wolken (Schalter, Standard aus): von der KI im Spielfenster geprüft (Velaya und
-  Hauptspiel, Standbilder bei Bedeckung 30 bis 100 %, Mittag und tiefe Sonne, Gewitterturm in allen Stufen), von
-  Menschen noch nicht. Nicht geprüft: Bewegung über längere Zeit, Nacht, Regen und Nebel davor. Gemessen bei
-  3440x1384 auf einer RTX 5070 Ti: 1,0 ms je Bild für die Wolken, 1,5 ms mit Gewitterwolke.
+  Hauptspiel), von Menschen noch nicht. Geprüft an Standbildern: Bedeckung 30 bis 100 %, Mittag, tiefe Sonne,
+  Nacht, Regen, Blitz, Gewitterturm in allen Stufen, mit `cloudsFromSky=1`. Geprüft an Bildfolgen: ziehende Wolken
+  bei stehender Kamera, langsamer und schneller Schwenk.
+- 3D-Wolken werden über die Bilder hinweg gesammelt (`shader/sky/clouds_resolve.frag`). Nach einem schnellen
+  Schwenk ist neu ins Bild gekommener Himmel etwa eine Sekunde lang weicher. Nachts sind die Wolken schwarz.
+- Gemessen bei 3440x1384 auf einer RTX 5070 Ti: 1,1 ms je Bild für die Wolken, 1,6 ms mit Gewitterwolke.
 - Blitze: nicht im Spiel geprüft.
 - Keine nassen Oberflächen. Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.

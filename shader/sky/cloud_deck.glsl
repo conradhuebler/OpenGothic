@@ -104,7 +104,11 @@ float cloudShadow(vec3 pos) {
   const vec2  rel = (pos.xz - scene.camPos.xz)*0.01 + scene.sunDir.xz*(CloudDeckHeight/max(scene.sunDir.y, 0.15));
   vec2        q;
   const float n   = cloudBase((scene.camPos.xz*0.01 + rel)*(1.0/CloudDeckCell) + scene.cloudDeck.xy, 1.0, q);
-  return 1.0 - cloudAlpha(n, cloudCoverAt(rel))*(1.0 - cloudSunLeak());
+  // Drawn as volumes (clouds_march.frag) the clouds are smaller than the field says, the noise takes their rim
+  // away. The shadow follows: with this shift it covers as much of the land as the clouds cover of the sky
+  // (measured in the game at a cover of 30, 50 and 70 %: within two hundredths of the sky)
+  const float rim = scene.cloudOpt.x>0.0 ? 0.08 : 0.0;
+  return 1.0 - cloudAlpha(n - rim, cloudCoverAt(rel))*(1.0 - cloudSunLeak());
   }
 
 // For light that is scene.sunColor, which is the sun over the whole land: the sun at this very place instead

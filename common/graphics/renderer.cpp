@@ -1513,7 +1513,7 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   cmd.setBinding(1, isSun ? wview.sky().sunImage() : wview.sky().moonImage());
   cmd.setBinding(2, sky.transLut, sky.sampler);
   if(sky.clouds3dActive && !sky.clouds3d.isEmpty())
-    cmd.setBinding(3, sky.clouds3d, Sampler::bilinear(ClampMode::ClampToEdge)); else
+    cmd.setBinding(3, sky.cloudsHistory[sky.cloudsCurrent], Sampler::bilinear(ClampMode::ClampToEdge)); else
     cmd.setBinding(3, Resources::fallbackBlack(), Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setPushData(push);
   cmd.setPipeline(shaders.sun);
@@ -2651,17 +2651,30 @@ void Renderer::drawSky(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   if(sky.clouds3dActive && !sky.clouds3d.isEmpty()) {
     cmd.setDebugMarker("Clouds");
     cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
-    cmd.setBinding(1, sky.clouds3d, Sampler::bilinear(ClampMode::ClampToEdge));
+    cmd.setBinding(1, sky.cloudsHistory[sky.cloudsCurrent], Sampler::bilinear(ClampMode::ClampToEdge));
     cmd.setPipeline(shaders.cloudsApply);
     cmd.draw(nullptr, 0, 3);
     }
   }
 
+static float halton(uint32_t i, uint32_t base) {
+  float f = 1.f, r = 0.f;
+  while(i>0) {
+    f /= float(base);
+    r += f*float(i%base);
+    i /= base;
+    }
+  return r;
+  }
+
 void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   if(!sky.clouds3dActive) {
+    sky.cloudsValid = false;
     if(!settings.clouds3d && !sky.clouds3d.isEmpty()) {
       // switched off: the memory goes back as well
       Resources::recycle(std::move(sky.clouds3d));
+      for(auto& h:sky.cloudsHistory)
+        Resources::recycle(std::move(h));
       Resources::recycle(std::move(sky.cloudNoise));
       sky.cloudNoiseReady = false;
       }
@@ -2681,16 +2694,62 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
 
   // a third of the screen: clouds are soft, and only the sky shows them, so nothing has to be fitted to edges
   auto& target = usesAttachment(sky.clouds3d, TextureFormat::RGBA16F, uint32_t(zbuffer.w()+2)/3, uint32_t(zbuffer.h()+2)/3);
-  auto  sz     = Vec2(float(target.w()), float(target.h()));
+  // The march looks through another place of its pixels in every frame, Halton(2,3) over 16 frames
+  struct PushMarch {
+    Vec2  size;
+    Vec2  jitter;
+    float frame;
+    } march;
+  const uint32_t phase = sky.cloudsFrame%16 + 1;
+  march.size   = Vec2(float(target.w()), float(target.h()));
+  march.jitter = Vec2(halton(phase,2)-0.5f, halton(phase,3)-0.5f);
+  march.frame  = float(sky.cloudsFrame%64);
+  sky.cloudsFrame++;
+
   cmd.setDebugMarker("Clouds march");
   cmd.setFramebuffer({{target, Tempest::Discard, Tempest::Preserve}});
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, sky.transLut, Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(2, sky.viewLut,  sky.sampler);
   cmd.setBinding(3, sky.cloudNoise, Sampler::bilinear());
-  cmd.setPushData(&sz, sizeof(sz));
+  cmd.setPushData(&march, sizeof(march));
   cmd.setPipeline(shaders.cloudsMarch);
   cmd.draw(nullptr, 0, 3);
+
+  // gathered over the frames at twice the size of the march
+  const Size size    = Size(target.w()*2, target.h()*2);
+  const bool resized = sky.cloudsHistory[0].size()!=size;
+  for(auto& h:sky.cloudsHistory)
+    usesAttachment(h, TextureFormat::RGBA16F, size);
+  const uint8_t prev = sky.cloudsCurrent;
+  sky.cloudsCurrent  = uint8_t(1-sky.cloudsCurrent);
+
+  // the wind has carried the clouds on: the drift counts down in cells of 500 m and wraps at 512
+  float drift = 0;
+  if(auto game = Gothic::inst().gameSession())
+    drift = game->weather().deck().y;
+  float cells = sky.cloudsDrift - drift;
+  cells -= 512.f*std::round(cells/512.f);
+  sky.cloudsDrift = drift;
+
+  struct PushResolve {
+    Vec2  jitter;
+    float windDelta;
+    float reset;
+    } resolve;
+  resolve.jitter    = march.jitter;
+  resolve.windDelta = cells*500.f;
+  resolve.reset     = (!sky.cloudsValid || resized) ? 1.f : 0.f;
+
+  cmd.setDebugMarker("Clouds resolve");
+  cmd.setFramebuffer({{sky.cloudsHistory[sky.cloudsCurrent], Tempest::Discard, Tempest::Preserve}});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, target,                  Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(2, sky.cloudsHistory[prev], Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setPushData(&resolve, sizeof(resolve));
+  cmd.setPipeline(shaders.cloudsResolve);
+  cmd.draw(nullptr, 0, 3);
+  sky.cloudsValid = true;
   }
 
 void Renderer::prepareSSAO(Encoder<CommandBuffer>& cmd, WorldView& wview) {

@@ -366,6 +366,7 @@ add_shader(sun_shafts.frag           sky/sun_shafts.frag)
 add_shader(clouds_noise.comp         sky/clouds_noise.comp)
 add_shader(clouds_march.frag         sky/clouds_march.frag)
 add_shader(clouds_apply.frag         sky/clouds_apply.frag)
+add_shader(clouds_resolve.frag       sky/clouds_resolve.frag)
 #
 add_shader(fog_epipolar_vsm.comp       epipolar/fog_epipolar.comp)
 add_shader(fog_epipolar_occlusion.comp epipolar/fog_epipolar_occlusion.comp)

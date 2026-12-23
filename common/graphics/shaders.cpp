@@ -391,12 +391,14 @@ void Shaders::compileShaders() noexcept {
     auto fs     = device.shader(sh.data,sh.len);
     cloudsApply = device.pipeline(Triangles, state, vs, fs);
     cloudsMarch = postEffect("clouds_march");
+    cloudsResolve = postEffect("clouds_resolve");
     cloudsNoise = computeShader("clouds_noise.comp.sprv");
     }
   catch(const std::system_error& e) {
     Log::e("Volumetric clouds are unavailable: ", e.what());
     cloudsNoise = ComputePipeline();
     cloudsMarch = RenderPipeline();
+    cloudsResolve = RenderPipeline();
     cloudsApply = RenderPipeline();
     }
 

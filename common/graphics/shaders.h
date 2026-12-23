@@ -78,7 +78,7 @@ class Shaders {
     Tempest::RenderPipeline  sun;
     // the clouds of the weather as volumes; empty where the pipelines could not be built
     Tempest::ComputePipeline cloudsNoise;
-    Tempest::RenderPipeline  cloudsMarch, cloudsApply;
+    Tempest::RenderPipeline  cloudsMarch, cloudsResolve, cloudsApply;
     Tempest::ComputePipeline cloudsLut, fogOcclusion;
     Tempest::ComputePipeline fogViewLut3d, fogViewLutSep;
     Tempest::ComputePipeline skyExposure;
