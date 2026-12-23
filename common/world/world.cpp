@@ -1346,6 +1346,10 @@ void World::detectItem(const Tempest::Vec3& p, const float r, const std::functio
   wobj.detectItem(p.x,p.y,p.z,r,f);
   }
 
+void World::detectMob(const Tempest::Vec3& p, const float r, const std::function<void(Interactive&)>& f) {
+  wobj.detectMob(p,r,f);
+  }
+
 WayPath World::wayTo(const Npc &npc, const WayPoint &end) const {
   const auto npcPos = npc.centerPosition();
 

@@ -37,6 +37,7 @@ PATCHES = {
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
     "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
+    "itemLocatorLoot": "Markierung auch für Truhen und Leichen mit Beute",
     "compass": "Kompass oben rechts",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
@@ -56,7 +57,8 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping", "waveSwim"}
+OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping", "waveSwim",
+            "itemLocatorLoot"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}

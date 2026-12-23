@@ -627,6 +627,12 @@ void WorldObjects::detectNpc(const float x, const float y, const float z,
     }
   }
 
+void WorldObjects::detectMob(const Vec3& p, const float r, const std::function<void(Interactive&)>& f) {
+  for(auto& i:interactiveObj)
+    if((i->position()-p).quadLength()<r*r)
+      f(*i);
+  }
+
 void WorldObjects::detectItem(const float x, const float y, const float z,
                               const float r, const std::function<void(Item&)>& f) {
   float maxDist=r*r;

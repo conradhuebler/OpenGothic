@@ -24,6 +24,7 @@ const QVector<Default>& Options::patches() {
     {"orderedLog",     true },
     {"stats",          true },
     {"itemLocator",    true },
+    {"itemLocatorLoot",false},
     {"compass",        true },
     {"autosave",       true },
     {"noFriendlyFire", true },
@@ -86,6 +87,7 @@ const QVector<Page>& Options::pages() {
         {"stats",       Kind::Switch, T("Werte anzeigen"),     T("Uhrzeit, Lernpunkte, Erfahrung, Gold und Munition immer im Bild.")},
         {"compass",     Kind::Switch, T("Kompass"),            T("Kompass oben rechts.")},
         {"itemLocator", Kind::Switch, T("Gegenstände finden"), T("Taste V halten: Gegenstände in der Nähe werden markiert.")},
+        {"itemLocatorLoot", Kind::Switch, T("Auch Truhen und Leichen"), T("Markiert beim Halten von V auch Truhen und Leichen mit Beute."), "itemLocator"},
         }},
       {T("Questlog"), {
         {"orderedLog",  Kind::Switch, T("Questlog sortieren"), T("Quests mit neuen Einträgen stehen oben und sind farbig.")},

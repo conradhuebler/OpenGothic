@@ -40,6 +40,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"stats",       P, Kind::Switch, "Show stats",          "Time, learning points, experience, gold and ammunition.", {}, "", "", "SAIS_GOLD-C.TEX"},
       {"compass",     P, Kind::Switch, "Compass",             "Compass in the top right corner.", {}, "", "", "PATCH_COMPASS_BACK-C.TEX"},
       {"itemLocator", P, Kind::Switch, "Locate items",        "Hold V to mark the items nearby."},
+      {"itemLocatorLoot", P, Kind::Switch, "Locate loot",       "Holding V also marks chests and bodies with loot."},
       {"orderedLog",  P, Kind::Switch, "Sort quest log",      "Quests with new entries come first and are colored."},
       {"logColor",    P, Kind::Color,  "Color of new entries","Color of quests with new entries, needs the sorted quest log."},
       }},

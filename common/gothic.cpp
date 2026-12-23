@@ -267,6 +267,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);
   defaults->set("PATCHES", "dofGameplay",     0);
+  // The item locator also marks chests and bodies that hold loot
+  defaults->set("PATCHES", "itemLocatorLoot", 0);
   defaults->set("PATCHES", "dofStrength",     50);
   defaults->set("PATCHES", "sharpen",         0);
   defaults->set("PATCHES", "sharpenStrength", 50);

@@ -71,6 +71,7 @@ class WorldObjects final {
     void           detectNpcNear(const std::function<void(Npc&)>& f);
     void           detectNpc (const float x, const float y, const float z, const float r, const std::function<void(Npc&)>&  f);
     void           detectItem(const float x, const float y, const float z, const float r, const std::function<void(Item&)>& f);
+    void           detectMob (const Tempest::Vec3& p, const float r, const std::function<void(Interactive&)>& f);
 
     uint32_t       npcId(const Npc *ptr) const;
     void           forEachTrigger(const std::function<void(AbstractTrigger&)>& f);

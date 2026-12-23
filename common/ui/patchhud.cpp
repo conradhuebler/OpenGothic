@@ -1,3 +1,5 @@
+#include "game/inventory.h"
+#include "world/objects/interactive.h"
 #include "patchhud.h"
 
 #include <Tempest/TextCodec>
@@ -240,20 +242,35 @@ void PatchHud::paintItemLocator(Painter& p, World& world, const Npc& pl, const M
   const float        size     = Gothic::settingsGetF("ITEMLOCATOR","sphereSize");
   DbgPainter         dbg(p,vp,view.w,view.h);
 
-  world.detectItem(pl.position(),radius,[&](Item& it) {
-    Color color;
-    if((it.itemFlag() & nofocus)!=0 || !locatorColor(uint32_t(it.mainFlag()),color))
-      return;
+  auto mark = [&](const Vec3& at, const Color& color, float radius) {
     dbg.setPen(Pen(color,Painter::Alpha,std::max(1.f,view.scale)));
-    const auto at = it.position();
     for(int i=0; i<segments; ++i) {
       const float a0 = float(2*M_PI)*float(i)/float(segments), a1 = float(2*M_PI)*float(i+1)/float(segments);
-      const float c0 = std::cos(a0)*size, s0 = std::sin(a0)*size;
-      const float c1 = std::cos(a1)*size, s1 = std::sin(a1)*size;
+      const float c0 = std::cos(a0)*radius, s0 = std::sin(a0)*radius;
+      const float c1 = std::cos(a1)*radius, s1 = std::sin(a1)*radius;
       dbg.drawLine(at+Vec3(c0,s0,0),at+Vec3(c1,s1,0));
       dbg.drawLine(at+Vec3(c0,0,s0),at+Vec3(c1,0,s1));
       dbg.drawLine(at+Vec3(0,c0,s0),at+Vec3(0,c1,s1));
       }
+    };
+
+  world.detectItem(pl.position(),radius,[&](Item& it) {
+    Color color;
+    if((it.itemFlag() & nofocus)!=0 || !locatorColor(uint32_t(it.mainFlag()),color))
+      return;
+    mark(it.position(),color,size);
+    });
+
+  if(Gothic::settingsGetI("PATCHES","itemLocatorLoot")==0)
+    return;
+  // larger spheres: white for a body, brown for a chest
+  world.detectNpc(pl.position(),radius,[&](Npc& npc) {
+    if(npc.isDead() && npc.inventory().iterator(Inventory::T_Ransack).isValid())
+      mark(npc.position()+Vec3(0,size*2,0),Color(1.f,1.f,1.f,1.f),size*2);
+    });
+  world.detectMob(pl.position(),radius,[&](Interactive& mob) {
+    if(mob.isContainer() && mob.inventory().iterator(Inventory::T_Ransack).isValid())
+      mark(mob.position(),Color(0.75f,0.45f,0.1f,1.f),size*2);
     });
   }
 
