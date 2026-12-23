@@ -78,3 +78,12 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   von vier geprüften Häusern ein Streifen, 0,4 % des Bildes). Pfützen spiegeln nicht, was außerhalb des Bildes liegt.
 - Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.
+
+## Desert worlds
+
+In a desert the sun shines: no clouds of the weather, no rain, storm, gale or fog, no wetness, a light breeze. Weather
+started from the menu or the console does nothing there. A world is a desert when its file name contains `DESERT`,
+`VARANT` or `WUESTE` (of the installed worlds: `DESERTOFVARANT.ZEN` and `WESTVARANT.ZEN` of Odyssee), or a part of
+`[PATCHES] dryWorlds` in `Gothic.ini`. The thin clouds of the game's own sky textures stay.
+
+State: builds; **not tested** in the game.

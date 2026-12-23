@@ -1,6 +1,7 @@
 #include "worldsound.h"
 
 #include <Tempest/SoundEffect>
+#include <Tempest/Log>
 
 #include "camera.h"
 #include "game/definitions/musicdefinitions.h"
@@ -487,6 +488,8 @@ void WorldSound::tickSoundZone(Npc& player) {
   if(zoneInitialized && currentZone==zone && currentTags==tags)
     return;
 
+  if(currentZone!=zone)
+    Tempest::Log::i("music zone: ", zone!=nullptr ? zone->name : std::string("none"));
   if(currentZone!=zone && zone!=nullptr)
     owner.script().dmaZoneMusic(zone->name); // mods of Ikarus and LeGo: the player has entered a place
   currentZone = zone;

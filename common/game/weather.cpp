@@ -277,11 +277,44 @@ Vec4 Weather::deck() const {
   return Vec4(0.f, float(drift), cur.dark, cur.tower);
   }
 
+// A desert knows sunshine only. Odyssee's two worlds of Varant are the ones met so far; a world is taken for a
+// desert by its name, more of them can be listed in Gothic.ini as [PATCHES] dryWorlds
+static bool isDryWorld(std::string_view world) {
+  auto upper = [](std::string_view s) {
+    std::string ret(s);
+    for(auto& c:ret)
+      c = char(std::toupper(uint8_t(c)));
+    return ret;
+    };
+  const std::string name = upper(world);
+  for(const char* k:{"DESERT","VARANT","WUESTE"})
+    if(name.find(k)!=std::string::npos)
+      return true;
+  const std::string list = upper(Gothic::settingsGetS("PATCHES","dryWorlds"));
+  for(size_t at=0; at<list.size();) {
+    const size_t end  = std::min(list.find_first_of(",; ",at), list.size());
+    const auto   item = std::string_view(list).substr(at,end-at);
+    if(!item.empty() && name.find(item)!=std::string::npos)
+      return true;
+    at = end+1;
+    }
+  return false;
+  }
+
 void Weather::tick(GameSession& game, uint64_t dt) {
   bool        storm = false;
   Level       to    = target(game.time(), storm);
+  const bool  dry   = game.world()!=nullptr && isDryWorld(game.world()->name());
+  if(dry) {
+    // Not even weather asked for by hand, and nothing of what was in the sky of the world before
+    storm     = false;
+    to        = Level();
+    to.wind   = cloudWind;
+    cur       = to;
+    towerAway = 0;
+    }
   // Fog drifts in thicker and thinner banks, a new level every quarter of an hour
-  if(fogNow)
+  if(fogNow && !dry)
     to.fog = std::max(to.fog, 1.f);
   if(to.fog>0) {
     const int64_t quarter = hourMs/4;
@@ -373,10 +406,15 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   {
   // The clock was set, by sleeping or by a script: the hours in between happened all the same
   const int64_t at = game.time().toInt();
-  if(soakedAt==0 || std::abs(at-soakedAt)>20*60*1000)
+  if(dry) {
+    wetNow    = 0;
+    puddleNow = 0;
+    soakedNow = 0;
+    }
+  else if(soakedAt==0 || std::abs(at-soakedAt)>20*60*1000)
     soakFromDay(game.time()); else
     soak(sec, cur.rain, cur.clouds, cur.wind*windStrength, game.time());
-  soakedAt = at;
+  soakedAt = dry ? 0 : at;
   }
   // weather asked for by hand keeps its pace until all of it is there, not to crawl over the last part
   if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog &&
