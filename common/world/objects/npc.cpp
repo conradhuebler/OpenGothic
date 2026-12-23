@@ -3355,9 +3355,14 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         queue.pushFront(std::move(act));
         }
       break;
-    case AI_ContinueRoutine:
+    case AI_ContinueRoutine: {
+      // B_StartOtherRoutine(Canthar,"MARKTSTAND"), AI_Teleport(Canthar,"NW_CITY_SARAH"): the start of the state clears the queue,
+      // but what the script queued after the command is still to be done
+      auto saved = queue.take();
       resumeAiRoutine();
+      queue.restore(std::move(saved));
       break;
+      }
     case AI_AlignToWp:
     case AI_AlignToFp:{
       if(auto fp = currentFp){
