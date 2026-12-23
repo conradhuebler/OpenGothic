@@ -3486,22 +3486,15 @@ bool GameScript::npc_isdetectedmobownedbynpc(std::shared_ptr<zenkit::INpc> usrRe
   }
 
 bool GameScript::npc_isdetectedmobownedbyguild(std::shared_ptr<zenkit::INpc> npcRef, int guild) {
-  static bool first=true;
-  if(first){
-    Log::e("not implemented call [npc_isdetectedmobownedbyguild]");
-    first=false;
-    }
-
   auto npc = findNpc(npcRef);
-  (void)guild;
-
-  if(npc!=nullptr && npc->detectedMob()!=nullptr) {
-    auto  ow   = npc->detectedMob()->ownerName();
-    (void)ow;
-    //vm.setReturn(inst.name==ow ? 1 : 0);
+  if(npc==nullptr || npc->detectedMob()==nullptr)
     return false;
-    }
-  return false;
+  // the level names the constant: GIL_PAL
+  auto name = npc->detectedMob()->ownerGuildName();
+  if(name.empty())
+    return false;
+  auto* sym = vm.find_symbol_by_name(name);
+  return sym!=nullptr && sym->is_const() && sym->type()==zenkit::DaedalusDataType::INT && sym->get_int()==guild;
   }
 
 std::string GameScript::npc_getdetectedmob(std::shared_ptr<zenkit::INpc> npcRef) {
