@@ -109,7 +109,7 @@ class Npc final {
 
     void       stopDlgAnim();
     void       clearSpeed();
-    bool       resetPositionToTA();
+    bool       resetPositionToTA(bool timeSkip);
 
     void       setProcessPolicy(NpcProcessPolicy t);
     auto       processPolicy() const -> NpcProcessPolicy { return aiPolicy; }

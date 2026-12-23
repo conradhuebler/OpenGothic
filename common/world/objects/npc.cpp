@@ -597,7 +597,7 @@ static bool hasBodyMarker(World& world, const Inventory& inv) {
   return coin!=size_t(-1) && inv.itemCount(coin)>0;
   }
 
-bool Npc::resetPositionToTA() {
+bool Npc::resetPositionToTA(bool timeSkip) {
   const bool g2       = owner.version().game==2;
   const bool isDragon = (g2 && guild()==GIL_DRAGON);
   const bool isDead   = this->isDead();
@@ -614,7 +614,10 @@ bool Npc::resetPositionToTA() {
   //   return currentTaPoint()!=nullptr;
 
   attachToPoint(nullptr);
-  clearAiQueue();
+  // Wld_SetTime moves the characters to their routine, not the hero: what the script queued for him just before stays
+  // (Archolos: he joins the guard, Velaya: he is brought to the ceremony at the end of the game)
+  if(!isPlayer() || !timeSkip)
+    clearAiQueue();
 
   if(!isDead) {
     visual.stopAnim(*this,"");
