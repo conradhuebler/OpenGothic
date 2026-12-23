@@ -740,16 +740,37 @@ void PlayerControl::quickLoot() {
     from = &focus.interactive->inventory();
     pos  = focus.interactive->position();
     }
-  if(from==nullptr || (pos-pl->position()).length()>300.f)
-    return;
+  if(from!=nullptr && (pos-pl->position()).length()<=300.f)
+    quickLoot(*pl,*from,focus);
 
+  if(Gothic::settingsGetI("PATCHES","quickLootItems")!=0)
+    quickLootGround(*w,*pl);
+  }
+
+// What lies around, taken like single pickups: owners notice a theft
+void PlayerControl::quickLootGround(World& w, Npc& pl) {
+  static const auto nofocus = 1 << 23; // ITEM_NFOCUS: in use by an npc
+  std::vector<Item*> near;
+  w.detectItem(pl.position(),300.f,[&](Item& it) {
+    if((it.itemFlag() & nofocus)==0 && pl.canSeeItem(it,true))
+      near.push_back(&it);
+    });
+  for(auto* i:near) {
+    const size_t id    = i->clsId();
+    const size_t count = i->count();
+    if(pl.takeItem(*i,false)!=nullptr)
+      inv.addLoot(id,count);
+    }
+  }
+
+void PlayerControl::quickLoot(Npc& pl, Inventory& from, const Focus& focus) {
   std::vector<std::pair<size_t,size_t>> items;
-  for(auto it = from->iterator(Inventory::T_Ransack); it.isValid(); ++it)
+  for(auto it = from.iterator(Inventory::T_Ransack); it.isValid(); ++it)
     items.emplace_back(it->clsId(), it.count());
   for(auto& [id,count]:items) {
     if(focus.npc!=nullptr)
-      pl->addItem(id,*focus.npc,count); else
-      pl->addItem(id,*focus.interactive,count);
+      pl.addItem(id,*focus.npc,count); else
+      pl.addItem(id,*focus.interactive,count);
     inv.addLoot(id,count);
     }
   }

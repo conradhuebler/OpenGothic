@@ -269,6 +269,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "dofGameplay",     0);
   // The item locator also marks chests and bodies that hold loot
   defaults->set("PATCHES", "itemLocatorLoot", 0);
+  // Quick loot also takes what lies around, and may sit on the right mouse button as well
+  defaults->set("PATCHES", "quickLootItems",  1);
+  defaults->set("PATCHES", "quickLootMouse",  0);
   defaults->set("PATCHES", "dofStrength",     50);
   defaults->set("PATCHES", "sharpen",         0);
   defaults->set("PATCHES", "sharpenStrength", 50);

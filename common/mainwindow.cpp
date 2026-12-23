@@ -614,6 +614,9 @@ void MainWindow::mouseDownEvent(MouseEvent &event) {
   auto act     = keycodec.tr(event);
   auto mapping = keycodec.mapping(event);
   player.onKeyPressed(act,KeyEvent::K_NoKey,mapping);
+  if(event.button==Event::ButtonRight && Gothic::settingsGetI("PATCHES","quickLootMouse")!=0 &&
+     !rootMenu.isActive() && !inventory.isActive() && !dialogs.isActive())
+    player.quickLoot();
   }
 
 void MainWindow::mouseUpEvent(MouseEvent &event) {

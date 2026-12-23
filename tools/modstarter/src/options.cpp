@@ -20,6 +20,8 @@ const QVector<Default>& Options::patches() {
     {"xpBar",          true },
     {"sprint",         true },
     {"quickLoot",      true },
+    {"quickLootItems", true },
+    {"quickLootMouse", false},
     {"advInventory",   true },
     {"orderedLog",     true },
     {"stats",          true },
@@ -97,6 +99,8 @@ const QVector<Page>& Options::pages() {
     {"comfort", T("Komfort"), T("Weniger Handgriffe beim Spielen."), {
       {T("Beute und Inventar"), {
         {"quickLoot",      Kind::Switch, T("Quickloot"),          T("Taste G nimmt alles aus der Leiche oder offenen Truhe im Fokus.")},
+        {"quickLootItems", Kind::Switch, T("Auch lose Gegenstände"), T("Nimmt auch mit, was herumliegt. Besitzer bemerken Diebstahl."), "quickLoot"},
+        {"quickLootMouse", Kind::Switch, T("Rechte Maustaste"),      T("Plündert auch mit der rechten Maustaste, bei weggesteckter Waffe."), "quickLoot"},
         {"advInventory",   Kind::Switch, T("Inventar-Reiter"),    T("Reiter mit Q und E, Suche mit F, eigener Bestand beim Handel.")},
         {"pickLockHelper", Kind::Switch, T("Schlossknack-Hilfe"), T("Zeigt die bisher passenden Drehungen am Schloss.")},
         }},

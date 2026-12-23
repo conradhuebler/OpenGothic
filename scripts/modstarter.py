@@ -33,6 +33,8 @@ PATCHES = {
     "xpBar": "XP-Leiste",
     "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
+    "quickLootItems": "Quickloot nimmt auch lose Gegenstände in der Nähe mit",
+    "quickLootMouse": "Quickloot auch mit der rechten Maustaste",
     "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
@@ -58,7 +60,7 @@ PATCHES = {
 
 # Off until switched on
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping", "waveSwim",
-            "itemLocatorLoot"}
+            "itemLocatorLoot", "quickLootMouse"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}

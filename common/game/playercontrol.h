@@ -14,6 +14,7 @@ class DialogMenu;
 class InventoryMenu;
 class DbgPainter;
 class World;
+class Inventory;
 class Interactive;
 class Npc;
 class Item;
@@ -76,6 +77,8 @@ class PlayerControl final {
     void  tickFly(Npc& pl, const Camera& camera, uint64_t dt);
 
   private:
+    void  quickLootGround(World& w, Npc& pl);
+    void  quickLoot(Npc& pl, Inventory& from, const Focus& focus);
     bool  sprintHeld    = false;
     bool  sprintApplied = false;
     bool  sprintWarned  = false;
