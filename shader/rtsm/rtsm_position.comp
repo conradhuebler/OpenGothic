@@ -35,6 +35,7 @@ layout(push_constant, std430) uniform UboPush {
   } push;
 layout(binding = 0, std430)          buffer Pos { uint       alloc;  uint  data[];    } pos;
 layout(binding = 1, std140) uniform  UboScene   { SceneDesc  scene;                   };
+#include "wind.glsl"
 layout(binding = 2, std430) readonly buffer Rt  { RtsmHeader header; uvec2 visList[]; } rtsm;
 
 layout(binding = 5, std430) readonly buffer Cbo { Cluster clusters[];    };
@@ -128,7 +129,7 @@ Instance pullInstance(uint i) {
 
 // Trees and grass sway: the same shear as in materials/vertex_process.glsl, so shadows move with the leaves
 void applyWind(inout Instance obj) {
-  const float a = obj.wind*cos(scene.wind.z + dot(obj.mat[3].xz, scene.wind.xy)*0.0001);
+  const float a = windSway(obj.wind, obj.mat[3].xz, scene.wind.z);
   obj.mat[1][0] += scene.wind.x*a;
   obj.mat[1][2] += scene.wind.y*a;
   }
