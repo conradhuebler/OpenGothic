@@ -38,8 +38,9 @@ vec3 inverse(vec3 pos) {
 vec3 viewVec() {
   const vec2 uv  = gl_FragCoord.xy*scene.screenResInv;
   const vec3 pos = vec3(uv*2.0-1.0, 1.0);
-  vec4 ret = scene.viewProjectInv*vec4(pos,1.0);
-  return normalize(ret.xyz/ret.w - scene.camPos); //TODO: LWC
+  // from the camera: as the difference of two places in the world the clouds of the weather jump by a pixel
+  vec4 ret = scene.viewProjectLwcInv*vec4(pos,1.0);
+  return normalize(ret.xyz/ret.w);
   }
 
 vec3 atmosphere(vec3 view, vec3 sunDir) {

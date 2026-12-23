@@ -282,6 +282,12 @@ class Renderer final {
       // the clouds of the weather as volumes: their noise, made once, and their picture at a third of the screen
       Tempest::StorageImage  cloudNoise;
       Tempest::Attachment    clouds3d;
+      // gathered over the frames, at two thirds of the screen; the one written last is the picture of the clouds
+      Tempest::Attachment    cloudsHistory[2];
+      uint8_t                cloudsCurrent   = 0;
+      bool                   cloudsValid     = false;
+      uint32_t               cloudsFrame     = 0;
+      float                  cloudsDrift     = 0;
       bool                   cloudNoiseReady = false;
       bool                   clouds3dActive  = false;
       } sky;
