@@ -1,0 +1,24 @@
+# Wetter und Wasser
+
+Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
+
+## Was es gibt
+- **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Nebel), Anteile
+  einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden. Spielstände brauchen dafür nichts.
+- **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
+- **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten; Gewittertürme am Horizont.
+- **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
+  (`hazeStrength`).
+- **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
+  (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
+
+## Geprüft
+- Automatisch: nur die Mischung der Nebelzonen (`tests/zonefog`). Alles andere: baut, teils Vorschaubilder außerhalb
+  des Spiels, teils Rückmeldungen beim Spielen.
+
+## Nicht geprüft oder offen
+- Helligkeit und Schatten unter der Wolkendecke, Gewitteraufbau, Regengeräusch, Mitschwimmen: nach den letzten
+  Änderungen nicht im Spiel bestätigt. Bildrate mit Wetter nicht gemessen.
+- Flache statt räumlicher Wolken; keine sichtbaren Blitze; kein Sturm ohne Gewitter (in Arbeit).
+- Keine nassen Oberflächen. Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
+  Küstenwellen.

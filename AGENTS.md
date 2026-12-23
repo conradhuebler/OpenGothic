@@ -27,3 +27,13 @@
 ## Exe isolation
 
 - Keep agent executables separate from user builds. Use distinct executable names, such as `Spacer-codex.exe` for agent builds and `Spacer.exe` for user builds.
+
+## Documenting features (branch `mods`)
+
+- A new feature gets a short note under [docs/](docs/) (see [mods.md](docs/mods.md), [weather-water.md](docs/weather-water.md),
+  [comfort.md](docs/comfort.md)) and a line in the README.
+- Say what was tested and how, what was not, and what is not implemented. One idea per bullet.
+- Status labels: 🤖 AI-written, ⚙️ covered by automated tests. Only a human may mark something as reviewed, tested or
+  approved.
+- Never launch test windows or compositors on the user's desktop without being asked, and never signal processes you
+  did not start.

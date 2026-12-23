@@ -40,10 +40,14 @@ Einstellungen → *Mod-Optionen* (bei New Adventure *OpenGothic*): Komfortfunkti
 Schnellplündern auf `G`, Inventar-Reiter, Autosave, Kompass, Gegenstandsmarkierung auf `V` und andere), Grafik und
 Wasser. Die Komfortfunktionen sind eigene Nachbauten in der Engine, nicht die Union-Plugins.
 
+Einzelheiten: [comfort.md](comfort.md).
+
 ## Grafik
 
 Bloom, Tiefenschärfe, Nachschärfen, Oberflächenrelief, Wetter (Regen, Gewitter, Nebel), Wasser mit Kräuselwellen,
 Küstenwellen und Schaum, wetterabhängiger Seegang, begrenzte Helligkeit nahe Lichtquellen.
+
+Wetter und Wasser im Einzelnen: [weather-water.md](weather-water.md).
 
 ## Bekannte Grenzen
 

@@ -55,6 +55,13 @@ Much of it is checked in test runs only, not in long play.
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Graphics:** bloom, depth of field, sharpening, weather, sea waves running to the shore, foam.
 - **Free aim** for mods with Gothic Free Aim: first stages, untested.
+- **Weather:** drifting clouds with cloud shadows, rain, building thunderstorms, fog banks and local fog zones, each
+  startable from the menu ([docs/weather-water.md](docs/weather-water.md)).
+- **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
+  item picture ([docs/comfort.md](docs/comfort.md)).
+- **World data:** many properties of mod worlds the engine ignored before (sounds, hidden objects, triggers).
+
+All of this is AI-written; much of it has not been confirmed in play.
 
 ## Android features
 

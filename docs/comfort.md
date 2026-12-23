@@ -1,0 +1,19 @@
+# Komfortfunktionen und Mod-Optionen
+
+Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
+
+Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modstartern (`[PATCHES]` in `Gothic.ini`).
+
+## Was es gibt
+- **Beute:** Quickloot auf `G` (Leiche, offene Truhe, lose Gegenstände in der Nähe; fremdes Eigentum bleibt liegen,
+  abschaltbar), optional auch rechte Maustaste. Geleerte Leichen erscheinen nicht im Fokus.
+- **Finden:** `V` halten markiert lose Gegenstände, optional Truhen und Leichen mit Beute.
+- **Inventar:** Reiter, Suche, Größe und Spalten einstellbar, ausgewählter Gegenstand dreht sich groß im Vordergrund.
+- **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.
+- **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.
+
+## Nicht geprüft oder offen
+- Quickloot-Erweiterungen, Beutemarkierung, Inventargröße und große Gegenstandsansicht sind nicht im Spiel bestätigt.
+- Was als fremdes Eigentum gilt (Besitzvermerk oder Raum einer anderen Gilde), ist eine eigene Regel und muss nicht
+  mit den Diebstahlregeln der Skripte übereinstimmen.
+- Die Funktionen sind eigene Nachbauten, nicht die Union-Plugins.
