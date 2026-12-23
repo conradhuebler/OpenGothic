@@ -1,0 +1,46 @@
+#pragma once
+
+#include <QDateTime>
+#include <QJsonObject>
+#include <QStringList>
+
+// ~/.config/opengothic/modstarter.json, shared with scripts/modstarter.py
+class Config {
+  public:
+    QString     binary; // empty: the engine that comes with the starter
+    QString     workdir;
+    QStringList games;
+    QStringList spine;
+
+    static QString path();
+
+    // False if the file is there and can't be read, everything has its default then
+    bool       load();
+    bool       save();
+    // Written by another starter since the last load
+    bool       isOutdated() const;
+
+    bool       patch(const QString& key) const;
+    void       setPatch(const QString& key, bool on);
+    QJsonValue value(const QString& key) const;
+    void       setValue(const QString& key, const QJsonValue& v);
+    // All values, first the known ones
+    QStringList valueKeys() const;
+
+    // Method of the indirect light, -1 for the default of the game
+    int        light(const QString& mod) const;
+    void       setLight(const QString& mod, int method);
+
+    // The engine to start, empty if there is none
+    QString    engine() const;
+    // The engine next to the starter or in its source tree
+    static QString ownEngine();
+
+  private:
+    QJsonObject patches;
+    QJsonObject values;
+    QJsonObject lights;
+    QJsonObject other;
+    QDateTime   stamp;
+    bool        broken = false;
+  };
