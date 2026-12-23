@@ -286,6 +286,8 @@ class DirectMemory {
     ptr32_t                          dropMessage = 0;       // the message of EV_DropVob that the hook is asked about
     bool                             dropCancelled = false;
     ptr32_t                          focusMagic = 0;
+    ptr32_t                          focusMagicDefault = 0;
+    uint32_t                         focusMagicSize    = 0;
     ptr32_t                          playerPtr  = 0;       // oCNpc::player
     uint8_t                          keyEvents[1100] = {};   // MEM_KeyPressed reads it (the table of the keys of the engine)
     uint8_t                          keyToggles[1100] = {};

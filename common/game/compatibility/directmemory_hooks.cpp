@@ -35,6 +35,7 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::DamageDone,
     HookAdr::DamageBegin,
     HookAdr::SpellSetup,
+    HookAdr::SetFrontSpell,
     HookAdr::SpellTargetValid,
     HookAdr::MobCanOpen,
     HookAdr::EvDropVob,

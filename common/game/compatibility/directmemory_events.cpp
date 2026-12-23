@@ -304,8 +304,10 @@ void DirectMemory::setupFocusMagic() {
   if(cls==nullptr || vm.find_symbol_by_name("FOCUS_MAGIC")==nullptr)
     return;
 
-  focusMagic = mem32.alloc(std::max<uint32_t>(cls->class_size(),128)+16,"Focus_Magic");
-  if(focusMagic==0)
+  focusMagicSize    = std::max<uint32_t>(cls->class_size(),128)+16;
+  focusMagic        = mem32.alloc(focusMagicSize,"Focus_Magic");
+  focusMagicDefault = mem32.alloc(focusMagicSize,"Focus_Magic, unchanged");
+  if(focusMagic==0 || focusMagicDefault==0)
     return;
 
   // the values that the game has now
@@ -332,6 +334,8 @@ void DirectMemory::setupFocusMagic() {
   putF("MOB_AZI",f.mob_azi);         putF("MOB_ELEVDO",f.mob_elevdo);   putF("MOB_ELEVUP",f.mob_elevup);
   putI("MOB_PRIO",f.mob_prio);
 
+  mem32.copyBytes(focusMagic,focusMagicDefault,focusMagicSize);
+
   // oCNpcFocus::focusList[5]: the script takes the instance from there (SPELL_PICKLOCK_INIT_ALWAYS)
   focusList[5] = focusMagic;
   }
@@ -355,6 +359,11 @@ void DirectMemory::eventSpellFocus(Npc& caster, int spellId) {
   if(!hasHook(HookAdr::SpellSetup) || lastSpellFocus==spellId)
     return;
   lastSpellFocus = spellId;
+
+  // SPELL_PICKLOCK_RESETFOCUS of New Adventure: the values before a spell has changed them. The script copies them by the
+  // size of the original object, the members of C_FOCUS are at other places here.
+  if(hasHook(HookAdr::SetFrontSpell) && focusMagic!=0)
+    mem32.copyBytes(focusMagicDefault,focusMagic,focusMagicSize);
 
   const ptr32_t spell = mem32.alloc(256,"oCSpell");
   if(spell==0)
