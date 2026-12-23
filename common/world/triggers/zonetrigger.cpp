@@ -12,11 +12,14 @@ ZoneTrigger::ZoneTrigger(Vob* parent, World &world, const zenkit::VTriggerChange
   }
 
 void ZoneTrigger::onIntersect(Npc &n) {
-  onTrigger(TriggerEvent());
+  if(!isEnabled() || !isTouchable())
+    return;
   if(n.isPlayer())
-    world.triggerChangeWorld(levelName, startVobName);
+    onTrigger(TriggerEvent()); else
+    AbstractTrigger::onTrigger(TriggerEvent());
   }
 
 void ZoneTrigger::onTrigger(const TriggerEvent& evt) {
   AbstractTrigger::onTrigger(evt);
+  world.triggerChangeWorld(levelName, startVobName);
   }

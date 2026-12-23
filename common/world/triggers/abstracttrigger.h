@@ -72,6 +72,7 @@ class AbstractTrigger : public Vob {
     virtual void                 onGotoMsg(const TriggerEvent& evt);
     void                         moveEvent() override;
 
+    bool                         isTouchable() const { return reactToOnTouch; }
     bool                         hasTicksEnabled() const;
     void                         enableTicks();
     void                         disableTicks();
