@@ -124,14 +124,8 @@ Instance pullInstance(uint i) {
   ret.fatness   = uintBitsToFloat(instanceMem[i+12]);
   ret.animPtr   = instanceMem[i+13];
   ret.wind      = uintBitsToFloat(instanceMem[i+14]);
+  ret.windBase  = uintBitsToFloat(instanceMem[i+15]);
   return ret;
-  }
-
-// Trees and grass sway: the same shear as in materials/vertex_process.glsl, so shadows move with the leaves
-void applyWind(inout Instance obj) {
-  const float a = windSway(obj.wind, obj.mat[3].xz, scene.wind.z);
-  obj.mat[1][0] += scene.wind.x*a;
-  obj.mat[1][2] += scene.wind.y*a;
   }
 
 mat4 pullMatrix(uint i) {
@@ -348,13 +342,14 @@ Vertex processVertexA(const Cluster cluster, const uint meshletId, const uint bu
 Vertex processVertexM(const Cluster cluster, const uint meshletId, const uint bucketId, const uint laneId) {
   VertexS  v   = pullVertexS(meshletId, bucketId, laneId);
   Instance obj = pullInstance(cluster.instanceId);
-  applyWind(obj);
 
   for(int i=0; i<MAX_MORPH_LAYERS; ++i)
     v.pos += pullMorphOffset(meshletId, bucketId, laneId, obj.animPtr+i);
 
   vec3 dpos = v.normal*obj.fatness;
+  const vec3 local = v.pos;
   v.pos = obj.mat*vec4(v.pos,1.0) + dpos;
+  v.pos += windOffset(obj.wind, obj.windBase, local, v.pos, obj.mat[3].xz, scene.wind.z);
 
   Vertex ret;
   ret.pos = v.pos;
@@ -366,9 +361,10 @@ Vertex processVertex(const Cluster cluster, const uint meshletId, const uint buc
   VertexS v = pullVertexS(meshletId, bucketId, laneId);
   if(cluster.instanceId!=0xFFFFFFFF) {
     Instance obj = pullInstance(cluster.instanceId);
-    applyWind(obj);
     vec3 dpos = v.normal*obj.fatness;
+    const vec3 local = v.pos;
     v.pos = obj.mat*vec4(v.pos,1.0) + dpos;
+    v.pos += windOffset(obj.wind, obj.windBase, local, v.pos, obj.mat[3].xz, scene.wind.z);
     }
 
   Vertex ret;

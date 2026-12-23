@@ -88,7 +88,7 @@ struct Instance {
   float  fatness;
   uint   animPtr;
   float  wind;
-  uint   padd1;
+  float  windBase;  // local height of the foot of a swaying plant
   };
 
 struct IndirectCmd {

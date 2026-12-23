@@ -31,7 +31,7 @@ struct VisualObjects::InstanceDesc {
   float    fatness   = 0;
   uint32_t animPtr   = 0;
   float    wind      = 0;
-  uint32_t padd1     = {};
+  float    windBase  = 0; // local height of the foot of a swaying plant
   };
 
 static float windAmplitude(zenkit::AnimationType type, float intensity) {
@@ -83,7 +83,7 @@ void VisualObjects::Item::setFatness(float f) {
     }
   }
 
-void VisualObjects::Item::setWind(zenkit::AnimationType m, float intensity) {
+void VisualObjects::Item::setWind(zenkit::AnimationType m, float intensity, float base) {
   if(owner==nullptr)
     return;
 
@@ -95,8 +95,9 @@ void VisualObjects::Item::setWind(zenkit::AnimationType m, float intensity) {
 
   auto& obj = owner->objects[id];
 
-  if(obj.wind==m && obj.windIntensity==intensity)
+  if(obj.wind==m && obj.windIntensity==intensity && obj.windBase==base)
     return;
+  obj.windBase      = base;
   obj.wind          = m;
   obj.windIntensity = intensity;
   owner->touchStatic(obj);
@@ -184,6 +185,7 @@ void VisualObjects::updateInstance(size_t id, Matrix4x4* pos) {
   d.fatness = obj.fatness*0.5f;
   // The vertex shader sways the object
   d.wind    = windAmplitude(obj.wind, obj.windIntensity);
+  d.windBase = obj.windBase;
   obj.objInstance.set(&d, 0, sizeof(d));
 
   auto  cId     = obj.clusterId;

@@ -176,10 +176,10 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
       mesh.proto = view;
       if(vob.show_visual) {
         mesh.view = world.addStaticView(view,staticDraw);
-        mesh.view.setWind(vob.anim_mode,vob.anim_strength);
+        mesh.view.setWind(vob.anim_mode,vob.anim_strength,view->bbox()[0].y);
         // most trees of the worlds stand still; they may join in a gale (windAllTrees)
         if((vob.anim_mode==zenkit::AnimationType::NONE || vob.anim_strength<=0.f) && isTreeOrBush(visName))
-          mesh.view.setWind(zenkit::AnimationType::WIND_ALT,-1.f);
+          mesh.view.setWind(zenkit::AnimationType::WIND_ALT,-1.f,view->bbox()[0].y);
         }
 
       // Swaying trees still collide, the level data turns collision off for grass and bushes
@@ -297,7 +297,7 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
         } else
       if(mesh.view.isEmpty()) {
         mesh.view = world.addStaticView(mesh.proto,staticDraw);
-        mesh.view.setWind(animMode,animStrength);
+        mesh.view.setWind(animMode,animStrength,mesh.proto->bbox()[0].y);
         mesh.view.setObjMatrix(obj);
         }
       if(collide==0) {

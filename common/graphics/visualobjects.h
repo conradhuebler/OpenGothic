@@ -40,7 +40,7 @@ class VisualObjects final {
       void     setObjMatrix(const Tempest::Matrix4x4& mt);
       void     setAsGhost  (bool g);
       void     setFatness  (float f);
-      void     setWind     (zenkit::AnimationType m, float intensity);
+      void     setWind     (zenkit::AnimationType m, float intensity, float base);
       void     startMMAnim (std::string_view anim, float intensity, uint64_t timeUntil);
 
       const Material&    material() const;
@@ -127,6 +127,7 @@ class VisualObjects final {
       MorphAnim           morphAnim[Resources::MAX_MORPH_LAYERS];
       zenkit::AnimationType wind        = zenkit::AnimationType::NONE;
       float               windIntensity = 0;
+      float               windBase      = 0;
       float               fatness       = 0;
       bool                isGhost       = false;
       };

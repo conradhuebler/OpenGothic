@@ -71,9 +71,9 @@ void MeshObjects::Mesh::setFatness(float f) {
     sub[i].setFatness(f);
   }
 
-void MeshObjects::Mesh::setWind(zenkit::AnimationType m, float intensity) {
+void MeshObjects::Mesh::setWind(zenkit::AnimationType m, float intensity, float base) {
   for(size_t i=0;i<subCount;++i)
-    sub[i].setWind(m,intensity);
+    sub[i].setWind(m,intensity,base);
   }
 
 void MeshObjects::Mesh::startMMAnim(std::string_view anim, float intensity, uint64_t timeUntil) {

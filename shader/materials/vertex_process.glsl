@@ -110,20 +110,6 @@ vec3 processVertexCommon(out Varyings shOut, in Vertex v, uint bucketId, uint in
 #if defined(LVL_OBJECT)
   Instance obj = pullInstance(instanceId);
 #endif
-#if (MESH_TYPE==T_OBJ || MESH_TYPE==T_MORPH)
-  {
-    // Trees and grass sway: shear the up axis along the wind direction
-#if defined(MOTION_VECTORS)
-    const float phase = pullPrev ? scene.wind.w : scene.wind.z;
-#else
-    const float phase = scene.wind.z;
-#endif
-    const float a = windSway(obj.wind, obj.mat[3].xz, phase);
-    obj.mat[1][0] += scene.wind.x*a;
-    obj.mat[1][2] += scene.wind.y*a;
-  }
-#endif
-
   // Position offsets
 #if (MESH_TYPE==T_MORPH)
   for(int i=0; i<MAX_MORPH_LAYERS; ++i)
@@ -153,6 +139,13 @@ vec3 processVertexCommon(out Varyings shOut, in Vertex v, uint bucketId, uint in
 #elif (MESH_TYPE==T_OBJ || MESH_TYPE==T_MORPH)
   vec3 dpos = normal*obj.fatness;
   vec3 pos  = obj.mat*vec4(v.pos,1.0) + dpos;
+  // trees and grass sway
+#if defined(MOTION_VECTORS)
+  const float phase = pullPrev ? scene.wind.w : scene.wind.z;
+#else
+  const float phase = scene.wind.z;
+#endif
+  pos += windOffset(obj.wind, obj.windBase, v.pos, pos, obj.mat[3].xz, phase);
 #else
   vec3 pos  = v.pos;
 #endif

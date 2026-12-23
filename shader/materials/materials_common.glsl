@@ -237,6 +237,7 @@ Instance pullInstance(uint i) {
   ret.fatness   = uintBitsToFloat(INSTANCE_MEM(i+12));
   ret.animPtr   = INSTANCE_MEM(i+13);
   ret.wind      = uintBitsToFloat(INSTANCE_MEM(i+14));
+  ret.windBase  = uintBitsToFloat(INSTANCE_MEM(i+15));
   return ret;
   }
 
