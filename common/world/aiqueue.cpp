@@ -151,6 +151,13 @@ int AiQueue::aiOutputOrderId() const {
   return v;
   }
 
+bool AiQueue::hasStartState(ScriptFn stateFn) const {
+  for(auto& i:aiActions)
+    if(i.act==AI_StartState && i.func==stateFn)
+      return true;
+  return false;
+  }
+
 void AiQueue::onWldItemRemoved(const Item& itm) {
   for(auto& i:aiActions)
     if(i.item==&itm)

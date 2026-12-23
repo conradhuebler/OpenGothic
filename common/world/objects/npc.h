@@ -339,6 +339,8 @@ class Npc final {
     void      setDetectedMob(Interactive* id);
 
     bool      isInState  (ScriptFn stateFn) const;
+    /// the state is running or waits in the queue
+    bool      isInStateOrQueued(ScriptFn stateFn) const;
     bool      isInRoutine(ScriptFn stateFn) const;
     bool      wasInState (ScriptFn stateFn) const;
     uint64_t  stateTime() const;

@@ -5041,6 +5041,10 @@ bool Npc::isInState(ScriptFn stateFn) const {
   return aiState.funcIni==stateFn;
   }
 
+bool Npc::isInStateOrQueued(ScriptFn stateFn) const {
+  return isInState(stateFn) || aiQueue.hasStartState(stateFn);
+  }
+
 bool Npc::isInRoutine(ScriptFn stateFn) const {
   auto& rout = currentRoutine();
   return rout.callback==stateFn && aiState.funcIni==stateFn;

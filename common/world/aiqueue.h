@@ -39,6 +39,7 @@ class AiQueue {
     void     pushFront(AiAction&& a);
     AiAction pop();
     int      aiOutputOrderId() const;
+    bool     hasStartState(ScriptFn stateFn) const;
     uint32_t synchronize();
     bool     isSynchronized(uint32_t ticket) const;
     /// the commands of the queue in words, for the developer tools

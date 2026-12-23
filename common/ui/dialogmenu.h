@@ -91,6 +91,8 @@ class DialogMenu : public Tempest::Widget {
       MAX_PRINT = 3,
       ANIM_TIME = 200,
       QUEUE_WAIT_MAX = 10000,
+      FIGHT_WAIT_MAX = 20000,
+      FIGHT_CLOSE_DELAY = 2000,
       };
 
     enum class State : uint8_t {
@@ -128,6 +130,8 @@ class DialogMenu : public Tempest::Widget {
 
     bool haveToWaitOutput() const;
     bool haveToWaitQueues() const;
+    bool haveToWaitFight() const;
+    void tickFight(uint64_t dt);
     bool hasPrintMsg() const;
     bool haveToShowSubtitles(bool isPl) const;
 
@@ -167,6 +171,9 @@ class DialogMenu : public Tempest::Widget {
     uint32_t                            subtitleColor=0xFFFFFFFF;
     bool                                dlgTrade=false;
     int32_t                             mobsiState=-1;
+    bool                                nextInfoPending=false;   // waits for the end of a fight
+    uint64_t                            fightTime=0;
+    uint64_t                            fightCloseDelay=0;
 
     std::vector<PScreen>                pscreen;
     PScreen                             printMsg[MAX_PRINT];

@@ -81,6 +81,7 @@ void DialogMenu::tick(uint64_t dt) {
       busy = busy || !g->isAiQueueEmpty();
   queueWaitTime   = busy ? queueWaitTime+dt : 0;
   }
+  tickFight(dt);
   if(prompt.active)
     update();   // the cursor of the text blinks
 
@@ -131,7 +132,7 @@ void DialogMenu::tick(uint64_t dt) {
     if(dlgTrade && !haveToWaitOutput()) {
       startTrade();
       }
-    else if(choice.size()==0 && state!=State::Idle && !haveToWaitOutput() && !haveToWaitQueues()) {
+    else if(choice.size()==0 && state!=State::Idle && !haveToWaitOutput() && !haveToWaitQueues() && !haveToWaitFight()) {
       close();
       }
     } else {
@@ -301,6 +302,9 @@ bool DialogMenu::aiOutput(Npc &npc, std::string_view msg) {
   if(msgSound==nullptr)
     return false;
 
+  if(game->messageTime(msg)==0)
+    return true;   // a line without sound and text
+
   if(pl==&npc) {
     if(other!=nullptr)
       other->stopDlgAnim();
@@ -425,11 +429,15 @@ void DialogMenu::onDoneText() {
   choice = Gothic::inst().updateDialog(selected,*pl,*other);
   dlgSel = 0;
   if(choice.size()==0){
-    if(depth>0) {
+    if(haveToWaitFight()) {
+      nextInfoPending = true;
+      }
+    else if(depth>0) {
       // Important infos run one after another before the choices: otherwise the next valid one stays pending
       // and the character starts the same talk again. One that ends the talk leaves the next for the next talk.
       onStart(*pl,*other,selected.title.empty() && !selectedStops);
-      } else if(!haveToWaitQueues()) {
+      }
+    else if(!haveToWaitQueues()) {
       close();
       }
     }
@@ -497,6 +505,37 @@ bool DialogMenu::haveToWaitQueues() const {
   if(queueWaitTime==0 || queueWaitTime>QUEUE_WAIT_MAX)
     return false;
   return true;
+  }
+
+/// The partner attacks within the talk and the script does not end it: Dar in the intro of Velaya knocks the hero down, then
+/// the script ends the dialog and sends the next speaker. Choices, further infos and the automatic end wait for the end of
+/// the fight, otherwise the player leaves the talk with a choice and the next speaker comes before the first blow. The scripts
+/// of Gothic 2 always end the talk before an attack. The delay is for the script, the limit for a fight that never ends.
+bool DialogMenu::haveToWaitFight() const {
+  if(pl==nullptr || other==nullptr || pl==other || selectedStops || pl->isDead() || fightTime>FIGHT_WAIT_MAX)
+    return false;
+  return fightCloseDelay>0 || pl->world().script().isAttackOrQueued(*other);
+  }
+
+void DialogMenu::tickFight(uint64_t dt) {
+  if(state!=State::Active || pl==nullptr || other==nullptr || pl==other) {
+    nextInfoPending = false;
+    fightTime       = 0;
+    fightCloseDelay = 0;
+    return;
+    }
+  if(!pl->world().script().isAttackOrQueued(*other)) {
+    fightCloseDelay -= std::min(fightCloseDelay,dt);
+    if(nextInfoPending && !haveToWaitFight() && !haveToWaitOutput()) {
+      nextInfoPending = false;
+      onStart(*pl,*other,selected.title.empty());
+      }
+    return;
+    }
+  fightCloseDelay = FIGHT_CLOSE_DELAY;
+  // the lines before the first blow do not count
+  if(pl->world().script().isAttack(*other))
+    fightTime += dt;
   }
 
 bool DialogMenu::haveToShowSubtitles(bool isPl) const {
@@ -689,7 +728,7 @@ std::string DialogMenu::choiceTitle(size_t i) const {
   }
 
 bool DialogMenu::isChoiceMenuActive() const {
-  return choice.size()!=0 && current.time==0 && !haveToWaitOutput() && !haveToWaitQueues() && trade.isOpen()==InventoryMenu::State::Closed;
+  return choice.size()!=0 && current.time==0 && !haveToWaitOutput() && !haveToWaitQueues() && !haveToWaitFight() && trade.isOpen()==InventoryMenu::State::Closed;
   }
 
 void DialogMenu::onSelect() {

@@ -1964,6 +1964,10 @@ bool GameScript::isAttack(const Npc& pl) const {
   return pl.isInState(ZS_Attack) || pl.isInState(ZS_MM_Attack);
   }
 
+bool GameScript::isAttackOrQueued(const Npc& pl) const {
+  return pl.isInStateOrQueued(ZS_Attack) || pl.isInStateOrQueued(ZS_MM_Attack);
+  }
+
 std::string_view GameScript::messageFromSvm(std::string_view id, int voice) const {
   return svm->find(id,voice);
   }
@@ -3196,6 +3200,10 @@ bool GameScript::npc_checkinfo(std::shared_ptr<zenkit::INpc> npcRef, int imp) {
   auto n    = findNpc(npcRef);
   auto hero = findNpc(vm.global_other());
   if(n==nullptr || hero==nullptr)
+    return false;
+  // An important info cannot start while the hero talks to someone else. The scripts check AIV_INVINCIBLE for that, but B_Attack
+  // resets it within the talk: in the intro of Velaya, Thekla entered ZS_Talk then, which kept Dar from striking.
+  if(imp!=0 && Gothic::inst().isNpcInDialog(*hero) && !Gothic::inst().isNpcInDialog(*n))
     return false;
 
   auto& pl  = hero->handle();
