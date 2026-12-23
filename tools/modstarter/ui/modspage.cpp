@@ -121,7 +121,10 @@ ModsPage::ModsPage(Store& store)
       list->item(i)->setHidden(!list->item(i)->toolTip().contains(text,Qt::CaseInsensitive));
     });
   connect(list,&QListWidget::currentItemChanged,this,&ModsPage::showMod);
-  connect(list,&QListWidget::itemActivated,     this,&ModsPage::play);
+  // not itemActivated: desktops with single click activation, as KDE's default, would start a game by selecting it
+  connect(list,&QListWidget::itemDoubleClicked, this,&ModsPage::play);
+  for(auto key:{Qt::Key_Return,Qt::Key_Enter})
+    connect(new QShortcut(key,list,nullptr,nullptr,Qt::WidgetShortcut),&QShortcut::activated,this,&ModsPage::play);
   connect(&store,&Store::modsChanged,   this,&ModsPage::fill);
   connect(&store,&Store::configChanged, this,&ModsPage::sync);
   connect(&store,&Store::runningChanged,this,&ModsPage::sync);
