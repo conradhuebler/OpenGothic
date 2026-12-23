@@ -43,6 +43,13 @@ struct WorldSound::WSound final {
   gtime          sndStart;
   gtime          sndEnd;
 
+  bool           isFirstSound(gtime time) const {
+    if(sndStart<=sndEnd)
+      return sndStart<=time && time<sndEnd;
+    // over midnight: the tavern of Velaya is from 19 to 3 o'clock
+    return sndStart<=time || time<sndEnd;
+    }
+
   uint64_t       pause() const {
     // delay +/- delayVar
     const uint64_t lo   = delay>delayVar ? delay-delayVar : 0;
@@ -337,7 +344,7 @@ void WorldSound::tick(Npc& player) {
     auto time = owner.time();
     time = gtime(0,time.hour(),time.minute());
 
-    const bool first = i.sndStart <= time && time < i.sndEnd;
+    const bool first = i.isFirstSound(time);
     bool&      err   = first ? i.err0 : i.err1;
     if(err)
       continue;
