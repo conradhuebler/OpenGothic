@@ -415,14 +415,19 @@ vec3 applyCloudDeck(vec3 skyColor, vec3 light, vec3 view, const bool eye) {
   const vec3  edge  = grey*((1.25 + 1.6*toSun*toSun*toSun*toSun)*hit.tone);
   vec3 color = mix(under, edge, rim);
 
-  // lightning lights a part of the deck from inside
-  const float glow  = smoothstep(0.35, 0.7, cloudNoise(hit.at*0.21 + vec2(5.5,1.5)));
-  color += CloudFlashColor*(0.012*flash*(0.15 + 1.6*glow*(0.5 + hit.density)));
-
   // rain and fog hide the far clouds behind a veil as bright as the light under the deck
   const float sight = mix(60000.0, 14000.0, max(scene.weather.x, scene.weather.z));
   const vec3  haze  = grey*mix(1.0, dim*0.5, hit.cover);
-  color = mix(haze, color, exp(-hit.dist/sight));
+  const float clear = exp(-hit.dist/sight);
+  color = mix(haze, color, clear);
+
+  // Clouds in front of the anvil stand in its shade and are no brighter than its underside: the sky of a storm
+  // is one dark sky, without a step between the anvil and the clouds below it
+  color = mix(color, min(color, anvil.rgb*0.85), anvil.a);
+
+  // lightning lights a part of the deck from inside
+  const float glow  = smoothstep(0.35, 0.7, cloudNoise(hit.at*0.21 + vec2(5.5,1.5)));
+  color += CloudFlashColor*(0.012*flash*(0.15 + 1.6*glow*(0.5 + hit.density))*clear);
 
   // the storm cloud stands among the clouds of the deck: in front of the far ones, behind the near ones
   if(hit.dist>range)

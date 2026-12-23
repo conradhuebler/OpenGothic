@@ -59,6 +59,7 @@ struct CloudSample {
   float sigma;   // extinction, 1/m
   float height;  // 0 at the underside of its cloud, 1 at the top
   float depth;   // how deep the cloud is over this place, 0..1
+  float ice;     // 1 in the anvil of the storm cloud, else 0
   };
 
 // The storm cloud and the ones beside it, as cloudStorm in cloud_deck.glsl places them
@@ -142,6 +143,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
   float d = 0.0;
   ret.height = 0.0;
   ret.depth  = 0.0;
+  ret.ice    = 0.0;
   if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()) {
     // Where a cloud is says the field of the flat deck, which also casts the shadows
     vec2        q;
@@ -181,6 +183,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
     const float r      = length(r2);
     float dt    = 0.0;
     float inner = 1.0; // 1 in the creases of the underside, 0 on its heaps
+    float ice   = 0.0;
     const float spread = smoothstep(0.6, 1.0, grown);
     if((parts & PartColumn)!=0 && r<radius*CloudCellReach*(1.0 + 0.5*spread)) {
       // the column: bulging, a little narrower in the middle, round at the top; under the ceiling it runs out
@@ -212,6 +215,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
           if(da>dt) {
             dt    = da;
             inner = 1.0 - smoothstep(0.25, 0.75, pouch);
+            ice   = 1.0;
             }
           }
         }
@@ -221,11 +225,27 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
       d          = dt;
       ret.height = clamp(y, 0.0, 1.0);
       ret.depth  = inner;
+      ret.ice    = ice;
       }
     }
 
   ret.sigma = d*CloudSigma*mix(1.0, 1.8, scene.cloudDeck.z);
   return ret;
+  }
+
+// How much of the anvil of the storm cloud is over a place (rel: m from the camera), 0..1: its outline without
+// the noise that tears it
+float anvilOver(vec2 rel) {
+  if(cellCount==0)
+    return 0.0;
+  const float spread = smoothstep(0.6, 1.0, cells[0].grown);
+  if(spread<=0.0)
+    return 0.0;
+  const vec2  r2     = rel - cells[0].at;
+  const float along  = -dot(r2, CloudUpwind);
+  const float across = r2.x*CloudUpwind.y - r2.y*CloudUpwind.x;
+  const float ra     = length(vec2(along*(along>0.0 ? 0.75 : 1.6), across))/(1500.0 + 20000.0*spread*spread);
+  return clamp((1.0 - ra)*(1.0/0.45), 0.0, 1.0)*smoothstep(0.0, 0.25, spread)*cellSeen;
   }
 
 float henyeyGreenstein(float cosTheta, float g) {
@@ -309,6 +329,11 @@ void main() {
   const float dim   = 0.5*exp(-2.0*thick*smoothstep(0.3, 0.9, scene.weather.y));
   const vec3  under = grey*(dim*0.55);
   const vec3  over  = grey*0.55;
+  // The underside of the anvil, darker with the storm. What stands under the anvil is in its shade and must not
+  // be brighter than that: the sky of a storm is one dark sky, without a step between the anvil and the clouds
+  // below it
+  const vec3  iceUnder  = grey*(0.45*mix(1.0, 0.6, thick)*smoothstep(-0.05, 0.1, sun.y));
+  const float iceHeight = cellCount>0 ? stormTop(cells[0].grown, cells[0].size)*(CloudAnvilLow + 0.05) : 0.0;
 
   const float cosSun = dot(view, sun);
   float phase[3];
@@ -388,8 +413,14 @@ void main() {
 
       // lightning lights a part of the clouds from inside
       const float glow = smoothstep(0.35, 0.7, cloudNoise(p.xz*(0.21/CloudDeckCell) + vec2(5.5,1.5)));
-      vec3 src = sunColor*(ms*3.4*powder);
-      src += mix(under*(1.15 - 0.8*s.depth), over, pow(s.height, 1.2));
+      // in the shade of the anvil, towards the sun
+      const float upP   = p.y + dot(p.xz-cam.xz, p.xz-cam.xz)*(0.5/RPlanet) - CloudDeckHeight;
+      const float shade = (1.0 - s.ice)*anvilOver(p.xz - cam.xz + sun.xz*(max(iceHeight - upP, 0.0)/max(sun.y, 0.25)));
+      vec3 src = sunColor*(ms*3.4*powder*mix(1.0, 0.05, shade));
+      vec3 sky = mix(under*(1.15 - 0.8*s.depth), over, pow(s.height, 1.2));
+      sky  = mix(sky, min(sky, iceUnder*(0.75 - 0.3*s.depth)), shade);
+      sky  = mix(sky, mix(iceUnder*(1.1 - 0.5*s.depth), over, smoothstep(0.9, 1.0, s.height)), s.ice);
+      src += sky;
       src += CloudFlashColor*(0.012*scene.weather.w*(0.15 + 1.6*glow));
 
       const float stepTrans = exp(-s.sigma*dt);
