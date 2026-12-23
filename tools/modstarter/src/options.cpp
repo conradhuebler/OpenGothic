@@ -166,7 +166,7 @@ const QVector<Page>& Options::pages() {
         {"waterFoam",    Kind::Switch, T("Schaum"),        T("Schaum am Ufer und auf hohen Wellen.")},
         {"waterCoast",   Kind::Switch, T("Küstenwellen"),  T("Meereswellen laufen auf die Küste zu und brechen dort.")},
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke der bläulichen Verschleierung weit weg. Nebelwetter bleibt."), nullptr, steps(0,200,10), T(" %")},
-        {"seaStrength",  Kind::Range,  T("Seegang"),       T("So sehr erhöhen Wetter und Dünung die Wellen des Meeres."), nullptr, steps(0,200,10), T(" %")},
+        {"seaStrength",  Kind::Range,  T("Seegang"),       T("Höhe der Meereswellen, samt Wetter und Dünung."), nullptr, steps(0,200,10), T(" %")},
         }},
       {T("Wetter"), {
         {"weather",         Kind::Switch, T("Zufälliges Wetter"), T("Jeder Tag bringt sein eigenes Wetter, mit den Anteilen darunter.")},

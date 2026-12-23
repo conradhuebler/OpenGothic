@@ -885,7 +885,7 @@ float MoveAlgo::waveSwimFactor(const Tempest::Vec3& dp) const {
     return 1.f;
   const auto  wave  = view->waterWave(npc.position());
   const float along = (dp.x*wave.dir.x + dp.z*wave.dir.y)/len;
-  return 1.f + 0.3f*wave.push*along;
+  return std::clamp(1.f + 0.5f*wave.push*along, 0.5f, 1.5f);
   }
 
 bool MoveAlgo::isSwim() const {

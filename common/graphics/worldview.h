@@ -67,6 +67,7 @@ class WorldView {
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     // The waves the scene shows at a point of the sea, nothing without a sea there
     CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;
+    float          waterSurfaceOffset(const Tempest::Vec3& pos) const;
     void setSkyIrradiance(const Tempest::Texture2d& t) { sGlobal.skyIrradiance = &t; }
 
     void dbgLights      (DbgPainter& p) const;

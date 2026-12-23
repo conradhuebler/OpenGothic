@@ -5725,9 +5725,20 @@ void Npc::updateAnimation(uint64_t dt, bool force) {
   // The surface of the sea is drawn with waves, the swimmer stays on the still water for the physics. Show the body
   // where the water is
   float bob = 0;
-  if(mvAlgo.isSwim() && !isDown())
-    if(auto view = owner.view())
-      bob = std::clamp(view->waterWave(position()).height, -100.f, 100.f);
+  if(mvAlgo.isSwim() && !isDown() && owner.view()!=nullptr) {
+      auto view = owner.view();
+      bob = std::clamp(view->waterSurfaceOffset(position()), -150.f, 150.f);
+      // the stroke lays the body flat, lower in the water than when treading it
+      const auto at     = position();
+      const bool moving = dt>0 && (Vec2(at.x,at.z)-strokeFrom).quadLength()>float(dt*dt)*0.0025f; // over 5 cm/s
+      if(dt>0) {
+        strokeFrom  = Vec2(at.x,at.z);
+        strokeLift += ((moving ? 25.f : 0.f) - strokeLift)*std::min(1.f, float(dt)/250.f);
+        }
+      bob += strokeLift;
+    } else {
+    strokeLift = 0;
+    }
   if(bob!=seaBob) {
     seaBob = bob;
     durtyTranform |= TR_Pos;

@@ -171,7 +171,8 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
 
   const float wind = 0.2f*cur.clouds + 0.2f*cur.rain + 0.5f*cur.storm;
-  sea = std::min(1.f + seaStrength*(wind + swell(game.time())), 2.f);
+  // the slider scales the whole sea, so it shows on a calm day too
+  sea = std::min(seaStrength*(1.f + wind + swell(game.time())), 3.f);
 
   if(storm && cur.rain>0.6f)
     tickLightning(dt); else

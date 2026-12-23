@@ -298,6 +298,50 @@ CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
   return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState());
   }
 
+// Height of the drawn surface above the still water: the sea waves and, on top, the short waves of the material,
+// as waterSurfaceHeight() in shader/water/gerstner_wave.glsl has it
+float WorldView::waterSurfaceOffset(const Tempest::Vec3& pos) const {
+  const float material = sGlobal.waterWaves();
+  float       chop     = 1;
+  if(sGlobal.hasCoast() && std::abs(pos.y-coast->level)<=400.f) {
+    const auto c = coast->sample(pos.x, pos.z);
+    chop = 1.f - 0.6f*c.sea*c.open;
+    }
+
+  float height = 0;
+  Vec2  src    = {pos.x, pos.z};
+  if(material>0.f) {
+    const float amplitude = std::max(10.f, material*0.5f)*chop;
+    const float time      = float(uint32_t(sGlobal.tickCount))*0.001f;
+    float       wsum      = 0, wx = 1;
+    for(int i=0; i<10; ++i) {
+      wsum += wx;
+      wx   *= 0.8f;
+      }
+    for(int pass=0; pass<3; ++pass) {
+      Vec2  at     = src, shift = {0,0};
+      float freq   = 0.6f*0.005f, speed = 2.f, turn = 0.f, weight = 1.f;
+      height = 0;
+      for(int i=0; i<10; ++i) {
+        const Vec2  dir = {std::cos(turn), std::sin(turn)};
+        const float a   = weight*amplitude/wsum;
+        const float x   = (dir.x*at.x + dir.y*at.y)*freq + time*speed;
+        const float res = a*std::cos(x);
+        height += a*std::sin(x);
+        shift  += dir*res;
+        at     += dir*(res*weight*0.48f);
+        turn   += 12.f;
+        weight *= 0.8f;
+        freq   *= 1.18f;
+        speed  *= 1.07f;
+        }
+      // the waves also move the surface sideways: find the point that lands here
+      src = Vec2(pos.x,pos.z) - shift;
+      }
+    }
+  return height + waterWave(Tempest::Vec3(src.x,pos.y,src.y)).height;
+  }
+
 void WorldView::setWeather(const Tempest::Vec4& w) {
   sGlobal.setWeather(w);
   gSky.setWeather(w.y, w.w);
