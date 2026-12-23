@@ -33,6 +33,8 @@ struct WorldSound::WSound final {
 
   bool           loop           = false;
   bool           random         = false;   // comes back after a random pause
+  bool           ambient        = false;   // not dampened by walls
+  float          volume         = 1.f;
   bool           active         = false;
   uint64_t       delay          = 0;
   uint64_t       delayVar       = 0;
@@ -198,6 +200,8 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
   s.vobName   = vob.vob_name;
   s.loop      = vob.mode==zenkit::SoundMode::LOOP;
   s.random    = vob.mode==zenkit::SoundMode::RANDOM;
+  s.ambient   = !vob.obstruction;
+  s.volume    = std::clamp(vob.volume/100.f,0.f,1.f);
   s.active    = vob.initially_playing;
   s.delay     = uint64_t(vob.random_delay * 1000);
   s.delayVar  = uint64_t(vob.random_delay_var * 1000);
@@ -342,7 +346,8 @@ void WorldSound::tick(Npc& player) {
     if(name.empty())
       continue;
 
-    i.current        = Gothic::inst().emitWorldSound(T_Vob, name, i.pos, i.sndRadius, false, 1.f, &owner);
+    i.current        = Gothic::inst().emitWorldSound(T_Vob, name, i.pos, i.sndRadius, false, i.volume, &owner);
+    i.current.setAmbient(i.ambient);
     i.restartTimeout = owner.tickCount() + (i.random ? i.pause() : i.delay);
 
     if(!i.loop && !i.random)
