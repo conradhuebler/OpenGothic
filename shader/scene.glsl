@@ -65,6 +65,8 @@ struct SceneDesc {
   float windStorm;       // wind of the weather: 0 on a calm day, 1 in a gale
   float windGust;        // phase of the gusts that travel with the wind
   vec4  cloudDeck;       // drift of the clouds in cells of their noise (xy), how thick and dark the deck is, storm towers
+  float windAll;         // trees the world does not mark sway in a gale too, 0 or 1
+  float padd3, padd4, padd5;
   };
 
 struct LightSource {

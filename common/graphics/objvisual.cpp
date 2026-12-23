@@ -139,6 +139,17 @@ void ObjVisual::setVisual(const zenkit::IItem& hitem, World& world, bool staticD
     }
   }
 
+// by the names of the meshes; trunks, stumps and roots stay where they are
+static bool isTreeOrBush(std::string_view visual) {
+  std::string name(visual);
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  auto has = [&](const char* part) { return name.find(part)!=std::string::npos; };
+  if(has("STUMPF") || has("STAMM") || has("STUMP") || has("ROOT") || has("WURZEL"))
+    return false;
+  return has("TREE") || has("BUSH") || has("BAUM") || has("BUSCH") || has("PINE") || has("FARN");
+  }
+
 void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool staticDraw) {
   cleanup();
 
@@ -166,6 +177,9 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
       if(vob.show_visual) {
         mesh.view = world.addStaticView(view,staticDraw);
         mesh.view.setWind(vob.anim_mode,vob.anim_strength);
+        // most trees of the worlds stand still; they may join in a gale (windAllTrees)
+        if((vob.anim_mode==zenkit::AnimationType::NONE || vob.anim_strength<=0.f) && isTreeOrBush(visName))
+          mesh.view.setWind(zenkit::AnimationType::WIND_ALT,-1.f);
         }
 
       // Swaying trees still collide, the level data turns collision off for grass and bushes

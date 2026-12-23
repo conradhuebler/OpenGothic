@@ -57,12 +57,13 @@ PATCHES = {
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
+    "windAllTrees": "Sturm: auch die sonst unbewegten Bäume und Büsche schwanken",
     "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
 }
 
 # Off until switched on
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "bumpMapping", "waveSwim",
-            "itemLocatorLoot", "quickLootMouse"}
+            "itemLocatorLoot", "quickLootMouse", "windAllTrees"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}

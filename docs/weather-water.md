@@ -8,6 +8,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
 - **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten; Gewittertürme am Horizont.
 - **Sturm:** starker, böiger Wind ohne Blitz (`windStrength`); Bäume, Regen, Wolken und Meer folgen ihm.
+- **Alle Bäume im Sturm** (`windAllTrees`, aus): auch die in der Welt unbewegten Bäume und Büsche, nach Meshnamen
+  ausgewählt. Nicht im Spiel geprüft.
 - **Nebel:** Schwaden wechselnder Dichte (`fogStrength`), örtliche Nebelzonen der Welten, Regler für den blauen Dunst
   (`hazeStrength`).
 - **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter

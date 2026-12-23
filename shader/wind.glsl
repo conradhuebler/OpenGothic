@@ -10,6 +10,14 @@ float windSway(float amplitude, vec2 at, float phase) {
   const float along = dot(at, scene.wind.xy);
   const float calm  = cos(phase + along*0.0001);
   const float storm = scene.windStorm;
+  // A negative amplitude marks a tree the world keeps still: it moves in the wind of the weather only, if asked for
+  float       still = 1.0;
+  if(amplitude<0.0) {
+    still     = scene.windAll*smoothstep(0.1, 0.6, storm);
+    amplitude = -amplitude;
+    if(still<=0.0)
+      return 0.0;
+    }
   if(storm<=0.0)
     return amplitude*calm;
 
@@ -24,7 +32,7 @@ float windSway(float amplitude, vec2 at, float phase) {
                        storm*(0.8 + 1.7*gust) +
                        storm*gust*0.5*cos(5.0*phase + along*0.0007 + across*0.0005);
   // the whole object is sheared, trunk and all: more than a sixth of its height would bend trees like grass
-  return clamp(amplitude*a, -0.17, 0.17);
+  return still*clamp(amplitude*a, -0.17, 0.17);
   }
 
 #endif

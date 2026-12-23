@@ -37,9 +37,10 @@ struct VisualObjects::InstanceDesc {
 static float windAmplitude(zenkit::AnimationType type, float intensity) {
   // Vanilla trees use WIND_ALT with strengths around 0.001 and mods bump it to insane values,
   // so the strength only switches the sway on
-  if(type==zenkit::AnimationType::NONE || intensity<=0.f)
+  if(type==zenkit::AnimationType::NONE || intensity==0.f)
     return 0.f;
-  return 0.03f;
+  // negative: a plant the world keeps still, see shader/wind.glsl
+  return intensity<0.f ? -0.03f : 0.03f;
   }
 
 struct VisualObjects::MorphDesc final {

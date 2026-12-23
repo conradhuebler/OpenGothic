@@ -245,6 +245,8 @@ const Entry entries[] = {
   {"The waves of the sea run to the shore and break there.",
    "Meereswellen laufen auf die Küste zu und brechen dort.", nullptr, nullptr},
   {"Rough sea", "Seegang", nullptr, nullptr},
+  {"All trees sway", "Alle Bäume im Sturm", nullptr, nullptr},
+  {"In a gale also the trees and bushes move that the world keeps still.", "Im Sturm auch Bäume und Büsche, die sonst stillstehen.", nullptr, nullptr},
   {"Fog density", "Nebeldichte", nullptr, nullptr},
   {"Thickness of fog and of the mist in rain. 0 for none.", "Dichte von Nebel und Regendunst. 0 für keinen.", nullptr, nullptr},
   {"  start now", "  jetzt starten", nullptr, nullptr},
