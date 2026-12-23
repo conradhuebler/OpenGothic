@@ -13,6 +13,7 @@
 #include "game/savegameheader.h"
 #include "game/questlog.h"
 #include "utils/keycodec.h"
+#include "ui/modoptions.h"
 
 class Gothic;
 class MenuRoot;
@@ -74,6 +75,8 @@ class GameMenu : public Tempest::Widget {
       int32_t                             value   = 0;
       int32_t                             scroll  = 0;
       bool                                visible = true;
+      const ModOptions::Option*           option  = nullptr; // on the pages of ModOptions: what this value sets
+      ModOptions::State                   state;
       };
 
     MenuRoot&                             owner;
@@ -83,6 +86,7 @@ class GameMenu : public Tempest::Widget {
     const Tempest::Texture2d*             up   = nullptr;
     const Tempest::Texture2d*             down = nullptr;
 
+    std::string                           section; // name of the menu, upper case
     std::shared_ptr<zenkit::IMenu>        menu={};
     const Tempest::Texture2d*             back=nullptr;
     const Tempest::Texture2d*             slider=nullptr;
@@ -134,6 +138,8 @@ class GameMenu : public Tempest::Widget {
     void                                  initAndroidVideo();
     void                                  initExtraOptions();
     void                                  initExtraKeys();
+    void                                  initModPage();
+    void                                  initModEntry();
     void                                  refreshQuickLoad();
     void                                  addMissingQuickLoad();
     void                                  getText(const Item &it, std::vector<char>& out);

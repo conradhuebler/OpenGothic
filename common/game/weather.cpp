@@ -31,6 +31,18 @@ static float approach(float value, float target, float step) {
   }
 
 Weather::Weather() {
+  setupSettings();
+  Gothic::inst().onSettingsChanged.bind(this,&Weather::setupSettings);
+  }
+
+Weather::~Weather() {
+  Gothic::inst().onSettingsChanged.ubind(this,&Weather::setupSettings);
+  }
+
+void Weather::setupSettings() {
+  const bool wasEnabled = enabled;
+  float      before[5];
+  std::copy(std::begin(chance), std::end(chance), before);
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
   chance[Overcast] = Gothic::settingsGetF("PATCHES","weatherOvercast");
   chance[Rain]     = Gothic::settingsGetF("PATCHES","weatherRain");
@@ -38,6 +50,9 @@ Weather::Weather() {
   chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
   for(auto& c:chance)
     c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
+  // Changed in the menu: no waiting for the clouds to gather
+  if(wasEnabled!=enabled || !std::equal(std::begin(chance), std::end(chance), before))
+    first = true;
   const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
   seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
   }

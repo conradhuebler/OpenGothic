@@ -171,18 +171,27 @@ GameMenu::GameMenu(MenuRoot &owner, KeyCodec& keyCodec, zenkit::DaedalusVm& vm, 
 
   textBuf.reserve(64);
   {
-  std::string section(menuSection);
+  section = menuSection;
   for(auto& ch:section)
     ch = char(std::toupper(static_cast<unsigned char>(ch)));
   statusMenu = section.find("STATUS")!=std::string::npos && section.find("LOG")==std::string::npos;
   }
 
-  auto* menuSectionSymbol = vm.find_symbol_by_name(menuSection);
+  // The pages of ModOptions are not in the scripts, they take the frame of the options menu
+  const bool modPage = ModOptions::isMenu(section);
+  auto* menuSectionSymbol = vm.find_symbol_by_name(modPage ? std::string_view("MENU_OPTIONS") : menuSection);
   if(menuSectionSymbol!=nullptr) {
     menu = vm.init_instance<zenkit::IMenu>(menuSectionSymbol);
     } else {
     Tempest::Log::e("Cannot initialize menu ", menuSection, ": Symbol not found.");
     menu = std::make_shared<zenkit::IMenu>();
+    }
+
+  if(modPage) {
+    menu        = std::make_shared<zenkit::IMenu>(*menu);
+    menu->flags = menu->flags | zenkit::MenuFlag::SHOW_INFO;
+    menu->default_ingame  = 0;
+    menu->default_outgame = 0;
     }
 
   back = Resources::loadTexture(menu->back_pic);
@@ -294,6 +303,10 @@ int32_t GameMenu::numQuests(const QuestLog* ql, QuestStat st) {
   }
 
 void GameMenu::initItems() {
+  if(ModOptions::isMenu(section)) {
+    initModPage();
+    return;
+    }
   for(int i=0; i<zenkit::IMenu::item_count; ++i){
     if(menu->items[i].empty())
       continue;
@@ -319,6 +332,7 @@ void GameMenu::initItems() {
   initAndroidVideo();
   initExtraOptions();
   initExtraKeys();
+  initModEntry();
   quickLoadItem=nullptr;
   for(auto& item:hItems)
     if(item.handle!=nullptr && item.name=="MENUITEM_LOAD_SLOT0") quickLoadItem=&item;
@@ -577,6 +591,170 @@ void GameMenu::initExtraOptions() {
      "Traced sun shadows. Needs a GPU with ray tracing.", "ENGINE"},
     });
 #endif
+  }
+
+// The entry of the options menu that leads to the pages of ModOptions, below the last entry with a menu of its own
+void GameMenu::initModEntry() {
+  if(section!="MENU_OPTIONS")
+    return;
+  Item*  first=nullptr;
+  Item*  last =nullptr;
+  Item*  back =nullptr;
+  size_t end  =0;
+  int    step =0;
+  for(auto& item:hItems) {
+    if(item.handle==nullptr)
+      continue;
+    end=size_t(&item-hItems)+1;
+    const auto& h=*item.handle;
+    if(!(h.flags & zenkit::MenuItemFlag::SELECTABLE) || h.type!=zenkit::MenuItemType::TEXT)
+      continue;
+    if(h.on_sel_action[0]==int(zenkit::MenuItemSelectAction::BACK)) {
+      back=&item;
+      }
+    else if(h.on_sel_action[0]==int(zenkit::MenuItemSelectAction::START_MENU)) {
+      if(last!=nullptr)
+        step=h.pos_y-last->handle->pos_y;
+      if(first==nullptr)
+        first=&item;
+      last=&item;
+      }
+    }
+  if(first==nullptr || back==nullptr || end>=std::size(hItems))
+    return;
+  if(step<=0)
+    step=600;
+
+  const int firstY=first->handle->pos_y, lastY=last->handle->pos_y;
+  Item entry;
+  entry.name  ="OPENGOTHIC_MODOPTIONS_ENTRY";
+  entry.handle=std::make_shared<zenkit::IMenuItem>(*last->handle);
+  entry.img   =last->img;
+  // some mods have mod options of their own
+  const bool taken=vm->find_symbol_by_name("MENU_OPT_MOD")!=nullptr;
+  entry.handle->text[0]=taken ? std::string("OpenGothic") : std::string(UiText::tr("Mod options"));
+  entry.handle->text[1]=UiText::tr("Display, convenience, gameplay, graphics and weather.");
+  entry.handle->on_sel_action_s[0]=std::string(ModOptions::MenuName);
+  for(auto& e:entry.handle->on_event_action)
+    e=0;
+
+  // The value of a row stands below or beside its label and keeps that distance
+  auto rowY=[&](const Item& item) {
+    if(item.name.ends_with("_CHOICE") || item.name.ends_with("_SLIDER"))
+      for(const auto& label:hItems)
+        if(label.handle!=nullptr && item.name.size()==label.name.size()+7 && item.name.starts_with(label.name))
+          return label.handle->pos_y;
+    return item.handle->pos_y;
+    };
+  std::vector<int> rows(end), offset(end);
+  int              bottom=lastY+step, below=0;
+  for(size_t i=0;i<end;++i) {
+    if(hItems[i].handle==nullptr)
+      continue;
+    rows[i]  =rowY(hItems[i]);
+    offset[i]=hItems[i].handle->pos_y-rows[i];
+    if(&hItems[i]==back || rows[i]<firstY)
+      continue;
+    if(rows[i]>lastY)
+      rows[i]+=step;
+    if(rows[i]>bottom || (rows[i]==bottom && offset[i]>below)) {
+      bottom=rows[i];
+      below =offset[i];
+      }
+    }
+  // Closer together when the rows would reach the way back
+  const int   limit=back->handle->pos_y-400-below;
+  const float k    =(bottom>limit && limit>firstY) ? float(limit-firstY)/float(bottom-firstY) : 1.f;
+  auto        place=[&](int y) { return firstY+int(float(y-firstY)*k); };
+  for(size_t i=0;i<end;++i) {
+    if(hItems[i].handle==nullptr || &hItems[i]==back || rows[i]<firstY)
+      continue;
+    hItems[i].handle=std::make_shared<zenkit::IMenuItem>(*hItems[i].handle);
+    hItems[i].handle->pos_y=place(rows[i])+offset[i];
+    }
+  entry.handle->pos_y=place(lastY+step);
+
+  std::move_backward(last+1,hItems+end,hItems+end+1);
+  *(last+1)=std::move(entry);
+  }
+
+// The pages of ModOptions, in the fonts of the options menu the game or mod has
+void GameMenu::initModPage() {
+  for(auto& item:hItems)
+    item=Item();
+
+  std::string titleFont="font_old_20_white.tga", labelFont=titleFont, valueFont="font_old_10_white.tga";
+  std::string backText(UiText::tr("Back"));
+  for(auto& name:menu->items) {
+    auto* sym=name.empty() ? nullptr : vm->find_symbol_by_name(name);
+    if(sym==nullptr)
+      continue;
+    const auto h=vm->init_instance<zenkit::IMenuItem>(sym);
+    if(h->fontname.empty())
+      continue;
+    if(h->type==zenkit::MenuItemType::CHOICEBOX)
+      valueFont=h->fontname;
+    else if(h->type==zenkit::MenuItemType::TEXT && h->on_sel_action[0]==int(zenkit::MenuItemSelectAction::START_MENU))
+      labelFont=h->fontname;
+    else if(h->type==zenkit::MenuItemType::TEXT && (h->flags & zenkit::MenuItemFlag::SELECTABLE) &&
+            h->on_sel_action[0]==int(zenkit::MenuItemSelectAction::BACK) && !h->text[0].empty())
+      backText=h->text[0];
+    }
+
+  using Flag = zenkit::MenuItemFlag;
+  size_t index=0;
+  auto add=[&](std::string name, std::string_view text, std::string_view hint, int x, int y, int dimX, int dimY, Flag flags) -> Item& {
+    auto& item=hItems[index++];
+    item.name=std::move(name);
+    item.handle=std::make_shared<zenkit::IMenuItem>();
+    auto& h=*item.handle;
+    h.fontname=labelFont;
+    h.text[0]=std::string(text);
+    h.text[1]=std::string(hint);
+    h.pos_x=x; h.pos_y=y; h.dim_x=dimX; h.dim_y=dimY;
+    h.type =zenkit::MenuItemType::TEXT;
+    h.flags=flags;
+    return item;
+    };
+
+  const auto* page=ModOptions::find(section);
+  add("OPENGOTHIC_MODOPTIONS_HEADLINE",UiText::tr(page!=nullptr ? page->title : "Mod options"),"",
+      0,850,8192,500,Flag::CENTERED).handle->fontname=titleFont;
+
+  constexpr int top=1650, bottom=6700;
+  if(page==nullptr) {
+    int y=2300;
+    for(auto& p:ModOptions::pages()) {
+      auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),0,y,8192,500,Flag::SELECTABLE|Flag::CENTERED);
+      item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
+      item.handle->on_sel_action_s[0]=p.menu;
+      y+=700;
+      }
+    }
+  else {
+    const int step=std::min(600,(bottom-top)/std::max(1,int(page->options.size())));
+    int       y   =top;
+    for(auto& opt:page->options) {
+      const auto name=std::string("OPENGOTHIC_MODOPTION_")+opt.key;
+      const auto hint=ModOptions::help(opt);
+      // a selected label brings its value along, as in the menus of the scripts
+      add(name+"_LABEL",UiText::tr(opt.title),hint,700,y,4150,step,Flag::SELECTABLE|Flag::EFFECTS);
+      const bool range=opt.kind==ModOptions::Kind::Range;
+      auto& item=add(name,"",hint,4850,range ? y : y+120,range ? 1700 : 2500,range ? step : 350,Flag(0));
+      item.handle->fontname=valueFont;
+      item.handle->type    =range ? zenkit::MenuItemType::SLIDER : zenkit::MenuItemType::CHOICEBOX;
+      item.handle->on_chg_set_option_section=opt.section;
+      item.handle->on_chg_set_option        =opt.key;
+      item.option=&opt;
+      if(range)
+        item.img=Resources::loadTexture("MENU_SLIDER_BACK.TGA");
+      updateItem(item);
+      y+=step;
+      }
+    }
+
+  auto& back=add("OPENGOTHIC_MODOPTIONS_BACK",backText,"",1000,6850,6192,500,Flag::SELECTABLE|Flag::CENTERED);
+  back.handle->on_sel_action[0]=int(zenkit::MenuItemSelectAction::BACK);
   }
 
 void GameMenu::initExtraKeys() {
@@ -939,6 +1117,8 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
     tRect.h = std::max(tRect.h, fnt.pixelSize());
     }
 
+  if(int rgb=0; hItem.option!=nullptr && hItem.option->kind==ModOptions::Kind::Color && ModOptions::color(hItem.state,rgb))
+    fnt = fnt.tinted(Color(float((rgb>>16)&0xFF)/255.f, float((rgb>>8)&0xFF)/255.f, float(rgb&0xFF)/255.f, 1.f));
   fnt.drawText(p, tRect.x,tRect.y, tRect.w, tRect.h,
                textBuf.data(), txtAlign, hItem.scroll);
   }
@@ -992,6 +1172,12 @@ void GameMenu::drawSlider(Painter& p, Item& it, int x, int y, int sw, int sh) {
     return;
 
   float v  = Gothic::settingsGetF(sec, opt);
+  if(it.option!=nullptr) {
+    v=float(it.state.index)/float(std::max<size_t>(1,it.state.values.size()-1));
+    auto fnt=getTextFont(it);
+    fnt.drawText(p,x+sw+fnt.pixelSize()/2,y+(sh+fnt.pixelSize())/2,ModOptions::valueText(*it.option,it.state));
+    p.setBrush(*slider);
+    }
   if(it.name=="ANDROID_SCALE") {
     v=(std::clamp(v,50.f,100.f)-50.f)/50.f;
     getTextFont(it).drawText(p,x+sw+8,y+getTextFont(it).pixelSize(),string_frm(Gothic::settingsGetI(sec,opt),"%"));
@@ -1557,6 +1743,11 @@ void GameMenu::dragMouse(Point pos) {
   if(rect.w<=knob || sec.empty() || opt.empty())
     return;
   const float value = std::clamp(float(pos.x-rect.x-knob/2)/float(rect.w-knob),0.f,1.f);
+  if(mouseSlider->option!=nullptr) {
+    ModOptions::write(*mouseSlider->option,mouseSlider->state,int(std::round(value*float(mouseSlider->state.values.size()-1))));
+    update();
+    return;
+    }
   if(choice) {
     const int count = int(strEnumSize(mouseSlider->handle->text[0]));
     if(count==0)
@@ -1824,7 +2015,7 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
         exitFlag = true;
         break;
       case zenkit::MenuItemSelectAction::START_MENU:
-        if(vm->find_symbol_by_name(onSelAction_S[i]) != nullptr)
+        if(vm->find_symbol_by_name(onSelAction_S[i]) != nullptr || ModOptions::isMenu(onSelAction_S[i]))
           owner.pushMenu(new GameMenu(owner,keyCodec,*vm,onSelAction_S[i],keyClose()));
         break;
       case zenkit::MenuItemSelectAction::START_ITEM:
@@ -1876,6 +2067,15 @@ void GameMenu::execChgOption(Item &item, int slideDx) {
   if(sec.empty() || opt.empty())
     return;
 
+  if(item.option!=nullptr) {
+    auto& st=item.state;
+    if(slideDx!=0)
+      ModOptions::write(*item.option,st,st.index+slideDx);
+    else if(item.handle->type==zenkit::MenuItemType::CHOICEBOX)
+      ModOptions::write(*item.option,st,(st.index+1)%int(st.values.size()));
+    item.value=st.index;
+    return;
+    }
   if(item.name=="ANDROID_SCALE") {
     if(slideDx!=0) Gothic::settingsSetI(sec,opt,std::clamp(Gothic::settingsGetI(sec,opt)+slideDx*5,50,100));
     return;
@@ -2031,6 +2231,12 @@ void GameMenu::execCommands(std::string str, bool isClick, KeyCodec::Action hint
 
 void GameMenu::updateItem(GameMenu::Item &item) {
   auto& it   = item.handle;
+  if(item.option!=nullptr) {
+    item.state = ModOptions::read(*item.option);
+    item.value = item.state.index;
+    it->text[0] = item.state.text;
+    return;
+    }
   item.value = Gothic::settingsGetI(it->on_chg_set_option_section, it->on_chg_set_option);
   if(item.name=="ANDROID_QUICKSAVES")
     item.value=std::clamp(item.value,0,20);

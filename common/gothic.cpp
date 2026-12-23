@@ -257,7 +257,11 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "zVobFarClipZScale", 1.f);
   defaults->set("ENGINE", "antiAliasing", 2);
   defaults->set("ENGINE", "globalIllumination", 1);
+  // A method of -gi for this game, -1 leaves it to globalIllumination
+  defaults->set("ENGINE", "giMethod", -1);
   defaults->set("ENGINE", "rtShadows", 0);
+  defaults->set("PATCHES", "diveAngle",       65);
+  defaults->set("PATCHES", "logColor",        "FFC040");
   defaults->set("PATCHES", "bloom",           0);
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);
@@ -1341,6 +1345,9 @@ void Gothic::detectGothicVersion() {
   }
 
 void Gothic::setupSettings() {
+  // a shorter time between autosaves counts from now, not after the next one
+  autosaveLeft = std::min(autosaveLeft,int64_t(std::max(1,settingsGetI("PATCHES","autosaveMinutes")))*60*1000);
+
   if(game!=nullptr)
     game->setupSettings();
 
