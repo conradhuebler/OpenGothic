@@ -22,6 +22,10 @@ layout(binding = 5, std430) readonly buffer SsboLighting {
   LightSource lights[];
   };
 layout(binding = 12) uniform texture2D irradiance;
+// characters and other moving things, see window_figure.frag; bound and read only if more.y of the pane is set
+layout(binding = 13) uniform texture2D  figureAlbedo;
+layout(binding = 14) uniform utexture2D figureNormal;
+layout(binding = 15) uniform texture2D  figureDistance;
 #endif
 
 layout(location = 0) in vec3     inPos;
@@ -217,6 +221,32 @@ vec3 lampFlames(const WindowPane p, vec3 start, vec3 dir, float maxDist) {
   return ret;
   }
 
+// Something that moves between the pane and what the level has along the ray: furniture of the room hides it, the wall
+// behind the pane does not. -1 in w if there is none
+vec4 figureAt(const WindowPane p, vec3 pos, vec3 view, float farthest, bool outdoor) {
+  if(p.more.y<=0.0)
+    return vec4(0,0,0,-1);
+  const ivec2 px = ivec2(gl_FragCoord.xy);
+  const vec4  c  = texelFetch(figureAlbedo, px, 0);
+  if(c.a<=0.0)
+    return vec4(0,0,0,-1);
+  const float dist = texelFetch(figureDistance, px, 0).r;
+  const float wall = length(pos - scene.camPos);
+  // nearer than the pane stands in front of it and is drawn there as everywhere else
+  if(dist<wall+2.0 || dist>wall+farthest+1.0)
+    return vec4(0,0,0,-1);
+  const vec3 nr     = decodeNormal(texelFetch(figureNormal, px, 0).r);
+  const vec3 at     = scene.camPos + view*dist;
+  const vec3 albedo = textureAlbedo(c.rgb);
+  vec3 ret = litSurface(p, at, nr, albedo);
+  if(outdoor) {
+    const float sun = max(dot(nr, scene.lightDir), 0.0);
+    if(sun>0.0 && !isBlocked(at + nr*2.0, scene.lightDir, 500000.0))
+      ret += albedo*scene.lightColor*(sun*Fd_Lambert*scene.exposure);
+    }
+  return vec4(ret, dist);
+  }
+
 // The room of the level behind the wall. Nothing beyond the room is shown: the ray ends where it leaves its box
 vec3 realRoom(const WindowPane p, vec3 pos, vec3 view) {
   const vec3 n    = normalize(vec3(p.normal.x, 0, p.normal.z));
@@ -238,6 +268,9 @@ vec3 realRoom(const WindowPane p, vec3 pos, vec3 view) {
   const float tBox = max(min(min(t3.x,t3.y),t3.z), 1.0);
 
   const vec4 hit = traceLevel(p, pos + view*skip, view, tBox, false);
+  const vec4 fig = figureAt(p, pos, view, skip + (hit.w>=0.0 ? hit.w : tBox), false);
+  if(fig.w>=0.0)
+    return fig.rgb + lampFlames(p, pos + view*skip, view, fig.w - length(pos + view*skip - scene.camPos));
   const vec3 lit = lampFlames(p, pos + view*skip, view, hit.w>=0.0 ? hit.w : tBox);
   if(hit.w>=0.0)
     return hit.rgb + lit;
@@ -251,6 +284,9 @@ vec3 realStreet(const WindowPane p, vec3 pos, vec3 view) {
   const vec3  n    = normalize(vec3(p.normal.x, 0, p.normal.z));
   const float skip = (p.boxLo.w+2.0)/max(-dot(view,n), 0.1);
   const vec4  hit  = traceLevel(p, pos + view*skip, view, 100000.0, true);
+  const vec4  fig  = figureAt(p, pos, view, skip + (hit.w>=0.0 ? hit.w : 100000.0), true);
+  if(fig.w>=0.0)
+    return fig.rgb;
   if(hit.w<0.0)
     return view.y>-0.02 ? skyColor(view) : skyColor(vec3(0,1,0))*0.15;
   return mix(skyColor(vec3(view.x, 0, view.z)), hit.rgb, exp(-hit.w/30000.0));

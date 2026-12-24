@@ -89,6 +89,13 @@ class WorldView {
 
     bool updateLights(const gtime gameTime);
     bool updateRtScene();
+    void findFigures(std::vector<uint32_t>& out, const Tempest::Vec3& near, float range,
+                     const std::function<bool(const Tempest::Vec3&, float)>& wanted) const {
+      visuals.findFigures(out, near, range, wanted);
+      }
+    void drawFigures(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const std::vector<uint32_t>& figures) {
+      visuals.drawFigures(cmd, figures);
+      }
     bool replaceTexture(const Tempest::Texture2d& source, const Tempest::Texture2d& replacement);
 
     void updateFrustrum (const Frustrum fr[]);

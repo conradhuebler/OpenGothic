@@ -5,6 +5,7 @@
 #include "drawcommands.h"
 #include "instancestorage.h"
 
+#include <functional>
 #include <unordered_set>
 
 class SceneGlobals;
@@ -90,6 +91,12 @@ class VisualObjects final {
     void drawShadow     (Tempest::Encoder<Tempest::CommandBuffer>& cmd, int layer, uint8_t types = DrawCommands::AllTypes);
     void drawVsm        (Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     void drawHiZ        (Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+
+    // Objects that move or are animated (characters, doors, chests), which the traced scene does not hold: a window
+    // that shows a room draws them a second time, see WindowGlass
+    void findFigures(std::vector<uint32_t>& out, const Tempest::Vec3& near, float range,
+                     const std::function<bool(const Tempest::Vec3&, float)>& wanted) const;
+    void drawFigures(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const std::vector<uint32_t>& figures);
 
     bool updateRtScene(RtScene& out);
     bool replaceTexture(const Tempest::Texture2d& source, const Tempest::Texture2d& replacement);

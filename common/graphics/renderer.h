@@ -174,6 +174,7 @@ class Renderer final {
     GrassBend                 grassBend;
     HeatHaze                  heatHaze;
     WindowGlass               windowGlass;
+    WindowGlass::FigureLayer  windowFigures;
 
     struct Settings {
       uint32_t       shadowResolution   = 2048;

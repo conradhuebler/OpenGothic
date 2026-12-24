@@ -17,6 +17,7 @@ using namespace Tempest;
 static const float  PaintedDist = 7000;  // cm
 static const float  GlassDist   = 14000;
 static const float  PeopleDist  = 800;   // behind a window
+static const float  FigureDist  = 3000;  // from the eye to a window that shows people, and from there to them outside
 static const size_t MaxVertices = 16384;
 static const int    Looks       = 8;     // panes looked at anew per frame
 
@@ -217,6 +218,8 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
   paneGpu.clear();
   vert.clear();
   draws.clear();
+  apertures.clear();
+  figures.clear();
   uploaded = false;
 
   const WindowData* d = world.windowData();
@@ -359,10 +362,70 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       const Vec3& v = data->vertices[p.firstVertex+i];
       vert.emplace_back(v.x, v.y, v.z, id);
       }
+    // somebody can be seen in a room from outside, or outside from a room, if the pane faces the eye and is near
+    const Vec3 toEye = camera - p.center;
+    if(real!=nullptr && it.dist<FigureDist && Vec3::dotProduct(toEye, p.normal)>0 &&
+       (kind==Street || kind==Room) && p.style!=WindowData::Stained) {
+      Aperture a;
+      a.center = p.center;
+      a.into   = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z))*(-1.f);
+      a.side   = Vec3::normalize(Vec3::crossProduct(a.into, Vec3(0,1,0)));
+      a.radius = p.u.length() + p.v.length();
+      if(kind==Street) {
+        a.lo = real->lo;
+        a.hi = real->hi;
+        } else {
+        a.lo = Vec3(-FigureDist, -FigureDist, real->wall);
+        a.hi = Vec3( FigureDist,  FigureDist, FigureDist);
+        }
+      apertures.push_back(a);
+      }
     paneGpu.push_back(g);
     draws.back().paneCount++;
     draws.back().vertexCount += p.vertexCount;
     }
+
+  findFigures(view, camera);
+  if(!figures.empty())
+    for(auto& i:paneGpu)
+      i.more.y = 1;
+  }
+
+void WindowGlass::findFigures(const WorldView& view, const Vec3& camera) {
+  if(apertures.empty() || Shaders::inst().windowPaneRq.isEmpty())
+    return;
+  // no window shows anybody farther off than twice FigureDist, give or take the size of a figure
+  view.findFigures(figures, camera, 2.f*FigureDist+500.f, [this, &camera](const Vec3& pos, float r) {
+    const Vec3  toFig = pos - camera;
+    const float far   = toFig.length();
+    for(auto& a:apertures) {
+      const Vec3 rel = pos - a.center;
+      const Vec3 at(Vec3::dotProduct(rel,a.side), rel.y, Vec3::dotProduct(rel,a.into));
+      if(at.x<a.lo.x-r || at.x>a.hi.x+r || at.y<a.lo.y-r || at.y>a.hi.y+r || at.z<a.lo.z-r || at.z>a.hi.z+r)
+        continue;
+      // and it has to lie behind the pane as seen from the eye
+      const Vec3  toPane = a.center - camera;
+      const float near   = toPane.length();
+      if(far<=r || near<=a.radius)
+        return true;
+      const float open  = std::asin(a.radius/near) + std::asin(r/far);
+      const float angle = std::acos(std::clamp(Vec3::dotProduct(toPane,toFig)/(near*far), -1.f, 1.f));
+      if(angle<=open)
+        return true;
+      }
+    return false;
+    });
+  }
+
+void WindowGlass::drawFigures(Encoder<CommandBuffer>& cmd, WorldView& view, FigureLayer& layer) {
+  if(figures.empty())
+    return;
+  cmd.setDebugMarker("Window figures");
+  cmd.setFramebuffer({{layer.albedo,   Vec4(), Tempest::Preserve},
+                      {layer.normal,   Vec4(), Tempest::Preserve},
+                      {layer.distance, Vec4(), Tempest::Preserve}},
+                     {layer.depth, 1.f, Tempest::Discard});
+  view.drawFigures(cmd, figures);
   }
 
 void WindowGlass::upload(uint8_t fId) {
@@ -401,7 +464,8 @@ void WindowGlass::drawLight(Encoder<CommandBuffer>& cmd, uint8_t fId, const Ligh
   }
 
 void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene, const Attachment& skyLut,
-                            const StorageImage& irradiance, Attachment& color, ZBuffer& depth) {
+                            const StorageImage& irradiance, const FigureLayer& figureLayer, Attachment& color,
+                            ZBuffer& depth) {
   if(isEmpty())
     return;
   upload(fId);
@@ -425,6 +489,15 @@ void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const Scen
     cmd.setBinding(10, scene.rtScene.ibo);
     cmd.setBinding(11, scene.rtScene.rtDesc);
     cmd.setBinding(12, irradiance);
+    if(!figures.empty()) {
+      cmd.setBinding(13, figureLayer.albedo,   Sampler::nearest());
+      cmd.setBinding(14, figureLayer.normal,   Sampler::nearest());
+      cmd.setBinding(15, figureLayer.distance, Sampler::nearest());
+      } else {
+      cmd.setBinding(13, Resources::fallbackBlack());
+      cmd.setBinding(14, Resources::fallbackImage());
+      cmd.setBinding(15, Resources::fallbackBlack());
+      }
     }
   for(auto& i:draws) {
     if(textures[i.texture]==nullptr)

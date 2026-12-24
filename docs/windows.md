@@ -57,10 +57,34 @@ bindless textures, the pane traces the view on from behind that wall.
 - **Seen from the room:** the street, the houses opposite and the sky, lit by sun or moon with a shadow ray.
 - **Nothing outside the room is shown:** the ray ends where it leaves the measured box of the room. A gap in the box is
   filled with plaster.
-- **Not shown:** people and animals, doors, chests, beds and other things one can use or that move, particles (fire,
-  smoke), rain. The traced scene holds the level and the static objects only.
+- **People and movable things** are not part of the traced scene (it holds the level and the static objects only); they
+  are drawn a second time for the windows, see below.
+- **Not shown:** particles (fire, smoke), rain, ghosts and other see-through materials.
 - **Fallback:** without ray query, with `realRooms=0`, or where there is no room, the computed room below is shown.
 - **Traced scene:** if nothing else needed it, it is now built for the windows.
+
+## People and movable things behind a window
+
+With `realRooms`, whoever is in a real room behind a pane, or in the street in front of the window of a room, is seen in
+that window: people, animals, what they wear and hold, doors, chests and other movable or animated objects.
+
+- **How:** these objects are rasterised once more into an off-screen layer (colour, normal, distance, own depth), with
+  the vertex shader of the game (`shader/materials/main.vert`, `-DWINDOW_FIGURE`) and the same instance data, so the
+  pose is the drawn one, with `smoothAnims`, `footIk` and the rest. The pane shader takes a pixel of the layer only if
+  it lies behind the pane and nearer than what the traced room has along that view ray. So furniture and walls of the
+  room hide people, the wall behind the pane does not, and frames, lead lines and things in front of the window stay in
+  front. They are lit like the room: its lamps with ray traced shadows, outside also sun or moon.
+- **When:** only for panes with a real room (or real outside) that face the eye and are at most 30 m away, and only for
+  objects that lie in that room, or in the cone behind such a pane. Without such an object nothing is drawn. Whether a
+  wall hides the window itself is not tested.
+- **Unchanged:** game play, the main view's depth and shadows, and all other passes. There is no setting of its own.
+
+What is missing:
+
+- They cast no shadow in the window, neither on the room nor on each other.
+- Rooms are dim by day, so somebody in them is faint then. At night in a lit room they are easy to see.
+- No motion vectors of their own: with TAA, DLSS or FSR a moving figure in a window may smear. Not looked at.
+- Only full detail meshes; texture scrolling is not applied to them.
 
 What is faked:
 
@@ -102,6 +126,18 @@ What is faked:
   probing all windows of the level takes 8 ms once. These runs already built the traced scene for global illumination; its
   cost where only the windows ask for it was not measured.
 
+## Checked for people behind windows (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, Khorinis)
+
+- Off and on from the same moment, 12:00 and 23:00: harbour pub (guests), Bosper's house, a harbour hut (somebody
+  asleep), and from an upper room a passer-by in the street.
+- A diagnostic build painted what comes from the layer: cut off at frame and lead lines, lower parts hidden by the room;
+  skinned bodies, morphed heads, weapons and movable objects of harbour huts all arrive.
+- The run with `-rt 0` starts and shows the windows as before.
+- Cost at the harbour pub at night (about 60 to 75 objects drawn): 0.02 to 0.03 ms of GPU time for the layer, the pane
+  pass grows by at most 0.02 ms, frame time unchanged within noise (vsync limited, about 60 fps). The search for the
+  objects takes about 0.25 ms of CPU time per frame. The layer takes 16 bytes per rendered pixel (76 MB at 3440x1384),
+  allocated when first needed and kept.
+
 ## Not checked or open
 
 - `realRooms`: not walked past by a person; flicker or popping while moving was not looked at. Not seen: Old Camp, ship,
@@ -109,6 +145,9 @@ What is faked:
 - `realRooms`: rooms are dim by day, as they are inside. A window of a real room is dark at night while its lamps are out.
 - `realRooms`: a small alcove counts as a room too, and then fills the window from close by.
 
+- People behind windows: not watched in motion by a person (walking, popping at the 30 m limit, smearing with TAA).
+  A door, a chest or a bed was not singled out in a screenshot: movable objects arrive, but which one is which was not
+  checked. Animals, other worlds, upscalers and Vulkan validation were not looked at. Android not built.
 - Nothing was tested by a person.
 - Not seen: glass with a room behind, moonlight through a window, ship windows, Old Camp windows, Velaya, Odyssee's
   painted windows, path tracing, Android (not built).

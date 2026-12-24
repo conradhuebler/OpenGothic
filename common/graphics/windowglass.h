@@ -36,9 +36,18 @@ class WindowGlass final {
       };
 
     void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted, bool rooms);
-    void clear() { draws.clear(); paneGpu.clear(); vert.clear(); }
+    void clear() { draws.clear(); paneGpu.clear(); vert.clear(); figures.clear(); }
 
     bool isEmpty() const { return paneGpu.empty(); }
+
+    // Characters and other things that move are not part of the traced scene. Those in a room behind a pane, or out
+    // in front of the window of a room, are drawn once more into a layer of their own, which drawPanes reads
+    struct FigureLayer {
+      Tempest::Attachment albedo, normal, distance;
+      Tempest::ZBuffer    depth;
+      };
+    bool hasFigures() const { return !figures.empty(); }
+    void drawFigures(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view, FigureLayer& layer);
 
     // coloured light onto the surfaces around the windows; added to the lit picture
     struct LightInput {
@@ -53,7 +62,7 @@ class WindowGlass final {
     // translucent things, so that flames, smoke and rays of light stay in front
     void drawPanes(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene,
                    const Tempest::Attachment& skyLut, const Tempest::StorageImage& irradiance,
-                   Tempest::Attachment& color, Tempest::ZBuffer& depth);
+                   const FigureLayer& figureLayer, Tempest::Attachment& color, Tempest::ZBuffer& depth);
 
   private:
     // as shader/window/window.glsl reads it
@@ -83,6 +92,13 @@ class WindowGlass final {
       uint32_t      lampsAt  = 0;  // frame the lamps were chosen
       };
 
+    // a pane in sight that shows the level as it is, and so may show somebody
+    struct Aperture {
+      Tempest::Vec3 center, side, into;
+      Tempest::Vec3 lo, hi;          // where to look for them: along side, up, into
+      float         radius = 0;
+      };
+
     struct State {
       int8_t   kind      = -1;
       float    sun       = -1;
@@ -103,6 +119,7 @@ class WindowGlass final {
     void look(World& world, size_t pane);
     void findRooms(World& world);
     static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, Behind& out);
+    void findFigures(const WorldView& view, const Tempest::Vec3& camera);
     void chooseLamps(const WorldView& view, const WindowData::Pane& pane, Kind kind, Behind& b) const;
     void upload(uint8_t fId);
 
@@ -115,6 +132,8 @@ class WindowGlass final {
     std::vector<Gpu>           paneGpu;
     std::vector<Tempest::Vec4> vert;     // w: pane
     std::vector<Draw>          draws;
+    std::vector<Aperture>      apertures;
+    std::vector<uint32_t>      figures;    // of VisualObjects, this frame
     std::vector<const Tempest::Texture2d*> textures;
     uint32_t                   frame    = 0;
     uint64_t                   lastTick = 0;

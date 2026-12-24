@@ -17,7 +17,13 @@ layout(local_size_x = 64) in;
 layout(triangles, max_vertices = MaxVert, max_primitives = MaxPrim) out;
 #endif
 
-#if defined(VIRTUAL_SHADOW)
+#if defined(WINDOW_FIGURE)
+// one object drawn again for a window, see common/graphics/windowglass.h: the draw names it, no visibility pass
+layout(push_constant, std430) uniform Push {
+  uint      instanceId;
+  uint      alphaTest;
+  } push;
+#elif defined(VIRTUAL_SHADOW)
 layout(push_constant, std430) uniform Push {
   uint      commandId;
   } push;
@@ -325,6 +331,9 @@ void meshShader(const uvec4 task) {
 #endif
 
 void main() {
+#if defined(WINDOW_FIGURE)
+  vertexShader(uvec4(push.instanceId, gl_InstanceIndex, 0, 0));
+#else
 #if defined(INDEXED_MESHLET)
   const uint workIndex = uint(gl_VertexIndex) >> 6u;
 #elif defined(GL_VERTEX_SHADER)
@@ -349,5 +358,6 @@ void main() {
   vertexShader(task);
 #else
   meshShader(task);
+#endif
 #endif
   }

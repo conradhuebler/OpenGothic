@@ -31,6 +31,7 @@ class DrawClusters {
     static_assert(sizeof(Cluster)==48);
 
     Cluster& operator[](size_t i) { return clusters[i]; }
+    const Cluster& operator[](size_t i) const { return clusters[i]; }
     size_t   size() const { return clusters.size(); }
     void     markClusters(size_t id, size_t count = 1);
 

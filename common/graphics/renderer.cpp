@@ -1030,10 +1030,20 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
 
   drawGWater(cmd, wview);
 
+  if(windowGlass.hasFigures()) {
+    const auto size = sceneLinear.size();
+    usesAttachment(windowFigures.albedo,   TextureFormat::RGBA8, size);
+    usesAttachment(windowFigures.normal,   TextureFormat::R32U,  size);
+    usesAttachment(windowFigures.distance, TextureFormat::R32F,  size);
+    usesZBuffer(windowFigures.depth, zBufferFormat, uint32_t(size.w), uint32_t(size.h));
+    windowGlass.drawFigures(cmd, wview, windowFigures);
+    }
+
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("Sun&Moon");
   drawSunMoon(cmd, wview);
-  windowGlass.drawPanes(cmd, fId, wview.sceneGlobals(), sky.viewCldLut, sky.irradianceLut, sceneLinear, zbuffer);
+  windowGlass.drawPanes(cmd, fId, wview.sceneGlobals(), sky.viewCldLut, sky.irradianceLut, windowFigures,
+                        sceneLinear, zbuffer);
   cmd.setDebugMarker("Translucent");
   wview.drawTranslucent(cmd, fId);
 

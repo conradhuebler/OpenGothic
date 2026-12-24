@@ -4,6 +4,8 @@
 #include <cassert>
 
 #include "graphics/mesh/submesh/animmesh.h"
+#include "graphics/sceneglobals.h"
+#include "graphics/shaders.h"
 #include "gothic.h"
 
 using namespace Tempest;
@@ -621,6 +623,65 @@ void VisualObjects::notifyTlas(const Material& m, RtScene::Category cat) {
 
 void VisualObjects::postFrameupdate() {
   instanceMem.join();
+  }
+
+void VisualObjects::findFigures(std::vector<uint32_t>& out, const Vec3& near, float range,
+                                const std::function<bool(const Vec3&, float)>& wanted) const {
+  for(size_t i=0; i<objects.size(); ++i) {
+    auto& obj = objects[i];
+    if(obj.type!=DrawCommands::Movable && obj.type!=DrawCommands::Animated && obj.type!=DrawCommands::Morph)
+      continue;
+    // the level has many objects: most are far off, which the object alone can tell
+    if((Vec3(obj.pos[3][0],obj.pos[3][1],obj.pos[3][2])-near).quadLength()>range*range)
+      continue;
+    if(obj.isEmpty() || obj.isGhost)
+      continue;
+    if(obj.alpha!=Material::Solid && obj.alpha!=Material::AlphaTest)
+      continue;
+    auto& cx = clustersMem[obj.clusterId];
+    if(wanted(cx.pos, cx.r))
+      out.push_back(uint32_t(i));
+    }
+  }
+
+void VisualObjects::drawFigures(Encoder<CommandBuffer>& cmd, const std::vector<uint32_t>& figures) {
+  auto& shaders = Shaders::inst();
+  for(auto id:figures) {
+    auto& obj = objects[id];
+    auto& bx  = *obj.bucketId;
+
+    // bindings as shader/materials/main.vert has them
+    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, clustersMem.ssbo()); // unused: the object is told by the push constant
+    cmd.setBinding(2, instanceMem.ssbo());
+    cmd.setBinding(3, bucketsMem.ssbo());
+    if(bx.staticMesh!=nullptr) {
+      cmd.setBinding(4, bx.staticMesh->ibo8);
+      cmd.setBinding(5, bx.staticMesh->vbo);
+      } else {
+      cmd.setBinding(4, bx.animMesh->ibo8);
+      cmd.setBinding(5, bx.animMesh->vbo);
+      }
+    if(bx.mat.hasFrameAnimation())
+      cmd.setBinding(6, *bx.mat.frames[size_t(scene.tickCount/bx.mat.texAniFPSInv)%bx.mat.frames.size()]); else
+      cmd.setBinding(6, *bx.mat.tex);
+    cmd.setBinding(7, Sampler::anisotrophy());
+    if(obj.type==DrawCommands::Morph) {
+      cmd.setBinding(10, *bx.staticMesh->morph.index);
+      cmd.setBinding(11, *bx.staticMesh->morph.samples);
+      }
+
+    struct Push {
+      uint32_t instanceId;
+      uint32_t alphaTest;
+      } push;
+    push.instanceId = uint32_t(obj.objInstance.offsetId<InstanceDesc>());
+    push.alphaTest  = obj.alpha==Material::AlphaTest ? 1 : 0;
+    cmd.setPushData(push);
+    cmd.setPipeline(obj.type==DrawCommands::Animated ? shaders.windowFigureSkin :
+                    obj.type==DrawCommands::Morph    ? shaders.windowFigureMorph : shaders.windowFigure);
+    cmd.draw(nullptr, 0, PackedMesh::MaxInd, obj.iboOff/PackedMesh::MaxInd, obj.iboLen/PackedMesh::MaxInd);
+    }
   }
 
 bool VisualObjects::updateRtScene(RtScene& out) {

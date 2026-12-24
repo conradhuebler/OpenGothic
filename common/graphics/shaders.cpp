@@ -421,6 +421,19 @@ void Shaders::compileShaders() noexcept {
       auto vs = shaderSource("window_pane.vert.sprv");
       auto fs = shaderSource("window_pane_rq.frag.sprv");
       windowPaneRq = device.pipeline(Triangles, pane, device.shader(vs.data,vs.len), device.shader(fs.data,fs.len));
+
+      // characters and other moving things seen through a window, into a layer of their own
+      RenderState figure;
+      figure.setCullFaceMode (RenderState::CullMode::Front);
+      figure.setZTestMode    (RenderState::ZTestMode::LEqual);
+      auto figurePso = [&](std::string_view name) {
+        auto vs = shaderSource(name);
+        auto fs = shaderSource("window_figure.frag.sprv");
+        return device.pipeline(Triangles, figure, device.shader(vs.data,vs.len), device.shader(fs.data,fs.len));
+        };
+      windowFigure      = figurePso("window_figure.vert.sprv");
+      windowFigureSkin  = figurePso("window_figure_skin.vert.sprv");
+      windowFigureMorph = figurePso("window_figure_morph.vert.sprv");
       }
 
     // far sides of boxes, so that the camera may stand inside
