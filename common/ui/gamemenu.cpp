@@ -727,9 +727,9 @@ void GameMenu::initModPage() {
     // two columns, the game on the left, its looks on the right
     auto&      opt  = ModOptions::quality();
     const auto hint = ModOptions::help(opt);
-    add("OPENGOTHIC_MODOPTION_quality_LABEL",UiText::tr(opt.title),hint,1500,1500,3000,500,
+    add("OPENGOTHIC_MODOPTION_quality_LABEL",UiText::tr(opt.title),hint,1500,1400,3000,500,
         Flag::SELECTABLE|Flag::EFFECTS).row=&opt;
-    auto& preset=add("OPENGOTHIC_MODOPTION_quality","",hint,4700,1620,2500,350,Flag(0));
+    auto& preset=add("OPENGOTHIC_MODOPTION_quality","",hint,4700,1520,2500,350,Flag(0));
     preset.handle->fontname=valueFont;
     preset.handle->type    =zenkit::MenuItemType::CHOICEBOX;
     preset.handle->on_chg_set_option_section="PATCHES";
@@ -741,8 +741,8 @@ void GameMenu::initModPage() {
     static const char* headings[] = {"Playing","Picture and world"};
     for(int column=0; column<2; ++column) {
       const int x=column*4096;
-      add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,2050,4096,500,Flag::CENTERED).handle->fontname=valueFont;
-      int y=2550;
+      add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,2100,4096,500,Flag::CENTERED).handle->fontname=valueFont;
+      int y=2600;
       for(auto& p:ModOptions::pages()) {
         if(p.column!=column)
           continue;
