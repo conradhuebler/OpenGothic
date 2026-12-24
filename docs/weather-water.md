@@ -183,6 +183,13 @@ Part of `waterRipples` and `waterFoam`, no setting of its own.
   Khorinis, Jharkendar and Velaya. Rivers drawn without the water group keep their look. Waves of the mesh are
   unchanged.
 - **Cost:** a load-time pass of 1 to 10 ms in its own thread; per water pixel a loop over six entries, more only near
-  a fall and on flowing water. Frame time not measured.
+  a fall and on flowing water. Measured (3440x1384, RTX 5070 Ti) at the Khorinis pond: water pass 0.50 ms instead
+  of 0.36 ms. Cost on flowing water not measured.
+- **Checked by the AI in the game window** (temporary camera hook, not committed): Khorinis pond with and without the
+  inflow (foam and choppy water at the foot; the rings are faint in stills); desert river of Odyssee, three places,
+  two frames 60 ms apart from above: the ripple pattern moves downstream at about 1 m/s, 0 to 14 degrees off the
+  direction of the texture. The direction computed from the world files points downhill on nearly all moving water.
+- **Limits:** in the Valley of Mines the river has a second, moving texture drawn over the water, which hides most of
+  the ripples. In the clear, shallow desert river the drift is hard to see from a distance.
 
-State: builds; feet checked against the world files; **not tested** in the game.
+State: builds; **not tested** by a person, neither in play nor while walking or turning.
