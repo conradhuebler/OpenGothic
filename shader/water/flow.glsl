@@ -86,7 +86,7 @@ Inflow waterInflow(vec3 pos, float minLength) {
     const float fade = (1.0 - dist/f.w)*(1.0 - dist/f.w);
 
     const vec3 len   = vec3(170.0, 97.0, 53.0);
-    const vec3 slope = vec3(0.10, 0.08, 0.06);
+    const vec3 slope = vec3(0.14, 0.11, 0.08);
     for(int j=0; j<3; ++j) {
       const float k     = 2.0*M_PI/len[j];
       const float speed = round(sqrt(981.0*k)*512.0/(2.0*M_PI)) * (2.0*M_PI/512.0);

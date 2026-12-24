@@ -707,7 +707,7 @@ void mainWater(vec4 t) {
     slope *= min(scene.waterRipples, 1.0);
     const vec3 level = wx.normal/max(wx.normal.y,0.001);
     wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));
-    refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(slope.x, 0, slope.y)*0.5);
+    refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(slope.x, 0, slope.y)*0.8);
     }
 
   if(scene.weather.x>0.0) {
@@ -745,7 +745,7 @@ void mainWater(vec4 t) {
     // Streaks follow the lines of equal depth, and the wave crests where the coast map knows them
     float       lay   = min(depth, 300.0)*0.035 + wx.offset.y*0.015 + coast.travelTime*coast.sea*2.5;
     if(inflow.foam>0.0) {
-      cover = max(cover, 0.85*inflow.foam*min(scene.waterFoam, 1.0));
+      cover = max(cover, 0.75*inflow.foam*min(scene.waterFoam, 1.0));
       lay   = inflow.lay;
       }
     // Foam lies on the water and goes where the water goes: sideways with the chop, to the shore and back
