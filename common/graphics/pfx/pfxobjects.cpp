@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "graphics/sceneglobals.h"
+#include "gothic.h"
 
 #include "pfxbucket.h"
 #include "particlefx.h"
@@ -48,9 +49,13 @@ void PfxObjects::tick(uint64_t ticks) {
   lastUpdate = ticks;
   }
 
+float PfxObjects::range() {
+  return viewRage*Gothic::settingsDistanceFactor();
+  }
+
 bool PfxObjects::isInPfxRange(const Vec3& pos) const {
   auto dp = viewerPos-pos;
-  return dp.quadLength()<viewRage*viewRage;
+  return dp.quadLength()<range()*range();
   }
 
 void PfxObjects::preFrameUpdate(uint8_t fId) {
