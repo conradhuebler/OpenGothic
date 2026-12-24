@@ -401,6 +401,31 @@ void Shaders::compileShaders() noexcept {
     auto fs = device.shader(sh.data,sh.len);
     heatHaze = device.pipeline(Triangles,state,vs,fs);
   }
+  {
+    auto pipeline = [&](std::string_view name, const RenderState& state) {
+      auto sh = shaderSource(string_frm(name,".vert.sprv"));
+      auto vs = device.shader(sh.data,sh.len);
+      sh      = shaderSource(string_frm(name,".frag.sprv"));
+      auto fs = device.shader(sh.data,sh.len);
+      return device.pipeline(Triangles,state,vs,fs);
+      };
+    RenderState pane;
+    pane.setZTestMode    (RenderState::ZTestMode::LEqual);
+    pane.setZWriteEnabled(true);
+    pane.setCullFaceMode (RenderState::CullMode::NoCull);
+    pane.setBlendSource  (RenderState::BlendMode::One);
+    pane.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+    windowPane = pipeline("window_pane", pane);
+
+    // far sides of boxes, so that the camera may stand inside
+    RenderState light;
+    light.setZTestMode    (RenderState::ZTestMode::Always);
+    light.setZWriteEnabled(false);
+    light.setCullFaceMode (RenderState::CullMode::Front);
+    light.setBlendSource  (RenderState::BlendMode::One);
+    light.setBlendDest    (RenderState::BlendMode::One);
+    windowLight = pipeline("window_light", light);
+    }
   waterReflection    = reflectionShader("water_reflection.frag.sprv", opts.doMeshShading);
   waterReflectionSSR = reflectionShader("water_reflection_ssr.frag.sprv", opts.doMeshShading);
   if(opts.doRayQuery && device.properties().descriptors.nonUniformIndexing)

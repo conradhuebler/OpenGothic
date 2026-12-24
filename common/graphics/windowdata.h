@@ -1,0 +1,54 @@
+#pragma once
+
+#include <zenkit/Mesh.hh>
+#include <zenkit/World.hh>
+
+#include <Tempest/Vec>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// The windows of a level, as panes: glass the level draws translucent (stained glass of Odyssee), and the windows
+// painted on walls and window frames of the game, told by the names of their textures. Built once per level from the
+// world mesh and the meshes of the window frames, drawn by WindowGlass.
+class WindowData final {
+  public:
+    WindowData(const zenkit::Mesh& mesh, const zenkit::World& world);
+
+    // what the texture shows, as shader/window/window.glsl reads it
+    enum Style : uint8_t {
+      Stained  = 0, // coloured glass, black where there is none
+      Leaded   = 1, // small panes in lead
+      Opening  = 2, // a black hole in a painted frame
+      Lattice  = 3, // small latticed pane
+      };
+
+    enum Side : int8_t {
+      Unknown = -1,
+      Outside = 0, // the side one looks at is in the open
+      Inside  = 1, // ... in a room
+      };
+
+    struct Pane {
+      Tempest::Vec3 center, u, v;       // u, v: half extents, v as the texture runs downwards
+      Tempest::Vec3 normal;             // towards the side one looks at
+      Tempest::Vec2 uv, uvU, uvV;       // texture at center + a*u + b*v is uv + a*uvU + b*uvV
+      uint32_t      firstVertex = 0;
+      uint32_t      vertexCount = 0;
+      uint16_t      texture     = 0;
+      Style         style       = Stained;
+      Side          side        = Unknown;
+      bool          glass       = false; // translucent in the level: real glass
+      };
+
+    const uint64_t             serial; // tells the panes of one level from those of the next
+
+    std::vector<Pane>          panes;
+    std::vector<Tempest::Vec3> vertices; // triangles of the panes
+    std::vector<std::string>   textures;
+
+    size_t byteSize() const { return panes.capacity()*sizeof(Pane) + vertices.capacity()*sizeof(Tempest::Vec3); }
+
+  private:
+    struct Builder;
+  };

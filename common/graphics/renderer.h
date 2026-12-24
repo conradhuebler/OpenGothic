@@ -15,6 +15,7 @@
 #include "worldview.h"
 #include "grassbend.h"
 #include "heathaze.h"
+#include "windowglass.h"
 #include "shaders.h"
 #include "fsr2.h"
 #include "dlss.h"
@@ -171,6 +172,7 @@ class Renderer final {
 
     GrassBend                 grassBend;
     HeatHaze                  heatHaze;
+    WindowGlass               windowGlass;
 
     struct Settings {
       uint32_t       shadowResolution   = 2048;
@@ -193,6 +195,8 @@ class Renderer final {
       float          normalMapStrength  = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
+      float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none
+      bool           realWindows        = false; // [PATCHES] realWindows: painted windows behave as windows
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
