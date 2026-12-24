@@ -122,6 +122,8 @@ void main() {
   lum = lum * scene.GSunIntensity;
 
   lum *= scene.exposure;
+  // a darker night asked for by the player: the sky goes along, to two fifths
+  lum *= mix(0.4, 1.0, clamp(scene.ambientScale, 0.0, 1.0));
   lum += dither(gl_FragCoord.xy, SKY_DITHER_TARGET_BITS);
   outColor = vec4(lum, tr);
   }

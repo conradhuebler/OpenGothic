@@ -95,7 +95,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"normalMapStrength",P,Kind::Range,  "Normal map strength","How deep the normal maps of the texture pack look.", steps(0,200,10), " %"},
       {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns light their surroundings.", steps(0,300,10), " %"},
       {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths light their surroundings.", steps(0,300,10), " %"},
-      {"nightBrightness", P, Kind::Range,  "Night brightness",  "The light from all around at night. 100 % as the game, less for darker nights.", steps(10,200,10), " %"},
+      {"nightBrightness", P, Kind::Range,  "Night brightness",  "The light from all around at night. 100 % as the game, less for darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this. 0 leaves them as they are.", percent, " %"},
       {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing. Default: as set by GI in the graphics menu.", {-1,0,1,2,3,4}, "",
        "Default|Off|Method 1|Method 2|Method 3|Method 4"},
