@@ -80,6 +80,22 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
 - Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.
 
+## Gras weicht aus 🤖
+
+`[PATCHES] grassBend` (an; Menü *Mod-Optionen*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
+Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen sie zurück.
+
+- Welche Pflanzen nachgeben, entscheidet der Meshname (`GRASS`, `BUSH`, `FARN`, `PLANT`, `WEED`, `REED` u. a.) und eine
+  Höhe bis 4,5 m. Bäume, Steine, Wurzeln, Stümpfe und hängende Pflanzen bleiben unbewegt.
+- Die Weizenfelder im Hauptspiel geben nicht nach: Sie gehören nach bisherigem Stand zum Weltmesh, nicht zu Objekten.
+  Die Ursache ist vermutet, nicht geprüft.
+- Vorbild ist die Funktion des D3D11-Renderers für Gothic; von dessen Code wurde nichts übernommen.
+- Geprüft von der KI im Spielfenster (Hauptspiel, Wiese bei Khorinis): Bilder mit und ohne Wirkung im selben
+  Spieltakt, Biegen folgt dem gehenden Helden und klingt hinter ihm ab. Velaya: nur die Meshnamen.
+- Kosten: auf einer RTX 5070 Ti bei 3440x1384 nicht messbar (unter 0,01 ms je Bild).
+- **Nicht geprüft:** von Menschen; bewegte Bildfolgen mit TAA/FSR; Strahlenschatten-Verfahren außer den
+  Software-Strahlenschatten; andere Mods.
+
 ## Desert worlds
 
 In a desert the sun shines: no clouds of the weather, no rain, storm, gale or fog, no wetness, a light breeze. Weather

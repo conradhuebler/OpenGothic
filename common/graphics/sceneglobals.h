@@ -3,6 +3,9 @@
 #include <Tempest/Matrix4x4>
 #include <Tempest/Vec>
 
+#include <algorithm>
+#include <cstring>
+
 #include "graphics/dynamic/frustrum.h"
 #include "rtscene.h"
 #include "resources.h"
@@ -49,6 +52,13 @@ class SceneGlobals final {
       uboGlobalCpu.wetness     = wet;
       uboGlobalCpu.puddles     = puddles;
       uboGlobalCpu.wetStrength = strength;
+      }
+    // plants are pushed aside at these places, see GrassBend
+    void setGrassBend(const Tempest::Vec4* p, size_t count) {
+      std::memcpy(uboGlobalCpu.grassBendPrev, uboGlobalCpu.grassBend, sizeof(uboGlobalCpu.grassBend));
+      uboGlobalCpu.grassBendCount[1] = uboGlobalCpu.grassBendCount[0];
+      uboGlobalCpu.grassBendCount[0] = int32_t(count);
+      std::copy(p, p+count, uboGlobalCpu.grassBend);
       }
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
     void setMinBrightness(float b) { uboGlobalCpu.minBrightness = b; }
@@ -202,6 +212,9 @@ class SceneGlobals final {
       float                           padding1   = 0;
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
       float                           padding2   = 0;
+      Tempest::Vec4                   grassBend[32]     = {}; // see GrassBend
+      Tempest::Vec4                   grassBendPrev[32] = {};
+      int32_t                         grassBendCount[4] = {};
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

@@ -64,6 +64,7 @@ PATCHES = {
     "waterFoam": "Grafik: Schaum am Ufer",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
     "windAllTrees": "Sturm: auch die sonst unbewegten Bäume und Büsche schwanken",
+    "grassBend": "Grafik: Gras und Büsche weichen Figuren aus, die hindurchgehen",
     "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
     "wetness": "Grafik: Regen macht das Land nass, mit Pfützen (nicht unter Dächern)",
 }

@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "worldview.h"
+#include "grassbend.h"
 #include "shaders.h"
 #include "fsr2.h"
 #include "dlss.h"
@@ -163,6 +164,8 @@ class Renderer final {
     void toggleRtsm();
     void toggleShadowDebug();
     void togglePathtrace();
+
+    GrassBend                 grassBend;
 
     struct Settings {
       uint32_t       shadowResolution   = 2048;

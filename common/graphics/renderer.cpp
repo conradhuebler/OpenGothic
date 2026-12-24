@@ -550,6 +550,10 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setCloudStyle(settings.cloudsFromSky && wview.sky().cloudPicture()!=nullptr, game!=nullptr ? game->weather().stormSeed() : 0.f);
   }
   wview.setHazeStrength(hazeOfSetting());
+  if(auto world = Gothic::inst().world(); world!=nullptr && Gothic::settingsGetI("PATCHES","grassBend")!=0)
+    grassBend.update(*world, camera.originLwc(), world->tickCount()); else
+    grassBend.clear();
+  wview.setGrassBend(grassBend.point, grassBend.count);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
   if(player!=nullptr && !camera.isFirstPerson() && !camera.isCutscene() && !camera.isFree()) {

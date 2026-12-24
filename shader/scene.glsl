@@ -79,6 +79,10 @@ struct SceneDesc {
   float minBrightness;   // light that every surface gets, whatever the exposure: keeps nights and cellars playable, 0 for none
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
+  // where characters push plants aside (xyz: feet, w: strength), this frame and the one before; see GrassBend
+  vec4  grassBend[32];
+  vec4  grassBendPrev[32];
+  ivec4 grassBendCount;  // x: of this frame, y: of the one before
   };
 
 struct LightSource {

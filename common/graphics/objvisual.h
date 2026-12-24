@@ -76,6 +76,7 @@ class ObjVisual {
     bool                mdlShown     = true;
     zenkit::AnimationType animMode   = zenkit::AnimationType::NONE;
     float               animStrength = 0;
+    bool                softPlant    = false;
     std::shared_ptr<zenkit::VirtualObject> hiddenPfx; // to make the particles or the decal again
 
     void cleanup();

@@ -297,6 +297,8 @@ const Entry entries[] = {
   {"Random weather and starting it at once.", "Zufallswetter und sofort starten.", nullptr, nullptr},
   {"All trees sway", "Alle Bäume im Sturm", nullptr, nullptr},
   {"In a gale also the trees and bushes move that the world keeps still.", "Im Sturm auch Bäume und Büsche, die sonst stillstehen.", nullptr, nullptr},
+  {"Grass gives way", "Gras weicht aus", nullptr, nullptr},
+  {"Grass and bushes bend away from characters walking through them.", "Gras und Büsche biegen sich vor Figuren zur Seite, die hindurchgehen.", nullptr, nullptr},
   {"Wet land", "Nasses Land", nullptr, nullptr},
   {"Rain leaves the land dark and glossy, with puddles. Not under a roof.", "Regen macht das Land dunkel und glänzend, mit Pfützen. Nicht unter Dächern.", nullptr, nullptr},
   {"Wetness strength", "Stärke der Nässe", nullptr, nullptr},

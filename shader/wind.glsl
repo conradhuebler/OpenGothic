@@ -50,4 +50,51 @@ vec3 windOffset(float amplitude, float base, vec3 local, vec3 world, vec2 at, fl
   return still*ret;
   }
 
+// Grass, wheat and bushes that characters walk through are marked by abs(wind)>=1, see VisualObjects::updateInstance.
+// Takes the mark out of the amplitude.
+bool softPlant(inout float amplitude) {
+  if(abs(amplitude)<0.5)
+    return false;
+  amplitude -= sign(amplitude);
+  return true;
+  }
+
+// Away from the characters near the plant, see GrassBend. base: local height of the foot of the plant
+vec3 bendOffset(float base, vec3 local, vec3 world, bool prev) {
+  const float Radius = 120.0; // cm around the feet
+  const float Reach = 95.0; // cm the tip of a plant gives way
+  const float height = local.y - base;
+  const int   count  = prev ? scene.grassBendCount.y : scene.grassBendCount.x;
+  if(height<=0.0 || count==0)
+    return vec3(0);
+
+  vec2  away = vec2(0);
+  float down = 0.0;
+  float sum  = 0.0;
+  for(int i=0; i<count; ++i) {
+    const vec4 w  = prev ? scene.grassBendPrev[i] : scene.grassBend[i];
+    const vec3 d  = world - w.xyz;
+    const float r2 = dot(d.xz, d.xz);
+    // d.y: above the feet. What is far above or below them is not walked through
+    if(r2>=Radius*Radius || d.y<=-90.0 || d.y>=220.0)
+      continue;
+    const float r = sqrt(r2);
+    // the foot of a plant stays. A group of plants on a slope is one mesh, so the ground is taken from the feet
+    const float k = (1.0 - smoothstep(0.45*Radius, Radius, r)) *
+                    smoothstep(-50.0, 30.0, d.y) * (1.0 - smoothstep(150.0, 220.0, d.y));
+    // nothing to push away from right at the middle, there it is only trodden down
+    away += (d.xz/max(r,1.0)) * (k*w.w*min(r/10.0, 1.0));
+    down  = max(down, k*w.w);
+    sum  += k*abs(w.w);
+    }
+  if(sum<=0.0)
+    return vec3(0);
+  away /= max(sum, 1.0);
+
+  const vec2  off  = away*(Reach*smoothstep(0.0, 40.0, height));
+  // a blade that bends does not grow longer: the top comes down
+  const float drop = min(dot(off,off)/max(2.0*height, 1.0), 0.4*height) + 0.5*min(height, 80.0)*max(down, 0.0);
+  return vec3(off.x, -drop, off.y);
+  }
+
 #endif

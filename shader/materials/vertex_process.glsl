@@ -145,7 +145,16 @@ vec3 processVertexCommon(out Varyings shOut, in Vertex v, uint bucketId, uint in
 #else
   const float phase = scene.wind.z;
 #endif
-  pos += windOffset(obj.wind, obj.windBase, v.pos, pos, obj.mat[3].xz, phase);
+  float      amplitude = obj.wind;
+  const bool soft      = softPlant(amplitude);
+  pos += windOffset(amplitude, obj.windBase, v.pos, pos, obj.mat[3].xz, phase);
+  if(soft) {
+#if defined(MOTION_VECTORS)
+    pos += bendOffset(obj.windBase, v.pos, pos, pullPrev);
+#else
+    pos += bendOffset(obj.windBase, v.pos, pos, false);
+#endif
+    }
 #else
   vec3 pos  = v.pos;
 #endif

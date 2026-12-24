@@ -150,6 +150,25 @@ static bool isTreeOrBush(std::string_view visual) {
   return has("TREE") || has("BUSH") || has("BAUM") || has("BUSCH") || has("PINE") || has("FARN");
   }
 
+// Grass, wheat and bushes, which give way to characters walking through them. By the name of the mesh, and only low
+// ones: trees, stones and the like stay as they are
+static bool isSoftPlant(std::string_view visual, float height) {
+  if(height>450.f) // a group of plants on a slope is as tall as the slope
+    return false;
+  std::string name(visual);
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  auto has = [&](const char* part) { return name.find(part)!=std::string::npos; };
+  for(const char* k:{"TREE","BAUM","STUMP","STAMM","ROOT","WURZEL","STONE","ROCK","STEIN","FELS","HANG"})
+    if(has(k))
+      return false;
+  for(const char* k:{"GRASS","GRAS_","BUSH","BUSCH","WHEAT","WEIZEN","KORN","CORNFIELD","FARN","FERN","PLANT",
+                     "PFLANZE","FLOWER","BLUME","WEED","SCHILF","REED","SHRUB","KRAUT"})
+    if(has(k))
+      return true;
+  return false;
+  }
+
 void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool staticDraw) {
   cleanup();
 
@@ -180,6 +199,9 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
         // most trees of the worlds stand still; they may join in a gale (windAllTrees)
         if((vob.anim_mode==zenkit::AnimationType::NONE || vob.anim_strength<=0.f) && isTreeOrBush(visName))
           mesh.view.setWind(zenkit::AnimationType::WIND_ALT,-1.f,view->bbox()[0].y);
+        softPlant = isSoftPlant(visName, view->bbox()[1].y-view->bbox()[0].y);
+        if(softPlant)
+          mesh.view.setBendable(view->bbox()[0].y);
         }
 
       // Swaying trees still collide, the level data turns collision off for grass and bushes
@@ -298,6 +320,8 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
       if(mesh.view.isEmpty()) {
         mesh.view = world.addStaticView(mesh.proto,staticDraw);
         mesh.view.setWind(animMode,animStrength,mesh.proto->bbox()[0].y);
+        if(softPlant)
+          mesh.view.setBendable(mesh.proto->bbox()[0].y);
         mesh.view.setObjMatrix(obj);
         }
       if(collide==0) {

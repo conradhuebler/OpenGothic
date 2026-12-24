@@ -104,6 +104,18 @@ void VisualObjects::Item::setWind(zenkit::AnimationType m, float intensity, floa
   owner->updateInstance(id);
   }
 
+void VisualObjects::Item::setBendable(float base) {
+  if(owner==nullptr)
+    return;
+  auto& obj = owner->objects[id];
+  if(obj.bendable && obj.windBase==base)
+    return;
+  obj.bendable = true;
+  obj.windBase = base;
+  owner->touchStatic(obj);
+  owner->updateInstance(id);
+  }
+
 void VisualObjects::Item::startMMAnim(std::string_view anim, float intensity, uint64_t timeUntil) {
   if(owner!=nullptr)
     owner->startMMAnim(id, anim, intensity, timeUntil);
@@ -186,6 +198,9 @@ void VisualObjects::updateInstance(size_t id, Matrix4x4* pos) {
   // The vertex shader sways the object
   d.wind    = windAmplitude(obj.wind, obj.windIntensity);
   d.windBase = obj.windBase;
+  // abs(wind)>=1 marks a plant that characters push aside (shader/wind.glsl)
+  if(obj.bendable)
+    d.wind += d.wind<0.f ? -1.f : 1.f;
   obj.objInstance.set(&d, 0, sizeof(d));
 
   auto  cId     = obj.clusterId;

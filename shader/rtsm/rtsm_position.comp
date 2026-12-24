@@ -349,7 +349,11 @@ Vertex processVertexM(const Cluster cluster, const uint meshletId, const uint bu
   vec3 dpos = v.normal*obj.fatness;
   const vec3 local = v.pos;
   v.pos = obj.mat*vec4(v.pos,1.0) + dpos;
-  v.pos += windOffset(obj.wind, obj.windBase, local, v.pos, obj.mat[3].xz, scene.wind.z);
+  float      amplitude = obj.wind;
+  const bool soft      = softPlant(amplitude);
+  v.pos += windOffset(amplitude, obj.windBase, local, v.pos, obj.mat[3].xz, scene.wind.z);
+  if(soft)
+    v.pos += bendOffset(obj.windBase, local, v.pos, false);
 
   Vertex ret;
   ret.pos = v.pos;
@@ -364,7 +368,11 @@ Vertex processVertex(const Cluster cluster, const uint meshletId, const uint buc
     vec3 dpos = v.normal*obj.fatness;
     const vec3 local = v.pos;
     v.pos = obj.mat*vec4(v.pos,1.0) + dpos;
-    v.pos += windOffset(obj.wind, obj.windBase, local, v.pos, obj.mat[3].xz, scene.wind.z);
+    float      amplitude = obj.wind;
+    const bool soft      = softPlant(amplitude);
+    v.pos += windOffset(amplitude, obj.windBase, local, v.pos, obj.mat[3].xz, scene.wind.z);
+    if(soft)
+      v.pos += bendOffset(obj.windBase, local, v.pos, false);
     }
 
   Vertex ret;

@@ -420,6 +420,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherPace",       50);
   // In a gale also the trees and bushes sway that the world keeps still
   defaults->set("PATCHES", "windAllTrees",      0);
+  // grass, wheat and bushes give way to characters walking through them
+  defaults->set("PATCHES", "grassBend",         1);
   // weather started from the menu, whatever the day brings
   defaults->set("PATCHES", "weatherNowOvercast",0);
   defaults->set("PATCHES", "weatherNowRain",    0);

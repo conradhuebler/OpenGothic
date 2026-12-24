@@ -52,6 +52,7 @@ const QVector<Default>& Options::patches() {
     {"clouds3d",       false},
     {"cloudsFromSky",  true },
     {"windAllTrees",   false},
+    {"grassBend",      true },
     {"wetness",        true },
     };
   return ret;
@@ -203,6 +204,7 @@ const QVector<Page>& Options::pages() {
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke der bläulichen Verschleierung weit weg. Nebelwetter bleibt."), nullptr, steps(0,200,10), T(" %")},
         {"fogStrength",  Kind::Range,  T("Nebeldichte"), T("Dichte von Nebel und Regendunst, 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"windAllTrees", Kind::Switch, T("Alle Bäume im Sturm"), T("Im Sturm schwanken auch Bäume und Büsche, die sonst stillstehen.")},
+        {"grassBend",    Kind::Switch, T("Gras weicht aus"), T("Gras und Büsche biegen sich vor Figuren zur Seite, die hindurchgehen.")},
         {"wetness",         Kind::Switch, T("Nasses Land"),      T("Regen macht das Land dunkel und glänzend, mit Pfützen. Nicht unter Dächern.")},
         {"wetnessStrength", Kind::Range,  T("Stärke der Nässe"), T("Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen."), "wetness", steps(0,200,10), T(" %")},
         {"weatherPace",  Kind::Range,  T("Wettertempo"), T("Wie schnell Wolken aufziehen und Gewitter kommen und gehen."), nullptr, steps(10,200,10), T(" %")},
