@@ -90,6 +90,9 @@ Much of it is checked in test runs only, not in long play.
   being lost (`attackBuffer`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
 - **Melee reach:** the hero's blows reach 30 cm further than the distance rule alone, so that a flinching target is
   less often just out of reach for the next blow (`meleeReach`; [docs/comfort.md](docs/comfort.md#hiebweite-meleereach-30-cm)).
+- **Character movement:** eased transitions, feet on slopes and stairs, leaning into turns and starts, heads turning to
+  speakers and the hero, drawn only, gameplay unchanged (`smoothAnims`, `footIk`, `moveLean`, `lookAtPeople`, on; checked
+  by scripted runs, not tested by a person, [docs/animation.md](docs/animation.md)).
 - **Fires only near people:** camp fires, hearths, torches, lamps and candles burn only while a person, orc or goblin
   is close (`fireRadius`, off; checked by scripted runs, not by a person,
   [docs/comfort.md](docs/comfort.md#feuer-nur-bei-leuten-fireradius-aus)).

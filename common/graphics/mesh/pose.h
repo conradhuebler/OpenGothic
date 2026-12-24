@@ -101,6 +101,8 @@ class Pose final {
 
     const Tempest::Matrix4x4* transform() const;
 
+    friend class PoseDisplay;
+
   private:
     struct ClockSegment {
       uint64_t world = 0;
@@ -175,5 +177,7 @@ class Pose final {
     zenkit::AnimationSample         base      [Resources::MAX_NUM_SKELETAL_NODES] = {};
     zenkit::AnimationSample         prev      [Resources::MAX_NUM_SKELETAL_NODES] = {};
     Tempest::Matrix4x4              tr        [Resources::MAX_NUM_SKELETAL_NODES] = {};
+    // the target of the animation before the cross fade into base, for PoseDisplay only; not saved
+    zenkit::AnimationSample         raw       [Resources::MAX_NUM_SKELETAL_NODES] = {};
     Tempest::Matrix4x4              pos;
   };

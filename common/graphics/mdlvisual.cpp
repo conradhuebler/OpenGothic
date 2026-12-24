@@ -516,6 +516,30 @@ void MdlVisual::setObjMatrix(const Tempest::Matrix4x4 &m, bool syncAttach) {
     syncAttaches();
   }
 
+void MdlVisual::present(const PoseDisplay::Params* p) {
+  if(p!=nullptr) {
+    if(display==nullptr)
+      display = std::make_unique<PoseDisplay>();
+    shown = display->update(*skInst,pos,*p);
+    }
+  if(shown!=nullptr) {
+    view.setPose(pos,shown);
+    presented = true;
+    }
+  else if(presented) {
+    // once, so a character that goes out of range is not left in the drawn pose
+    view.setPose(pos,*skInst);
+    presented = false;
+    if(display!=nullptr)
+      display->reset();
+    }
+  else {
+    return;
+    }
+  syncAttaches();
+  shown = nullptr;
+  }
+
 void MdlVisual::setHeadRotation(float dx, float dz) {
   skInst->setHeadRotation(dx,dz);
   syncAttaches(head);
@@ -1002,7 +1026,7 @@ void MdlVisual::syncAttaches() {
     auto& pose = *skInst;
     auto  p    = pos;
     if(torch.boneId<pose.boneCount())
-      p = pose.bone(torch.boneId);
+      p = shown!=nullptr ? shown[torch.boneId] : pose.bone(torch.boneId);
     torch.view->setObjMatrix(p);
     }
   }
@@ -1026,7 +1050,7 @@ void MdlVisual::syncAttaches(Attach<View>& att) {
   auto& pose = *skInst;
   auto  p    = pos;
   if(att.boneId<pose.boneCount())
-    p = pose.bone(att.boneId);
+    p = shown!=nullptr ? shown[att.boneId] : pose.bone(att.boneId);
   att.view.setObjMatrix(p);
   }
 

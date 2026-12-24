@@ -519,6 +519,31 @@ bool WorldObjects::execTriggerEvent(const TriggerEvent& e) {
   return emitted;
   }
 
+// After the animation and on one thread: the ground rays of the physics world are not thread safe
+void WorldObjects::updatePresentation(uint64_t dt, const Vec3& eye) {
+  Npc::Presentation pr;
+  const bool smooth = Gothic::settingsGetI("PATCHES","smoothAnims")!=0;
+  const bool footIk = Gothic::settingsGetI("PATCHES","footIk")!=0;
+  const bool lean   = Gothic::settingsGetI("PATCHES","moveLean")!=0;
+  const bool look   = Gothic::settingsGetI("PATCHES","lookAtPeople")!=0;
+  std::vector<const Npc*> speakers;
+  if(look) {
+    for(auto& i:npcArr)
+      if(i->isSpeaking() && (i->position()-eye).length()<3000.f)
+        speakers.push_back(i.get());
+    pr.speakers = &speakers;
+    pr.hero     = owner.player();
+    }
+  for(auto& i:npcArr) {
+    pr.look   = look;
+    pr.lean   = lean;
+    pr.footIk = footIk;
+    pr.dist   = (i->position()-eye).length();
+    pr.smooth = smooth;
+    i->updatePresentation(dt,pr);
+    }
+  }
+
 void WorldObjects::updateAnimation(uint64_t dt) {
   static bool doAnim=true;
   if(!doAnim)
@@ -543,6 +568,7 @@ void WorldObjects::updateAnimation(uint64_t dt) {
     i->setPoseInterval(poseInterval);
     i->updateAnimation(dt);
     });
+  updatePresentation(dt,eye);
   // Same for mobs beyond the near NPC range, so no nearby NPC collides with a stale pose
   const Vec3 plPos = owner.player()!=nullptr ? owner.player()->position() : eye;
   interactiveObj.parallelFor([dt,&view,eye,plPos](Interactive& i){

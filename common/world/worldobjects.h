@@ -147,6 +147,7 @@ class WorldObjects final {
     void           resetPositionToTA(bool timeSkip);
 
   private:
+    void               updatePresentation(uint64_t dt, const Tempest::Vec3& eye);
     struct MobRoutine {
       gtime   time;
       int32_t state = 0;

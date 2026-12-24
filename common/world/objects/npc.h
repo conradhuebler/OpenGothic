@@ -152,6 +152,18 @@ class Npc final {
     auto       fightDistanceTo(const Npc& npc) const -> Tempest::Vec3;
 
     void       updateAnimation(uint64_t dt, bool force = false);
+    struct Presentation {
+      float dist   = 0;     // to the camera, cm
+      bool  smooth = false;
+      bool  footIk = false;
+      bool  lean   = false;
+      bool  look   = false;
+      // those who speak right now, and the hero
+      const std::vector<const Npc*>* speakers = nullptr;
+      const Npc*                     hero     = nullptr;
+      };
+    bool       isSpeaking() const;
+    void       updatePresentation(uint64_t dt, const Presentation& pr);
     void       updateTransform();
 
     std::string_view displayName() const;
@@ -550,6 +562,7 @@ class Npc final {
     bool      implPointAt(const Tempest::Vec3& to);
     bool      implLookAtWp(uint64_t dt);
     bool      implLookAtNpc(uint64_t dt);
+    auto      attention(const Presentation& pr) const -> const Npc*;
     bool      implLookAt (float dx, float dy, float dz, uint64_t dt);
     bool      implTurnAway(const Npc& oth, uint64_t dt);
     bool      implTurnToFai(const Npc& oth, uint64_t dt);

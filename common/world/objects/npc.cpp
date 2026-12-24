@@ -5765,6 +5765,88 @@ Matrix4x4 Npc::mkPositionMatrix() const {
   return mt;
   }
 
+bool Npc::isSpeaking() const {
+  return owner.tickCount()<aiOutputBarrier;
+  }
+
+// Whom a character looks at of its own accord: a speaker nearby, else the hero nearby. The hero only looks at speakers.
+const Npc* Npc::attention(const Presentation& pr) const {
+  const Npc*  ret  = nullptr;
+  float       dist = 600.f;
+  const Vec3  pos  = position();
+  const float rot  = rotationRad();
+  const Vec3  fwd  = Vec3(std::cos(rot),0,std::sin(rot));
+  auto consider = [&](const Npc* n, float range) {
+    const Vec3  d = n->position()-pos;
+    const float l = d.length();
+    // ahead or beside, on the same floor
+    if(n==this || n->isDown() || l>=range || l>=dist || std::abs(d.y)>250.f || Vec3::dotProduct(d,fwd)<-0.3f*l)
+      return;
+    ret  = n;
+    dist = l;
+    };
+  if(pr.speakers!=nullptr)
+    for(auto n:*pr.speakers)
+      consider(n,600.f);
+  if(ret==nullptr && !isPlayer() && pr.hero!=nullptr)
+    consider(pr.hero,350.f);
+  return ret;
+  }
+
+// How the character is drawn, not where it is: see PoseDisplay
+void Npc::updatePresentation(uint64_t dt, const Presentation& pr) {
+  // in first person the camera sits at the head of the pose, the drawn body must not move away from it
+  if(const auto camera = Gothic::inst().camera(); isPlayer() && camera!=nullptr && camera->isFirstPerson()) {
+    visual.present(nullptr);
+    return;
+    }
+
+  PoseDisplay::Params p;
+  p.now    = owner.tickCount();
+  p.dt     = float(dt)/1000.f;
+  p.smooth = pr.smooth && pr.dist<3000.f;
+
+  // monsters that are turned as a whole to the slope have their feet on it already
+  if(pr.footIk && pr.dist<2000.f && !isAlignedToGround()) {
+    const auto bs = bodyStateMasked();
+    p.ground   = owner.physic();
+    p.feetDown = (bs==BS_NONE || bs==BS_STAND || bs==BS_WALK || bs==BS_SNEAK || bs==BS_RUN || bs==BS_SPRINT ||
+                  bs==BS_HIT  || bs==BS_PARADE || bs==BS_AIMNEAR || bs==BS_AIMFAR || bs==BS_CASTING) &&
+                 !isDown() && !isDead() && interactive()==nullptr && !mvAlgo.isInAir() && !mvAlgo.isFalling() &&
+                 !mvAlgo.isSwim() && !mvAlgo.isDive() && !mvAlgo.isSlide() && !mvAlgo.isJumpUp();
+    }
+
+  if(pr.lean && pr.dist<3000.f) {
+    const auto bs = bodyStateMasked();
+    p.lean = (bs==BS_NONE || bs==BS_STAND || bs==BS_WALK || bs==BS_SNEAK || bs==BS_RUN || bs==BS_SPRINT) &&
+             !isDown() && !isDead() && interactive()==nullptr && !mvAlgo.isInAir() && !mvAlgo.isFalling() &&
+             !mvAlgo.isSwim() && !mvAlgo.isDive() && !mvAlgo.isSlide();
+    // the game already rolls the running hero in a turn (runAng)
+    if(isPlayer())
+      p.leanSide = 1.f - std::min(std::abs(runAng)/5.f, 1.f);
+    }
+
+  if(pr.look && pr.dist<2000.f && isHuman()) {
+    const auto  bs  = bodyStateMasked();
+    const float rot = rotationRad();
+    p.facing   = Vec3(std::cos(rot),0,std::sin(rot));
+    p.gameLook = currentLookAt!=nullptr || currentLookAtNpc!=nullptr;
+    // not while busy with a fight, a fall or sleep
+    if((bs==BS_NONE || bs==BS_STAND || bs==BS_WALK || bs==BS_SIT) && !isDown() && !isDead() &&
+       weaponState()==WeaponState::NoWeapon && !mvAlgo.isInAir() && !mvAlgo.isSwim()) {
+      const Npc* to = p.gameLook ? currentLookAtNpc : attention(pr);
+      if(to!=nullptr) {
+        p.look   = true;
+        p.lookAt = to->visual.mapHeadBone();
+        }
+      }
+    }
+
+  // lean and gaze are kept while they return to rest
+  const bool any = p.smooth || p.ground!=nullptr || (pr.lean && pr.dist<3000.f) || (pr.look && pr.dist<2000.f);
+  visual.present(any ? &p : nullptr);
+  }
+
 void Npc::updateTransform() {
   updateAnimation(0, true);
   }
