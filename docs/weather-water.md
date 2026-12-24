@@ -114,7 +114,7 @@ With moon phases on, the moon is a light of its own at night, with shadows (`[PA
   the shadows cost at night what they cost by day.
 - Indoors and in caves the shadows keep it out.
 
-State: builds, starter tests pass; **not tested** in the game. Brightness and colour are estimated, not tuned by eye;
+State: builds, starter tests pass; Moon shadows at night seen by the user in play; the rest **not tested**. Brightness and colour are estimated, not tuned by eye;
 frame time not measured.
 
 
