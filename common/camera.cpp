@@ -471,7 +471,7 @@ Vec3 Camera::shadowForward() const {
 Matrix4x4 Camera::mkViewShadow(const Vec3& cameraPos, const Vec3& lightDir, const Vec3& forward, const Vec3& worldZero, size_t layer) const {
   // The sun moves every frame; any change of the projection resamples every shadow edge, which flickers on
   // walls the sun grazes. It moves about 0.06 degrees per second, so steps of 0.2 degrees come every few seconds.
-  const float sunStep = 0.2f*float(M_PI)/180.f;
+  const float sunStep = (fineSunSteps ? 0.02f : 0.2f)*float(M_PI)/180.f;
   const float ldirLen = lightDir.length();
   const float az   = std::round(std::atan2(lightDir.z, lightDir.x)/sunStep)*sunStep;
   const float el   = std::round(std::asin(std::clamp(lightDir.y/std::max(ldirLen,1e-6f), -1.f, 1.f))/sunStep)*sunStep;

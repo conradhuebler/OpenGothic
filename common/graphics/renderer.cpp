@@ -912,6 +912,8 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     prepareLightsBvh(cmd, wview);
 
   camera.setCoarseFarShadow(!farStatic.depth.isEmpty());
+  // with traced shadows the maps serve the rays in the haze only: no edge to flicker, the rays move with the sun
+  camera.setFineSunSteps(settings.shadowResolution==0 && shadowMapSize()>0);
   {
     static constexpr uint8_t turns[] = {0, 1, 0, Resources::ShadowLayers};
     const bool ready = shadowTurns.drawn[0] && shadowTurns.drawn[1];
