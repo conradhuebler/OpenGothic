@@ -55,6 +55,7 @@ const QVector<Default>& Options::patches() {
     {"windAllTrees",   false},
     {"grassBend",      true },
     {"wetness",        true },
+    {"realWindows",    false},
     };
   return ret;
   }
@@ -99,6 +100,7 @@ const QVector<Default>& Options::values() {
     {"flameLightLarge",      100     },
     {"fireRadius",           0       },
     {"heatHaze",             100     },
+    {"stainedGlass",         100     },
     {"minBrightness",        0       },
     {"nightBrightness",      100     },
     {"interfaceSize",        100     },
@@ -190,6 +192,8 @@ const QVector<Page>& Options::pages() {
         {"flameLightLarge", Kind::Range, T("Fackeln und Feuer"), T("So hell beleuchten Fackeln, Lagerfeuer und Herdfeuer ihre Umgebung."), nullptr, steps(0,300,10), T(" %")},
         {"fireRadius",      Kind::Range, T("Feuer nur bei Leuten"), T("Lagerfeuer, Fackeln und Kerzen brennen nur, wenn ein Mensch, Ork oder Goblin so nah ist. 0: Feuer brennen immer."), nullptr, {0,5,10,15,20,25,30,40,50,60,80,100}, T(" m")},
         {"heatHaze",        Kind::Range, T("Hitzeflimmern"), T("Heiße Luft flimmert über Feuern, Fackeln, Kerzen, Lava und den Flammen von Zaubern und neigt sich mit dem Wind. 0 für keins."), nullptr, steps(0,200,10), T(" %")},
+        {"stainedGlass",    Kind::Range, T("Buntglas"), T("Kirchenfenster von Mods leuchten, als stünde Licht dahinter, und werfen ihre Farben auf Boden und Wände. 0 für keine."), nullptr, steps(0,200,10), T(" %")},
+        {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen ein Zimmer hinter der Scheibe, spiegeln den Himmel und leuchten nachts, wo jemand zu Hause ist.")},
         {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Das Umgebungslicht bei Nacht. 100 % wie im Spiel, weniger für dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},
         {"minBrightness",   Kind::Range, T("Mindesthelligkeit"), T("Dunkler werden Nächte und Keller nie. 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         }},

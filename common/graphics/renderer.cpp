@@ -175,6 +175,8 @@ void Renderer::setupSettings() {
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
   settings.normalMapStrength  = Gothic::settingsGetI("PATCHES","normalMaps")!=0 && std::isfinite(normals)
                                 ? std::clamp(normals, 0.f, 3.f) : 0.f;
+  settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
+  settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
 #if !defined(__ANDROID__)
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
@@ -580,6 +582,9 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
     heatHaze.clear();
+  if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater())
+    windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows); else
+    windowGlass.clear();
   wview.setSunRays(settings.sunRays);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
@@ -1005,6 +1010,8 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawShadowResolve(cmd, wview);
   drawAmbient(cmd, wview);
   drawLights(cmd, wview);
+  windowGlass.drawLight(cmd, fId, {wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main], gbufDiffuse, gbufNormal, zbuffer,
+                                   wview.sceneGlobals().originLwc});
   drawSky(cmd, wview);
   drawLightTreeDbg(sceneLinear, cmd, wview);
 
@@ -1021,6 +1028,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("Sun&Moon");
   drawSunMoon(cmd, wview);
+  windowGlass.drawPanes(cmd, fId, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main], sky.viewCldLut, sceneLinear, zbuffer);
   cmd.setDebugMarker("Translucent");
   wview.drawTranslucent(cmd, fId);
 

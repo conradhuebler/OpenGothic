@@ -179,6 +179,18 @@ bool Fires::isPerson(const Npc& npc) const {
   return npc.isPlayer() || g<sepHuman || std::find(fireGuilds.begin(), fireGuilds.end(), int(g))!=fireGuilds.end();
   }
 
+bool Fires::isInhabited(const Vec3& window, const Vec3& normal, float maxDist) {
+  resolveGuilds();
+  bool ret = false;
+  world.detectNpc(window, maxDist, [&](Npc& npc) {
+    if(ret || npc.isPlayer() || !isPerson(npc))
+      return;
+    const Vec3 d = npc.position()-window;
+    ret = Vec3::dotProduct(d,normal)<0 && std::abs(d.y)<300.f;
+    });
+  return ret;
+  }
+
 void Fires::decide(float r) {
   std::vector<Vec3> people;
   Vec3              hero;

@@ -31,6 +31,9 @@ class Fires final {
 
     void tick(uint64_t dt);
 
+    // Whether somebody who keeps a fire is behind a window of the level (WindowGlass), not farther than maxDist
+    bool isInhabited(const Tempest::Vec3& window, const Tempest::Vec3& normal, float maxDist);
+
   private:
     struct Part {
       Vob*          vob   = nullptr; // nullptr for a sound of the world

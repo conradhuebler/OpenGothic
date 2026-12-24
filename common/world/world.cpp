@@ -103,7 +103,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     const auto data = Resources::loadWorld(wname, version().game==1 ? zenkit::GameVersion::GOTHIC_1
                                                                   : zenkit::GameVersion::GOTHIC_2);
     const auto& world = data->world;
-    roof = data->roof;
+    roof    = data->roof;
+    windows = data->windows;
     time.step("load/static-world-data");
 
     loadProgress(20);
