@@ -92,7 +92,7 @@ class Shaders {
 
     Tempest::RenderPipeline  underwaterT, underwaterS;
     Tempest::RenderPipeline  underwaterDown, underwaterDistort;
-    Tempest::RenderPipeline  windowPane, windowLight;
+    Tempest::RenderPipeline  windowPane, windowPaneRq, windowLight;
     Tempest::RenderPipeline  heatHaze;
     Tempest::RenderPipeline  waterReflectionRq;
     Tempest::RenderPipeline  waterReflection, waterReflectionSSR;

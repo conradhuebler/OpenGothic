@@ -74,6 +74,7 @@ class Renderer final {
 
     void updateCamera(const WorldView& wview, const Camera &camera);
     bool requiresRtScene() const;
+    bool hasRealRooms() const;
     bool requiresLightsTree() const;
 
     Tempest::StorageImage&  usesImage2d(Tempest::StorageImage& ret, Tempest::TextureFormat frm, uint32_t w, uint32_t h, bool mips = false);
@@ -197,6 +198,7 @@ class Renderer final {
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
       float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none
       bool           realWindows        = false; // [PATCHES] realWindows: painted windows behave as windows
+      bool           realRooms          = true;  // [PATCHES] realRooms: they show the room of the level behind, with ray query
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed

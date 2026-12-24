@@ -19,6 +19,9 @@ struct WindowPane {
   vec4 uvV;    // uvV, seed, strength
   vec4 light;  // xyz: direction of the light that falls out of the pane, w: its mode
   vec4 more;   // x: how far the light goes
+  vec4 boxLo;  // the room behind: x along the wall, y up, z into it; w: cm to the far face of the wall
+  vec4 boxHi;  // w: 1 if the level has something real behind the wall
+  vec4 lamps;  // ids of the lamps behind the wall, -1 for none; +0.5 where a flame burns
   };
 
 vec3 winLinear(vec3 c) {

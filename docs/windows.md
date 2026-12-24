@@ -6,6 +6,7 @@ Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen* and in the star
 |---|---|---|
 | `stainedGlass` | 100 (percent, 0..200) | translucent window glass of the level: glow, coloured light; 0 leaves it as the level has it |
 | `realWindows` | 0 (off) | windows painted on walls and window frames of the game behave as windows |
+| `realRooms` | 1 (on), `Gothic.ini` only | with `realWindows` and ray query: where the level has a room behind the window, it shows that room |
 
 ## What the game data has
 
@@ -40,14 +41,35 @@ texture changes, painted frames and lead stay. Left alone on purpose: shutters a
 `_SMALL_02`, `_STONEWALL_WINDOW_01`), the stone disc and column (`NW_MONASTERY_WINDOW_06`, `_09`), the cloth of the
 frames (`OBJ_CITY_WINDOWOODIN_01`), pictures (`BILD_KIRCHE`) and furniture that uses a wall texture.
 
+## The room and the street behind a window (`realRooms`)
+
+Behind these windows the wall is solid, but many houses have their room on the other side of it. With ray query and
+bindless textures, the pane traces the view on from behind that wall.
+
+- **Which windows:** decided for the whole level when it is first looked at. A painted pane, not the stained ones, shows
+  the real room if rays find the far face of a wall up to 1.2 m behind it, a sector (`World::roomAt`) there, a floor and a
+  ceiling that hold the window and a depth of 1 m or more. The other half of the same window follows. In the world of
+  Khorinis, 114 of 456 panes seen from outside have a real room, and 147 of 333 panes seen from a room show the real
+  outside (a window is often two panes; log line `windows:`).
+- **Seen from the street:** the walls, floor, beams and furniture of that room, lit by up to four of its lamps with ray
+  traced shadows, and a small flame where a candle or torch burns. By day it is dim, as the room is when one stands in
+  it. At night a room with a burning lamp gets a warm fill, which is faked: the engine has no bounced light.
+- **Seen from the room:** the street, the houses opposite and the sky, lit by sun or moon with a shadow ray.
+- **Nothing outside the room is shown:** the ray ends where it leaves the measured box of the room. A gap in the box is
+  filled with plaster.
+- **Not shown:** people and animals, doors, chests, beds and other things one can use or that move, particles (fire,
+  smoke), rain. The traced scene holds the level and the static objects only.
+- **Fallback:** without ray query, with `realRooms=0`, or where there is no room, the computed room below is shown.
+- **Traced scene:** if nothing else needed it, it is now built for the windows.
+
 What is faked:
 
-- **Seen from the street:** a room computed in the shader behind the pane (floor, beams, walls, shelf, table, candle).
+- **Seen from the street, without a real room:** a room computed in the shader behind the pane (floor, beams, walls, shelf, table, candle).
   Its size and furniture follow from the place of the window, it is not the room of the house. By day it is dim. At
   night it is lit only while somebody who keeps a fire (see `fireRadius`) is within 8 m behind the window, and warm light
   falls onto the street.
 - **Mirror:** sky and ground colour from the sky model and a glint of the sun; houses and people are not mirrored.
-- **Seen from a room:** the sky or a dim ground, not the actual street.
+- **Seen from a room, without ray query or an open outside:** the sky or a dim ground, not the actual street.
 - **Sunlight into a room:** where the sun reaches the outer side of the wall, a patch in the shape of the pane falls onto
   the floor. It is not shadowed by furniture.
 - **Painted stained glass** (monastery) keeps its picture and gets daylight on top; at night it glows if someone is
@@ -70,7 +92,22 @@ What is faked:
   the windows of a level takes under 10 ms and 0.3 MB; the choice of panes takes under 0.3 ms of CPU time per frame.
 - Starter tests (`ctest --test-dir build-modstarter`).
 
+## Checked for `realRooms` (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, Khorinis)
+
+- Off and on, at 12:00 and 23:00: houses of the harbour pub, the judge, Matteo, Gritta and the city pub; from inside, the
+  street through the windows of three upper rooms.
+- Steep views along the pub facade: no sky, ground or other house inside the panes.
+- With `-rt 0` the computed rooms are shown.
+- Cost: the pane pass takes 0.05 to 0.07 ms of GPU time instead of 0.01 to 0.02 ms, frame time unchanged within noise;
+  probing all windows of the level takes 8 ms once. These runs already built the traced scene for global illumination; its
+  cost where only the windows ask for it was not measured.
+
 ## Not checked or open
+
+- `realRooms`: not walked past by a person; flicker or popping while moving was not looked at. Not seen: Old Camp, ship,
+  monastery and Velaya houses, other worlds, Vulkan validation (no layers installed), Android (not built).
+- `realRooms`: rooms are dim by day, as they are inside. A window of a real room is dark at night while its lamps are out.
+- `realRooms`: a small alcove counts as a room too, and then fills the window from close by.
 
 - Nothing was tested by a person.
 - Not seen: glass with a room behind, moonlight through a window, ship windows, Old Camp windows, Velaya, Odyssee's

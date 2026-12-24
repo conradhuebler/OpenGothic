@@ -11,6 +11,7 @@
 #include "resources.h"
 #include "windowdata.h"
 
+class SceneGlobals;
 class World;
 class WorldView;
 
@@ -19,6 +20,8 @@ class WorldView;
 //  - painted windows ([PATCHES] realWindows) show a made up room seen from the street, lit at night while somebody
 //    lives there, or the sky seen from a room,
 //  - coloured light falls from them onto floor and walls.
+// With ray query ([PATCHES] realRooms) a painted window with a room of the level behind its wall shows that room, traced
+// from behind the wall and lit by its lamps; seen from that room it shows the street. See findRoom.
 // The glass is not a caster of shadows, so sunlight passes real glass as it did; its colour is added on top.
 class WindowGlass final {
   public:
@@ -32,7 +35,7 @@ class WindowGlass final {
       Ignore,   // real glass under the open sky: as the level has it
       };
 
-    void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted);
+    void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted, bool rooms);
     void clear() { draws.clear(); paneGpu.clear(); vert.clear(); }
 
     bool isEmpty() const { return paneGpu.empty(); }
@@ -48,8 +51,9 @@ class WindowGlass final {
     void drawLight(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const LightInput& in);
     // the panes themselves, on top of the walls and in place of the translucent glass of the level; before the other
     // translucent things, so that flames, smoke and rays of light stay in front
-    void drawPanes(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const Tempest::StorageBuffer& scene,
-                   const Tempest::Attachment& skyLut, Tempest::Attachment& color, Tempest::ZBuffer& depth);
+    void drawPanes(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene,
+                   const Tempest::Attachment& skyLut, const Tempest::StorageImage& irradiance,
+                   Tempest::Attachment& color, Tempest::ZBuffer& depth);
 
   private:
     // as shader/window/window.glsl reads it
@@ -62,6 +66,21 @@ class WindowGlass final {
       Tempest::Vec4 uvV;      // uvV, seed, strength
       Tempest::Vec4 light;    // xyz: direction of the light that falls out of the pane, w: its mode
       Tempest::Vec4 more;     // x: how far the light goes
+      Tempest::Vec4 boxLo;    // the room behind: x along the wall, y up, z into it; w: cm to the far face of the wall
+      Tempest::Vec4 boxHi;    // w: 1 if the level has something real behind the wall
+      Tempest::Vec4 lamps;    // ids of the lamps behind the wall, -1 for none
+      };
+
+    // what the level has behind the wall of a painted window
+    struct Behind {
+      uint32_t      pane  = 0;
+      bool          found = false;
+      float         wall  = 0;     // from the pane to the far face of its wall
+      Tempest::Vec3 lo, hi;        // the room, as Gpu::boxLo; for a window seen from a room, unused
+      Tempest::Vec3 out;           // a place in front of that face
+      float         lamps[4] = {-1,-1,-1,-1};
+      bool          lit      = false;
+      uint32_t      lampsAt  = 0;  // frame the lamps were chosen
       };
 
     struct State {
@@ -71,6 +90,7 @@ class WindowGlass final {
       float    height    = 0; // of the pane above the floor
       bool     inhabited = false;
       uint32_t seen      = 0;
+      int32_t  behind    = -1;    // in behind
       };
 
     struct Draw {
@@ -80,11 +100,18 @@ class WindowGlass final {
       };
 
     Kind classify(World& world, const WindowData::Pane& pane) const;
+    void look(World& world, size_t pane);
+    void findRooms(World& world);
+    static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, Behind& out);
+    void chooseLamps(const WorldView& view, const WindowData::Pane& pane, Kind kind, Behind& b) const;
     void upload(uint8_t fId);
 
     const WindowData*          data   = nullptr;
     uint64_t                   serial = 0;
     std::vector<State>         state;
+    std::vector<Behind>        behind;
+    bool                       roomsKnown = false;
+    bool                       roomsUsed  = false;
     std::vector<Gpu>           paneGpu;
     std::vector<Tempest::Vec4> vert;     // w: pane
     std::vector<Draw>          draws;
