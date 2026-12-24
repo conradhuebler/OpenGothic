@@ -337,6 +337,8 @@ void main() {
     if(scene.waterRipples>0.0)
       sky += sunGlitter(start, view, normal);
     sky *= scene.exposure;
+    // by night the water mirrors the sky no brighter than the player wants the night. The moon is a thing of its own
+    sky *= mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
     }
 
   // Total internal reflection loses nothing, only a reflection above the water takes the water's tint
