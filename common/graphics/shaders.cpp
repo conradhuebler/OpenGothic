@@ -485,6 +485,7 @@ void Shaders::compileShaders() noexcept {
     cloudsMarch = postEffect("clouds_march");
     cloudsResolve = postEffect("clouds_resolve");
     cloudsNoise = computeShader("clouds_noise.comp.sprv");
+    cloudsMask  = computeShader("clouds_mask.comp.sprv");
     }
   catch(const std::system_error& e) {
     Log::e("Volumetric clouds are unavailable: ", e.what());

@@ -167,3 +167,52 @@ Wer GI behalten will, zahlt auf der 5070 Ti mit RT bei 3440 etwa 0,4 bis 0,8 ms 
 - Mit VSync, also im normalen Spiel, taktet die Karte herunter. Die Millisekunden in `log.txt` sind dann höher als
   hier.
 - Skripte, Messfassung und die Zahlen aller Läufe: `tools/perf/` auf dem Zweig `perf`.
+
+## Kernel-Optimierungen (Zweig `kernels`) 🤖
+
+Gemessen am 24.12.2026 auf derselben RTX 5070 Ti, alt und neu abwechselnd, je drei Läufe, sechs Szenen (Stadt,
+Regennacht, Hafen, Wald, Velaya, Odyssee-Strand). Auf älteren Grafikkarten ist nichts davon gemessen.
+
+GPU-Zeit je Bild in ms, Mittel über die sechs Szenen:
+
+| | 1920, RT | 3440, RT | 1920, ohne RT | 3440, ohne RT |
+|---|---|---|---|---|
+| Summe vorher | 2,47 | 4,28 | 2,17 | 3,82 |
+| Summe nachher | 2,32 | 4,01 | 2,00 | 3,45 |
+| Summe nachher mit `cloudsSkipHidden=1` | 2,23 | 3,77 | – | – |
+| 3D-Wolken vorher / nachher | 0,41 / 0,36 | 0,73 / 0,62 | 0,41 / 0,35 | 0,73 / 0,60 |
+| 3D-Wolken mit `cloudsSkipHidden=1` | 0,27 | 0,42 | – | – |
+| `GI-Alloc` vorher / nachher | 0,21 / 0,09 | 0,36 / 0,16 | 0,21 / 0,09 | 0,37 / 0,16 |
+
+- **GI:** Die Anfrage der Probes schreibt ein Bit nur noch, wenn es fehlt, und liest die Normale erst, wenn sie
+  gebraucht wird. Vorher führte jedes Pixel ein `atomicOr` auf wenigen Wörtern aus.
+- **3D-Wolken:** Oberhalb der höchsten möglichen Wolke eines Orts wird das Wolkenfeld nicht mehr berechnet. Das
+  Rauschen für Blitze läuft nur noch bei Blitzen.
+- **CPU:** Wartet die CPU auf die Grafikkarte, schläft sie im Treiber (`vkWaitForFences` mit 1 ms Zeitlimit) statt in
+  einer Schleife zu fragen. Hauptthread bei 3440 mit RT: vorher 4,3 ms, nachher 2,8 ms CPU-Zeit je Bild.
+
+### `[PATCHES] cloudsSkipHidden` (aus)
+
+Mit `1` wird hinter Land und Häusern nur jede 16. Kachel je Bild berechnet. Ohne den Schlüssel ist es aus, weil sich
+das Bild ändert:
+
+- Bei stehender Kamera weicht der Himmel auf bis zu 27 % der Pixel ab, fast immer um 1 bis 2 von 255 Stufen.
+- Himmel, den die Bewegung aufdeckt, beginnt mit einem älteren Bild und pendelt sich über einige Bilder ein.
+- Geprüft nur an Standbildern und an Bildern aus einer gestellten Drehung. Niemand hat es in Bewegung angesehen.
+
+### Verworfen
+
+- **Lampenschatten:** Abbruch, sobald alle Strahlen einer Kachel verdeckt sind. Kein messbarer Gewinn.
+
+### Nicht geprüft
+
+- Sturmwolken mit Amboss, Aprilschauer mit Blitz, Kämpfe und Zauber, Höhlen und Innenräume bei Nacht.
+- Android, Windows, andere Grafikkarten. Nichts davon hat ein Mensch gespielt.
+
+### Quellen
+
+- [vkWaitForFences](https://docs.vulkan.org/refpages/latest/refpages/source/vkWaitForFences.html): Warten mit Zeitlimit.
+- [AMD RDNA Performance Guide](https://gpuopen.com/learn/rdna-performance-guide/): Gruppengrößen, Barrieren.
+- [NVIDIA Vulkan Dos and Don'ts](https://developer.nvidia.com/blog/vulkan-dos-donts/): Barrieren.
+- [ROCm, Atomic operations: histogram](https://rocm.docs.amd.com/projects/HIP/en/latest/tutorial/programming-patterns/atomic_operations_histogram.html):
+  viele Atomics auf wenigen Adressen werden nacheinander ausgeführt (nur die Suchzusammenfassung gelesen).

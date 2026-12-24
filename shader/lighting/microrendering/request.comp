@@ -41,7 +41,10 @@ bool reuseProbe(ivec3 gridPos, const uint h) {
       break;
     probe p = probes[probeId];
     if(p.pos == gridPos) {
-      atomicOr(reuseBit[probeId / 32u], 1u << (probeId % 32u));
+      // most pixels find a probe that is marked already: a read is cheaper than many atomics on one word
+      const uint bit = 1u << (probeId % 32u);
+      if((reuseBit[probeId / 32u] & bit)==0u)
+        atomicOr(reuseBit[probeId / 32u], bit);
       return true;
       }
     probeId = p.pNext;
@@ -101,7 +104,6 @@ void main() {
   fragCoord = min(fragCoord, screenSize-1);
   threadId  = fragCoord.x + fragCoord.y * screenSize.x;
 
-  vec3        norm = normalFetch(gbufNormal, fragCoord);
   const float z    = valid ? texelFetch(depth,fragCoord,0).x : 1.0;
   const bool  sky  = (z>=SKY_DEPTH);
 
@@ -123,13 +125,13 @@ void main() {
     }
   barrier();
 
-  if(tileLod==lod && pLow==pq.pLow && pHigh==pq.pHigh) {
-    if(gl_LocalInvocationIndex!=tidSh)
-      return;
-    norm = vec3(0); // full cage
-    }
+  const bool fullCage = (tileLod==lod && pLow==pq.pLow && pHigh==pq.pHigh);
+  if(fullCage && gl_LocalInvocationIndex!=tidSh)
+    return;
 
   if(!sky) {
+    // read only now: most pixels of a tile have left above
+    const vec3 norm = fullCage ? vec3(0) : normalFetch(gbufNormal, fragCoord);
     probeLoop(pq, basePos, norm, lod);
     }
   }

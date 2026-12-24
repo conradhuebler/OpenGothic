@@ -26,6 +26,7 @@ layout(std140, push_constant) uniform Push {
   vec2  viewportSize;
   vec2  jitter; // where in its pixel a ray goes through in this frame, -0.5..0.5 (clouds_resolve.frag)
   float frame;
+  float refresh; // 0..15: the tiles hidden behind the land that are marched in this frame; <0: march everything
   };
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -33,6 +34,7 @@ layout(binding = 0, std140) uniform UboScene {
 layout(binding = 1) uniform sampler2D tLUT;
 layout(binding = 2) uniform sampler2D skyLUT;
 layout(binding = 3) uniform sampler3D cloudNoise3d;
+layout(binding = 4) uniform usampler2D skyTiles; // clouds_mask.comp
 
 #include "cloud_deck.glsl"
 
@@ -152,17 +154,20 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
   ret.depth  = 0.0;
   ret.ice    = 0.0;
   if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()*showerHeight()) {
+    const float cover  = cloudCoverAt(rel);
+    // heaps while the sky is open, a layer once it is closed
+    const float layer  = smoothstep(0.6, 1.0, cover);
+    const float shower = 1.0 + 0.7*showerCover(rel);
+    // no cloud of the deck reaches higher than this here (top below, with m = 1): spare the field above it
+    const bool  under  = cover>0.0 && up<deckThickness()*mix(0.80, 0.60, layer)*shower;
     // Where a cloud is says the field of the flat deck, which also casts the shadows
     vec2        q;
-    const float n     = cloudBase(p.xz*(1.0/CloudDeckCell) + scene.cloudDeck.xy, fine, q);
-    const float cover = cloudCoverAt(rel);
+    const float n     = under ? cloudBase(p.xz*(1.0/CloudDeckCell) + scene.cloudDeck.xy, fine, q) : 0.0;
     const float thr   = cloudThreshold(cover);
-    const float m     = clamp((n - (thr - 0.03))*(1.0/0.20), 0.0, 1.0);
-    if(m>0.0 && cover>0.0) {
-      // heaps while the sky is open, a layer once it is closed
-      const float layer = smoothstep(0.6, 1.0, cover);
+    const float m     = under ? clamp((n - (thr - 0.03))*(1.0/0.20), 0.0, 1.0) : 0.0;
+    if(m>0.0) {
       // a small cloud stays low, a large one heaps up
-      const float top   = deckThickness()*mix(0.30 + 0.50*m, 0.60, layer)*(1.0 + 0.7*showerCover(rel));
+      const float top   = deckThickness()*mix(0.30 + 0.50*m, 0.60, layer)*shower;
       const float y     = up/top;
       if(y<1.0) {
         // narrower with the height: a dome over a level base
@@ -269,6 +274,28 @@ vec3 viewVec() {
   return normalize(ret.xyz/ret.w);
   }
 
+// Behind the land nothing of the march is seen. The picture gathered over the frames must stay complete there, as the
+// land moves away from the sky when the view turns: clouds_resolve.frag keeps it as it was (a<0), and every 16th
+// frame each hidden tile is marched after all. Tiles are 16 pixels, those around count as well.
+bool hiddenByLand() {
+  if(refresh<0.0)
+    return false;
+  // the ray of the pixel, and the pixels of the screen it stands for
+  const vec2  uv   = gl_FragCoord.xy/viewportSize;
+  const ivec2 size = textureSize(skyTiles, 0);
+  const ivec2 tile = ivec2(gl_FragCoord.xy*3.0)/16;
+  if(((tile.x&3) + 4*(tile.y&3))==int(refresh))
+    return false;
+  for(int y=-1; y<=1; ++y)
+    for(int x=-1; x<=1; ++x)
+      if(texelFetch(skyTiles, clamp(tile + ivec2(x,y), ivec2(0), size-1), 0).x!=0u)
+        return false;
+  // what comes into the picture from outside has no history to keep
+  vec4 far = scene.viewProjectLwcInv*vec4(uv*2.0-1.0, 1.0, 1.0);
+  const vec4 prev = scene.viewProjectPrev*vec4(scene.camPos + normalize(far.xyz/far.w)*1.0e5, 1.0);
+  return prev.w>0.0 && all(lessThan(abs(prev.xy/prev.w), vec2(0.95)));
+  }
+
 // Distance along the view to the height hgt over the ground, from a camera below it
 float shellDistance(float camY, float viewY, float hgt) {
   const float r = RPlanet + camY;
@@ -279,6 +306,10 @@ float shellDistance(float camY, float viewY, float hgt) {
 
 void main() {
   outColor = vec4(0,0,0,1);
+  if(hiddenByLand()) {
+    outColor.a = -1.0;
+    return;
+    }
 
   vec3 view = viewVec();
   const float height = view.y; // cloudEyeView holds view above the horizon
@@ -434,7 +465,7 @@ void main() {
       const float powder = 1.0 - 0.7*exp(-s.sigma*220.0);
 
       // lightning lights a part of the clouds from inside
-      const float glow = smoothstep(0.35, 0.7, cloudNoise(p.xz*(0.21/CloudDeckCell) + vec2(5.5,1.5)));
+      const float glow = scene.weather.w>0.0 ? smoothstep(0.35, 0.7, cloudNoise(p.xz*(0.21/CloudDeckCell) + vec2(5.5,1.5))) : 0.0;
       // in the shade of the anvil, towards the sun
       const float upP   = p.y + dot(p.xz-cam.xz, p.xz-cam.xz)*(0.5/RPlanet) - CloudDeckHeight;
       const float shade = (1.0 - s.ice)*anvilOver(p.xz - cam.xz + sun.xz*(max(iceHeight - upP, 0.0)/max(sun.y, 0.25)));

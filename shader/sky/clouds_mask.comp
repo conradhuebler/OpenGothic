@@ -1,0 +1,32 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+#extension GL_EXT_samplerless_texture_functions : enable
+
+// Where the sky shows: one texel per tile of 16x16 pixels, 1 if any pixel of the tile is sky. clouds_march.frag
+// spares the clouds that the land hides.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, r32ui) uniform writeonly uimage2D mask;
+layout(binding = 1)        uniform texture2D          depth;
+
+shared uint anySky;
+
+void main() {
+  if(gl_LocalInvocationIndex==0)
+    anySky = 0;
+  barrier();
+
+  const ivec2 size = textureSize(depth, 0);
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy)*2; // 8 invocations x 2 pixels = a tile
+  uint        ret  = 0;
+  for(int y=0; y<2; ++y)
+    for(int x=0; x<2; ++x)
+      ret |= texelFetch(depth, min(at + ivec2(x,y), size-1), 0).x==1.0 ? 1u : 0u;
+  if(ret!=0)
+    atomicOr(anySky, 1u);
+  barrier();
+
+  if(gl_LocalInvocationIndex==0)
+    imageStore(mask, ivec2(gl_WorkGroupID.xy), uvec4(anySky));
+  }

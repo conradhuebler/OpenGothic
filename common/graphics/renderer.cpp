@@ -167,6 +167,8 @@ void Renderer::setupSettings() {
                                       ? std::clamp(fadeDistance,50.f,500.f) : 0.f;
   settings.zFogRadial         = Gothic::settingsGetI("RENDERER_D3D","zFogRadial")!=0;
   settings.clouds3d           = Gothic::settingsGetI("PATCHES","clouds3d")!=0;
+  // off by default: the sky differs slightly, and what the view uncovers settles over some frames
+  settings.cloudsSkipHidden   = Gothic::settingsGetI("PATCHES","cloudsSkipHidden")!=0;
   settings.cloudsFromSky      = Gothic::settingsGetI("PATCHES","cloudsFromSky")!=0;
   const float ripples = Gothic::settingsGetF("ENGINE","waterRipples");
   settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
@@ -2922,6 +2924,7 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
       for(auto& h:sky.cloudsHistory)
         Resources::recycle(std::move(h));
       Resources::recycle(std::move(sky.cloudNoise));
+      Resources::recycle(std::move(sky.cloudsSkyTiles));
       sky.cloudNoiseReady = false;
       }
     return;
@@ -2945,28 +2948,43 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     Vec2  size;
     Vec2  jitter;
     float frame;
+    float refresh;
     } march;
   const uint32_t phase = sky.cloudsFrame%16 + 1;
   march.size   = Vec2(float(target.w()), float(target.h()));
   march.jitter = Vec2(halton(phase,2)-0.5f, halton(phase,3)-0.5f);
   march.frame  = float(sky.cloudsFrame%64);
-  sky.cloudsFrame++;
-
-  cmd.setDebugMarker("Clouds march");
-  cmd.setFramebuffer({{target, Tempest::Discard, Tempest::Preserve}});
-  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
-  cmd.setBinding(1, sky.transLut, Sampler::bilinear(ClampMode::ClampToEdge));
-  cmd.setBinding(2, sky.viewLut,  sky.sampler);
-  cmd.setBinding(3, sky.cloudNoise, Sampler::bilinear());
-  cmd.setPushData(&march, sizeof(march));
-  cmd.setPipeline(shaders.cloudsMarch);
-  cmd.draw(nullptr, 0, 3);
 
   // gathered over the frames at twice the size of the march
   const Size size    = Size(target.w()*2, target.h()*2);
   const bool resized = sky.cloudsHistory[0].size()!=size;
   for(auto& h:sky.cloudsHistory)
     usesAttachment(h, TextureFormat::RGBA16F, size);
+  // with a picture to keep, what the land hides is marched only every 16th frame
+  const bool skip = settings.cloudsSkipHidden && sky.cloudsValid && !resized;
+  march.refresh = skip ? float(sky.cloudsFrame%16) : -1.f;
+  sky.cloudsFrame++;
+
+  auto& skyTiles = usesImage2d(sky.cloudsSkyTiles, TextureFormat::R32U, tileCount(zbuffer.size(), 16));
+  cmd.setDebugMarker("Clouds march");
+  if(skip) {
+    cmd.setFramebuffer({});
+    cmd.setBinding(0, skyTiles);
+    cmd.setBinding(1, zbuffer, Sampler::nearest());
+    cmd.setPipeline(shaders.cloudsMask);
+    cmd.dispatch(skyTiles.size());
+    }
+
+  cmd.setFramebuffer({{target, Tempest::Discard, Tempest::Preserve}});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, sky.transLut, Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(2, sky.viewLut,  sky.sampler);
+  cmd.setBinding(3, sky.cloudNoise, Sampler::bilinear());
+  cmd.setBinding(4, skyTiles, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setPushData(&march, sizeof(march));
+  cmd.setPipeline(shaders.cloudsMarch);
+  cmd.draw(nullptr, 0, 3);
+
   const uint8_t prev = sky.cloudsCurrent;
   sky.cloudsCurrent  = uint8_t(1-sky.cloudsCurrent);
 
