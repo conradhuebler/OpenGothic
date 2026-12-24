@@ -20,6 +20,7 @@ const float SkyShare  = 0.3;  // the sky has its own glow around the sun: less i
 const float Forward   = 0.76; // how much of the light keeps its direction (g of Henyey and Greenstein)
 const float Sideways  = 0.06; // share seen from the side, next to looking into the light
 const float Range     = 120.0; // m, as in sun_rays.comp
+const float Veil      = 0.65;  // share of the light of open air that is not drawn
 const float Falloff   = 45.0;
 
 // Shape of the phase function of Henyey and Greenstein ("Diffuse radiation in the Galaxy", The Astrophysical
@@ -76,7 +77,9 @@ void main() {
   // Lit air adds light, shadowed air takes some from what is behind it: in front of a dark wood the rays are bright,
   // in front of the bright sky the shadows are dark bands, and the open sky keeps its color
   const float k    = shape*up*air*Strength*scene.sunRays;
-  const float add  = r*k*(z>=1.0 ? SkyShare : 1.0);
+  // The rays are the difference between lit and shadowed air. What all the air has when nothing shadows it is only a
+  // veil over the picture, looking into the sun: most of it is left out
+  const float add  = max(r - Veil*air0, 0.0)*k*(z>=1.0 ? SkyShare : 1.0);
   const float take = max(air0-r, 0.0)*k*Dimming;
   outColor = vec4(scene.lightColor*(add*scene.exposure/cloudSunAverage()), min(take, 0.9));
   }
