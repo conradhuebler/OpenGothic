@@ -156,3 +156,9 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 - **Limits:** no rays with virtual shadow maps (no far layer to march) or path tracing; none on Android. Rays between
   the clouds across the land are not made: the march ends at 120 m, and the screen-space rays take the clouds for
   bright sky. The rays do not reach under water. A moon low over the horizon gives none.
+
+## Lakes and the wind
+
+Waves and ripples of lakes and ponds follow the wind of the weather: half of what the level sets on a calm day, twice
+as much in a gale. The sea keeps its own rule. In- and outflow are not considered: the levels do not say where water
+comes from. State: builds; **not tested** in the game.
