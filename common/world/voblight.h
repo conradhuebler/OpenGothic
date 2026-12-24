@@ -7,6 +7,9 @@
 class VobLight : public Vob {
   public:
     VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags flags);
+    ~VobLight() override;
+
+    void  setFire(bool burns, float level) override;
 
     // the object the light is attached to in the world; says what kind of flame the light belongs to
     void  setHost(const zenkit::VirtualObject& host, bool dynamicSibling);
@@ -19,6 +22,9 @@ class VobLight : public Vob {
     bool              warmFlicker = false;
     float             range    = 0;
     bool              isStatic = false;
+    bool              isFire   = false;
+    bool              hasGlow  = false;
+    bool              gameVob  = false; // of the level, not inserted by a script
     PfxEmitter        glow;
   };
 

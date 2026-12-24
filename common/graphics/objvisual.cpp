@@ -37,6 +37,8 @@ ObjVisual::ObjVisual(ObjVisual&& other) {
   animMode      = other.animMode;
   animStrength  = other.animStrength;
   hiddenPfx     = std::move(other.hiddenPfx);
+  pfxShown      = other.pfxShown;
+  doused        = other.doused;
   }
 
 ObjVisual& ObjVisual::operator =(ObjVisual&& other) {
@@ -67,6 +69,8 @@ ObjVisual& ObjVisual::operator =(ObjVisual&& other) {
   animMode      = other.animMode;
   animStrength  = other.animStrength;
   hiddenPfx     = std::move(other.hiddenPfx);
+  pfxShown      = other.pfxShown;
+  doused        = other.doused;
   return *this;
   }
 
@@ -242,18 +246,45 @@ void ObjVisual::setVisual(const zenkit::VirtualObject& vob, World& world, bool s
 
 void ObjVisual::setPfx(const zenkit::VirtualObject& vob, World& world) {
   setType(M_Pfx);
-  if(!vob.show_visual || !vob.vob_name.empty()) {
-    // Scripts find vobs by the name. The level data may be gone by then
-    hiddenPfx = std::make_shared<zenkit::VirtualObject>();
-    hiddenPfx->visual = vob.visual;
-    hiddenPfx->bias   = vob.bias;
-    hiddenPfx->sprite_camera_facing_mode = vob.sprite_camera_facing_mode;
-    }
+  // A script may show a vob later, a fire may be lit again. The level data may be gone by then
+  hiddenPfx = std::make_shared<zenkit::VirtualObject>();
+  hiddenPfx->visual = vob.visual;
+  hiddenPfx->bias   = vob.bias;
+  hiddenPfx->sprite_camera_facing_mode = vob.sprite_camera_facing_mode;
+  pfxShown = vob.show_visual;
+  doused   = false;
   if(!vob.show_visual)
     return;
   pfx = world.addPfxView(vob);
   pfx.setActive(true);
   pfx.setLooped(true);
+  }
+
+void ObjVisual::showPfx(World& world, const Tempest::Matrix4x4& obj) {
+  if(!pfx.isEmpty() || hiddenPfx==nullptr || (doused && isDecalParticles()))
+    return;
+  pfx = world.addPfxView(*hiddenPfx);
+  pfx.setObjMatrix(obj);
+  pfx.setActive(!doused);
+  pfx.setLooped(true);
+  }
+
+bool ObjVisual::isDecalParticles() const {
+  return type==M_Pfx && hiddenPfx!=nullptr && hiddenPfx->visual->type==zenkit::VisualType::DECAL;
+  }
+
+void ObjVisual::setDoused(bool d, World& world, const Tempest::Matrix4x4& obj) {
+  if(type!=M_Pfx || doused==d)
+    return;
+  doused = d;
+  if(!pfxShown)
+    return;
+  if(!isDecalParticles())
+    pfx.setActive(!d);
+  else if(d)
+    pfx = PfxEmitter(); // a decal stays as long as its emitter
+  else
+    showPfx(world,obj);
   }
 
 void ObjVisual::setObjMatrix(const Tempest::Matrix4x4& obj) {
@@ -334,15 +365,10 @@ void ObjVisual::setShown(bool show, int collide, World& world, const Tempest::Ma
       break;
       }
     case M_Pfx: {
-      if(!show) {
-        pfx = PfxEmitter();
-        } else
-      if(pfx.isEmpty() && hiddenPfx!=nullptr) {
-        pfx = world.addPfxView(*hiddenPfx);
-        pfx.setObjMatrix(obj);
-        pfx.setActive(true);
-        pfx.setLooped(true);
-        }
+      pfxShown = show;
+      if(!show)
+        pfx = PfxEmitter(); else
+        showPfx(world,obj);
       break;
       }
     case M_None:

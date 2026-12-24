@@ -505,6 +505,7 @@ void World::tick(uint64_t dt) {
   if(!doTicks)
     return;
   wobj.tick(dt,dt);
+  fireVobs.tick(dt);
   if(npcControlCaster!=nullptr) {
     const float distance = npcControlCaster->qDistTo(*npcPlayer);
     if(npcControlCaster->isDown() || npcPlayer->isDown() ||

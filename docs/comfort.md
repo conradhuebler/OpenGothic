@@ -19,6 +19,7 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
   zusätzlich. Der Logbuch-Regler vergrößert jetzt auch das Fenster; vorher wuchs nur die Schrift und brach öfter um.
 - **Nicht skaliert:** Ansichten, die Mods über Ikarus/LeGo selbst zeichnen. Sie richten sich nach dem Bildschirm.
 - **Inventar:** Reiter, Suche, Größe und Spalten einstellbar, ausgewählter Gegenstand dreht sich groß im Vordergrund.
+- **Feuer nur bei Leuten** (`fireRadius`, aus): Verlassene Feuer brennen nicht. Einzelheiten unten.
 - **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.
 - **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.
 
@@ -115,3 +116,36 @@ Ohne die Mod Gothic Free Aim landet der Pfeil irgendwo im gezeichneten Kreis ums
 umgekehrt proportional zum Talent: 1,5° bei 100 %, 15° bei 10 %,
 höchstens 20° (Wert nach Conrads Erfahrung mit dem Bogen angehoben, vorher 0,3° bei 100 %). Ersetzt für diesen Fall die Streuformel aus GFA.
 Status: baut; **nicht getestet**.
+
+## Feuer nur bei Leuten (`fireRadius`, aus)
+Seite *Grafik*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
+
+- **Was dazugehört:** Flammen und Rauch, das Licht, der Schein an Fackeln und das Knistern von Lagerfeuern, Herden,
+  Fackeln, Lampen und Kerzen der Welt. Teile am selben Ort gelten als ein Feuer und gehen gemeinsam an und aus.
+- **Wer zählt:** lebende Menschen, Orks (auch Ork-Sklaven), Goblins und Echsenmenschen, nach den Gildenkonstanten der
+  Skripte. Der Held zählt mit: Ein verlassenes Feuer geht an, wenn er so nah herankommt.
+- **Wer nicht zählt:** Tiere, Monster, Skelette (auch Goblin-Skelette), Zombies und untote Orks.
+- **Ruhe:** Angezündet wird bei `fireRadius`, gelöscht erst 3 m (ab 15 m Radius: 20 %) weiter draußen. Solange der Held
+  höchstens 6 m entfernt ist, geht ein brennendes Feuer nicht aus. Licht und Ton blenden in 1,5 s ein und aus.
+- **Unberührt:** Skript- und Trigger-Effekte, per Skript eingefügte Objekte, Zauber, Fackeln in der Hand oder am Boden.
+  Holz, Glut und das Feuergestell bleiben sichtbar. Spielstände ändern sich nicht.
+- **Kosten:** Zweimal je Sekunde eine Prüfung; gemessen 0,15 ms im Mittel, höchstens 0,35 ms (731 Feuer, 439 Personen,
+  Gothic II).
+
+**Geprüft** (🤖, Skriptläufe im Testfenster, nicht von einem Menschen gespielt):
+- Gothic II, Khorinis, nachts, 20 m: verlassenes Lager mit und ohne Option (Bildschirmfotos), Einblenden beim Herantreten
+  des Helden, Ausgehen nach seinem Weggehen, Speichern und Laden, Knistern der Fackeln stumm und wieder da, Abschalten
+  der Option.
+- Positionen ferner NPCs: Von den Personen weiter als 100 m vom Helden standen 98 bis 100 % höchstens 5 m von ihrem
+  Tagesablaufpunkt (neues Spiel, geladener Spielstand, nach Zeitsprung).
+- Velaya (Spielstand, Nacht): Entscheidungen passen zu den Abständen; Orks, Goblins und Echsenmenschen zählen.
+
+**Nicht geprüft oder offen:**
+- Gothic 1, Archolos und andere Mods. Flammen mit anderen Effektnamen als `FIRE…`, `TORCH…`, `COALGLOW…`,
+  `CAMPFIRE…` und `FIRE_COMPLETE` brennen weiter.
+- Ein Feuer anzünden oder löschen, weil ein NPC im laufenden Tagesablauf kommt oder geht, wurde nicht beobachtet
+  (nur mit dem Helden).
+- Feste Lichter der Welt ohne sichtbare Flamme in der Nähe leuchten weiter.
+- Das Knistern, das an Herdstellen mit Zustand (`oCMobFire`) aus deren Vorlage kommt, liegt schon bisher nicht am Feuer
+  und wird nicht mitgeschaltet.
+- Das Menü hat keine englische Übersetzung im Qt-Starter, wie die beiden Regler für die Feuerhelligkeit.

@@ -25,6 +25,11 @@ class ObjVisual {
     /// collide: 1 on, 0 off, -1 unchanged
     void setShown(bool show, int collide, World& world, const Tempest::Matrix4x4& obj);
 
+    bool isParticles() const { return type==M_Pfx; }
+    bool isDecalParticles() const;
+    /// a fire that nobody is near: no flames, independent of what a script shows or hides
+    void setDoused(bool doused, World& world, const Tempest::Matrix4x4& obj);
+
     void setSlotItem(MeshObjects::Mesh&& itm, std::string_view slot);
 
     void setInteractive(Interactive* it);
@@ -77,9 +82,12 @@ class ObjVisual {
     zenkit::AnimationType animMode   = zenkit::AnimationType::NONE;
     float               animStrength = 0;
     std::shared_ptr<zenkit::VirtualObject> hiddenPfx; // to make the particles or the decal again
+    bool                pfxShown = true;
+    bool                doused   = false;
 
     void cleanup();
     void setType(Type t);
     void setPfx(const zenkit::VirtualObject& vob, World& world);
+    void showPfx(World& world, const Tempest::Matrix4x4& obj);
   };
 

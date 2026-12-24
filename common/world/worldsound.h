@@ -33,6 +33,8 @@ class WorldSound final {
     void    setDefaultZone(const zenkit::VZoneMusic& vob);
     void    addZone       (const zenkit::VZoneMusic& vob);
     void    addSound      (const zenkit::VSound&     vob);
+    /// the sound of a fire that nobody is near is silent, see Fires
+    void    setFireLevel  (size_t id, float level);
     size_t  setZoneEnabled(std::string_view name, bool enabled);
     void    save(Serialize& fout) const;
     void    load(Serialize& fin);

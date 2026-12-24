@@ -1,0 +1,67 @@
+#pragma once
+
+#include <Tempest/Vec>
+
+#include <cstdint>
+#include <string_view>
+#include <vector>
+
+class Vob;
+class World;
+class Npc;
+
+// The fires of a world burn only while somebody is near: [PATCHES] fireRadius, 0 lets them burn always.
+// Flames, their light, glow and sound register here and are put together to fires by their place.
+// Nothing of this is saved.
+class Fires final {
+  public:
+    explicit Fires(World& world);
+
+    enum Role : uint8_t {
+      NoFire,
+      Flame, // makes a fire: flames and smoke, the light of a flame
+      Extra, // belongs to a flame close by, if there is one: sound, glow, a light without a visible flame
+      };
+    static Role visualRole(std::string_view visual);
+    static Role soundRole (std::string_view sound);
+
+    void add(Vob& vob, Role role);
+    void del(Vob& vob);
+    void addSound(size_t id, const Tempest::Vec3& pos);
+
+    void tick(uint64_t dt);
+
+  private:
+    struct Part {
+      Vob*          vob   = nullptr; // nullptr for a sound of the world
+      size_t        sound = 0;
+      Tempest::Vec3 pos;             // of a sound; vobs may be moved
+      Role          role  = NoFire;
+      };
+
+    struct Fire {
+      std::vector<Part> parts;
+      bool              burns = true;
+      bool              fresh = true; // no fade: nobody has seen it yet
+      float             level = 1;
+      };
+
+    Tempest::Vec3 place(const Part& p) const;
+    Fire*         find (const Tempest::Vec3& at, float dist);
+    void          assign();
+    void          apply(const Part& p, const Fire& f);
+    void          decide(float radius);
+    bool          isPerson(const Npc& npc) const;
+    void          resolveGuilds();
+
+    World&             world;
+    std::vector<Fire>  fires;
+    std::vector<Part>  pending;
+    std::vector<Part>  loose;  // extras with no flame close by
+    float              radius  = 0;
+    uint64_t           timeOut = 0;
+
+    bool               guildsKnown = false;
+    uint32_t           sepHuman    = 0;
+    std::vector<int>   fireGuilds;
+  };

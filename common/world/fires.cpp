@@ -1,0 +1,257 @@
+#include "fires.h"
+
+#include <algorithm>
+#include <cctype>
+
+#include "game/constants.h"
+#include "game/gamescript.h"
+#include "world/objects/npc.h"
+#include "world/objects/vob.h"
+#include "world/world.h"
+#include "gothic.h"
+
+using namespace Tempest;
+
+static const float    flameJoin = 250;  // cm: flames closer than this are one fire
+static const float    extraJoin = 350;  // cm
+static const float    heroHold  = 600;  // cm: a fire does not go out while the hero stands at it
+static const uint64_t interval  = 500;  // ms between two looks for people
+static const float    fadeTime  = 1500; // ms
+
+static std::string upper(std::string_view s) {
+  std::string ret(s);
+  for(char& c:ret)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  return ret;
+  }
+
+Fires::Fires(World& world) : world(world) {
+  }
+
+Fires::Role Fires::visualRole(std::string_view visual) {
+  const auto name = upper(visual);
+  if(name.ends_with(".PFX")) {
+    for(auto i:{"FIRE","TORCH","COALGLOW","CAMPFIRE"})
+      if(name.starts_with(i))
+        return Flame;
+    return NoFire;
+    }
+  if(name.starts_with("FIRE_COMPLETE")) // animated flame of candles
+    return Flame;
+  if(name.starts_with("ZFLARE"))        // glow of torches
+    return Extra;
+  return NoFire;
+  }
+
+Fires::Role Fires::soundRole(std::string_view sound) {
+  const auto name = upper(sound);
+  for(auto i:{"FIRE","TORCH","CAMPFIRE"})
+    if(name.starts_with(i))
+      return Extra;
+  return NoFire;
+  }
+
+void Fires::add(Vob& vob, Role role) {
+  if(role!=NoFire)
+    pending.push_back({&vob, 0, Vec3(), role});
+  }
+
+void Fires::del(Vob& vob) {
+  auto is = [&vob](const Part& p) { return p.vob==&vob; };
+  std::erase_if(pending, is);
+  std::erase_if(loose,   is);
+  for(auto& f:fires) {
+    if(std::erase_if(f.parts, is)==0)
+      continue;
+    // a fire is where its first flame is; what is left without one burns as it did before
+    auto flame = std::find_if(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.role==Flame; });
+    if(flame!=f.parts.end()) {
+      std::iter_swap(f.parts.begin(), flame);
+      continue;
+      }
+    f.burns = true;
+    f.level = 1;
+    for(auto& p:f.parts) {
+      apply(p, f);
+      loose.push_back(p);
+      }
+    f.parts.clear();
+    }
+  std::erase_if(fires, [](const Fire& f) { return f.parts.empty(); });
+  }
+
+void Fires::addSound(size_t id, const Vec3& pos) {
+  pending.push_back({nullptr, id, pos, Extra});
+  }
+
+Vec3 Fires::place(const Part& p) const {
+  return p.vob!=nullptr ? p.vob->position() : p.pos;
+  }
+
+Fires::Fire* Fires::find(const Vec3& at, float dist) {
+  Fire* ret  = nullptr;
+  float best = dist*dist;
+  for(auto& i:fires) {
+    const float d = (place(i.parts[0])-at).quadLength();
+    if(d<=best) {
+      best = d;
+      ret  = &i;
+      }
+    }
+  return ret;
+  }
+
+void Fires::assign() {
+  if(pending.empty())
+    return;
+  bool added = false;
+  for(auto& p:pending) {
+    if(p.role!=Flame)
+      continue;
+    if(auto* f = find(place(p), flameJoin)) {
+      f->parts.push_back(p);
+      apply(p, *f);
+      } else {
+      Fire nf;
+      nf.parts.push_back(p);
+      fires.push_back(std::move(nf));
+      added = true;
+      }
+    }
+  std::erase_if(pending, [](const Part& p) { return p.role==Flame; });
+  if(added) {
+    pending.insert(pending.end(), loose.begin(), loose.end());
+    loose.clear();
+    }
+  for(auto& p:pending) {
+    if(auto* f = find(place(p), extraJoin)) {
+      f->parts.push_back(p);
+      apply(p, *f);
+      } else {
+      loose.push_back(p);
+      }
+    }
+  pending.clear();
+  }
+
+void Fires::apply(const Part& p, const Fire& f) {
+  if(f.fresh)
+    return; // decide() does it
+  if(p.vob!=nullptr)
+    p.vob->setFire(f.burns, f.level);
+  else
+    world.sound()->setFireLevel(p.sound, f.level);
+  }
+
+void Fires::resolveGuilds() {
+  if(guildsKnown)
+    return;
+  guildsKnown = true;
+  // by the constants of the script, mods may count their guilds differently
+  auto& sc    = world.script();
+  auto  value = [&sc](std::string_view name, int fallback) {
+    auto* s = sc.findSymbol(name);
+    if(s==nullptr || s->type()!=zenkit::DaedalusDataType::INT)
+      return fallback;
+    return int(s->get_int());
+    };
+
+  const bool g2 = world.version().game==2;
+  sepHuman = uint32_t(value("GIL_SEPERATOR_HUM", GIL_SEPERATOR_HUM));
+  // goblins, orcs and lizard men keep fires too; their skeletons and the undead orcs do not
+  fireGuilds = {value("GIL_GOBBO", GIL_GOBBO)};
+  if(g2) {
+    fireGuilds.push_back(value("GIL_ORC",          GIL_ORC));
+    fireGuilds.push_back(value("GIL_FRIENDLY_ORC", GIL_FRIENDLY_ORC));
+    fireGuilds.push_back(value("GIL_DRACONIAN",    GIL_DRACONIAN));
+    } else {
+    fireGuilds.push_back(value("GIL_ORCSHAMAN",  GIL_G1_ORCSHAMAN));
+    fireGuilds.push_back(value("GIL_ORCWARRIOR", GIL_G1_ORCWARROIR));
+    fireGuilds.push_back(value("GIL_ORCSCOUT",   GIL_G1_ORCSCOUT));
+    fireGuilds.push_back(value("GIL_ORCSLAVE",   GIL_G1_ORCSLAVE));
+    }
+  }
+
+bool Fires::isPerson(const Npc& npc) const {
+  if(npc.isDead())
+    return false;
+  const uint32_t g = npc.guild();
+  return npc.isPlayer() || g<sepHuman || std::find(fireGuilds.begin(), fireGuilds.end(), int(g))!=fireGuilds.end();
+  }
+
+void Fires::decide(float r) {
+  std::vector<Vec3> people;
+  Vec3              hero;
+  bool              hasHero = false;
+  if(r>0) {
+    resolveGuilds();
+    world.detectNpc(Vec3(), 1e9f, [&](Npc& npc) {
+      if(!isPerson(npc))
+        return;
+      if(npc.isPlayer()) {
+        hero    = npc.position();
+        hasHero = true;
+        }
+      people.push_back(npc.position());
+      });
+    std::sort(people.begin(), people.end(), [](const Vec3& a, const Vec3& b) { return a.x<b.x; });
+    }
+
+  const float hold = r + std::max(300.f, r*0.2f);
+  for(auto& f:fires) {
+    const Vec3 at    = place(f.parts[0]);
+    bool       burns = r<=0;
+    if(!burns) {
+      // a lit fire goes out only farther away than it was lit, else one at the border would flicker
+      const float d = (f.burns && !f.fresh) ? hold : r;
+      auto it = std::lower_bound(people.begin(), people.end(), at.x-d, [](const Vec3& a, float x) { return a.x<x; });
+      for(; !burns && it!=people.end() && it->x<=at.x+d; ++it)
+        burns = (*it-at).quadLength()<=d*d;
+      if(!burns && f.burns && !f.fresh && hasHero)
+        burns = (hero-at).quadLength()<=heroHold*heroHold;
+      }
+    if(f.burns==burns && !f.fresh)
+      continue;
+    f.burns = burns;
+    if(f.fresh) {
+      f.fresh = false;
+      f.level = burns ? 1.f : 0.f;
+      }
+    for(auto& p:f.parts)
+      apply(p, f);
+    }
+  }
+
+void Fires::tick(uint64_t dt) {
+  timeOut += dt;
+  const bool look = (timeOut>=interval);
+  if(look) {
+    timeOut = 0;
+    const float r = float(std::clamp(Gothic::settingsGetI("PATCHES","fireRadius"),0,100))*100.f;
+    if(r<=0 && radius>0) {
+      // switched off: everything burns again
+      radius = 0;
+      for(auto& f:fires)
+        f.fresh = true;
+      decide(0);
+      }
+    radius = r;
+    }
+  if(radius<=0)
+    return;
+
+  const bool news = !pending.empty();
+  assign();
+  if(look || news)
+    decide(radius);
+
+  const float step = float(dt)/fadeTime;
+  for(auto& f:fires) {
+    const float to = f.burns ? 1.f : 0.f;
+    if(f.level==to)
+      continue;
+    f.level = f.burns ? std::min(to, f.level+step) : std::max(to, f.level-step);
+    for(auto& p:f.parts)
+      apply(p, f);
+    }
+  }

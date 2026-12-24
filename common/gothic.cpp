@@ -317,6 +317,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // Percent of the light of candles and lamps, and of torches and fires; 100 is the look they are made for
   defaults->set("PATCHES", "flameLightSmall", 100);
   defaults->set("PATCHES", "flameLightLarge", 100);
+  // Meters around a fire that somebody has to be for it to burn; 0: fires always burn
+  defaults->set("PATCHES", "fireRadius",      0);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "nightBrightness", 100);

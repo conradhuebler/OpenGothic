@@ -7,7 +7,10 @@ class StaticObj : public Vob {
   public:
     StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob, Flags flags);
 
+    ~StaticObj() override;
+
     void  setVobVisual(bool show, bool collideDynamic) override;
+    void  setFire(bool burns, float level) override;
 
   private:
     void  moveEvent() override;
@@ -15,5 +18,6 @@ class StaticObj : public Vob {
 
     ObjVisual   visual;
     std::string scheme;
+    bool        isFire = false;
   };
 
