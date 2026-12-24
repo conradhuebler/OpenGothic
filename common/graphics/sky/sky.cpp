@@ -207,7 +207,9 @@ void Sky::updateLight(const gtime gameTime) {
     const float percent = float(std::clamp(Gothic::settingsGetI("PATCHES","moonLight"),0,200))*0.01f;
     const float share   = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
     const float fade    = smoothstep(0.f, 0.1f, -sun.dir().y) * smoothstep(0.02f, 0.2f, moonDir.y);
-    moonClr = MoonLightColor*(percent*share*fade*overcast);
+    // a moon of partial phase gives much less than its lit share: the ground of the moon throws the light back towards
+    // the sun. The square is a gentler curve than the real one
+    moonClr = MoonLightColor*(percent*share*share*fade*overcast);
     }
   // a copy by day: a direction normalized a second time may differ in the last bits, the shaders compare the two
   direct = sun;
