@@ -524,7 +524,9 @@ void WorldObjects::updatePresentation(uint64_t dt, const Vec3& eye) {
   Npc::Presentation pr;
   const bool smooth = Gothic::settingsGetI("PATCHES","smoothAnims")!=0;
   const bool footIk = Gothic::settingsGetI("PATCHES","footIk")!=0;
+  const bool lean   = Gothic::settingsGetI("PATCHES","moveLean")!=0;
   for(auto& i:npcArr) {
+    pr.lean   = lean;
     pr.footIk = footIk;
     pr.dist   = (i->position()-eye).length();
     pr.smooth = smooth;

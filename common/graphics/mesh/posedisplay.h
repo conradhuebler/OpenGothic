@@ -21,6 +21,8 @@ class PoseDisplay final {
       bool                smooth = false; // eased transitions between animations
       const DynamicWorld* ground = nullptr; // feet stand on it; nullptr: as animated
       bool                feetDown = false; // false while jumping, swimming, climbing, lying: the correction fades out
+      bool                lean   = false; // the weight goes into turns, starts and stops
+      float               leanSide = 1;   // share of the sideways lean, less where the game banks the hero itself
       };
 
     // bones in world space, nullptr if the pose is to be drawn as it is
@@ -32,6 +34,7 @@ class PoseDisplay final {
     uint64_t layerKey(const Pose& pose) const;
     uint64_t blendTime(const Pose& pose) const;
 
+    void     leanBody (const Tempest::Matrix4x4& obj, const Params& p);
     void     placeFeet(const Tempest::Matrix4x4& obj, const Params& p);
     void     bendLeg  (size_t thigh, size_t calf, size_t foot, const Tempest::Vec3& target);
     void     turn     (size_t bone, const Tempest::Vec3& axis, float angle);
@@ -52,6 +55,9 @@ class PoseDisplay final {
     Foot                    feet[2];
     float                   pelvis     = 0;
     float                   ikWeight   = 0;
+
+    Tempest::Vec3           leanPos, leanVel, leanAcc, leanTilt; // tilt: axis times angle
+    bool                    hasLeanPos = false;
 
     zenkit::AnimationSample local [Resources::MAX_NUM_SKELETAL_NODES] = {}; // as drawn
     zenkit::Quat            offRot[Resources::MAX_NUM_SKELETAL_NODES] = {};

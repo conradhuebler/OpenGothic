@@ -71,6 +71,7 @@ PATCHES = {
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
+    "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
 }
 
 # Off until switched on

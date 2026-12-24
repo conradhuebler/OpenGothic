@@ -5788,7 +5788,18 @@ void Npc::updatePresentation(uint64_t dt, const Presentation& pr) {
                  !mvAlgo.isSwim() && !mvAlgo.isDive() && !mvAlgo.isSlide() && !mvAlgo.isJumpUp();
     }
 
-  const bool any = p.smooth || p.ground!=nullptr;
+  if(pr.lean && pr.dist<3000.f) {
+    const auto bs = bodyStateMasked();
+    p.lean = (bs==BS_NONE || bs==BS_STAND || bs==BS_WALK || bs==BS_SNEAK || bs==BS_RUN || bs==BS_SPRINT) &&
+             !isDown() && !isDead() && interactive()==nullptr && !mvAlgo.isInAir() && !mvAlgo.isFalling() &&
+             !mvAlgo.isSwim() && !mvAlgo.isDive() && !mvAlgo.isSlide();
+    // the game already rolls the running hero in a turn (runAng)
+    if(isPlayer())
+      p.leanSide = 1.f - std::min(std::abs(runAng)/5.f, 1.f);
+    }
+
+  // the leaning body is kept while it straightens up again
+  const bool any = p.smooth || p.ground!=nullptr || (pr.lean && pr.dist<3000.f);
   visual.present(any ? &p : nullptr);
   }
 

@@ -58,6 +58,7 @@ const QVector<Default>& Options::patches() {
     {"realWindows",    false},
     {"smoothAnims",    true },
     {"footIk",         true },
+    {"moveLean",       true },
     };
   return ret;
   }
@@ -202,6 +203,7 @@ const QVector<Page>& Options::pages() {
       {T("Figuren"), {
         {"smoothAnims",    Kind::Switch, T("Weiche Bewegungen"), T("Übergänge zwischen Animationen laufen weich ineinander.")},
         {"footIk",         Kind::Switch, T("Füße auf dem Boden"), T("Füße stehen auf Treppen und Hängen, statt zu schweben oder zu versinken.")},
+        {"moveLean",       Kind::Switch, T("Körpergewicht"), T("Figuren legen sich in Kurven und beim Anlaufen und Bremsen ins Zeug.")},
         }},
       {T("Kamera"), {
         {"dof",         Kind::Switch, T("Tiefenschärfe"),      T("Unscharfer Hintergrund in Gesprächen und Zwischensequenzen.")},

@@ -57,6 +57,10 @@ void PoseDisplay::reset() {
   pelvis   = 0;
   for(auto& i:feet)
     i = Foot();
+  leanVel    = Vec3();
+  leanAcc    = Vec3();
+  leanTilt   = Vec3();
+  hasLeanPos = false;
   }
 
 uint64_t PoseDisplay::layerKey(const Pose& pose) const {
@@ -185,9 +189,54 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
       tr[i].rotateOX(pose.headRotX);
       }
     }
+  leanBody(obj,p);
   if(hasLegs)
     placeFeet(obj,p);
   return tr;
+  }
+
+// The body tilts towards its acceleration, seen from the position alone: into a turn, forwards when setting off,
+// back when stopping. Pivot is the ground below the character.
+void PoseDisplay::leanBody(const Matrix4x4& obj, const Params& p) {
+  const Vec3 at = origin(obj);
+  if(p.dt<=0)
+    return;
+  Vec3 step = hasLeanPos ? at-leanPos : Vec3();
+  step.y = 0;
+  leanPos    = at;
+  hasLeanPos = true;
+  if(step.quadLength()>150.f*150.f) { // teleported
+    step    = Vec3();
+    leanVel = Vec3();
+    leanAcc = Vec3();
+    }
+
+  const Vec3 prev = leanVel;
+  leanVel += (step/p.dt - leanVel)*ease(p.dt,0.12f);
+  leanAcc += ((leanVel-prev)/p.dt - leanAcc)*ease(p.dt,0.15f);
+
+  Vec3 goal;
+  Vec3 acc = leanAcc;
+  if(p.leanSide<1.f && leanVel.quadLength()>100.f) {
+    const Vec3 dir  = Vec3::normalize(leanVel);
+    const Vec3 fore = dir*Vec3::dotProduct(acc,dir);
+    acc = fore + (acc-fore)*p.leanSide;
+    }
+  // below 0.8 m/s^2 is the unevenness of the steps of a run; a quarter of the angle of balance, 8 degrees at most
+  const float a = acc.length()-80.f;
+  if(p.lean && a>0) {
+    const float angle = std::min(0.25f*std::atan(a/981.f), 0.14f);
+    goal = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0),acc))*angle;
+    }
+  leanTilt += (goal-leanTilt)*ease(p.dt,0.1f);
+
+  const float angle = leanTilt.length();
+  if(angle<0.002f)
+    return;
+  const Vec3  axis = leanTilt/angle;
+  const float s    = std::sin(angle), c = std::cos(angle);
+  for(size_t i=0; i<skeleton->nodes.size(); ++i)
+    rotate(tr[i],at,axis,s,c);
   }
 
 // rotates a bone and everything below it about the joint of the bone

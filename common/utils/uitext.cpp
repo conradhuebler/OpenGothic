@@ -313,6 +313,8 @@ const Entry entries[] = {
   {"Changes between animations are eased instead of jumping.", "Übergänge zwischen Animationen laufen weich ineinander.", nullptr, nullptr},
   {"Feet on the ground", "Füße auf dem Boden", nullptr, nullptr},
   {"Feet stand on stairs and slopes instead of floating or sinking.", "Füße stehen auf Treppen und Hängen, statt zu schweben oder zu versinken.", nullptr, nullptr},
+  {"Lean while moving", "Körpergewicht", nullptr, nullptr},
+  {"Characters lean into turns, when setting off and when braking.", "Figuren legen sich in Kurven und beim Anlaufen und Bremsen ins Zeug.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},
   {"The hero slides along walls and around corners instead of sticking.", "Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.", nullptr, nullptr},
   {"Weather pace", "Wettertempo", nullptr, nullptr},
