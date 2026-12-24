@@ -60,6 +60,7 @@ PATCHES = {
     "clouds3d": "Grafik: 3D-Wolken statt der flachen Wolkendecke (kostet Rechenzeit)",
     "cloudsFromSky": "Grafik: Wolken aus den Himmelsbildern des Spiels geformt (aus: berechnet)",
     "bumpMapping": "Grafik: Relief auf Texturen",
+    "normalMaps": "Grafik: Normalmaps aus Texturpaketen (ohne Pakete ohne Wirkung)",
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
@@ -83,6 +84,7 @@ SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENG
 
 # Settings of the patches with their defaults
 VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+          "normalMapStrength": 100,
           # every so many minutes, alternating over so many files, also after chapters and solved quests
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300, "meleeReach": 30, "aimSpread": 100,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
@@ -90,7 +92,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10, "weatherGale": 5,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
-          "hazeStrength": 100, "fogStrength": 100, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
+          "hazeStrength": 100, "sunRays": 100, "fogStrength": 100, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
           "flameLightSmall": 100, "flameLightLarge": 100, "minBrightness": 0,

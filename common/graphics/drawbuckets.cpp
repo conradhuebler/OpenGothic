@@ -64,6 +64,7 @@ DrawBuckets::Id DrawBuckets::alloc(const Material& mat, const StaticMesh& mesh, 
   bx.staticMesh    = &mesh;
   bx.mat           = resolved;
   bx.sourceTexture = mat.tex;
+  bx.normal        = Resources::normalMap(resolved.tex);
   if(isLandscape) {
     if(landscapeMesh==nullptr)
       landscapeMesh = &mesh;
@@ -90,6 +91,7 @@ DrawBuckets::Id DrawBuckets::alloc(const Material& mat, const AnimMesh& mesh) {
   bx.animMesh      = &mesh;
   bx.mat           = resolved;
   bx.sourceTexture = mat.tex;
+  bx.normal        = Resources::normalMap(resolved.tex);
   if(Shaders::options().doBindless)
     bx.meshletBase = allocMega(megaAnim, &mesh, mesh.vbo, mesh.ibo8);
 
@@ -192,8 +194,10 @@ bool DrawBuckets::replaceTexture(const Texture2d& source, const Texture2d& repla
     textureReplacements[&source] = &replacement;
 
   for(auto& b:bucketsCpu) {
-    if(b.sourceTexture==&source && b.mat.frames.empty())
+    if(b.sourceTexture==&source && b.mat.frames.empty()) {
       b.mat.tex = &replacement;
+      b.normal  = Resources::normalMap(&replacement);
+      }
     }
   // Rebuild descriptor arrays as well as the CPU material used by bindfull
   // rendering; changing the cached Texture2d alone leaves stale GPU bindings.
@@ -205,11 +209,12 @@ void DrawBuckets::updateBindlessArrays() {
   if(!Shaders::options().doBindless)
     return;
 
-  std::vector<const Tempest::Texture2d*>     tex;
+  std::vector<const Tempest::Texture2d*>     tex, normal;
   std::vector<const Tempest::StorageBuffer*> vbo, ibo;
   std::vector<const Tempest::StorageBuffer*> morphId, morph;
   for(auto& i:bucketsCpu) {
     tex.push_back(i.mat.tex);
+    normal.push_back(i.normal.tex!=nullptr ? i.normal.tex : &Resources::fallbackBlack());
     if(i.staticMesh!=nullptr) {
       ibo    .push_back(&i.staticMesh->ibo8);
       vbo    .push_back(&i.staticMesh->vbo);
@@ -225,12 +230,14 @@ void DrawBuckets::updateBindlessArrays() {
 
   // avoid shader linking stutter in vulkan
   tex    .resize(roundup(tex.size()));
+  normal .resize(roundup(normal.size()));
   vbo    .resize(roundup(vbo.size()));
   ibo    .resize(roundup(ibo.size()));
   morphId.resize(roundup(morphId.size()));
   morph  .resize(roundup(morph.size()));
 
   Resources::recycle(std::move(desc.tex));
+  Resources::recycle(std::move(desc.normal));
   Resources::recycle(std::move(desc.vbo));
   Resources::recycle(std::move(desc.ibo));
   Resources::recycle(std::move(desc.morphId));
@@ -238,6 +245,7 @@ void DrawBuckets::updateBindlessArrays() {
 
   auto& device = Resources::device();
   desc.tex     = device.descriptors(tex);
+  desc.normal  = device.descriptors(normal);
   desc.vbo     = device.descriptors(vbo);
   desc.ibo     = device.descriptors(ibo);
   desc.morphId = device.descriptors(morphId);
@@ -284,6 +292,8 @@ bool DrawBuckets::commit(Encoder<CommandBuffer>& cmd, uint8_t fId) {
       if(i.mat.alpha==Material::Multiply || i.mat.alpha==Material::Multiply2)
         bx.flags |= BK_FADE_MULTIPLY;
       }
+    if(i.normal.tex!=nullptr)
+      bx.flags |= BK_NORMAL_MAP | (i.normal.openGl ? BK_NORMAL_GL : 0u);
     bucket.push_back(bx);
     }
 

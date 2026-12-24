@@ -58,6 +58,9 @@ vec3 applyClouds(vec3 skyColor, in sampler2D skyLUT, vec3 plPos, vec3 sunDir, ve
   lum += textureSkyLUT(skyLUT, plPos, vec3( view.x, view.y*0.0,-view.z), sunDir);
   //return lum;
 
+  // the clouds of the sky pictures are lit with a multiple of the light of the horizon. That is for a sun that stands
+  // above them: with a low one they glowed brighter than the sky around them
+  lum *= mix(0.2, 1.0, smoothstep(-0.02, 0.35, sunDir.y));
   vec4 cloud = clouds((plPos + view*L)*0.01, nightPhase, lum,
                       dxy0, dxy1,
                       dayL1,dayL0, nightL1,nightL0);

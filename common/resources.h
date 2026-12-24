@@ -12,6 +12,7 @@
 #include <map>
 #include <unordered_map>
 
+#include "graphics/normalmaps.h"
 #include "graphics/material.h"
 
 struct DmSegment;
@@ -119,6 +120,9 @@ class Resources final {
     static const Tempest::Texture2d* loadTexture(std::string_view name, int32_t v, int32_t c);
     static       Tempest::Texture2d  loadTexturePm(const Tempest::Pixmap& pm);
     static       Tempest::Pixmap     loadTexturePixmap(std::string_view name);
+    // normal map belonging to a texture loaded by name; NormalMaps::Map::tex is null without one
+    static NormalMaps::Map           normalMap(const Tempest::Texture2d* diffuse);
+    static void                      addNormalMapFolder(const std::filesystem::path& dir);
     static auto                      loadTextureAnim(std::string_view name) -> std::vector<const Tempest::Texture2d*>;
     static       Material            loadMaterial(const zenkit::Material& src, bool enableAlphaTest);
 
@@ -272,6 +276,8 @@ class Resources final {
     uint8_t     recycledId = 0;
 
     TextureCache                                                      texCache;
+    std::unordered_map<const Tempest::Texture2d*,std::string>         texName;
+    NormalMaps                                                        normalMaps;
     std::map<Tempest::Color,std::unique_ptr<Tempest::Texture2d>,Less> pixCache;
     std::unordered_map<std::string,std::unique_ptr<ProtoMesh>>        aniMeshCache;
     std::mutex                                                        syncPrepared;

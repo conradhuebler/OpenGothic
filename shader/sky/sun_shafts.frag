@@ -19,5 +19,5 @@ void main() {
   const vec2  uv = gl_FragCoord.xy*scene.screenResInv;
   const float s  = textureLod(shafts, uv, 0).r;
   // rays only while the sun shines on the place the eye is at
-  outColor = vec4(scene.sunColor*(s*Strength*scene.exposure*cloudSunLocal(scene.camPos)), 0);
+  outColor = vec4(scene.sunColor*(s*Strength*scene.sunRays*scene.exposure*cloudSunLocal(scene.camPos)), 0);
   }

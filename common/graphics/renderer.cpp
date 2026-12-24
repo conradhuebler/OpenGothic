@@ -172,8 +172,12 @@ void Renderer::setupSettings() {
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
+  const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
+  settings.normalMapStrength  = Gothic::settingsGetI("PATCHES","normalMaps")!=0 && std::isfinite(normals)
+                                ? std::clamp(normals, 0.f, 3.f) : 0.f;
 #if !defined(__ANDROID__)
-  settings.sunShafts          = settings.zFogRadial;
+  settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
+  settings.sunShafts          = settings.sunRays>0;
   settings.softShadows        = true;
 #endif
   {
@@ -305,6 +309,16 @@ void Renderer::logSettings() const {
          " temporal upscaler=",settings.fsrEnabled," DLSS requested=",dlssArg>=0 ? dlssArg>0 : settings.dlss," GI=",uint32_t(settings.giMethod),
          " RT shadows=",settings.rtShadows," soft shadows=",settings.softShadows,
          " SSAO=",settings.zCloudShadowScale," SSAO half=",ssaoHalf," fog half=",settings.fogHalfResolution);
+  }
+
+uint32_t Renderer::shadowMapSize() const {
+  if(settings.shadowResolution>0)
+    return settings.shadowResolution;
+  // The traced shadows need no shadow map, but the haze has nothing else to ask where the sun gets through:
+  // without a map there are no rays of light in it. Only the far layer is drawn then, for the haze alone
+  if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing && settings.sunRays>0)
+    return 2048;
+  return 0;
   }
 
 ShadowMethod Renderer::shadowMethod() const {
@@ -527,6 +541,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setWaterRipples(settings.waterRipples);
   wview.setWaterFoam(settings.waterFoam);
   wview.setBumpMapping(settings.bumpMapping);
+  wview.setNormalMapStrength(settings.normalMapStrength);
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   if(auto game = Gothic::inst().gameSession()) {
@@ -557,6 +572,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     grassBend.update(*world, camera.originLwc(), world->tickCount()); else
     grassBend.clear();
   wview.setGrassBend(grassBend.point, grassBend.count);
+  wview.setSunRays(settings.sunRays);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
   if(player!=nullptr && !camera.isFirstPerson() && !camera.isCutscene() && !camera.isFree()) {
@@ -661,7 +677,7 @@ void Renderer::resetShadowmap() {
 
   // With shadows off the forward and fog shaders still sample a cleared map, which reads as lit.
   // At 1x1 the shadow views are disabled, so their visibility passes are skipped too.
-  const uint32_t size = settings.shadowResolution>0 ? settings.shadowResolution : 1;
+  const uint32_t size = std::max(shadowMapSize(), 1u);
 
   // Every settings change lands here, e.g. on each step of a dragged volume slider.
   bool changed = false;
@@ -684,7 +700,7 @@ void Renderer::resetShadowmap() {
     if(used[i])
       shadowMap[i] = device.zbuffer(shadowFormat, size, size);
     }
-  if(farStatic.enabled && used[1] && settings.shadowResolution>0)
+  if(farStatic.enabled && used[1] && shadowMapSize()>0)
     farStatic.depth = device.zbuffer(shadowFormat, size, size);
   }
 
@@ -693,7 +709,7 @@ void Renderer::resetSkyFog() {
 
   {
     auto q = Quality::VolumetricLQ;
-    if(!settings.zFogRadial || settings.shadowMethod==ShadowMethod::None || settings.shadowResolution==0 || shaders.fog3dHQ.isEmpty()) {
+    if(!settings.zFogRadial || settings.shadowMethod==ShadowMethod::None || shadowMapSize()==0 || shaders.fog3dHQ.isEmpty()) {
       q = Quality::VolumetricLQ;
       } else {
       q = Quality::VolumetricHQ;
@@ -1436,6 +1452,13 @@ void Renderer::drawFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Worl
     cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
     cmd.setBinding(1, sky.sunShafts, Sampler::bilinear(ClampMode::ClampToEdge));
     cmd.setPipeline(shaders.sunShafts);
+    cmd.draw(nullptr, 0, 3);
+    }
+  if(sky.sunRaysActive) {
+    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, sky.sunRays, Sampler::nearest(ClampMode::ClampToEdge));
+    cmd.setBinding(2, zbuffer,     Sampler::nearest());
+    cmd.setPipeline(shaders.sunRays);
     cmd.draw(nullptr, 0, 3);
     }
   }
@@ -2566,7 +2589,7 @@ void Renderer::drawShadowMap(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView
     if(shadowMap[i].isEmpty() || shadowTurns.skip[i])
       continue;
     const bool sunUp = view.mainLight().dir().y > Camera::minShadowY;
-    const bool draw  = sunUp && settings.shadowResolution>0;
+    const bool draw  = sunUp && shadowMapSize()>0;
     if(i==1 && draw && !farStatic.depth.isEmpty()) {
       // The rotation part follows only the rounded sun direction, so it repeats exactly. The translation of the
       // snapped cascade still carries float noise from the camera position; a snap step is 2/256 of clip space.
@@ -3125,6 +3148,33 @@ void Renderer::prepareFog(Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview
     cmd.setBinding(2, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
     cmd.setPipeline(shaders.sunShaftsTrace);
     cmd.dispatchThreads(shafts.size());
+    }
+
+  // Rays in the near air need a shadow map of the far layer; the virtual shadow maps have none
+  sky.sunRaysActive = settings.sunRays>0 && !shaders.sunRays.isEmpty() && sky.quality!=PathTrace &&
+                      !shadowMap[1].isEmpty() && shadowMap[1].w()>1 && wview.mainLight().dir().y>0;
+  if(sky.sunRaysActive) {
+    const auto size = Size((zbuffer.w()+1)/2, (zbuffer.h()+1)/2);
+    auto& rays = usesImage2d(sky.sunRays,    TextureFormat::RG32F, size);
+    auto& tmp  = usesImage2d(sky.sunRaysTmp, TextureFormat::RG32F, size);
+    cmd.setDebugMarker("Sun-rays");
+    cmd.setFramebuffer({});
+    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, rays);
+    cmd.setBinding(2, zbuffer,      Sampler::nearest(ClampMode::ClampToEdge));
+    cmd.setBinding(3, shadowMap[1], Resources::shadowSampler());
+    cmd.setPipeline(shaders.sunRaysTrace);
+    cmd.dispatchThreads(rays.size());
+
+    cmd.setBinding(0, tmp);
+    cmd.setBinding(1, rays, Sampler::nearest(ClampMode::ClampToEdge));
+    cmd.setPipeline(shaders.sunRaysBlurH);
+    cmd.dispatchThreads(tmp.size());
+
+    cmd.setBinding(0, rays);
+    cmd.setBinding(1, tmp, Sampler::nearest(ClampMode::ClampToEdge));
+    cmd.setPipeline(shaders.sunRaysBlurV);
+    cmd.dispatchThreads(rays.size());
     }
   }
 
@@ -3848,7 +3898,7 @@ void Renderer::prepareExposure(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     };
   Push push;
   // the sun goes over the last hour before it sets, not within a few seconds at the horizon
-  push.sunOcclusion = smoothstep(0.0f, 0.15f, sunDir.y);
+  push.sunOcclusion = smoothstep(0.0f, 0.22f, sunDir.y);
 
   static float override = 0;
   static float add      = 1.5f;

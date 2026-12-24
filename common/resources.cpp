@@ -328,6 +328,8 @@ void Resources::unloadAll() {
   inst->worldCache.reset();
   inst->gothicAssets = zenkit::Vfs();
   inst->texCache.clear();
+  inst->texName.clear();
+  inst->normalMaps.clear();
   inst->pixCache.clear();
   inst->aniMeshCache.clear();
   inst->decalMeshCache.clear();
@@ -619,11 +621,25 @@ Tempest::Texture2d* Resources::implLoadTexture(std::string_view cname, bool forc
   if(!tex.isEmpty()) {
     std::unique_ptr<Texture2d> t{new Texture2d(std::move(tex))};
     Texture2d* ret=t.get();
+    texName[ret] = name;
     texCache[std::move(name)] = std::move(t);
     return ret;
     }
   texCache[std::move(name)] = nullptr;
   return nullptr;
+  }
+
+NormalMaps::Map Resources::normalMap(const Texture2d* diffuse) {
+  std::lock_guard<std::recursive_mutex> g(inst->sync);
+  auto it = inst->texName.find(diffuse);
+  if(it==inst->texName.end())
+    return NormalMaps::Map();
+  return inst->normalMaps.find(it->second);
+  }
+
+void Resources::addNormalMapFolder(const std::filesystem::path& dir) {
+  std::lock_guard<std::recursive_mutex> g(inst->sync);
+  inst->normalMaps.addFolder(dir);
   }
 
 Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMips) {

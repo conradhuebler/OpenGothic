@@ -359,6 +359,14 @@ void Shaders::compileShaders() noexcept {
     sunShaftsTrace   = ComputePipeline();
     sunShafts        = RenderPipeline();
     }
+#if !defined(__ANDROID__)
+  if(device.properties().hasStorageFormat(TextureFormat::RG32F)) {
+    sunRaysTrace     = computeShader("sun_rays.comp.sprv");
+    sunRaysBlurH     = computeShader("sun_rays_blur_h.comp.sprv");
+    sunRaysBlurV     = computeShader("sun_rays_blur_v.comp.sprv");
+    sunRays          = fogShader ("sun_rays");
+    }
+#endif
 
   {
     RenderState state;

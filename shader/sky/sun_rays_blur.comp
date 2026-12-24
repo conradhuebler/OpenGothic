@@ -1,0 +1,39 @@
+#version 450
+#extension GL_GOOGLE_include_directive : enable
+
+// Takes the dither of sun_rays.comp out again, one direction per pass. Texels at another depth do not mix, so the
+// rays in front of a far hill do not bleed over a near wall
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform writeonly image2D result;
+layout(binding = 1) uniform sampler2D source;
+
+#if defined(VERTICAL)
+const ivec2 Dir = ivec2(0,1);
+#else
+const ivec2 Dir = ivec2(1,0);
+#endif
+
+const int   Radius = 5;
+const float Sigma  = 3.0;
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const vec2 center = texelFetch(source, at, 0).rg;
+  float sum    = center.r;
+  float weight = 1.0;
+  for(int i=-Radius; i<=Radius; ++i) {
+    if(i==0)
+      continue;
+    const vec2  v = texelFetch(source, clamp(at+Dir*i, ivec2(0), size-1), 0).rg;
+    const float d = abs(v.g-center.g)/max(center.g, 1.0);
+    const float w = exp(-float(i*i)/(2.0*Sigma*Sigma)) * exp(-d*d*200.0);
+    sum    += v.r*w;
+    weight += w;
+    }
+  imageStore(result, at, vec4(sum/weight, center.g, 0, 0));
+  }

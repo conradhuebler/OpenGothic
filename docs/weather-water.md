@@ -149,6 +149,45 @@ With moon phases on, the moon is a light of its own at night, with shadows (`[PA
   the shadows cost at night what they cost by day.
 - Indoors and in caves the shadows keep it out.
 
-State: builds, starter tests pass; **not tested** in the game. Brightness and colour are estimated, not tuned by eye;
+State: builds, starter tests pass; Moon shadows at night seen by the user in play; the rest **not tested**. Brightness and colour are estimated, not tuned by eye;
 frame time not measured.
 
+
+## Sun rays 🤖
+
+Rays of light in the air: through tree crowns, doorways, cave mouths and rock gaps, strongest with a low sun and
+looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *Mod-Optionen*, starter; percent, 0 to
+300, default 100, 0 for none). Needs `Radial Fog` in the game's settings, which is on by default.
+
+- **What was there, and why it showed nothing:** the screen-space sun rays and the fog that takes shadows both ran
+  only with a shadow map. On the desktop no shadow map resolution is set, and with the software ray traced shadows
+  none is needed, so the fog fell back to its plain form and neither ran. Where they did run they were weak: the fog
+  samples the way to the far plane in 32 steps, so a tree in front of the sky falls between the steps, and it scales
+  with `hazeStrength` (at 40 % about a sixteenth is left).
+- **The far shadow layer for the haze:** with the software ray traced shadows and `sunRays` above 0 the far layer
+  (about 100 m around the camera, 2048 pixels) is drawn again, for the fog and the rays only. The fog takes shadows
+  again, which the code provides for these shadows; in the barn that was checked, fog weather no longer fills the room.
+- **Rays in the near air** (`shader/sky/sun_rays.comp`, `sun_rays_blur.comp`, `sun_rays.frag`): at half resolution,
+  24 steps along each view ray through that shadow layer, up to 120 m, dense near the camera; a dithered start, taken
+  out again by a blur that keeps to the depth; put into the picture at full resolution. Lit air adds light, shadowed
+  air takes some from what is behind it, so the open sky keeps its colour and open land gets no veil.
+- **Weather:** the clouds of the weather shadow the rays where they shadow the land, so none under a closed deck or in
+  rain. Fog weather makes them much stronger, `hazeStrength` a little (half is left at 0 %).
+- **Sources:** marching a shadow map with interleaved sampling after Tóth and Umenhoffer, "Real-time Volumetric
+  Lighting in Participating Media", Eurographics 2009 Short Papers, doi:10.2312/egs.20091048. Shape of the scattering
+  after Henyey and Greenstein, "Diffuse radiation in the Galaxy", The Astrophysical Journal 93, 70 (1941),
+  doi:10.1086/144246. Upsampling after Kopf, Cohen, Lischinski and Uyttendaele, "Joint bilateral upsampling", ACM
+  Transactions on Graphics 26(3), 2007, doi:10.1145/1276377.1276497. No code was taken from other renderers.
+- **Checked by the AI in the game window** (3440x1384, RTX 5070 Ti, software ray traced shadows, haze at 40 %), each
+  against the setting at 0: main game, low sun behind a tree; a barn door with the evening sun in it; open land at
+  noon towards and away from the sun (no visible difference); overcast and rain (no rays); fog weather; night with
+  the moon up (a faint glow); Velaya in the evening towards the sun and away from it. Two frames a second apart with
+  a still camera differ by 0.55 % with rays and 0.49 % without.
+- **Measured** there, GPU time per frame: rays 0.11 ms, far shadow layer 0.11 ms, screen-space rays 0.12 ms (only
+  with the sun near the picture), fog with shadows 0.23 ms more than the plain fog: about 0.6 ms together.
+- **Not tested:** by a person in play; while walking and turning (stills only); classic shadow maps; other screen
+  sizes and graphics cards; windows (those of the main game are closed pictures, nothing shines through); the
+  strengths above 100 % beyond a few stills.
+- **Limits:** no rays with virtual shadow maps (no far layer to march) or path tracing; none on Android. Rays between
+  the clouds across the land are not made: the march ends at 120 m, and the screen-space rays take the clouds for
+  bright sky. The rays do not reach under water. A moon low over the horizon gives none.
