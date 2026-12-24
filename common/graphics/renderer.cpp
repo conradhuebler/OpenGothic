@@ -3861,7 +3861,7 @@ void Renderer::prepareExposure(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     };
   Push push;
   // the sun goes over the last hour before it sets, not within a few seconds at the horizon
-  push.sunOcclusion = smoothstep(0.0f, 0.15f, sunDir.y);
+  push.sunOcclusion = smoothstep(0.0f, 0.22f, sunDir.y);
 
   static float override = 0;
   static float add      = 1.5f;

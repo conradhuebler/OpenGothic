@@ -115,7 +115,8 @@ void Sky::updateLight(const gtime gameTime) {
     pulse =  1.f - float(now-meridian)/float(set-meridian);
     }
   else if(set<=now){
-    pulse =  0.f - float(now-set)/float(midnight-set);
+    // the sun leaves the horizon as slowly as it came to it, the dusk lasts
+    pulse = -std::pow(float(now-set)/float(midnight-set), 1.7f);
     }
   else if(now<rise){
     pulse = -1.f + (float(now)/float(rise));

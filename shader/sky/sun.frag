@@ -72,9 +72,9 @@ void main() {
     const float share = 0.5 - 0.5*cos(a);
     const vec3  n     = vec3(p, sqrt(max(1.0 - r2, 0.0)));
     const float day   = smoothstep(-0.06, 0.12, dot(n, vec3(sin(a), 0.0, -cos(a))));
-    const float disc  = 1.0 - smoothstep(0.85, 1.1, r2);
+    const float disc  = 1.0 - smoothstep(1.0, 1.35, r2);
     // the glow lies around the lit side only, all around at full moon
-    const float side  = smoothstep(-0.3, 0.8, p.x*sign(sin(a))/max(length(p), 1e-3));
+    const float side  = smoothstep(0.2, 0.9, p.x*sign(sin(a))/max(length(p), 1e-3));
     const float glow  = share*share*mix(side, 1.0, share*share*share*share);
     // the dark side keeps a trace of the light of the land
     lum *= mix(glow, mix(0.03, 1.0, day), disc);
