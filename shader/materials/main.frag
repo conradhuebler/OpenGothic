@@ -168,16 +168,14 @@ vec4 dbgLambert() {
 #endif
 
 #if defined(MAT_UV)
-vec4 diffuseTex() {
-#if !defined(SIMPLE_MAT) && (MESH_TYPE!=T_PFX)
+// coordinate of the texture, with its animation
+vec2 textureUv() {
+#if !defined(SIMPLE_MAT)
+#if (MESH_TYPE!=T_PFX)
   ivec2 texAniMapDirPeriod = bucket[bucketId].texAniMapDirPeriod;
-  float alphaWeight        = bucket[bucketId].alphaWeight;
 #else
   ivec2 texAniMapDirPeriod = ivec2(0);
-  float alphaWeight        = 1;
 #endif
-
-#if !defined(SIMPLE_MAT)
   vec2 texAnim = vec2(0);
   {
     // FIXME: this not suppose to run for every-single material
@@ -190,10 +188,19 @@ vec4 diffuseTex() {
       texAnim.y  = float(fract)/float(texAniMapDirPeriod.y);
       }
   }
-  const vec2 uv = shInp.uv + texAnim;
+  return shInp.uv + texAnim;
 #else
-  const vec2 uv = shInp.uv;
+  return shInp.uv;
 #endif
+  }
+
+vec4 diffuseTex() {
+#if !defined(SIMPLE_MAT) && (MESH_TYPE!=T_PFX)
+  float alphaWeight = bucket[bucketId].alphaWeight;
+#else
+  float alphaWeight = 1;
+#endif
+  const vec2 uv = textureUv();
 
 #if defined(BINDLESS)
   nonuniformEXT uint tId = bucketId;
@@ -251,6 +258,49 @@ vec3 bumpNormal(vec3 normal, float height0) {
   }
 #endif
 
+#if defined(GBUFFER) && defined(MAT_UV) && (MESH_TYPE!=T_PFX)
+#define NORMAL_MAPPING
+layout(binding = L_Normal) uniform texture2D textureNormal[];
+
+// Normal map of a texture pack, in the frame of the texture coordinates. The frame comes from screen-space
+// derivatives, so meshes need no tangents, also with mirrored coordinates and skinning: C. Schueler, "Followup:
+// Normal Mapping Without Precomputed Tangents", 2013, http://www.thetenthplanet.de/archives/1180
+vec3 mappedNormal(vec3 normal) {
+#if defined(BINDLESS)
+  nonuniformEXT uint tId = bucketId;
+#else
+  const         uint tId = 0;
+#endif
+  vec2 xy = texture(sampler2D(textureNormal[tId], samplerMain), textureUv(), scene.mipBias).rg*2.0 - vec2(1.0);
+  if((bucket[bucketId].flags&BK_NORMAL_GL)!=0u)
+    xy.y = -xy.y;
+  // z from x and y: two-channel maps (BC5) have nothing else
+  const float z = sqrt(max(1.0-dot(xy,xy), 0.0));
+  xy *= scene.normalMapStrength;
+
+  const vec2 ndc  = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
+  const vec4 pos4 = scene.viewProjectInv*vec4(ndc, gl_FragCoord.z, 1.0);
+  const vec3 pos  = pos4.xyz/pos4.w;
+
+  const vec3 sigmaS = dFdx(pos);
+  const vec3 sigmaT = dFdy(pos);
+  const vec2 uvS    = dFdx(shInp.uv);
+  const vec2 uvT    = dFdy(shInp.uv);
+
+  const vec3  r1  = cross(sigmaT, normal);
+  const vec3  r2  = cross(normal, sigmaS);
+  const float det = dot(sigmaS, r1);
+  const vec3  t   = r1*uvS.x + r2*uvT.x;
+  const vec3  b   = r1*uvS.y + r2*uvT.y;
+  const float lt  = dot(t,t);
+  const float lb  = dot(b,b);
+  if(lt<=0.0 || lb<=0.0)
+    return normal;
+  const float s = sign(det);
+  return normalize(t*(s*xy.x*inversesqrt(lt)) + b*(s*xy.y*inversesqrt(lb)) + normal*z);
+  }
+#endif
+
 #if defined(GBUFFER) && defined(MOTION_VECTORS)
 // Screen motion since the previous frame in NDC, without jitter
 vec2 motionVector() {
@@ -271,6 +321,11 @@ vec2 motionVector() {
 void mainGBuffer(vec4 t) {
   outDiffuse.rgb = t.rgb;
   outDiffuse.a   = encodeHintBits();
+#if defined(NORMAL_MAPPING)
+  // a normal map of its own goes before the relief guessed from the brightness
+  if(scene.normalMapStrength>0.0 && (bucket[bucketId].flags&BK_NORMAL_MAP)!=0u)
+    outNormal    = encodeNormal(mappedNormal(normalize(shInp.normal))); else
+#endif
 #if defined(BUMP_MAPPING)
   if(scene.bumpMapping>0.0)
     outNormal    = encodeNormal(bumpNormal(normalize(shInp.normal), dot(t.rgb, vec3(0.2126, 0.7152, 0.0722)))); else

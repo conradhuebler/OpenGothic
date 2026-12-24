@@ -310,6 +310,7 @@ class Gothic final {
                                                               bool load,
                                                               const std::function<std::unique_ptr<GameSession>(std::unique_ptr<GameSession>&&)> f);
 
+    void                                    mountNormalMaps();
     void                                    detectGothicVersion();
     void                                    setupSettings();
 

@@ -404,6 +404,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waveSwim",           0);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
+  // Normal maps of texture packs, see docs/normal-maps.md; without maps nothing changes. Strength in percent
+  defaults->set("PATCHES", "normalMaps",        1);
+  defaults->set("PATCHES", "normalMapStrength", 100);
   // Random weather: with weather=1 each day brings one of these with the given chance in percent, else a clear sky
   defaults->set("PATCHES", "weather",           0);
   defaults->set("PATCHES", "weatherOvercast",   25.f);
@@ -509,6 +512,7 @@ Gothic::Gothic(GameModDescriptor desc) {
     }
   if(auto work = Gothic::nestedPath({u"_work"}, Dir::FT_Dir); FileUtil::exists(work))
     Resources::mountWork(work);
+  mountNormalMaps();
   detectGothicVersion();
 
   if(wrldDef.empty()) {
@@ -1413,6 +1417,23 @@ void Gothic::setObjectDistanceMenu(std::string_view choices) {
 
 void Gothic::flushSettings() {
   instance->iniFile->flush();
+  }
+
+// Folders for the normal maps of texture packs: "Normalmaps" next to the game, and where the D3D11 renderer has them,
+// system/GD3D11/textures/replacements/Normalmaps_<mod> and Normalmaps_Original. Overlays go before the game.
+void Gothic::mountNormalMaps() {
+  auto mod = std::filesystem::path(std::u16string(CommandLine::inst().modPath())).stem().u16string();
+  std::vector<std::u16string> roots = CommandLine::inst().overlayPaths();
+  roots.emplace_back(CommandLine::inst().rootPath());
+  for(auto& root:roots) {
+    Resources::addNormalMapFolder(FileUtil::nestedPath(root, {u"Normalmaps"}, Dir::FT_Dir));
+    auto repl = FileUtil::nestedPath(root, {u"system",u"GD3D11",u"textures",u"replacements"}, Dir::FT_Dir);
+    for(auto& name:{mod, std::u16string(u"Original")})
+      if(!name.empty()) {
+        auto dir = u"Normalmaps_" + name;
+        Resources::addNormalMapFolder(FileUtil::nestedPath(repl, {dir.c_str()}, Dir::FT_Dir));
+        }
+    }
   }
 
 void Gothic::detectGothicVersion() {

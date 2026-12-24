@@ -183,6 +183,7 @@ class Renderer final {
       float          waterFoam          = 1;
       bool           waterCoast         = true;
       float          bumpMapping        = 0;
+      float          normalMapStrength  = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck

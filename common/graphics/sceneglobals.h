@@ -198,7 +198,8 @@ class SceneGlobals final {
       Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells
       float                           minBrightness = 0; // light every surface gets, whatever the exposure
       float                           sunRays = 0;       // strength of the rays of light in the haze
-      float                           padding0[2] = {};
+      float                           normalMapStrength = 0; // of the normal maps of texture packs
+      float                           padding0[1] = {};
       Tempest::Vec3                   lightDir   = {0,0,1}; // of the direct light: the sun or the moon
       float                           padding1   = 0;
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
@@ -217,6 +218,7 @@ class SceneGlobals final {
     void                              setWaterRipples(float strength) { uboGlobalCpu.waterRipples = strength; }
     void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setBumpMapping(float strength) { uboGlobalCpu.bumpMapping = strength; }
+    void                              setNormalMapStrength(float s) { uboGlobalCpu.normalMapStrength = s; }
     void                              setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {
       uboGlobalCpu.weather   = w;
       uboGlobalCpu.cloudDeck = deck;

@@ -140,6 +140,11 @@ void DrawCommands::setBindings(Tempest::Encoder<CommandBuffer>& cmd, const DrawC
     else {
       cmd.setBinding(L_Diffuse, *bx.mat.tex);
       }
+    if(v==SceneGlobals::V_Main) {
+      if(cx.isBindless())
+        cmd.setBinding(L_Normal, buckets.normalMaps()); else
+        cmd.setBinding(L_Normal, bx.normal.tex!=nullptr ? *bx.normal.tex : Resources::fallbackBlack());
+      }
     auto smp = SceneGlobals::isShadowView(v) ? Sampler::trillinear() : Sampler::anisotrophy();
     cmd.setBinding(L_Sampler, smp);
     }

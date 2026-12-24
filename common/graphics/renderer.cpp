@@ -172,6 +172,9 @@ void Renderer::setupSettings() {
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
+  const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
+  settings.normalMapStrength  = Gothic::settingsGetI("PATCHES","normalMaps")!=0 && std::isfinite(normals)
+                                ? std::clamp(normals, 0.f, 3.f) : 0.f;
 #if !defined(__ANDROID__)
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
   settings.sunShafts          = settings.sunRays>0;
@@ -538,6 +541,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setWaterRipples(settings.waterRipples);
   wview.setWaterFoam(settings.waterFoam);
   wview.setBumpMapping(settings.bumpMapping);
+  wview.setNormalMapStrength(settings.normalMapStrength);
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   if(auto game = Gothic::inst().gameSession()) {

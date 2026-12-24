@@ -60,6 +60,7 @@ PATCHES = {
     "clouds3d": "Grafik: 3D-Wolken statt der flachen Wolkendecke (kostet Rechenzeit)",
     "cloudsFromSky": "Grafik: Wolken aus den Himmelsbildern des Spiels geformt (aus: berechnet)",
     "bumpMapping": "Grafik: Relief auf Texturen",
+    "normalMaps": "Grafik: Normalmaps aus Texturpaketen (ohne Pakete ohne Wirkung)",
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
@@ -82,6 +83,7 @@ SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENG
 
 # Settings of the patches with their defaults
 VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+          "normalMapStrength": 100,
           # every so many minutes, alternating over so many files, also after chapters and solved quests
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300, "meleeReach": 30, "aimSpread": 100,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
