@@ -319,6 +319,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "flameLightLarge", 100);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
+  defaults->set("PATCHES", "nightBrightness", 100);
   defaults->set("PATCHES", "speedFreakMultiplier", 3);
   defaults->set("PATCHES", "splashEnemies",   2);
   defaults->set("PATCHES", "splashDistance",  300);

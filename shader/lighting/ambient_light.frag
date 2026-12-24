@@ -99,6 +99,7 @@ void main() {
   color *= ao;
   color *= scene.exposure;
 #endif
+  color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
   color += linear*ao*(norm.y*0.25+0.75)*scene.minBrightness;
 

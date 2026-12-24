@@ -70,6 +70,7 @@ class WorldView {
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
+    void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on) { sGlobal.setClouds3d(on); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
     void setCloudPassage(float front, const Tempest::Vec3& cell, float fleece) { sGlobal.setCloudPassage(front, cell, fleece); }

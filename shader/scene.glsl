@@ -79,6 +79,7 @@ struct SceneDesc {
   float minBrightness;   // light that every surface gets, whatever the exposure: keeps nights and cellars playable, 0 for none
   float sunRays;         // [PATCHES] sunRays: strength of the rays of light in the haze, 1 as tuned, 0 for none
   float normalMapStrength; // of the normal maps of texture packs, 0 for none
+  float ambientScale;    // [PATCHES] nightBrightness, 1 by day
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
   };
