@@ -316,3 +316,40 @@ Part of `waterRipples` and `waterFoam`, no setting of its own.
   the ripples. In the clear, shallow desert river the drift is hard to see from a distance.
 
 State: builds; **not tested** by a person, neither in play nor while walking or turning.
+
+## Clear water, sun and moon in water and puddles 🤖
+
+No setting of its own: part of the water, `waterRipples`, the reflections of the game (`zEnvMappingEnabled`) and
+`wetness`.
+
+- **Seeing the bottom:** the mirror uses the refractive index of water (1.333; before: 1.52, that of glass), so looking
+  down it takes 2 % instead of 4 %. The murk that every water had (at least 12 %) is gone: it now starts at nothing and
+  reaches 35 % over long ways. What keeps deep water dark is that the light on the bottom is now also absorbed on its
+  way down.
+- **Mirror:** with ray queries, what the screen can not show above the water (off screen, behind something) is traced,
+  as before under water only; the screen's picture fades into it at all four edges. Waves that turn the mirrored ray
+  downward are traced 20 m only. Traced far land fades into the sky colour, roughly like the haze. Without ray
+  queries: as before.
+- **Cost** (RTX 5070 Ti, 3440x1384, harbour, GPU time): water pass and mirror pass stay within a few hundredths of a
+  millisecond of before in the undisturbed runs (before 0.46 and 0.72 ms, after 0.49 and 0.74 ms; measured before the
+  last change to the rays of downward waves). Later runs shared the card with other test windows and scatter by up to
+  a factor of three; their best pair agrees. Puddles and views from the pond were not measured on a free card.
+- **Sun:** a narrower highlight (a round spot on still water, drawn out into a path by waves). Before, its halo was also
+  added behind mountains and under clouds; now sun and moon are mirrored only where their light arrives.
+- **Puddles:** the sun is a small sharp spot instead of a wide gleam over the whole puddle, the moon's disc is
+  mirrored too. Shadowed puddles show neither.
+- **Checked by the AI in the game window** (3440x1384, RTX 5070 Ti, main game, stills before and after): the harbour at
+  7, 8, 10, 12, 18 and 19:30, a shallow pond at a waterfall, the large pond at the big farm, puddles on the quay with
+  the wetness forced on for the test. Clearer: the bottom at the quay. Sun in a puddle and glitter path on the sea
+  seen. Looking steeply down with the far shore outside the picture: no breaks in the mirror.
+- **Seen and left alone:** a straight diagonal step in brightness on the open sea off the harbour (stills at 10 and
+  18 o'clock), there before this change too; cause not looked into.
+- **Not tested:** by a person in play; in motion (noise, flicker of the narrow highlight); the moon in water and
+  puddles; under clouds and in rain; without ray queries or with reflections off; under water (unchanged apart from
+  shared code); mods.
+- **Limits:** puddles mirror only what the screen shows, no rays there. The view from below keeps the denser medium
+  (1.52) it was tuned with. Traced land is lit more simply than the picture, so a seam can show where the two meet.
+  Clouds drawn as volumes (`clouds3d`) are not in the mirrored sky, only the flat deck.
+- **Source:** the highlight is the GGX distribution already named in `water_reflection.frag` (Walter et al. 2007). No
+  code was taken from other renderers.
+

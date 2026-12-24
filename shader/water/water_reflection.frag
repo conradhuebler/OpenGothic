@@ -32,9 +32,15 @@ layout(binding = 15) uniform sampler2D textureSm1;
 
 #include "water/water_haze.glsl"
 #include "sky/cloud_deck.glsl"
+#include "water/moon_mirror.glsl"
 
 // Set per pixel in main: whether the camera looks at this water from below
 bool underWater = false;
+// Set in main: the ripple turns the mirrored ray down, into the next wave. Such a ray still finds a hull or a post
+// close by, but no far shore: that would be dark specks on open water
+bool intoWave = false;
+// Set in main: the sky along the mirrored ray without sun and moon, what far land fades into
+vec3 mirrorAir = vec3(0);
 #include "lighting/caustics.glsl"
 
 #if defined(RAY_QUERY)
@@ -55,8 +61,8 @@ bool isSunBlocked(vec3 pos) {
 
 // The part of the mirror the screen can not show: trace the scene and light the hit the way the ambient and sun passes do
 vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
-  // Under water the haze hides everything farther than 50 m
-  const float maxDist    = underWater ? 5000.0 : 20000.0;
+  // Under water the haze hides everything farther than 50 m; above it the far shore is mirrored too
+  const float maxDist    = underWater ? 5000.0 : (intoWave ? 2000.0 : 100000.0);
 
   rayQueryEXT rayQuery;
   rayQueryInitializeEXT(rayQuery, topLevelAS, gl_RayFlagsCullBackFacingTrianglesEXT | gl_RayFlagsSkipAABBEXT, CM_ShadowCaster,
@@ -75,7 +81,9 @@ vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
   vec3       nr = b.x*pullNormal  (id,index.x) + b.y*pullNormal  (id,index.y) + b.z*pullNormal  (id,index.z);
   nr = normalize(mat3x3(rayQueryGetIntersectionObjectToWorldEXT(rayQuery, true))*nr);
 
-  const vec3 albedo = textureAlbedo(textureLod(sampler2D(textures[nonuniformEXT(id)], smp), uv, 0).rgb);
+  // Coarser with distance: the full texture of a far cliff is noise in a mirror that moves
+  const float lod    = clamp(log2(rayT/500.0), 0.0, 6.0);
+  const vec3  albedo = textureAlbedo(textureLod(sampler2D(textures[nonuniformEXT(id)], smp), uv, lod).rgb);
   const vec3 pos    = start + dir*rayT;
 
   float sun = max(dot(nr, scene.lightDir), 0.0);
@@ -84,17 +92,18 @@ vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
 
   const vec3 ambient = scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert;
   const vec3 lit     = albedo*(scene.lightColor*(sun*Fd_Lambert*cloudSunLocal(pos))*waterCaustics(pos, scene.waterLevel) + ambient)*scene.exposure;
-  return underWater ? waterFog(lit, rayT) : lit;
+  // Far land fades into the air, roughly as the haze does with what is seen directly
+  return underWater ? waterFog(lit, rayT) : mix(mirrorAir, lit, exp(-rayT/30000.0));
   }
 #endif
 
 // What a mirror ray shows when the screen has nothing for it
 vec3 reflectionMiss(vec3 start, vec3 refl, vec3 sky) {
 #if defined(RAY_QUERY)
-  if(underWater)
-    return traceReflection(start, refl, sky);
-#endif
+  return traceReflection(start, refl, sky);
+#else
   return sky;
+#endif
   }
 
 float intersectPlane(const vec3 pos, const vec3 dir, const vec4 plane) {
@@ -139,7 +148,7 @@ float smithG1(float cosTheta, float alpha2) {
 // "Microfacet Models for Refraction through Rough Surfaces", EGSR 2007, doi:10.2312/EGWR/EGSR07/195-206 (eq. 33, 34).
 // The ripples a pixel can not show widen the highlight (alpha^2 is twice their mean square slope, as for Beckmann):
 // that is what stretches the glitter into a path toward the horizon.
-vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal) {
+vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal, float visible) {
   const vec3  light = scene.lightDir;
   const float nl    = dot(normal, light);
   const float nv    = dot(normal, -view);
@@ -147,25 +156,34 @@ vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal) {
     return vec3(0);
 
   const float minLength = max(length(dFdx(pos)), length(dFdy(pos)));
-  // The sun is a disc and the surface is never perfectly smooth
-  const float alpha2    = 0.03*0.03 + 2.0*rippleRoughness(minLength, scene.waterRipples);
+  // The sun is a disc and the surface is never perfectly smooth: on still water this shows as a round spot
+  const float alpha2    = 0.015*0.015 + 2.0*rippleRoughness(minLength, scene.waterRipples);
 
   const float nh = dot(normal, normalize(light - view));
   const float d  = nh*nh*(alpha2-1.0) + 1.0;
   const float D  = alpha2/(M_PI*d*d);
   const float G  = smithG1(nl, alpha2)*smithG1(nv, alpha2);
 
+  return scene.lightColor*(D*G/(4.0*nv) * visible * scene.waterRipples);
+  }
+
+// How much of the direct light reaches this place of the water: none behind a mountain or in the shadow of a cloud
+float lightVisible(vec3 pos, vec3 normal) {
 #if defined(RAY_QUERY)
   const float shadow = isSunBlocked(pos + normal*2.0) ? 0.0 : 1.0;
 #else
   // Reads as lit when the shadows are not made with shadow maps
   const float shadow = calcShadow(vec4(pos,1), 0, scene, textureSm0, textureSm1);
 #endif
-  // no glitter in the shadow of a cloud
-  return scene.lightColor*(D*G/(4.0*nv) * shadow * cloudSunLocal(pos) * scene.waterRipples);
+  return shadow * cloudSunLocal(pos);
   }
 
 vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
+#if defined(RAY_QUERY)
+  const bool  traced        = true;
+#else
+  const bool  traced        = false;
+#endif
   const int   SSR_STEPS     = 64;
   const int   SSR_OCCLUSION = 50;
   const float ZBias         = 0.0;
@@ -194,8 +212,9 @@ vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
       break;
 
     const vec2  p        = pos.xy*0.5+vec2(0.5);
-    // Above the water rays may run past the sides to hide artifacts, from below that smears the screen edge
-    if(underWater && (p.x<0.0 || p.x>1.0 || p.y<0.0 || p.y>1.0))
+    // Past the edge of the screen there is nothing to read: the last row of pixels stretched over the water tears
+    // the mirror apart. Without rays that is still better than a hole in it, above the water
+    if((traced || underWater) && (p.x<0.0 || p.x>1.0 || p.y<0.0 || p.y>1.0))
       break;
     const float smpDepth = textureLod(zbuffer,p,0).r + ZBias;
     if(smpDepth==1.0)
@@ -255,8 +274,8 @@ vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
     uv = uvAlt;
 
   const vec3  reflection = textureLod(sceneColor,uv,0).rgb;
-  const float edge       = underWater ? min(min(uv.x, 1.0-uv.x), min(uv.y, 1.0-uv.y)) : uv.y;
-  const float att        = smoothstep(0, underWater ? 0.04 : 0.1, edge);
+  const float edge       = (traced || underWater) ? min(min(uv.x, 1.0-uv.x), min(uv.y, 1.0-uv.y)) : uv.y;
+  const float att        = smoothstep(0, underWater ? 0.04 : (traced ? 0.06 : 0.1), edge);
 
   if(found) {
     // From below the mirrored ray runs through water too
@@ -266,8 +285,8 @@ vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
     return mix(reflectionMiss(start, refl, sky),c,att);
     }
 
-  // Shoreline occlusion only makes sense above the water
-  if(occluded>SSR_OCCLUSION && !underWater) {
+  // Shoreline occlusion only makes sense above the water, and a ray finds what is there instead of guessing
+  if(occluded>SSR_OCCLUSION && !underWater && !traced) {
     const float z  = texelFetch(zbuffer, ivec2(gl_FragCoord.xy), 0).r;
 
     const vec3 zs = projectiveUnproject(scene.projectInv, vec3(orig.xy, z    ));
@@ -319,6 +338,7 @@ void main() {
   const vec3  view    = normalize(start - camPos);
         vec3  refl    = reflect(view, normal);
   if(refl.y<0 && !underWater) {
+    intoWave = true;
     refl.y = 0;
     refl   = normalize(refl);
     }
@@ -332,18 +352,19 @@ void main() {
   vec3 sky = waterHaze();
   if(!underWater) {
     sky = vec3(0);
-    vec3 sun = sunBloom(refl) * scene.sunColor;
+    const float visible = lightVisible(start, normal);
     sky += textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir) * scene.GSunIntensity;
+    // by night the water mirrors the sky no brighter than the player wants the night
+    const float night = mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
+    mirrorAir = sky*scene.exposure*night;
     if(scene.waterRipples>0.0)
-      sky += sunGlitter(start, view, normal);
+      sky += sunGlitter(start, view, normal, visible);
+    else
+      sky += sunBloom(refl) * scene.sunColor * min(visible, 1.0);
     sky *= scene.exposure;
-    // by night the water mirrors the sky no brighter than the player wants the night. The moon is a thing of its own
-    sky *= mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
-    // the moon itself, a disc of about two degrees: the waves draw it out into a path of light. Not under clouds
-    if(scene.moonMirror.w>0.0) {
-      const float disc = smoothstep(cos(radians(1.4)), cos(radians(0.9)), dot(normalize(refl), scene.moonMirror.xyz));
-      sky += vec3(0.85,0.9,1.0)*(disc*2.0*scene.moonMirror.w*(1.0 - 0.9*scene.weather.y)*scene.exposure);
-      }
+    // The moon is a thing of its own
+    sky *= night;
+    sky += moonMirrored(refl, min(visible, 1.0))*scene.exposure;
     }
 
   // Total internal reflection loses nothing, only a reflection above the water takes the water's tint

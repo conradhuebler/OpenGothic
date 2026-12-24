@@ -29,6 +29,7 @@ layout(location = 0) out vec4 outColor;
 #include "lighting/wetness.glsl"
 #include "water/rain_rings.glsl"
 #include "sky/cloud_deck.glsl"
+#include "water/moon_mirror.glsl"
 
 float intersectPlane(const vec3 pos, const vec3 dir, const vec4 plane) {
   float dist = dot(vec4(pos,1.0), plane);
@@ -170,8 +171,10 @@ void main() {
 
     const float f   = fresnel(refl, n, IorWater);
     vec3        sky = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*scene.GSunIntensity;
-    sky += scene.lightColor*(sunHighlight(view, n, 0.05)*sun);
+    // Still water shows the sun as a round spot, not as a wide gleam
+    sky += scene.lightColor*(sunHighlight(view, n, 0.015)*sun);
     sky *= scene.exposure;
+    sky += moonMirrored(refl, min(sun, 1.0))*scene.exposure;
 
     const vec3 mirror = reflection(vec3(ndc, z), pos, refl, sky);
     const float part  = f*w.puddle*min(strength, 1.0);

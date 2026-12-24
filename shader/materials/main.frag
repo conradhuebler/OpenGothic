@@ -427,12 +427,15 @@ vec4 underWaterColorDepth(vec3 normal) {
   fragPos1.xyz /= fragPos1.w;
 
   back *= waterCaustics(fragPos1.xyz, shInp.pos.y);
+  // The light on the bottom came down through the water above it: deep water is darker than shallow water
+  if(depth2<1.0)
+    back *= waterAbsorption(max(shInp.pos.y - fragPos1.y, 0.0));
   return vec4(back,length(fragPos1.xyz - shInp.pos.xyz));
   }
 
-// Same absorption and haze as the view from below, plus silt: from above even shallow water is a little murky
+// Same absorption and haze as the view from below, plus silt: clear over the shallows, murky over long ways
 vec3 waterScatter(vec3 back, vec3 normal, float len) {
-  const float murk = 0.12 + 0.4*(1.0 - exp(-len/300.0));
+  const float murk = 0.35*(1.0 - exp(-len/600.0));
   return mix(waterFog(back, len), waterHaze(), murk);
   }
 

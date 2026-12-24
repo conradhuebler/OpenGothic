@@ -75,7 +75,9 @@ Much of it is checked in test runs only, not in long play.
   or started from the menu. Clouds with shadows drifting over the land, flat (shaped by the game's own sky pictures) or
   as volumes (*3D-Wolken*, off by default). Wet ground and puddles, dry under roofs and in caves; swimmers ride the
   waves ([docs/weather-water.md](docs/weather-water.md)). Ripples of flowing water drift with it, and waterfalls show where they
-  enter a pond (AI-written, see [there](docs/weather-water.md#flowing-water-and-waterfalls-)). Desert worlds (by their name) always have sunshine (not tested). The length of the day is a
+  enter a pond (AI-written, see [there](docs/weather-water.md#flowing-water-and-waterfalls-)). Water is clear to look
+  into and mirrors at a flat angle, the sun and the moon show in it and in puddles (AI-written, checked on stills only,
+  [there](docs/weather-water.md#clear-water-sun-and-moon-in-water-and-puddles-)). Desert worlds (by their name) always have sunshine (not tested). The length of the day is a
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
