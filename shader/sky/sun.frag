@@ -65,19 +65,16 @@ void main() {
     lum *= textureLUT(tLUT, pos, push.sunDir).rgb;
     } else {
     lum = textureEmmisive(clr.rgb);
-    // The disc of the picture as a ball lit from one side; the glow around it grows with the lit part
+    // The disc of the picture as a ball lit from one side. It reaches to 0.43 of the picture: with a smaller one the
+    // two halves ended at different sizes. No glow around it, it stood as a rim around the dark half
     const float a     = 6.2831853*push.moonPhase;
-    const vec2  p     = (uv*2.0 - 1.0)/0.38;
+    const vec2  p     = (uv*2.0 - 1.0)/0.43;
     const float r2    = dot(p,p);
-    const float share = 0.5 - 0.5*cos(a);
     const vec3  n     = vec3(p, sqrt(max(1.0 - r2, 0.0)));
     const float day   = smoothstep(-0.06, 0.12, dot(n, vec3(sin(a), 0.0, -cos(a))));
-    const float disc  = 1.0 - smoothstep(1.0, 1.35, r2);
-    // the glow lies around the lit side only, all around at full moon
-    const float side  = smoothstep(0.2, 0.9, p.x*sign(sin(a))/max(length(p), 1e-3));
-    const float glow  = share*share*mix(side, 1.0, share*share*share*share);
+    const float disc  = 1.0 - smoothstep(1.0, 1.15, r2);
     // the dark side keeps a trace of the light of the land
-    lum *= mix(glow, mix(0.03, 1.0, day), disc);
+    lum *= mix(0.03, 1.0, day)*disc;
     pale = srgbDecode(clr.rgb)*(0.15*push.dayMoon*(1.0 - scene.isNight)*disc*day);
     }
 
