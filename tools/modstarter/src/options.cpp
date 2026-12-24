@@ -55,6 +55,7 @@ const QVector<Default>& Options::patches() {
     {"windAllTrees",   false},
     {"grassBend",      true },
     {"wetness",        true },
+    {"hailLayer",      true },
     {"realWindows",    false},
     {"smoothAnims",    true },
     {"footIk",         true },
@@ -238,6 +239,7 @@ const QVector<Page>& Options::pages() {
         {"grassBend",    Kind::Switch, T("Gras weicht aus"), T("Gras und Büsche biegen sich vor Figuren zur Seite.")},
         {"wetness",         Kind::Switch, T("Nasses Land"), T("Regen macht das Land dunkel und glänzend, mit Pfützen.")},
         {"wetnessStrength", Kind::Range,  T("Stärke der Nässe"), T("Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen."), "wetness", steps(0,200,10), T(" %")},
+        {"hailLayer",       Kind::Switch, T("Liegender Graupel"), T("Graupel bleibt als dünne weiße Schicht liegen, bis er schmilzt.")},
         }},
       {T("Wetterhäufigkeit"), {
         {"weatherPace",  Kind::Range,  T("Wettertempo"), T("Wie schnell Wolken aufziehen und Gewitter kommen und gehen."), nullptr, steps(10,200,10), T(" %")},

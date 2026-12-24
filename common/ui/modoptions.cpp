@@ -146,6 +146,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
       {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
       under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
+      {"hailLayer",       P, Kind::Switch, "Lying hail",        "Graupel stays as a thin white layer until it melts."},
       }},
     {"OPENGOTHIC_MODOPTIONS_WEATHER", 1, "Weather chances", "How often which weather comes.", {
       {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},

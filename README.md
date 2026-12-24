@@ -79,7 +79,7 @@ Much of it is checked in test runs only, not in long play.
   with generated maps in scripted runs, not by a person, [docs/normal-maps.md](docs/normal-maps.md)).
 - **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales, fog and April weather (passing showers, sun, gusts and a rainbow), drawn from the day
   or started from the menu. Clouds with shadows drifting over the land, flat (shaped by the game's own sky pictures) or
-  as volumes (*3D-Wolken*, off by default). Wet ground and puddles, dry under roofs and in caves; swimmers ride the
+  as volumes (*3D-Wolken*, off by default). Wet ground, plants and puddles, dry under roofs and in caves; graupel of April showers lies as a thin layer and melts; swimmers ride the
   waves ([docs/weather-water.md](docs/weather-water.md)). Ripples of flowing water drift with it, and waterfalls show where they
   enter a pond (AI-written, see [there](docs/weather-water.md#flowing-water-and-waterfalls-)). Water is clear to look
   into and mirrors at a flat angle, the sun and the moon show in it and in puddles (AI-written, checked on stills only,

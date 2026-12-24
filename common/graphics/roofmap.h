@@ -13,7 +13,7 @@ class RoofMap final {
     explicit RoofMap(const zenkit::Mesh& mesh);
 
     bool   isEmpty() const { return height.empty(); }
-    size_t byteSize() const { return height.capacity()*sizeof(height[0]) + level.capacity()*sizeof(level[0]); }
+    size_t byteSize() const { return height.capacity()*sizeof(height[0]) + water.capacity()*sizeof(water[0]) + level.capacity()*sizeof(level[0]); }
 
     Tempest::Vec2         origin;
     float                 cellSize = 100;
@@ -22,6 +22,7 @@ class RoofMap final {
     int                   w        = 0;
     int                   h        = 0;
     std::vector<uint16_t> height; // above minY, in 1/65535 of rangeY; 0 where the level has nothing
+    std::vector<uint16_t> water;  // the same of the surfaces of water: no hail lies under one (lighting/hail.glsl)
 
     // Coarse heights of the land and the water around each place, for the ground fog and the low clouds of the
     // weather (shader/sky/low_fog.frag). Four values per cell, as above: the level up to which fog fills a hollow,

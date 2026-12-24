@@ -130,6 +130,7 @@ class Renderer final {
     void drawSMAA         (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawReflections  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool underWater);
     bool isLandWet        () const;
+    bool isHailLying      () const;
     void drawWetSurface   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawWetReflection(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawUnderwater   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);

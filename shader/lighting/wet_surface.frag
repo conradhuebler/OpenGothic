@@ -30,20 +30,23 @@ layout(location = 0) out vec4 outColor;
 void main() {
   const ivec2 fragCoord = ivec2(gl_FragCoord.xy);
   const float z         = texelFetch(depth, fragCoord, 0).r;
-  const vec3  normal    = normalFetch(gbufNormal, fragCoord);
+  const uint  code      = texelFetch(gbufNormal, fragCoord, 0).r;
+  const vec3  normal    = decodeNormal(code);
 
   // from the camera: places in the world are too large numbers to tell one pixel from the next
   const vec2  ndc  = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
   const vec4  pos4 = scene.viewProjectLwcInv*vec4(ndc, z, 1.0);
   const vec3  rel  = pos4.xyz/pos4.w;
 
-  const Wetness w = wetnessAt(rel + push.originLwc, normal, length(rel), 0.0);
+  const Wetness w = wetnessAt(rel + push.originLwc, normal, length(rel), 0.0, code);
   if(w.wet<=0.002)
     discard;
 
   // The colours of the g-buffer are sRGB: 0.75 there is half the light
   const float strength = min(scene.wetStrength, 2.0);
-  const float dark     = pow(mix(1.0, 0.75, w.wet), strength)*mix(1.0, 0.92, w.puddle);
+  // wet leaves and blades lose more of their pale look
+  const float soaked   = isPlant(code, normal) ? 0.67 : 0.75;
+  const float dark     = pow(mix(1.0, soaked, w.wet), strength)*mix(1.0, 0.92, w.puddle);
   // alpha holds the flags of the g-buffer
   outColor = vec4(vec3(dark), 1.0);
   }

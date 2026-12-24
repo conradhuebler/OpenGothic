@@ -81,6 +81,7 @@ struct SceneDesc {
   float normalMapStrength; // of the normal maps of texture packs, 0 for none
   float ambientScale;    // [PATCHES] nightBrightness, 1 by day
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
+  float hail;            // graupel lying on the open land, 0..1 (lighting/hail.glsl)
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
   // where characters push plants aside (xyz: feet, w: strength), this frame and the one before; see GrassBend
   vec4  grassBend[32];

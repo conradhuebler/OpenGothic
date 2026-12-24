@@ -320,6 +320,18 @@ vec2 motionVector() {
 #endif
 
 #if defined(GBUFFER)
+// for the wet and the white of the weather (lighting/wetness.glsl)
+uint surfaceBits() {
+  uint ret = 0;
+#if defined(ATEST)
+  ret |= SurfaceCutout;
+#endif
+#if MESH_TYPE==T_SKINING || MESH_TYPE==T_MORPH
+  ret |= SurfaceBody;
+#endif
+  return ret;
+  }
+
 void mainGBuffer(vec4 t) {
   outDiffuse.rgb = t.rgb;
   outDiffuse.a   = encodeHintBits();
@@ -335,6 +347,7 @@ void mainGBuffer(vec4 t) {
 #else
   outNormal      = encodeNormal(shInp.normal);
 #endif
+  outNormal      = (outNormal & ~SurfaceBits) | surfaceBits();
 #if defined(MOTION_VECTORS)
   outVelocity    = encodeVelocity(motionVector());
 #endif

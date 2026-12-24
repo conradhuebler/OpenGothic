@@ -293,6 +293,8 @@ const Entry entries[] = {
   {"Rain leaves the land dark and glossy, with puddles.", "Regen macht das Land dunkel und glänzend, mit Pfützen.", nullptr, nullptr},
   {"Wetness strength", "Stärke der Nässe", nullptr, nullptr},
   {"How dark and glossy wet land gets and how large the puddles grow.", "Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen.", nullptr, nullptr},
+  {"Lying hail", "Liegender Graupel", nullptr, nullptr},
+  {"Graupel stays as a thin white layer until it melts.", "Graupel bleibt als dünne weiße Schicht liegen, bis er schmilzt.", nullptr, nullptr},
   {"Fog density", "Nebeldichte", nullptr, nullptr},
   {"Thickness of fog and of the mist in rain; 0 for none.", "Dichte von Nebel und Regendunst; 0 für keinen.", nullptr, nullptr},
   {"Locate loot", "Auch Beute", nullptr, nullptr},

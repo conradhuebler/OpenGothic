@@ -43,10 +43,10 @@ RoofMap::RoofMap(const zenkit::Mesh& mesh) {
   rangeY   = std::max(max.y-minY, 1.f);
 
   std::vector<float> top(size_t(w)*size_t(h), minY);
+  std::vector<float> wet(size_t(w)*size_t(h), minY);
   const float inv = 1.f/cellSize;
   for(size_t i=0; i<mat.size(); ++i) {
-    if(!counts(i))
-      continue;
+    auto&       dst = counts(i) ? top : wet;
     const auto& a = mesh.vertices[idx[i*3+0]];
     const auto& b = mesh.vertices[idx[i*3+1]];
     const auto& c = mesh.vertices[idx[i*3+2]];
@@ -69,14 +69,18 @@ RoofMap::RoofMap(const zenkit::Mesh& mesh) {
         const float u  = (pz*(bx-ax) - px*(bz-az))*d;
         if(v<-1e-4f || u<-1e-4f || u+v>1.0001f)
           continue;
-        auto& t = top[size_t(z*w+x)];
+        auto& t = dst[size_t(z*w+x)];
         t = std::max(t, a.y + (b.y-a.y)*v + (c.y-a.y)*u);
         }
     }
 
+  auto code = [&](float y) { return uint16_t(std::lround(std::clamp((y-minY)/rangeY, 0.f, 1.f)*65535.f)); };
   height.resize(top.size());
-  for(size_t i=0; i<top.size(); ++i)
-    height[i] = uint16_t(std::lround(std::clamp((top[i]-minY)/rangeY, 0.f, 1.f)*65535.f));
+  water.resize(wet.size());
+  for(size_t i=0; i<top.size(); ++i) {
+    height[i] = code(top[i]);
+    water[i]  = code(wet[i]);
+    }
 
   buildLevels(mesh, max.x-min.x, max.z-min.z);
   }
