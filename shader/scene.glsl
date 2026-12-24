@@ -83,6 +83,7 @@ struct SceneDesc {
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
   vec4  moonMirror;      // xyz: direction to the moon, w: light of its disc in a mirror, 0 for none
+  vec4  waterFalls[6];   // feet of the nearest waterfalls, w: reach of the inflow, 0 for none (FallMap)
   };
 
 struct LightSource {

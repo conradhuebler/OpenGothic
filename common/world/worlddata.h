@@ -3,6 +3,7 @@
 #include <zenkit/World.hh>
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/coastmap.h"
+#include "graphics/fallmap.h"
 #include "graphics/roofmap.h"
 #include "physics/dynamicworld.h"
 
@@ -16,5 +17,6 @@ struct WorldData {
   std::shared_ptr<const DynamicWorld::Landscape> landscape;
   std::shared_ptr<const CoastMap> coast;
   std::shared_ptr<const RoofMap> roof;
+  std::shared_ptr<const FallMap> falls;
   size_t cacheBytes = 0;
   };

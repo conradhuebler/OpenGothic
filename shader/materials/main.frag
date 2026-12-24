@@ -391,6 +391,7 @@ void mainGhost(vec4 t) {
 #include "sky/cloud_deck.glsl"
 #include "lighting/wetness.glsl"
 #include "water/rain_rings.glsl"
+#include "water/flow.glsl"
 
 vec4 underWaterColorDepth(vec3 normal) {
   const vec2  fragCoord = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
@@ -671,7 +672,11 @@ void mainWater(vec4 t) {
 
   const Coast   coast = waveMaxAmplitude>0.0 ? coastAt(shInp.pos) : noCoast();
   const SeaWave sea   = seaWave(coast, shInp.pos.xz, minLength);
-  const float   chop  = waveAmplitude(waveMaxAmplitude)*seaChop(coast);
+  // Water with a moving texture flows: its ripples go with it and not with the wind
+  const vec3    flow     = textureFlow(shInp.pos, shInp.uv, bucket[bucketId].texAniMapDirPeriod);
+  const float   speed    = length(flow);
+  const float   flowing  = smoothstep(3.0, 15.0, speed);
+  const float   chop     = waveAmplitude(waveMaxAmplitude)*mix(seaChop(coast), 0.6, flowing);
   Wave wx = wave(shInp.pos, minLength, waveIterationsHigh, chop);
   addSeaWave(wx, sea);
 
@@ -680,10 +685,31 @@ void mainWater(vec4 t) {
   if(scene.waterRipples>0.0) {
     // Water without waves is a pond or a puddle: sheltered, so the breeze raises less
     const float strength = scene.waterRipples*(waveMaxAmplitude>0.0 ? 1.0 : 0.5)*windOnPonds(coast);
-    const vec2  slope    = seaRipples(coast, shInp.pos.xz, minLength, strength);
+    vec2 slope = vec2(0);
+    if(flowing<1.0)
+      slope = seaRipples(coast, shInp.pos.xz, minLength, strength*(1.0-flowing));
+    // Where the water falls almost straight down there is no way to drift on the ground plane
+    const float drift = flowing*smoothstep(0.3, 0.6, length(flow.xz)/max(speed, 0.001));
+    if(drift>0.0)
+      slope += flowRipples(flow.xz, shInp.pos.xz, minLength, scene.waterRipples*drift);
     const vec3  level    = wx.normal/max(wx.normal.y,0.001);
     wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));
     refrNormal = normalize(level - vec3(slope.x, 0, slope.y)*0.5);
+    }
+
+  // Still water where a waterfall ends in it
+  Inflow inflow = Inflow(vec2(0), 0.0, 0.0, 0.0);
+  if(flowing<=0.0)
+    inflow = waterInflow(shInp.pos, minLength);
+  if(scene.waterRipples>0.0 && (inflow.churn>0.0 || inflow.slope!=vec2(0))) {
+    vec2 slope = inflow.slope;
+    if(inflow.churn>0.0)
+      slope += rippleSlopes(shInp.pos.xz, minLength, 1.8*inflow.churn, 2.3) +
+               rippleSlopes(shInp.pos.xz, minLength, 1.8*inflow.churn, -1.1);
+    slope *= min(scene.waterRipples, 1.0);
+    const vec3 level = wx.normal/max(wx.normal.y,0.001);
+    wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));
+    refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(slope.x, 0, slope.y)*0.8);
     }
 
   if(scene.weather.x>0.0) {
@@ -719,7 +745,11 @@ void mainWater(vec4 t) {
     // The little waves of sheltered water break without much white
     cover             = max(cover*(1.0 - 0.7*sea.shore), breakerFoam(sea)*(0.45 + 0.55*coast.open));
     // Streaks follow the lines of equal depth, and the wave crests where the coast map knows them
-    const float lay   = min(depth, 300.0)*0.035 + wx.offset.y*0.015 + coast.travelTime*coast.sea*2.5;
+    float       lay   = min(depth, 300.0)*0.035 + wx.offset.y*0.015 + coast.travelTime*coast.sea*2.5;
+    if(inflow.foam>0.0) {
+      cover = max(cover, 0.75*inflow.foam*min(scene.waterFoam, 1.0));
+      lay   = inflow.lay;
+      }
     // Foam lies on the water and goes where the water goes: sideways with the chop, to the shore and back
     // under the crests that run there
     vec2 at = shInp.pos.xz;
