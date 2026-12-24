@@ -166,6 +166,7 @@ void Pose::load(Serialize &fin, const AnimationSolver& solver) {
     fin.read(i);
   for(auto& i:tr)
     fin.read(i);
+  std::copy(std::begin(base),std::end(base),std::begin(raw));
   }
 
 void Pose::setFlags(Pose::Flags f) {
@@ -480,6 +481,7 @@ bool Pose::updateFrame(const Animation::Sequence &s, BodyState bs, uint64_t sBle
         smp.position.y = trY;
       }
 
+    raw[idx] = smp;
     switch(hasSamples[idx]) {
       case S_None:
         hasSamples[idx] = S_Old;

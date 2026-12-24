@@ -3,6 +3,7 @@
 #include <Tempest/Matrix4x4>
 
 #include "graphics/mesh/animationsolver.h"
+#include "graphics/mesh/posedisplay.h"
 #include "game/constants.h"
 #include "meshobjects.h"
 #include "effect.h"
@@ -36,6 +37,8 @@ class MdlVisual final {
     void                           setVisualBody(WorldView& owner, MeshObjects::Mesh&& body);
     void                           setVisualBody(Npc& npc, MeshObjects::Mesh&& h, MeshObjects::Mesh&& body, int32_t version);
     void                           syncAttaches();
+    // draw the body and what hangs on it with the presentation extras of p; nullptr: as the pose is
+    void                           present(const PoseDisplay::Params* p);
     const Skeleton*                visualSkeleton() const;
     std::string_view               visualSkeletonScheme() const;
 
@@ -185,6 +188,10 @@ class MdlVisual final {
     PfxSlot                        hnpcVisual;
 
     const Skeleton*                skeleton=nullptr;
+
+    std::unique_ptr<PoseDisplay>   display;
+    const Tempest::Matrix4x4*      shown = nullptr; // bones of display, set only within present
+    bool                           presented = false;
 
     WeaponState                    fgtMode=WeaponState::NoWeapon;
     AnimationSolver                solver;

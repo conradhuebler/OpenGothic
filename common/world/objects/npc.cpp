@@ -5765,6 +5765,23 @@ Matrix4x4 Npc::mkPositionMatrix() const {
   return mt;
   }
 
+// How the character is drawn, not where it is: see PoseDisplay
+void Npc::updatePresentation(uint64_t dt, const Presentation& pr) {
+  // in first person the camera sits at the head of the pose, the drawn body must not move away from it
+  if(const auto camera = Gothic::inst().camera(); isPlayer() && camera!=nullptr && camera->isFirstPerson()) {
+    visual.present(nullptr);
+    return;
+    }
+
+  PoseDisplay::Params p;
+  p.now    = owner.tickCount();
+  p.dt     = float(dt)/1000.f;
+  p.smooth = pr.smooth && pr.dist<3000.f;
+
+  const bool any = p.smooth;
+  visual.present(any ? &p : nullptr);
+  }
+
 void Npc::updateTransform() {
   updateAnimation(0, true);
   }

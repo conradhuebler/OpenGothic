@@ -56,6 +56,7 @@ const QVector<Default>& Options::patches() {
     {"grassBend",      true },
     {"wetness",        true },
     {"realWindows",    false},
+    {"smoothAnims",    true },
     };
   return ret;
   }
@@ -196,6 +197,9 @@ const QVector<Page>& Options::pages() {
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen ein Zimmer hinter der Scheibe, spiegeln den Himmel und leuchten nachts, wo jemand zu Hause ist.")},
         {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Das Umgebungslicht bei Nacht. 100 % wie im Spiel, weniger für dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},
         {"minBrightness",   Kind::Range, T("Mindesthelligkeit"), T("Dunkler werden Nächte und Keller nie. 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
+        }},
+      {T("Figuren"), {
+        {"smoothAnims",    Kind::Switch, T("Weiche Bewegungen"), T("Übergänge zwischen Animationen laufen weich ineinander.")},
         }},
       {T("Kamera"), {
         {"dof",         Kind::Switch, T("Tiefenschärfe"),      T("Unscharfer Hintergrund in Gesprächen und Zwischensequenzen.")},

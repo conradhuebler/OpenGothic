@@ -519,6 +519,17 @@ bool WorldObjects::execTriggerEvent(const TriggerEvent& e) {
   return emitted;
   }
 
+// After the animation and on one thread: the ground rays of the physics world are not thread safe
+void WorldObjects::updatePresentation(uint64_t dt, const Vec3& eye) {
+  Npc::Presentation pr;
+  const bool smooth = Gothic::settingsGetI("PATCHES","smoothAnims")!=0;
+  for(auto& i:npcArr) {
+    pr.dist   = (i->position()-eye).length();
+    pr.smooth = smooth;
+    i->updatePresentation(dt,pr);
+    }
+  }
+
 void WorldObjects::updateAnimation(uint64_t dt) {
   static bool doAnim=true;
   if(!doAnim)
@@ -543,6 +554,7 @@ void WorldObjects::updateAnimation(uint64_t dt) {
     i->setPoseInterval(poseInterval);
     i->updateAnimation(dt);
     });
+  updatePresentation(dt,eye);
   // Same for mobs beyond the near NPC range, so no nearby NPC collides with a stale pose
   const Vec3 plPos = owner.player()!=nullptr ? owner.player()->position() : eye;
   interactiveObj.parallelFor([dt,&view,eye,plPos](Interactive& i){

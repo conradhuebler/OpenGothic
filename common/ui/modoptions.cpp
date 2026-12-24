@@ -100,6 +100,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over fires, torches, candles, lava and the flames of spells, and leans with the wind. 0 for none.", steps(0,200,10), " %"},
       {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow as if light stood behind them and throw its colours onto floor and walls. 0 for none.", steps(0,200,10), " %"},
       {"realWindows",     P, Kind::Switch, "Real windows",      "Windows painted on houses get a room behind the pane, mirror the sky and glow at night where someone is at home."},
+      {"smoothAnims",     P, Kind::Switch, "Smooth animations", "Changes between animations are eased instead of jumping."},
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "The light from all around at night. 100 % as the game, less for darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this. 0 leaves them as they are.", percent, " %"},
       {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing. Default: as set by GI in the graphics menu.", {-1,0,1,2,3,4}, "",

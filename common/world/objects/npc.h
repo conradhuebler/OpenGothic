@@ -152,6 +152,11 @@ class Npc final {
     auto       fightDistanceTo(const Npc& npc) const -> Tempest::Vec3;
 
     void       updateAnimation(uint64_t dt, bool force = false);
+    struct Presentation {
+      float dist   = 0;     // to the camera, cm
+      bool  smooth = false;
+      };
+    void       updatePresentation(uint64_t dt, const Presentation& pr);
     void       updateTransform();
 
     std::string_view displayName() const;

@@ -69,6 +69,7 @@ PATCHES = {
     "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
     "wetness": "Grafik: Regen macht das Land nass, mit Pfützen (nicht unter Dächern)",
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
+    "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
 }
 
 # Off until switched on

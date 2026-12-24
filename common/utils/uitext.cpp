@@ -309,6 +309,8 @@ const Entry entries[] = {
   {"Light and shadows of the moon at night. Needs moon phases.", "Licht und Schatten des Mondes in der Nacht. Braucht die Mondphasen.", nullptr, nullptr},
   {"Day length", "Tageslänge", nullptr, nullptr},
   {"Hours from sunrise to sunset, around one o'clock at noon.", "Stunden von Sonnenaufgang bis -untergang, die Mitte liegt um 13 Uhr.", nullptr, nullptr},
+  {"Smooth animations", "Weiche Bewegungen", nullptr, nullptr},
+  {"Changes between animations are eased instead of jumping.", "Übergänge zwischen Animationen laufen weich ineinander.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},
   {"The hero slides along walls and around corners instead of sticking.", "Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.", nullptr, nullptr},
   {"Weather pace", "Wettertempo", nullptr, nullptr},
