@@ -182,6 +182,7 @@ class Renderer final {
       float          waterFoam          = 1;
       bool           waterCoast         = true;
       float          bumpMapping        = 0;
+      float          normalMapStrength  = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed

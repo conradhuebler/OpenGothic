@@ -51,6 +51,7 @@ const QVector<Default>& Options::patches() {
     {"waveSwim",       false},
     {"clouds3d",       false},
     {"cloudsFromSky",  true },
+    {"normalMaps",     true },
     {"windAllTrees",   false},
     {"wetness",        true },
     };
@@ -65,6 +66,7 @@ const QVector<Default>& Options::values() {
     {"bloomStrength",        30      },
     {"dofStrength",          50      },
     {"sharpenStrength",      50      },
+    {"normalMapStrength",   100      },
     {"speedFreakMultiplier", 3       },
     {"splashEnemies",        2       },
     {"splashDistance",       300     },
@@ -190,6 +192,8 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Oberflächen"), {
         {"bumpMapping", Kind::Switch, T("Relief auf Texturen"), T("Wände und Boden bekommen Tiefe aus ihren Texturen.")},
+        {"normalMaps", Kind::Switch, T("Normalmaps"), T("Oberflächen fangen das Licht mit Details. Braucht ein Texturpaket mit Normalmaps.")},
+        {"normalMapStrength", Kind::Range, T("Stärke der Normalmaps"), T("Wie tief die Normalmaps des Texturpakets wirken."), "normalMaps", steps(0,200,10), T(" %")},
         }},
       }},
     {"water", T("Wasser & Wetter"), T("Wellen, Schaum, Regen, Gewitter und Nebel."), {

@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "material.h"
+#include "normalmaps.h"
 #include <unordered_map>
 
 class StaticMesh;
@@ -21,6 +22,7 @@ class DrawBuckets {
       Material          mat;
       const Tempest::Texture2d* sourceTexture = nullptr;
       uint32_t          meshletBase = 0;
+      NormalMaps::Map   normal;
       };
 
     class Id {
@@ -54,6 +56,7 @@ class DrawBuckets {
     auto buckets() -> const std::vector<Bucket>&;
 
     auto& textures()      const { return desc.tex;          }
+    auto& normalMaps()    const { return desc.normal;       }
     auto& vbo()           const { return desc.vbo;          }
     auto& ibo()           const { return desc.ibo;          }
     auto& morphId()       const { return desc.morphId;      }
@@ -98,6 +101,8 @@ class DrawBuckets {
       BK_WATER = 0x8,
       BK_CAMERA_FADE = 0x10,
       BK_FADE_MULTIPLY = 0x20,
+      BK_NORMAL_MAP = 0x40,
+      BK_NORMAL_GL  = 0x80,
       };
 
     struct BucketGpu final {
@@ -114,6 +119,7 @@ class DrawBuckets {
 
     struct {
       Tempest::DescriptorArray tex;
+      Tempest::DescriptorArray normal;
       Tempest::DescriptorArray vbo;
       Tempest::DescriptorArray ibo;
       Tempest::DescriptorArray morphId;

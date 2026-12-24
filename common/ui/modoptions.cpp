@@ -91,6 +91,8 @@ const std::vector<Page>& ModOptions::pages() {
       {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture. Not with TAA, FSR and DLSS."},
       {"sharpenStrength", P, Kind::Range,  "Sharpen strength",  "How strongly the picture is sharpened.", percent, " %"},
       {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
+      {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail. Needs a texture pack with normal maps."},
+      {"normalMapStrength",P,Kind::Range,  "Normal map strength","How deep the normal maps of the texture pack look.", steps(0,200,10), " %"},
       {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns light their surroundings.", steps(0,300,10), " %"},
       {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths light their surroundings.", steps(0,300,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this. 0 leaves them as they are.", percent, " %"},

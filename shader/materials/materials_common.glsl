@@ -52,6 +52,7 @@ const uint L_SkyIrr     = 15;
 const uint L_InstPrev   = 16;
 const uint L_Coast      = 17;
 const uint L_Roof       = 18;
+const uint L_Normal     = 19;
 const uint L_VsmPages   = L_Shadow0;
 const uint L_VsmLights  = L_Shadow1;
 

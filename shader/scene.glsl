@@ -77,6 +77,7 @@ struct SceneDesc {
   vec4  roofMap;         // the highest surface of the level over each place: origin (xz), cells per cm, 1 if there is such a map
   vec4  roofHeight;      // height of code 0 of that map, the height its codes span, 1/size of the map in cells
   float minBrightness;   // light that every surface gets, whatever the exposure: keeps nights and cellars playable, 0 for none
+  float normalMapStrength; // of the normal maps of texture packs, 0 for none
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
   };
@@ -136,6 +137,8 @@ const uint BK_MORPH = 0x4;
 const uint BK_WATER = 0x8;
 const uint BK_CAMERA_FADE = 0x10;
 const uint BK_FADE_MULTIPLY = 0x20;
+const uint BK_NORMAL_MAP = 0x40;
+const uint BK_NORMAL_GL = 0x80;
 
 struct Bucket {
   vec4  bbox[2];
