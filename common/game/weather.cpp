@@ -421,6 +421,10 @@ void Weather::tick(GameSession& game, uint64_t dt) {
      cur.wind==to.wind && cur.storm==to.storm)
     quick = false;
 
+  lowFogOf(game.time(), dry);
+  // the low clouds creep, a period of their noise (shader/sky/low_fog.frag) after 1024 meters of 100
+  lowDriftNow = std::fmod(lowDriftNow - double(sec*(1.5f + 6.f*cur.wind*windStrength))*100.0 + 10240000.0, 10240000.0);
+
   // Clouds travel about 10 m/s on a calm day and race at 40 in a gale; 500 m is a cell of their noise, which
   // repeats after 512
   drift    = std::fmod(drift - double(sec*cloudSpeed())/500.0 + 512.0, 512.0);
@@ -449,6 +453,35 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     }
   tickSound(game);
   tickWindSound(game);
+  }
+
+void Weather::lowFogOf(gtime time, bool dry) {
+  if(dry) {
+    groundFogNow = 0;
+    lowCloudNow  = 0;
+    return;
+    }
+  const float hour = float(time.toInt()%(24*hourMs))/float(hourMs);
+  // every day has its own measure of both, going over into the next one in the night
+  const float at = float(time.day()) + (hour-2.f)/24.f;
+  const float k  = at-std::floor(at);
+  auto  drawn = [&](uint64_t salt) {
+    const auto  d = uint64_t(std::max(std::floor(at), 0.f));
+    const float a = hash01(d*4u + salt), b = hash01((d+1)*4u + salt);
+    return a + (b-a)*k*k*(3.f-2.f*k);
+    };
+  auto  smooth = [](float a, float b, float x) {
+    const float t = std::clamp((x-a)/(b-a), 0.f, 1.f);
+    return t*t*(3.f-2.f*t);
+    };
+  const float sunrise = 13.f - float(std::clamp(Gothic::settingsGetI("PATCHES","dayLength"), 8, 16))*0.5f;
+  const float morning = smooth(sunrise-3.f, sunrise-0.5f, hour)*(1.f-smooth(sunrise+1.5f, sunrise+4.f, hour));
+  const float mist    = morning*smooth(0.2f, 0.65f, drawn(7000001u));
+  const float soaked  = wetNow*(1.f-cur.rain);
+
+  groundFogNow = std::max({0.8f*mist, 0.7f*soaked, cur.fog, 0.3f*cur.rain});
+  lowCloudNow  = std::clamp(0.15f + 0.45f*drawn(7000003u) + 0.2f*cur.clouds + 0.25f*mist + 0.25f*soaked +
+                            0.2f*cur.fog, 0.f, 1.f);
   }
 
 void Weather::tickLightning(uint64_t dt, bool overhead) {

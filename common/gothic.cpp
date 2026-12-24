@@ -422,6 +422,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "windAllTrees",      0);
   // grass, wheat and bushes give way to characters walking through them
   defaults->set("PATCHES", "grassBend",         1);
+  // percent of low clouds over the valleys and of fog on the ground, 0 for none
+  defaults->set("PATCHES", "lowClouds",         100);
+  defaults->set("PATCHES", "groundFog",         100);
   // weather started from the menu, whatever the day brings
   defaults->set("PATCHES", "weatherNowOvercast",0);
   defaults->set("PATCHES", "weatherNowRain",    0);

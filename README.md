@@ -54,6 +54,9 @@ Much of it is checked in test runs only, not in long play.
 - **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Graphics:** bloom, depth of field, sharpening, sea waves running to the shore, foam.
+- **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
+  hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
+  scripted runs, not by a person).
 - **Grass gives way:** grass, ferns and bushes bend away from characters walking through them (`grassBend`, on;
   seen in scripted runs by the AI, not played by a person).
 - **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales and fog, drawn from the day

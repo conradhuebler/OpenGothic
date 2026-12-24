@@ -83,6 +83,9 @@ struct SceneDesc {
   vec4  grassBend[32];
   vec4  grassBendPrev[32];
   ivec4 grassBendCount;  // x: of this frame, y: of the one before
+  vec4  levelOrigin;     // map of RoofMap::level: origin (xz), cells per cm, 1 if there is one
+  vec4  levelRange;      // height of code 0, span of the codes, 1/size in cells
+  vec4  lowFog;          // ground fog and low clouds of the weather, 0..1 of the thickest; zw: how far they drifted (cm)
   };
 
 struct LightSource {

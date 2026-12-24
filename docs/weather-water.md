@@ -96,6 +96,25 @@ Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen
 - **Nicht geprüft:** von Menschen; bewegte Bildfolgen mit TAA/FSR; Strahlenschatten-Verfahren außer den
   Software-Strahlenschatten; andere Mods.
 
+## Tiefe Wolken und Bodennebel 🤖
+
+`[PATCHES] lowClouds` und `groundFog` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen*, Starter). Beides
+hängt nicht am Schalter für das Zufallswetter.
+
+- **Bodennebel** liegt flach über dem Land und dicker in weiten Senken, auch über dem Wasser. Er kommt morgens (um den
+  Sonnenaufgang, nicht an jedem Tag gleich), nach Regen (mit der Nässe) und bei Nebelwetter; mittags an trockenen Tagen
+  keiner.
+- **Tiefe Wolken** sind Bänke aus Rauschen, 25 bis 105 m über der weiträumigen Höhe des Geländes. Sie ziehen mit dem
+  Wind über Täler und sammeln sich zum Horizont hin. Wie viele, hängt von Tag und Wetter ab.
+- Keine in Wüstenwelten, unter Wasser, in Räumen und tief unter der Oberfläche (Höhlen).
+- Die Höhen kommen aus dem Weltmesh (samt Wasser), beim Laden grob gerastert (`RoofMap::level`). Gebäude und Felsen,
+  die Objekte sind, zählen nicht.
+- Ein Vollbilddurchlauf in halber Auflösung (`shader/sky/low_fog.frag`), danach nach Tiefe hochgerechnet.
+- **Grenzen:** Durchsichtige Flächen und Partikel werden nach der Tiefe dahinter benebelt, wie beim Dunst: Eine Flamme
+  vor fernem Hintergrund bekommt etwas zu viel Nebel. Keine Schatten, keine Spiegelung im Wasser, kein Licht von Fackeln.
+  Nicht im Pathtracing-Modus.
+- Vorbild ist der D3D11-Renderer für Gothic; von dessen Code wurde nichts übernommen.
+
 ## Desert worlds
 
 In a desert the sun shines: no clouds of the weather, no rain, storm, gale or fog, no wetness, a light breeze. Weather

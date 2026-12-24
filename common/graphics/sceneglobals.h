@@ -47,6 +47,14 @@ class SceneGlobals final {
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
     void setRoof(const RoofMap* map);
+    auto levelTexture() const -> const Tempest::Texture2d& { return levelMap.isEmpty() ? Resources::fallbackBlack() : levelMap; }
+    bool hasLevels() const { return !levelMap.isEmpty(); }
+    // ground fog and low clouds (0..1 of the thickest), and how far the wind has carried them (cm)
+    void setLowFog(float ground, float clouds, const Tempest::Vec2& drift) {
+      uboGlobalCpu.lowFog = Tempest::Vec4(ground, clouds, drift.x, drift.y);
+      }
+    float groundFog() const { return uboGlobalCpu.lowFog.x; }
+    float lowClouds() const { return uboGlobalCpu.lowFog.y; }
     auto roofTexture() const -> const Tempest::Texture2d& { return roofMap.isEmpty() ? Resources::fallbackBlack() : roofMap; }
     void setWetness(float wet, float puddles, float strength) {
       uboGlobalCpu.wetness     = wet;
@@ -127,6 +135,7 @@ class SceneGlobals final {
     const Tempest::StorageBuffer*     lights        = nullptr;
     Tempest::StorageBuffer            coastMap;
     Tempest::Texture2d                roofMap; // see RoofMap; empty for a level without one
+    Tempest::Texture2d                levelMap; // RoofMap::level
 
     const Tempest::Texture2d*         vsmPageData   = nullptr;
     const Tempest::StorageImage*      vsmPageTbl    = nullptr;
@@ -215,6 +224,9 @@ class SceneGlobals final {
       Tempest::Vec4                   grassBend[32]     = {}; // see GrassBend
       Tempest::Vec4                   grassBendPrev[32] = {};
       int32_t                         grassBendCount[4] = {};
+      Tempest::Vec4                   levelOrigin = {}; // origin (xz), cells per cm, 1 if there is a map; see RoofMap
+      Tempest::Vec4                   levelRange  = {}; // height of code 0, span of the codes, 1/size in cells
+      Tempest::Vec4                   lowFog      = {}; // ground fog, low clouds, drift (cm)
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

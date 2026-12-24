@@ -60,6 +60,11 @@ class Weather final {
     // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
     bool  isRaining() const { return cur.rain>0.3f; }
+    // Fog on the ground (mornings, after rain, fog weather) and low clouds over the valleys, 0..1 of the thickest,
+    // and how far the wind has carried them, in cm (shader/sky/low_fog.frag)
+    float groundFog() const { return groundFogNow*outdoor; }
+    float lowClouds() const { return lowCloudNow*outdoor;  }
+    auto  lowDrift()  const -> Tempest::Vec2 { return Tempest::Vec2(0.f, float(lowDriftNow)); }
     // How wet the land is under the open sky, 0..1: within a minute of rain, dry again some ten minutes after it,
     // sooner in sun and wind. And how full the puddles are: they need minutes of rain and outlast it by half an hour.
     // Not saved: after loading and after sleeping both are worked out from the weather of the last day
@@ -97,6 +102,7 @@ class Weather final {
     void  tickSound(GameSession& game);
     void  tickWindSound(GameSession& game);
     void  tickLightning(uint64_t dt, bool overhead);
+    void  lowFogOf(gtime time, bool dry);
 
     bool     enabled = false;
     bool     forced  = false;
@@ -113,6 +119,9 @@ class Weather final {
     float    wetStrength = 1;
     int64_t  soakedAt    = 0;
     float    lightning = 0;
+    float    groundFogNow = 0;
+    float    lowCloudNow  = 0;
+    double   lowDriftNow  = 0;
     Tempest::Vec4 boltNow;
     double   drift     = 0;
     float    towerSeed = 0;

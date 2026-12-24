@@ -132,6 +132,7 @@ class Renderer final {
     void drawUnderwater   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawFog          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawZoneFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
+    void drawLowFog (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawTaa          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawFsr2         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview, const Camera& camera, Tempest::Size display);
     void drawDof          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Camera& camera);
@@ -284,6 +285,7 @@ class Renderer final {
       Tempest::Attachment    transLut, multiScatLut, viewLut, viewCldLut;
       Tempest::StorageImage  cloudsLut, fogLut3D, fogLut3DMs;
       Tempest::StorageImage  occlusionLut, irradianceLut, sunShafts;
+      Tempest::Attachment    lowFog; // ground fog and low clouds at half resolution
       bool                   sunShaftsActive = false;
       // the clouds of the weather as volumes: their noise, made once, and their picture at a third of the screen
       Tempest::StorageImage  cloudNoise;

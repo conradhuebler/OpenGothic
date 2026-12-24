@@ -337,6 +337,8 @@ void Shaders::compileShaders() noexcept {
   wetReflectionSSR = pso("wet_reflection_ssr.frag.sprv");
   }
   zoneFog            = fogShader ("zone_fog");
+  lowFog             = postEffect("low_fog",       RenderState::ZTestMode::Always);
+  lowFogApply        = fogShader ("low_fog_apply");
   try {
     fogOcclusion     = computeShader("fog3d.comp.sprv");
     fog3dHQ          = fogShader ("fog3d_hq");

@@ -74,6 +74,7 @@ class WorldView {
     void setWindStorm(float strength, float gustPhase) { sGlobal.setWindStorm(strength, gustPhase); }
     void setWindAll(bool all) { sGlobal.setWindAll(all); }
     void setGrassBend(const Tempest::Vec4* p, size_t count) { sGlobal.setGrassBend(p,count); }
+    void setLowFog(float ground, float clouds, const Tempest::Vec2& drift) { sGlobal.setLowFog(ground,clouds,drift); }
     // The waves the scene shows at a point of the sea, nothing without a sea there
     CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;
     float          waterSurfaceOffset(const Tempest::Vec3& pos) const;

@@ -535,6 +535,9 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setSeaState(w.seaState());
     wview.setWetness(w.wetness(), w.puddles(), w.wetnessStrength());
     wview.setWindStorm(w.wind(), w.gustPhase());
+    // the strengths are the user's choice, in percent
+    auto strength = [](const char* key) { return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,200))*0.01f; };
+    wview.setLowFog(w.groundFog()*strength("groundFog"), w.lowClouds()*strength("lowClouds"), w.lowDrift());
     wview.setCloudPassage(w.front(), w.stormCell(), w.fleece());
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
     // nothing of the volumes is made under a clear sky
@@ -1013,6 +1016,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
   drawZoneFog(cmd, wview, camera);
+  drawLowFog(cmd, wview, camera);
   if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().bolt().w>0 && !camera.isInWater()) {
     // the bolt of a flash, on top of clouds and haze and behind the land
     struct Push {
@@ -1463,6 +1467,31 @@ void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
   cmd.setBinding(1, zbuffer, Sampler::nearest());
   cmd.setPushData(push);
   cmd.setPipeline(shaders.zoneFog);
+  cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::drawLowFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  auto& scene = wview.sceneGlobals();
+  if(camera.isInWater() || sky.quality==PathTrace || !scene.hasLevels() ||
+     (scene.groundFog()<=0.f && scene.lowClouds()<=0.f))
+    return;
+
+  // marched at half the resolution, then laid over the picture by the depth of each pixel
+  auto& half = usesAttachment(sky.lowFog, TextureFormat::RGBA16F, uint32_t(zbuffer.w()+1)/2, uint32_t(zbuffer.h()+1)/2);
+  cmd.setDebugMarker("Low fog");
+  cmd.setFramebuffer({{half, Tempest::Discard, Tempest::Preserve}});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, zbuffer, Sampler::nearest());
+  cmd.setBinding(2, scene.levelTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setPipeline(shaders.lowFog);
+  cmd.draw(nullptr, 0, 3);
+
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}});
+  cmd.setDebugMarker("Low fog apply");
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, zbuffer, Sampler::nearest());
+  cmd.setBinding(2, textureCast<const Texture2d&>(half), Sampler::nearest());
+  cmd.setPipeline(shaders.lowFogApply);
   cmd.draw(nullptr, 0, 3);
   }
 

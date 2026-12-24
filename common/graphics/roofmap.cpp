@@ -71,4 +71,103 @@ RoofMap::RoofMap(const zenkit::Mesh& mesh) {
   height.resize(top.size());
   for(size_t i=0; i<top.size(); ++i)
     height[i] = uint16_t(std::lround(std::clamp((top[i]-minY)/rangeY, 0.f, 1.f)*65535.f));
+
+  buildLevels(mesh, max.x-min.x, max.z-min.z);
+  }
+
+// Mean over the cells up to r away, rows then columns
+static void blur(std::vector<float>& v, int w, int h, int r) {
+  std::vector<float> line, sum;
+  auto pass = [&](int n, int lines, int step, int next) {
+    for(int l=0; l<lines; ++l) {
+      line.resize(size_t(n));
+      sum.assign(size_t(n)+1, 0.f);
+      for(int i=0; i<n; ++i) {
+        line[size_t(i)]    = v[size_t(l*next + i*step)];
+        sum [size_t(i)+1]  = sum[size_t(i)] + line[size_t(i)];
+        }
+      for(int i=0; i<n; ++i) {
+        const int a = std::max(i-r, 0), b = std::min(i+r+1, n);
+        v[size_t(l*next + i*step)] = (sum[size_t(b)]-sum[size_t(a)])/float(b-a);
+        }
+      }
+    };
+  pass(w, h, 1, w);
+  pass(h, w, w, 1);
+  }
+
+void RoofMap::buildLevels(const zenkit::Mesh& mesh, float sizeX, float sizeZ) {
+  // at most 512 cells a side, not finer than 4 meters
+  levelCell = std::max(400.f, std::max(sizeX,sizeZ)/500.f);
+  levelW    = int(std::ceil(sizeX/levelCell))+3;
+  levelH    = int(std::ceil(sizeZ/levelCell))+3;
+
+  constexpr float None = -std::numeric_limits<float>::max();
+  std::vector<float> top(size_t(levelW)*size_t(levelH), None);
+  // the highest point of the triangles in each cell; large ones are sampled
+  auto put = [&](const Vec3& p) {
+    const int x = std::clamp(int((p.x-origin.x)/levelCell), 0, levelW-1);
+    const int z = std::clamp(int((p.z-origin.y)/levelCell), 0, levelH-1);
+    auto&     t = top[size_t(z*levelW+x)];
+    t = std::max(t, p.y);
+    };
+  auto& idx = mesh.polygons.vertex_indices;
+  for(size_t i=0; i<mesh.polygons.material_indices.size(); ++i) {
+    const auto& va = mesh.vertices[idx[i*3+0]];
+    const auto& vb = mesh.vertices[idx[i*3+1]];
+    const auto& vc = mesh.vertices[idx[i*3+2]];
+    const Vec3  a  = {va.x,va.y,va.z}, b = {vb.x,vb.y,vb.z}, c = {vc.x,vc.y,vc.z};
+    const float side = std::max({(b-a).length(), (c-a).length(), (c-b).length()});
+    const int   n    = std::clamp(int(side/(levelCell*0.5f))+1, 1, 64);
+    for(int u=0; u<=n; ++u)
+      for(int v=0; u+v<=n; ++v)
+        put(a + (b-a)*(float(u)/float(n)) + (c-a)*(float(v)/float(n)));
+    }
+
+  // cells without land take the height of their neighbours, ring by ring
+  for(bool hole=true, grown=true; hole && grown;) {
+    hole  = false;
+    grown = false;
+    auto next = top;
+    for(int z=0; z<levelH; ++z)
+      for(int x=0; x<levelW; ++x) {
+        if(top[size_t(z*levelW+x)]!=None)
+          continue;
+        float sum = 0;
+        int   n   = 0;
+        auto  add = [&](int ax, int az) {
+          if(ax<0 || az<0 || ax>=levelW || az>=levelH || top[size_t(az*levelW+ax)]==None)
+            return;
+          sum += top[size_t(az*levelW+ax)];
+          ++n;
+          };
+        add(x-1,z); add(x+1,z); add(x,z-1); add(x,z+1);
+        if(n>0) {
+          next[size_t(z*levelW+x)] = sum/float(n);
+          grown = true;
+          } else {
+          hole = true;
+          }
+        }
+    top = std::move(next);
+    }
+
+  auto radius = [&](float cm) { return std::max(1, int(cm/levelCell)); };
+  auto ground = top;
+  blur(ground, levelW, levelH, radius(600.f));
+  auto around = top;
+  for(int i=0; i<2; ++i)
+    blur(around, levelW, levelH, radius(3000.f));
+  auto wide = top;
+  for(int i=0; i<2; ++i)
+    blur(wide, levelW, levelH, radius(12000.f));
+
+  level.resize(top.size()*4);
+  auto code = [&](float v) { return uint16_t(std::lround(std::clamp((v-minY)/rangeY, 0.f, 1.f)*65535.f)); };
+  for(size_t i=0; i<top.size(); ++i) {
+    level[i*4+0] = code(std::clamp(around[i], ground[i], ground[i]+1000.f));
+    level[i*4+1] = code(ground[i]);
+    level[i*4+2] = code(wide[i]);
+    level[i*4+3] = 65535;
+    }
   }

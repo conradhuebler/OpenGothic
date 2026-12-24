@@ -234,6 +234,8 @@ void SceneGlobals::setRoof(const RoofMap* map) {
     roofMap                 = Tempest::Texture2d();
     uboGlobalCpu.roofMap    = {};
     uboGlobalCpu.roofHeight = {};
+    levelMap                 = Tempest::Texture2d();
+    uboGlobalCpu.levelOrigin = {};
     return;
     }
   Tempest::Pixmap pm(uint32_t(map->w), uint32_t(map->h), Tempest::TextureFormat::R16);
@@ -241,6 +243,12 @@ void SceneGlobals::setRoof(const RoofMap* map) {
   roofMap                 = Resources::device().texture(pm, false);
   uboGlobalCpu.roofMap    = Tempest::Vec4(map->origin.x, map->origin.y, 1.f/map->cellSize, 1.f);
   uboGlobalCpu.roofHeight = Tempest::Vec4(map->minY, map->rangeY, 1.f/float(map->w), 1.f/float(map->h));
+
+  Tempest::Pixmap lv(uint32_t(map->levelW), uint32_t(map->levelH), Tempest::TextureFormat::RGBA16);
+  std::memcpy(lv.data(), map->level.data(), map->level.size()*sizeof(map->level[0]));
+  levelMap                 = Resources::device().texture(lv, false);
+  uboGlobalCpu.levelOrigin = Tempest::Vec4(map->origin.x, map->origin.y, 1.f/map->levelCell, 1.f);
+  uboGlobalCpu.levelRange  = Tempest::Vec4(map->minY, map->rangeY, 1.f/float(map->levelW), 1.f/float(map->levelH));
   }
 
 void SceneGlobals::setTime(uint64_t time) {
