@@ -150,6 +150,9 @@ void Renderer::setupSettings() {
       settings.shadowResolution = 2048;
       break;
     }
+  // A key that is not there reads as 0, which is "no shadow map": a card without traced shadows had no sun shadows
+  if(settings.shadowMethod==ShadowMethod::ShadowMap && Gothic::settingsGetS("ENGINE","shadowMapResolution").empty())
+    settings.shadowResolution = 2048;
   settings.zEnvMappingEnabled = Gothic::settingsGetI("ENGINE","zEnvMappingEnabled")!=0;
   settings.zCloudShadowScale  = Gothic::settingsGetI("ENGINE","zCloudShadowScale") !=0;
   settings.ssaoHalfResolution = Gothic::settingsGetI("ENGINE","ssaoHalfResolution")!=0;
