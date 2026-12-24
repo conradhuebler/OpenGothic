@@ -119,7 +119,7 @@ class Camera final {
     // The far cascade moves in steps of 1/8 of its width, so a cache of its static part stays valid between steps
     void               setCoarseFarShadow(bool coarse) { coarseFarShadow = coarse; }
     // Shadow maps that draw no visible edge, only the rays in the haze, may follow the sun in fine steps
-    void               setFineSunSteps(bool fine) { fineSunSteps = fine; }
+    void               setFineSunSteps(int hundredths) { fineSunSteps = hundredths; }
 
     ListenerPos        listenerPosition() const;
     Tempest::Vec3      originLwc() const { return origin+shake; };
@@ -198,7 +198,7 @@ class Camera final {
       };
     HeldShadow            heldShadow[2];
     bool                  coarseFarShadow = false;
-    bool                  fineSunSteps    = false;
+    int                   fineSunSteps    = 0;
 
     static const float    minLength;
 
