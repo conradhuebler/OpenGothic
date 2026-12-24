@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : enable
 #extension GL_GOOGLE_include_directive    : enable
 
+#include "common.glsl"
 #include "scene.glsl"
 
 // Puts the volumetric clouds (clouds_march.frag, gathered over the frames by clouds_resolve.frag) in front of the
@@ -16,6 +17,15 @@ layout(location = 0) out vec4 outColor;
 
 void main() {
   const vec2 uv = gl_FragCoord.xy*scene.screenResInv;
-  const vec4 c  = textureLod(clouds, uv, 0);
+  vec4       c  = textureLod(clouds, uv, 0);
+  // Under a low sun the thin rims on one side would catch its deep red alone and stand out like a misprint, more so
+  // after the gathering over the frames: no cloud is much more colorful than a soft warm tone
+  const float low = sunLow(scene.sunDir.y);
+  const float lum = dot(c.rgb, vec3(0.2125, 0.7154, 0.0721));
+  if(low>0.0 && lum>0.0) {
+    const float over = max(c.r, max(c.g, c.b))/lum - 1.0;
+    if(over>0.35)
+      c.rgb = mix(c.rgb, mix(vec3(lum), c.rgb, 0.35/over), low);
+    }
   outColor = vec4(c.rgb*(scene.GSunIntensity*scene.exposure), c.a);
   }

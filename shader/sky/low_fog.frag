@@ -12,6 +12,7 @@ layout(binding = 0, std140) uniform UboScene {
   };
 layout(binding = 1) uniform sampler2D depth;
 layout(binding = 2) uniform sampler2D levelMap; // RoofMap::level
+layout(binding = 3) uniform sampler2D skyLUT;
 
 #include "sky/cloud_deck.glsl"
 
@@ -90,7 +91,7 @@ void main() {
   const vec3  sun   = warm*(0.008 + 0.03*toSun*toSun*toSun*toSun);
 
   // a cloud is a bright thing in the sun, much brighter than the thin mist on the ground
-  const vec3  lit   = warm*((0.06 + 0.1*toSun*toSun*toSun*toSun)*mix(0.3, 1.0, smoothstep(0.0, 0.35, scene.sunDir.y)));
+  const vec3  lit   = warm*((0.06 + 0.1*toSun*toSun*toSun*toSun)*mix(0.3, 1.0, smoothstep(0.0, 0.35, scene.sunDir.y))*(0.4 + 1.2*sunSide(dir, scene.sunDir)));
 
   vec3  light = vec3(0);
   float thru  = 1.0;
@@ -124,6 +125,9 @@ void main() {
     const float tMax  = min(solid, 600000.0);
     const float grow  = pow(max(tMax/t0, 1.0), 1.0/float(Steps));
     float t = t0;
+    const float before = thru;
+    const vec3  ground3 = light;
+    float away = 0.0;
     [[loop]]
     for(int i=0; i<Steps && tMax>t0 && thru>0.02; ++i) {
       const float ds = t*(grow-1.0);
@@ -137,8 +141,24 @@ void main() {
       const float fade = smoothstep(t0, 20000.0, at)*(1.0 - smoothstep(250000.0, 600000.0, at));
       // by night they would only be black holes in the sky
       const float a    = 1.0 - exp(-d*ds*CloudDensity*fade*(1.0 - 0.7*scene.isNight));
+      away  += thru*a*at;
       light += thru*a*(sky*(1.0 + 0.6*high) + lit*(0.5 + high));
       thru  *= 1.0-a;
+      }
+    const float cover = before-thru;
+    if(cover>0.001) {
+      // A bank is never a dark stain on the sky: where it would be darker than the sky behind it, and far off
+      // anyway, it takes the sky's light; at dusk it is not much brighter than that either
+      const vec3  Lum    = vec3(0.2125, 0.7154, 0.0721);
+      const vec3  around = textureSkyLUT(skyLUT, vec3(0, RPlanet + scene.plPosY, 0), cloudEyeView(dir), scene.sunDir)*
+                           scene.GSunIntensity*mix(1.0, 0.45, scene.weather.y);
+      vec3        color  = (light - ground3)/cover;
+      const float dark   = clamp(1.0 - dot(color, Lum)/max(dot(around, Lum), 1e-9), 0.0, 1.0);
+      const float far    = 1.0 - exp(-(away/cover)/200000.0);
+      color = mix(color, around, max(far, 0.85*smoothstep(0.0, 0.5, dark)));
+      const float limit  = dot(around, Lum)*mix(20.0, 1.4, max(sunLow(scene.sunDir.y), scene.weather.y*scene.weather.y));
+      color *= min(1.0, limit/max(dot(color, Lum), 1e-9));
+      light = ground3 + color*cover;
       }
     }
 

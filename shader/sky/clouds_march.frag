@@ -276,6 +276,7 @@ void main() {
   outColor = vec4(0,0,0,1);
 
   vec3 view = viewVec();
+  const float height = view.y; // cloudEyeView holds view above the horizon
   // well below the horizon there is only land; just below it the clouds of the horizon go on (cloudEyeView)
   if(view.y<-0.25)
     return;
@@ -320,10 +321,18 @@ void main() {
   const bool anvil  = anvOut>anvIn;
 
   // light: the sun as it arrives up there, and the sky around the horizon for what comes from all sides
-  // A sun near the horizon is weak, and gone once it has set: the light of the sky is what remains
-  const float sunHigh  = smoothstep(0.0, 0.35, sun.y);
-  const vec3  sunColor = textureLUT(tLUT, vec3(0, RPlanet+CloudDeckHeight, 0), sun)*
-                         (smoothstep(-0.01, 0.12, sun.y)*mix(0.35, 1.0, sunHigh));
+  // The clouds see the sun a little longer than the land below them, reddened; a low one lights them from below
+  const float low      = sunLow(sun.y);
+  const float towards  = sunSide(view, sun);
+  const vec3  sunUp    = vec3(sun.x, max(sun.y, 0.015), sun.z);
+  const vec3  redden   = mix(vec3(1), mix(vec3(0.95, 0.72, 0.68), vec3(1.0, 0.66, 0.48), towards),
+                             1.0 - smoothstep(-0.03, 0.12, sun.y));
+  const vec3  sunColor = textureLUT(tLUT, vec3(0, RPlanet+CloudDeckHeight, 0), sunUp)*redden*
+                         (smoothstep(-0.065, -0.005, sun.y)*mix(0.6, 1.0, smoothstep(0.0, 0.3, sun.y)));
+  // where the light of the sun comes from, as the march towards it sees it
+  const vec3  toLight  = normalize(vec3(sun.x, sun.y - 0.22*low, sun.z));
+  // seen with the sun behind the camera a cloud scatters little back, at dusk that would leave it grey
+  const float lift     = mix(1.0, 1.5, low*(1.0 - towards));
   const vec2  side     = abs(view.x)+abs(view.z)>1e-4 ? view.xz : vec2(1,0);
   const vec3  plPos    = vec3(0, RPlanet + scene.plPosY, 0);
   vec3 amb = vec3(0);
@@ -406,9 +415,9 @@ void main() {
       if(!fresh) {
         // three looks further on, each over a longer stretch
         float tau = s.sigma*40.0;
-        tau += cloudDensity(p + sun* 100.0, cam, false, 1.0, PartAll).sigma* 140.0;
-        tau += cloudDensity(p + sun* 320.0, cam, false, 1.0, PartAll).sigma* 380.0;
-        tau += cloudDensity(p + sun* 950.0, cam, false, 1.0, PartAll).sigma*1000.0;
+        tau += cloudDensity(p + toLight* 100.0, cam, false, 1.0, PartAll).sigma* 140.0;
+        tau += cloudDensity(p + toLight* 320.0, cam, false, 1.0, PartAll).sigma* 380.0;
+        tau += cloudDensity(p + toLight* 950.0, cam, false, 1.0, PartAll).sigma*1000.0;
         ms = 0.0;
         for(int k=0; k<3; ++k)
           ms += phase[k]*exp(-tau*pow(0.3, float(k)));
@@ -424,8 +433,7 @@ void main() {
       // in the shade of the anvil, towards the sun
       const float upP   = p.y + dot(p.xz-cam.xz, p.xz-cam.xz)*(0.5/RPlanet) - CloudDeckHeight;
       const float shade = (1.0 - s.ice)*anvilOver(p.xz - cam.xz + sun.xz*(max(iceHeight - upP, 0.0)/max(sun.y, 0.25)));
-      // low, it reaches the tops rather than the undersides
-      vec3 src = sunColor*(ms*3.4*powder*mix(1.0, 0.05, shade)*mix(mix(0.3, 1.0, s.height), 1.0, sunHigh));
+      vec3 src = sunColor*(ms*3.4*lift*powder*mix(1.0, 0.05, shade));
       vec3 sky = mix(under*(1.15 - 0.8*s.depth), over, pow(s.height, 1.2));
       sky  = mix(sky, min(sky, iceUnder*(0.75 - 0.3*s.depth)), shade);
       sky  = mix(sky, mix(iceUnder*(1.1 - 0.5*s.depth), over, smoothstep(0.9, 1.0, s.height)), s.ice);
@@ -441,17 +449,27 @@ void main() {
       }
     }
 
-  if(weight<=0.0)
+  // Clouds are followed to CloudFar only, some degrees above the horizon. Lower down, to the end of the land, they
+  // merge into a band as the flat deck does: as dense as the sky is covered, the color of the veil before far clouds
+  const float band = 1.0 - smoothstep(0.035, 0.11, height);
+  if(weight<=0.0 && (band<=0.0 || !deck))
     return;
 
   // rain and fog hide the far clouds behind a veil as bright as the light under the deck
   const float sight = mix(60000.0, 14000.0, max(scene.weather.x, scene.weather.z));
   const vec3  haze  = grey*mix(1.0, dim*0.5, scene.weather.y);
-  const float clear = exp(-(tMean/weight)/sight);
+  const float clear = weight>0.0 ? exp(-(tMean/weight)/sight) : 0.0;
   light = light*clear + haze*((1.0-clear)*(1.0-trans));
+  if(band>0.0 && deck) {
+    const float dense  = smoothstep(0.15, 0.75, scene.weather.y);
+    const vec3  behind = textureSkyLUT(skyLUT, plPos, view, sun);
+    const vec3  far    = mix(behind, haze, mix(0.45, 1.0, smoothstep(0.6, 1.0, scene.weather.y)));
+    light = mix(light, far*dense, band);
+    trans = mix(trans, 1.0-dense, band);
+    }
   if(trans<0.999) {
     const vec3 around = textureSkyLUT(skyLUT, plPos, view, sun);
-    light = cloudUnderSky(light/(1.0-trans), around, 0.03*scene.weather.w)*(1.0-trans);
+    light = cloudAtDusk(light/(1.0-trans), around, view, 1.0-trans, 0.03*scene.weather.w)*(1.0-trans);
     }
 
   outColor = vec4(light, trans);

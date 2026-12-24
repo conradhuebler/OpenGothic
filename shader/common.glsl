@@ -187,6 +187,40 @@ const float SkyLutScale = 8192.0;
  * Final output basically looks up the value from the skyLUT, and then adds a sun on top,
  * does some tonemapping.
  */
+// How far a view direction looks to the side of the sun: 1 towards it, 0 away from it, 0.5 to the sides and overhead
+float sunSide(vec3 view, vec3 sunDir) {
+  const float h = length(view.xz)*length(sunDir.xz);
+  const float c = h>1e-5 ? dot(view.xz, sunDir.xz)/h : 0.0;
+  return 0.5 + 0.5*c*length(view.xz);
+  }
+
+// 1 while the sun stands low or has just set (morning and evening alike), 0 by day
+float sunLow(float height) {
+  return 1.0 - smoothstep(0.02, 0.3, height);
+  }
+
+// The sky model alone is nearly the same on both sides at dusk. In nature the afterglow stands where the sun went
+// down, the other side is darker and cool, darkest low over the horizon, where the shadow of the earth rises
+// (Lynch & Livingston, "Color and Light in Nature", not checked against the book). Factor on the sun's share of the sky
+vec3 duskShade(vec3 view, vec3 sunDir) {
+  const float low = sunLow(sunDir.y);
+  if(low<=0.0)
+    return vec3(1);
+  const float t       = sunSide(view, sunDir);
+  const float level   = length(view.xz);
+  const float up      = clamp(view.y, 0.0, 1.0);
+  const vec3  away    = vec3(0.26, 0.31, 0.46);
+  const vec3  toward  = vec3(1.20, 1.15, 1.10);
+  vec3 ret = mix(vec3(0.62, 0.66, 0.80), mix(away, toward, pow(t, 1.6)), level*level);
+  // red and orange around the place where the sun is
+  const float glow = t*t*t*t*(1.0 - smoothstep(0.02, 0.4, up));
+  ret *= mix(vec3(1), vec3(1.35, 0.88, 0.55), glow);
+  // the shadow of the earth
+  const float shadow = (1.0 - smoothstep(0.02, 0.2, up))*(1.0 - smoothstep(0.1, 0.45, t))*(1.0 - smoothstep(-0.02, 0.08, sunDir.y));
+  ret *= mix(vec3(1), vec3(0.72, 0.76, 0.92), shadow);
+  return mix(vec3(1), ret, low);
+  }
+
 vec3 textureSkyLUT(in sampler2D skyLUT, const vec3 viewPos, vec3 rayDir, vec3 sunDir) {
   //const vec3  viewPos = vec3(0.0, RPlanet + push.plPosY, 0.0);
   float height = viewPos.y;

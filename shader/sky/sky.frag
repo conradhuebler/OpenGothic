@@ -105,11 +105,11 @@ void main() {
   // Sky
   vec3  lum = sky(uv, sunDir) - maxFog;
   float tr  = 1.0;
-  // Clouds
-  lum = applyClouds(lum);
+  // Clouds. Those of the sky pictures end at the horizon: held there below it, they would draw down in stripes
+  lum = mix(lum, applyClouds(lum), smoothstep(0.004, 0.05, viewVec().y));
   // The weather's own clouds in front of the sky and the clouds of the sky texture: the fleecy ones high up first
-  lum = applyCloudFleece(lum, textureLUT(tLUT, vec3(0, RPlanet+CloudFleeceHeight, 0), sunDir)*smoothstep(-0.045, 0.0, sunDir.y)*
-                         mix(0.35, 1.0, smoothstep(0.0, 0.35, sunDir.y)),
+  lum = applyCloudFleece(lum, textureLUT(tLUT, vec3(0, RPlanet+CloudFleeceHeight, 0), vec3(sunDir.x, max(sunDir.y, 0.015), sunDir.z))*
+                         (smoothstep(-0.075, -0.01, sunDir.y)*mix(0.5, 1.0, smoothstep(0.0, 0.35, sunDir.y))),
                          skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view);
   lum = applyCloudDeck(lum, skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view, true);
   lum = lum * scene.GSunIntensity;

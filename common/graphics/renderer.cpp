@@ -1510,6 +1510,7 @@ void Renderer::drawLowFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, c
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, zbuffer, Sampler::nearest());
   cmd.setBinding(2, scene.levelTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(3, sky.viewLut, sky.sampler);
   cmd.setPipeline(shaders.lowFog);
   cmd.draw(nullptr, 0, 3);
 

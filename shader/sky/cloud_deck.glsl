@@ -22,13 +22,28 @@ vec3 cloudEyeView(vec3 view) {
   return h>1e-3 ? normalize(vec3(view.x, Low*h, view.z)) : vec3(1,0,0);
   }
 
-// A cloud under a low sun is no brighter than the sky around it; high up in the day it may be, many times.
-// sky: the clear sky in that direction
-vec3 cloudUnderSky(vec3 color, vec3 sky, float extra) {
+// Clouds under a low sun: where the sky is bright, towards the sun, they stand dark against it, their thick parts
+// darkest and their thin rims glowing red; where the sky is dark they are brighter than it, lit from below; once the
+// sun has left them too, a dim blue grey. color: of the cloud; sky: the sky behind it; cover: how much of that it
+// hides, 0..1; extra: light that does not come from sun or sky (lightning)
+vec3 cloudAtDusk(vec3 color, vec3 sky, vec3 view, float cover, float extra) {
+  const float low = sunLow(scene.sunDir.y);
+  if(low<=0.0)
+    return color;
   const vec3  Lum   = vec3(0.2125, 0.7154, 0.0721);
-  const float limit = dot(sky, Lum)*mix(1.0, 20.0, smoothstep(0.02, 0.35, scene.sunDir.y)) + extra;
+  const float t     = sunSide(view, scene.sunDir);
+  const float glow  = smoothstep(0.45, 0.95, t)*(1.0 - smoothstep(0.3, 0.9, view.y))*low;
+  const float thick = smoothstep(0.15, 0.85, cover);
+  color *= mix(vec3(1), mix(vec3(1.3, 0.85, 0.65), vec3(0.42, 0.32, 0.32), thick), glow);
+  // the sun has set for the clouds as well
+  const float gone  = 1.0 - smoothstep(-0.075, -0.02, scene.sunDir.y);
+  color *= mix(vec3(1), vec3(0.55, 0.66, 0.92), gone);
+  const float times = mix(mix(3.5, mix(1.6, 0.6, thick), glow), 1.5, gone);
+  const float limit = dot(sky, Lum)*mix(20.0, times, low) + extra;
   const float lum   = dot(color, Lum);
-  return lum>limit ? color*(limit/lum) : color;
+  // drawn towards the limit rather than cut off at it, so the shading of a cloud stays
+  const float over  = lum/max(limit*1.2, 1e-9);
+  return color*inversesqrt(1.0 + over*over);
   }
 
 float cloudHash(ivec2 p) {
@@ -568,8 +583,11 @@ vec3 applyCloudFleece(vec3 skyColor, vec3 sunColor, in sampler2D skyLUT, vec3 pl
   amb += textureSkyLUT(skyLUT, plPos, vec3( side.x, 0.0,-side.y), scene.sunDir);
   amb *= 0.25;
   const vec3 grey = mix(amb, vec3(dot(amb, vec3(0.2125, 0.7154, 0.0721))), 0.75);
-  const vec4 c    = cloudFleece(view, sunColor, grey);
-  return mix(skyColor, cloudUnderSky(c.rgb, skyColor, 0.0), c.a);
+  vec4 c          = cloudFleece(view, sunColor, grey);
+  // high as they are they catch the sun longest, but away from the sunset only a pale tone of it
+  const float pale = 0.7*sunLow(scene.sunDir.y)*(1.0 - smoothstep(0.5, 0.9, sunSide(view, scene.sunDir)));
+  c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.2125, 0.7154, 0.0721))), pale);
+  return mix(skyColor, cloudAtDusk(c.rgb, skyColor, view, 0.5*c.a, 0.0), c.a);
   }
 
 // How much of what is behind the clouds shows in this direction: the sun disc, the moon
@@ -643,7 +661,7 @@ vec3 applyCloudDeck(vec3 skyColor, vec3 light, vec3 view, const bool eye) {
   color = mix(color, min(color, anvil.rgb*0.85), anvil.a);
 
   if(eye)
-    color = cloudUnderSky(color, skyColor, 0.0);
+    color = cloudAtDusk(color, skyColor, view, hit.alpha, 0.0);
 
   // lightning lights a part of the deck from inside
   const float glow  = smoothstep(0.35, 0.7, cloudNoise(hit.at*0.21 + vec2(5.5,1.5)));

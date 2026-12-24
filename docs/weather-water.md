@@ -115,6 +115,20 @@ hängt nicht am Schalter für das Zufallswetter.
   Nicht im Pathtracing-Modus.
 - Vorbild ist der D3D11-Renderer für Gothic; von dessen Code wurde nichts übernommen.
 
+## Horizont und Dämmerung 🤖
+
+- **Unter dem Horizont** setzen sich Himmel und Wolken fort wie knapp darüber (`cloudEyeView`). Die flache Spielwelt
+  endet, oft unter Augenhöhe; vorher lag dort zwischen Land und Wolken der Boden des Himmelsmodells. Die 3D-Wolken
+  werden 30 km weit verfolgt, darunter (etwa 3 Grad über dem Horizont) gehen sie in ein gleichmäßiges Band über.
+- **Himmel bei tiefer Sonne** (`duskShade`): zur Sonne hin heller und am Horizont rötlich, gegenüber dunkler und
+  kühl, tief unten der Erdschatten. Der Dunst folgt. Tagsüber unverändert. Die Faktoren sind nach Augenmaß gesetzt.
+- **Wolken bei tiefer Sonne** (`cloudAtDusk`): gegen den hellen Horizont dunkel mit rötlichen dünnen Rändern, auf der
+  dunklen Seite heller als der Himmel und von unten angestrahlt. Sie sehen die Sonne etwas länger als der Boden
+  (rund eine halbe Spielstunde nach Sonnenuntergang), danach stumpf blaugrau. Farbige Ränder sind begrenzt.
+- Geprüft von der KI im Spielfenster (Hauptspiel, 3D-Wolken an, Standbilder von 19:00 bis 20:55, zur Sonne und von
+  ihr weg, Mittag und bedeckt aus großer Höhe). **Nicht geprüft:** von Menschen, die Morgendämmerung, flache
+  Wolkendecke (3D-Wolken aus), Gewitterwolke bei tiefer Sonne, Bildfolgen in Bewegung, Velaya.
+
 ## Desert worlds
 
 In a desert the sun shines: no clouds of the weather, no rain, storm, gale or fog, no wetness, a light breeze. Weather
