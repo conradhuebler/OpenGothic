@@ -57,6 +57,7 @@ const QVector<Default>& Options::patches() {
     {"wetness",        true },
     {"realWindows",    false},
     {"smoothAnims",    true },
+    {"footIk",         true },
     };
   return ret;
   }
@@ -200,6 +201,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Figuren"), {
         {"smoothAnims",    Kind::Switch, T("Weiche Bewegungen"), T("Übergänge zwischen Animationen laufen weich ineinander.")},
+        {"footIk",         Kind::Switch, T("Füße auf dem Boden"), T("Füße stehen auf Treppen und Hängen, statt zu schweben oder zu versinken.")},
         }},
       {T("Kamera"), {
         {"dof",         Kind::Switch, T("Tiefenschärfe"),      T("Unscharfer Hintergrund in Gesprächen und Zwischensequenzen.")},

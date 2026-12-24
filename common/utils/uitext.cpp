@@ -311,6 +311,8 @@ const Entry entries[] = {
   {"Hours from sunrise to sunset, around one o'clock at noon.", "Stunden von Sonnenaufgang bis -untergang, die Mitte liegt um 13 Uhr.", nullptr, nullptr},
   {"Smooth animations", "Weiche Bewegungen", nullptr, nullptr},
   {"Changes between animations are eased instead of jumping.", "Übergänge zwischen Animationen laufen weich ineinander.", nullptr, nullptr},
+  {"Feet on the ground", "Füße auf dem Boden", nullptr, nullptr},
+  {"Feet stand on stairs and slopes instead of floating or sinking.", "Füße stehen auf Treppen und Hängen, statt zu schweben oder zu versinken.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},
   {"The hero slides along walls and around corners instead of sticking.", "Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.", nullptr, nullptr},
   {"Weather pace", "Wettertempo", nullptr, nullptr},

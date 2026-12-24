@@ -155,6 +155,7 @@ class Npc final {
     struct Presentation {
       float dist   = 0;     // to the camera, cm
       bool  smooth = false;
+      bool  footIk = false;
       };
     void       updatePresentation(uint64_t dt, const Presentation& pr);
     void       updateTransform();

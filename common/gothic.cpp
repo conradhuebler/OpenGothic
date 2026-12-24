@@ -326,6 +326,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   // Windows painted on walls and window frames behave as windows: a room or the sky behind, reflections, light at night
   defaults->set("PATCHES", "realWindows",     0);
   defaults->set("PATCHES", "smoothAnims",     1);
+  defaults->set("PATCHES", "footIk",          1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "nightBrightness", 100);

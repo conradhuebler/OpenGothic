@@ -5778,7 +5778,17 @@ void Npc::updatePresentation(uint64_t dt, const Presentation& pr) {
   p.dt     = float(dt)/1000.f;
   p.smooth = pr.smooth && pr.dist<3000.f;
 
-  const bool any = p.smooth;
+  // monsters that are turned as a whole to the slope have their feet on it already
+  if(pr.footIk && pr.dist<2000.f && !isAlignedToGround()) {
+    const auto bs = bodyStateMasked();
+    p.ground   = owner.physic();
+    p.feetDown = (bs==BS_NONE || bs==BS_STAND || bs==BS_WALK || bs==BS_SNEAK || bs==BS_RUN || bs==BS_SPRINT ||
+                  bs==BS_HIT  || bs==BS_PARADE || bs==BS_AIMNEAR || bs==BS_AIMFAR || bs==BS_CASTING) &&
+                 !isDown() && !isDead() && interactive()==nullptr && !mvAlgo.isInAir() && !mvAlgo.isFalling() &&
+                 !mvAlgo.isSwim() && !mvAlgo.isDive() && !mvAlgo.isSlide() && !mvAlgo.isJumpUp();
+    }
+
+  const bool any = p.smooth || p.ground!=nullptr;
   visual.present(any ? &p : nullptr);
   }
 

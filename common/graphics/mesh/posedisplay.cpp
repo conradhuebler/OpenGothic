@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "animmath.h"
+#include "physics/dynamicworld.h"
 #include "pose.h"
 #include "skeleton.h"
 
@@ -15,6 +16,33 @@ static const uint64_t blendMin    = 150;
 static const uint64_t blendMinHit = 90;
 static const uint64_t blendMax    = 300;
 
+static Vec3 origin(const Matrix4x4& m) {
+  return Vec3(m.at(3,0),m.at(3,1),m.at(3,2));
+  }
+
+// Rodrigues' rotation formula, axis of length one
+static Vec3 rotate(const Vec3& v, const Vec3& axis, float s, float c) {
+  return v*c + Vec3::crossProduct(axis,v)*s + axis*(Vec3::dotProduct(axis,v)*(1.f-c));
+  }
+
+// rotates a bone matrix about the pivot, in world space
+static void rotate(Matrix4x4& m, const Vec3& pivot, const Vec3& axis, float s, float c) {
+  for(int i=0; i<3; ++i) {
+    const Vec3 v = rotate(Vec3(m.at(i,0),m.at(i,1),m.at(i,2)),axis,s,c);
+    m.set(i,0,v.x);
+    m.set(i,1,v.y);
+    m.set(i,2,v.z);
+    }
+  const Vec3 p = pivot + rotate(origin(m)-pivot,axis,s,c);
+  m.set(3,0,p.x);
+  m.set(3,1,p.y);
+  m.set(3,2,p.z);
+  }
+
+static float ease(float dt, float tau) {
+  return 1.f - std::exp(-dt/tau);
+  }
+
 static zenkit::Quat mul(const zenkit::Quat& a, const zenkit::Quat& b) {
   return zenkit::Quat(a.w*b.w - a.x*b.x - a.y*b.y - a.z*b.z,
                       a.w*b.x + a.x*b.w + a.y*b.z - a.z*b.y,
@@ -23,8 +51,12 @@ static zenkit::Quat mul(const zenkit::Quat& a, const zenkit::Quat& b) {
   }
 
 void PoseDisplay::reset() {
-  valid = false;
-  tLen  = 0;
+  valid    = false;
+  tLen     = 0;
+  ikWeight = 0;
+  pelvis   = 0;
+  for(auto& i:feet)
+    i = Foot();
   }
 
 uint64_t PoseDisplay::layerKey(const Pose& pose) const {
@@ -117,6 +149,14 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
   if(skeleton!=pose.skeleton || p.now<lastTime || p.now>lastTime+250) {
     skeleton = pose.skeleton;
     reset();
+    hasLegs  = true;
+    static const char* names[2][3] = {{"BIP01 L THIGH","BIP01 L CALF","BIP01 L FOOT"},
+                                      {"BIP01 R THIGH","BIP01 R CALF","BIP01 R FOOT"}};
+    for(int i=0; i<2; ++i)
+      for(int r=0; r<3; ++r) {
+        legs[i][r] = skeleton->findNode(names[i][r]);
+        hasLegs   &= legs[i][r]<skeleton->nodes.size();
+        }
     }
   lastTime = p.now;
   if(!p.smooth) {
@@ -145,5 +185,128 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
       tr[i].rotateOX(pose.headRotX);
       }
     }
+  if(hasLegs)
+    placeFeet(obj,p);
   return tr;
+  }
+
+// rotates a bone and everything below it about the joint of the bone
+void PoseDisplay::turn(size_t bone, const Vec3& axis, float angle) {
+  auto&       nodes = skeleton->nodes;
+  const Vec3  at    = origin(tr[bone]);
+  const float s     = std::sin(angle), c = std::cos(angle);
+  bool        below[Resources::MAX_NUM_SKELETAL_NODES] = {};
+  for(size_t i=bone; i<nodes.size(); ++i) {
+    const size_t parent = nodes[i].parent;
+    below[i] = (i==bone) || (parent<nodes.size() && below[parent]);
+    if(below[i])
+      rotate(tr[i],at,axis,s,c);
+    }
+  }
+
+// Analytic solution for a leg of two bones: the knee angle follows from the distance between hip and ankle (law of
+// cosines), then the thigh turns the whole leg onto the target. The approach to leg IK for foot plants of
+// L. Kovar, J. Schreiner, M. Gleicher, "Footskate cleanup for motion capture editing", SCA 2002,
+// doi:10.1145/545261.545277; here without the stretching of bones of that paper.
+void PoseDisplay::bendLeg(size_t thigh, size_t calf, size_t foot, const Vec3& target) {
+  const Vec3  hip  = origin(tr[thigh]), knee = origin(tr[calf]), ankle = origin(tr[foot]);
+  const float a    = (knee-hip).length(), b = (ankle-knee).length();
+  const float goal = std::clamp((target-hip).length(), std::abs(a-b)+1.f, a+b-0.5f);
+  if(a<1.f || b<1.f)
+    return;
+  auto kneeAngle = [a,b](float c) { return std::acos(std::clamp((a*a+b*b-c*c)/(2.f*a*b),-1.f,1.f)); };
+
+  Vec3 axis = Vec3::crossProduct(knee-hip,ankle-knee);
+  if(axis.quadLength()<1.f)
+    axis = Vec3(tr[calf].at(2,0),tr[calf].at(2,1),tr[calf].at(2,2)); // straight leg
+  axis = Vec3::normalize(axis);
+  turn(calf, axis, kneeAngle((ankle-hip).length()) - kneeAngle(goal));
+
+  const Vec3 from = Vec3::normalize(origin(tr[foot])-hip);
+  const Vec3 to   = Vec3::normalize(target-hip);
+  const Vec3 n    = Vec3::crossProduct(from,to);
+  const float sn  = n.length();
+  if(sn>1e-4f)
+    turn(thigh, n/sn, std::atan2(sn,Vec3::dotProduct(from,to)));
+  }
+
+// The animation assumes flat ground at the height of the character. The difference to the ground under each foot moves
+// the foot, and the hips go down as far as the lower foot needs.
+void PoseDisplay::placeFeet(const Matrix4x4& obj, const Params& p) {
+  const bool  on   = p.ground!=nullptr && p.feetDown;
+  const float base = obj.at(3,1);
+  ikWeight = std::clamp(ikWeight + (on ? p.dt : -p.dt)/0.2f, 0.f, 1.f);
+  if(ikWeight<=0 || p.ground==nullptr) {
+    pelvis = 0;
+    for(auto& i:feet)
+      i = Foot();
+    ikWeight = 0;
+    return;
+    }
+
+  const float a = ease(p.dt,0.07f);
+  float       low = 0;
+  for(int i=0; i<2; ++i) {
+    float offset = 0;
+    Vec3  normal = {0,1,0};
+    if(on) {
+      const Vec3 at  = origin(tr[legs[i][2]]);
+      const auto hit = p.ground->ray(Vec3(at.x,base+50.f,at.z), Vec3(at.x,base-60.f,at.z));
+      // no ground in reach is an edge: the foot stays where the animation has it
+      if(hit.hasCol && hit.v.y-base<40.f) {
+        offset = hit.v.y-base;
+        if(hit.surfaceNormal.y>0.7f)
+          normal = Vec3::normalize(hit.surfaceNormal);
+        }
+      }
+    feet[i].offset += (offset-feet[i].offset)*a;
+    feet[i].normal  = Vec3::normalize(feet[i].normal + (normal-feet[i].normal)*a);
+    low = std::min(low,feet[i].offset);
+    }
+  pelvis += (low-pelvis)*a;
+
+  auto&        nodes  = skeleton->nodes;
+  const float  drop   = pelvis*ikWeight;
+  float        lift[2] = {};
+  Vec3         ankle[2];
+  for(int i=0; i<2; ++i) {
+    ankle[i] = origin(tr[legs[i][2]]);
+    lift[i]  = ankle[i].y-base;
+    }
+  for(size_t i=0; i<nodes.size(); ++i)
+    tr[i].set(3,1,tr[i].at(3,1)+drop);
+
+  for(int i=0; i<2; ++i) {
+    const size_t foot = legs[i][2];
+    Matrix4x4    look = tr[foot]; // orientation of the animation
+    const Vec3   goal = ankle[i] + Vec3(0,feet[i].offset*ikWeight,0);
+    if((goal-origin(tr[foot])).quadLength()>0.25f)
+      bendLeg(legs[i][0],legs[i][1],foot,goal);
+
+    // back to the orientation of the animation, tilted with the ground as far as the foot is down
+    const Vec3   at      = origin(tr[foot]);
+    const float  planted = std::clamp(1.f-(lift[i]-15.f)/20.f, 0.f, 1.f);
+    Vec3         axis    = Vec3::crossProduct(Vec3(0,1,0),feet[i].normal);
+    const float  sn      = axis.length();
+    const float  tilt    = std::min(std::atan2(sn,feet[i].normal.y), 0.55f)*planted*ikWeight;
+    look.set(3,0,at.x);
+    look.set(3,1,at.y);
+    look.set(3,2,at.z);
+    if(sn>1e-3f)
+      rotate(look,at,axis/sn,std::sin(tilt),std::cos(tilt));
+
+    // toes follow the foot
+    Matrix4x4 delta = tr[foot];
+    delta.inverse();
+    bool below[Resources::MAX_NUM_SKELETAL_NODES] = {};
+    below[foot] = true;
+    Matrix4x4 change = look*delta;
+    for(size_t r=foot+1; r<nodes.size(); ++r) {
+      const size_t parent = nodes[r].parent;
+      below[r] = parent<nodes.size() && below[parent];
+      if(below[r])
+        tr[r] = change*tr[r];
+      }
+    tr[foot] = look;
+    }
   }
