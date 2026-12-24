@@ -3383,6 +3383,7 @@ void Renderer::prepareSurfels(Tempest::Encoder<Tempest::CommandBuffer>& cmd, Wor
   push.pass      = 0;
 
   cmd.setDebugMarker("Surfels");
+  cmd.setFramebuffer({});
 
   if(surf.gbuffFree.isEmpty()) {
     auto& gbuffFree = usesSsbo(surf.gbuffFree, shaders.surfFList.sizeofBuffer(0, maxSurfels));
