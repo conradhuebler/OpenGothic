@@ -162,3 +162,9 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 Waves and ripples of lakes and ponds follow the wind of the weather: half of what the level sets on a calm day, twice
 as much in a gale. The sea keeps its own rule. In- and outflow are not considered: the levels do not say where water
 comes from. State: builds; **not tested** in the game.
+
+## The moon in the water
+
+The disc of the risen moon is mirrored in water at night, drawn out into a path by the waves; weaker under clouds and
+for a thin moon. Spider webs that a level adds to the picture are blended instead, and water mirrors the night sky as
+`nightBrightness` says. State: builds; **not tested** in the game.
