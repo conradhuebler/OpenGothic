@@ -420,6 +420,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherFog",        10.f);
   // days with a storm of wind, without thunder
   defaults->set("PATCHES", "weatherGale",       5.f);
+  // days of showers and sunshine in quick turns
+  defaults->set("PATCHES", "weatherApril",      10.f);
   // percent of the wind the weather brings: sway of the plants, slant of the rain, the race of the clouds, the sea
   defaults->set("PATCHES", "windStrength",      100.f);
   // Percent of the extra height the weather and the swell of the day give the waves of the sea, 0 for the same sea every day
@@ -438,6 +440,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "weatherNowRain",    0);
   defaults->set("PATCHES", "weatherNowStorm",   0);
   defaults->set("PATCHES", "weatherNowGale",    0);
+  defaults->set("PATCHES", "weatherNowApril",   0);
   // the clouds of the weather as volumes with a march through them, instead of the flat deck; costs a few ms
   defaults->set("PATCHES", "clouds3d",          0);
   // the flat deck of the weather shaped by a cloud picture of the game (SKYRAINCLOUDS, else the clouds of the day

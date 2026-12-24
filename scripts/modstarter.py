@@ -56,7 +56,7 @@ PATCHES = {
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
     "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
-    "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Sturm, Nebel)",
+    "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Sturm, Nebel, Aprilwetter)",
     "clouds3d": "Grafik: 3D-Wolken statt der flachen Wolkendecke (kostet Rechenzeit)",
     "cloudsFromSky": "Grafik: Wolken aus den Himmelsbildern des Spiels geformt (aus: berechnet)",
     "bumpMapping": "Grafik: Relief auf Texturen",
@@ -89,7 +89,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300, "meleeReach": 30, "aimSpread": 100,
           "autosaveMinutes": 5, "autosaveSlots": 3, "autosaveEvents": 0,
           # percent of the days
-          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10, "weatherGale": 5,
+          "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10, "weatherGale": 5, "weatherApril": 10,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
           "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,

@@ -63,6 +63,19 @@ float cloudNoise(vec2 p) {
              mix(cloudHash(c+ivec2(0,1)), cloudHash(c+ivec2(1,1)), u.x), u.y);
   }
 
+// The shower cloud of April weather, a patch of thick cloud that drifts with the wind (Weather::showerAt), wider
+// across the wind than along it, with a torn outline that travels with it. rel: meters from the camera
+float showerCover(vec2 rel) {
+  if(scene.shower.w<=0.0)
+    return 0.0;
+  const vec2  at = rel - scene.shower.xy;
+  float       d  = length(at*vec2(0.65, 1.0))/max(scene.shower.z, 1.0);
+  if(d>1.5)
+    return 0.0;
+  d += (cloudNoise(at*(1.0/420.0) + vec2(19.5, 3.5)) - 0.5)*0.7 + (cloudNoise(at*(1.0/150.0) + vec2(7.5, 27.5)) - 0.5)*0.3;
+  return scene.shower.w*(1.0 - smoothstep(0.45, 1.05, d));
+  }
+
 // Round heaps with creases in between
 float cloudPuff(vec2 p) {
   return abs(2.0*cloudNoise(p) - 1.0);
@@ -104,7 +117,8 @@ float cloudAlpha(float n, float cover) {
 float cloudCoverAt(vec2 rel) {
   const float cover = scene.weather.y;
   const float u     = clamp(dot(rel, CloudUpwind)*(1.0/6000.0), -1.0, 1.0);
-  return clamp(cover + 1.6*scene.cloudOpt.w*min(cover, 1.0-cover)*u, 0.0, 1.0);
+  const float ret   = clamp(cover + 1.6*scene.cloudOpt.w*min(cover, 1.0-cover)*u, 0.0, 1.0);
+  return mix(ret, 0.91, showerCover(rel));
   }
 
 // Share of the sun a closed deck lets through as a beam: a thin one a trace, a rain cloud nothing. More than a few
@@ -638,10 +652,12 @@ vec3 applyCloudDeck(vec3 skyColor, vec3 light, vec3 view, const bool eye) {
   // the underside: a closed deck is as bright as the light that gets through it, less under its thick parts,
   // and brighter towards the zenith (as the CIE overcast sky is)
   // open clouds are not dark, whatever is brewing: the deck darkens as it closes
-  const float dim   = 0.5*exp(-2.0*thick*smoothstep(0.3, 0.9, hit.cover));
+  // the shower cloud is darker than the clouds around it
+  const float local = max(thick, 0.9*showerCover(view.xz*hit.dist));
+  const float dim   = 0.5*exp(-2.0*local*smoothstep(0.3, 0.9, hit.cover));
   const float depth = smoothstep(hit.threshold, hit.threshold+0.30, hit.density);
   // while the deck is open the sun reaches the flanks of the clouds
-  const float sunny = (1.0 - smoothstep(0.55, 1.0, hit.cover))*(1.0 - 0.7*thick)*smoothstep(0.0, 0.1, sun.y);
+  const float sunny = (1.0 - smoothstep(0.55, 1.0, hit.cover))*(1.0 - 0.7*local)*smoothstep(0.0, 0.1, sun.y);
   // with the cloud picture of the game its brightness draws the underside, without it only how deep the cloud is
   const float shade = hit.drawn ? (1.0 - 0.35*depth)*hit.tone : (1.0 - 0.6*depth);
   const vec3  under = grey*(dim*shade*(0.62 + 0.38*clamp(view.y, 0.0, 1.0))*mix(1.0, 2.8, sunny));

@@ -2,6 +2,7 @@
 
 #include <Tempest/SoundEffect>
 #include <Tempest/Vec>
+#include <algorithm>
 #include <cstdint>
 #include <random>
 #include <vector>
@@ -21,6 +22,7 @@ class Weather final {
       Storm,
       Fog,
       Gale,   // a storm of wind, without thunder
+      April,  // broken clouds, short heavy showers passing through, sun in between
       };
 
     Weather();
@@ -32,7 +34,7 @@ class Weather final {
     void  toggleRain();
     bool  isForced() const { return forced; }
 
-    float rain()   const { return cur.rain*outdoor; }
+    float rain()   const { return rainNow()*outdoor; }
     float clouds() const { return cur.clouds;       }
     float fog()    const { return cur.fog;          }
     float flash()  const { return lightning;        }
@@ -40,7 +42,7 @@ class Weather final {
     // ground, 2 from cloud to cloud, 0 for sheet lightning only
     auto  bolt()   const -> Tempest::Vec4 { return lightning>0.02f ? boltNow : Tempest::Vec4(); }
     // Wind for the sway of the plants and the slant of the rain: 0 on a calm day, 1 in a gale, more with the slider
-    float wind()      const { return cur.wind*windStrength; }
+    float wind()      const { return (cur.wind + shower.gust)*windStrength; }
     // Phase of the gusts that run over the land (shader/wind.glsl)
     float gustPhase() const { return float(gustAt); }
     // For the clouds in the sky (shader/sky/cloud_deck.glsl): how far the wind has carried them, in cells of their
@@ -59,7 +61,13 @@ class Weather final {
     auto  stormCell() const -> Tempest::Vec3;
     // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
-    bool  isRaining() const { return cur.rain>0.3f; }
+    bool  isRaining() const { return rainNow()>0.3f; }
+    // The shower cloud of April weather (shader/sky/cloud_deck.glsl): where it is, in meters from the camera (x, z),
+    // its radius and how much of it there is
+    auto  showerCell() const -> Tempest::Vec4 { return Tempest::Vec4(shower.at.x, shower.at.y, shower.radius, shower.cover); }
+    // x: the rain falling from that cloud, as seen from outside, y: graupel in it, z: rain that still falls in the
+    // distance after it has stopped here, for the rainbow
+    auto  showerFall() const -> Tempest::Vec3 { return Tempest::Vec3(shower.fall*outdoor, shower.hail, afterRain*outdoor); }
     // Fog on the ground (mornings, after rain, fog weather) and low clouds over the valleys, 0..1 of the thickest,
     // and how far the wind has carried them, in cm (shader/sky/low_fog.frag)
     float groundFog() const { return groundFogNow*outdoor; }
@@ -83,6 +91,7 @@ class Weather final {
       float tower  = 0;
       float wind   = 0;
       float fleece = 0;
+      float april  = 0;
       };
 
     struct Day {
@@ -92,7 +101,22 @@ class Weather final {
       float   power = 1;
       };
 
+    struct Shower {
+      Tempest::Vec2 at;             // m from the camera, x and z; the wind blows along +z
+      float         radius = 1000;
+      float         cover  = 0;     // of the cloud
+      float         fall   = 0;     // of the rain under it
+      float         rain   = 0;     // of that at the camera
+      float         over   = 0;     // how far the cloud is overhead
+      float         hail   = 0;
+      float         gust   = 0;     // added to the wind
+      };
+
     auto  plan(int64_t day) const -> Day;
+    static auto showerAt(double sec) -> Shower;
+    // s of play, the measure of the showers: since April weather was started by hand, else since the first day
+    double aprilSec(gtime time, bool planned) const;
+    float  rainNow() const { return std::max(cur.rain, shower.rain); }
     // planned: what the day brings, whatever was started by hand
     auto  target(gtime time, bool& storm, bool planned = false) const -> Level;
     void  soak(float sec, float rain, float clouds, float wind, gtime time);
@@ -109,9 +133,12 @@ class Weather final {
     Kind     now     = Clear;   // started from the menu, Clear for the weather of the day
     bool     first   = true;
     bool     quick   = false;   // asked for by hand: in the sky within a minute, not within the hour of the day's weather
-    float    chance[6] = {};
+    float    chance[7] = {};
 
     Level    cur;
+    Shower   shower;
+    float    afterRain = 0;
+    int64_t  aprilFrom = -1; // game time April weather was started by hand, -1 if it was not
     float    outdoor   = 1;
     float    wetNow      = 0;
     float    puddleNow   = 0;

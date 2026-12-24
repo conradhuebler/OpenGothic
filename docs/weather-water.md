@@ -3,7 +3,7 @@
 Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 ## Was es gibt
-- **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel), Anteile
+- **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel, Aprilwetter), Anteile
   einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden (Gewitter: 45 bis 75 Minuten); außerhalb davon
   und an klaren Tagen ziehen lockere Wolken, ganz wolkenlos ist nur etwa jeder zehnte Tag. Spielstände brauchen dafür nichts.
 - **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
@@ -79,6 +79,43 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
   von vier geprüften Häusern ein Streifen, 0,4 % des Bildes). Pfützen spiegeln nicht, was außerhalb des Bildes liegt.
 - Wellen ändern nur die Darstellung, nicht die Kollision. Seen und Teiche haben keine
   Küstenwellen.
+
+## Aprilwetter 🤖
+
+`[PATCHES] weatherApril` (Anteil der Tage in Prozent, Standard 10) und *jetzt starten* im Menü *Mod-Optionen* unter
+*Wetter* (`weatherNowApril`).
+
+- **Ablauf:** lockere Haufenwolken mit wanderndem Schatten, dazu etwa alle vier Minuten Spielzeit eine dunkle
+  Schauerwolke. Sie bildet sich weit im Luv, zieht mit dem Wind heran und löst sich im Lee auf; eine von fünf zieht
+  seitlich vorbei. Am Ort regnet es etwa zwei Minuten, die letzten davon nach Abzug der Wolke.
+- Von Hand gestartet, steht die erste Wolke nach 70 Sekunden über dem Spieler, Regen ab etwa 35 Sekunden.
+- Unter der Wolke wird es dunkel (Wolkenschatten und Umgebungslicht), davor kommt eine Bö. Aus manchen Schauern
+  fällt in der Mitte Graupel (nur als fallende Körner, nichts bleibt liegen, kein eigenes Geräusch). Kein Blitz.
+- Ein Tag mit Aprilwetter beginnt zwischen 5 und 18 Uhr und dauert 8 bis 13 Spielstunden.
+- **Regenschaft:** Die Schauer ist von außen als grauer Schleier unter ihrer Wolke zu sehen.
+- **Regenbogen** (`shader/sky/rain.frag`): um den Gegenpunkt der Sonne, Hauptbogen 40,7 bis 42,3 Grad (rot außen),
+  Nebenbogen 50,6 bis 52,9 Grad (Farben umgekehrt, 30 % der Stärke), dazwischen Alexanders dunkles Band. Winkel
+  nach [Wikipedia, Rainbow](https://en.wikipedia.org/wiki/Rainbow). Nur bei Sonne über dem Horizont, nicht nachts,
+  nur wo Tropfen in der Luft sind (Regen am Ort oder Regenschaft) und die Sonne sie erreicht. Unter geschlossener
+  Decke also keiner; bei gewöhnlichem Regen erscheint er, wenn die Sonne durchkommt. Helligkeit nach Augenmaß. Die
+  Tropfenoptik (Überzählige Bögen, Abhängigkeit von der Tropfengröße) ist nicht nachgebildet.
+
+Geprüft, von der KI im Spielfenster (Hauptspiel, Spielstand bei Khorinis, 3440x1384, RTX 5070 Ti, Standbilder,
+von Hand gestartet, mit angehobener Testkamera):
+
+- ein Schauer von trocken über Regen und Sonne mit Regen bis wieder trocken, mit 3D-Wolken und mit flacher Decke;
+- Regenbogen mit Haupt- und Nebenbogen bei Sonne gegenüber dem Schauer, keiner nachts und keiner unter
+  geschlossener Regendecke;
+- gewöhnlicher Regen, abgeschaltet: der Bogen steht danach in dem Himmel, der sich öffnet, sobald Sonne auf die
+  Tropfen fällt (in der Ferne fällt der Regen dafür rund zweieinhalb Minuten weiter, nur für den Bogen);
+- Kosten: der Regendurchlauf 0,46 ms je Bild im Aprilschauer, 0,39 ms bei gewöhnlichem Regen (beides mit Bogen),
+  rund 0,16 ms, wenn nur ein ferner Schauer und sein Bogen zu zeichnen sind, 0 ohne Regen. 3D-Wolken wie bei
+  anderem Wetter (Marsch und Sammeln zusammen 1,9 ms im April, 2,1 ms bei Regen). Gesamtzeiten je Bild schwankten
+  durch andere Programme auf der Grafikkarte und sind nicht angegeben.
+
+Nicht geprüft: von Menschen; flüssige Bewegung beim Laufen und Schwenken (nur Standbilder); der Ablauf eines
+Aprilwetter-Tages aus der Tagesziehung samt Nässe nach Laden und Schlafen; Ton; Velaya und andere Mods; Wüstenwelten;
+Pfadtracing-Modus.
 
 ## Gras weicht aus 🤖
 

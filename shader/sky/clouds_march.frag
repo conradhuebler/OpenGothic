@@ -79,6 +79,11 @@ float deckThickness() {
   return mix(700.0, 1500.0, scene.cloudDeck.z);
   }
 
+// The shower cloud of April weather heaps up higher than the clouds around it
+float showerHeight() {
+  return 1.0 + 0.7*scene.shower.w;
+  }
+
 // m above the base of the clouds
 float stormTop(float grown, float size) {
   return CloudTowerDist*(tan(CloudTowerBase + cloudTowerTop(grown, size)) - tan(CloudTowerBase));
@@ -146,7 +151,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
   ret.height = 0.0;
   ret.depth  = 0.0;
   ret.ice    = 0.0;
-  if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()) {
+  if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()*showerHeight()) {
     // Where a cloud is says the field of the flat deck, which also casts the shadows
     vec2        q;
     const float n     = cloudBase(p.xz*(1.0/CloudDeckCell) + scene.cloudDeck.xy, fine, q);
@@ -157,7 +162,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
       // heaps while the sky is open, a layer once it is closed
       const float layer = smoothstep(0.6, 1.0, cover);
       // a small cloud stays low, a large one heaps up
-      const float top   = deckThickness()*mix(0.30 + 0.50*m, 0.60, layer);
+      const float top   = deckThickness()*mix(0.30 + 0.50*m, 0.60, layer)*(1.0 + 0.7*showerCover(rel));
       const float y     = up/top;
       if(y<1.0) {
         // narrower with the height: a dome over a level base
@@ -291,7 +296,7 @@ void main() {
   const float thick = scene.cloudDeck.z;
 
   // Where the ray is inside the round a storm cloud stands in, and where under its anvil
-  const float tDeckTop = shellDistance(cam.y, view.y, CloudDeckHeight + deckThickness());
+  const float tDeckTop = shellDistance(cam.y, view.y, CloudDeckHeight + deckThickness()*showerHeight());
   float colIn = 1e9, colOut = 0.0, anvIn = 1e9, anvOut = 0.0;
   bool  foot  = false; // the ray meets the foot of a storm cloud, in the layer of the deck
   {
@@ -438,6 +443,8 @@ void main() {
       sky  = mix(sky, min(sky, iceUnder*(0.75 - 0.3*s.depth)), shade);
       sky  = mix(sky, mix(iceUnder*(1.1 - 0.5*s.depth), over, smoothstep(0.9, 1.0, s.height)), s.ice);
       src += sky;
+      // the shower cloud is heavy and dark, most of all from below
+      src *= mix(1.0, mix(0.3, 0.8, s.height), (1.0 - s.ice)*showerCover(p.xz - cam.xz));
       src += CloudFlashColor*(0.012*scene.weather.w*(0.15 + 1.6*glow));
 
       const float stepTrans = exp(-s.sigma*dt);

@@ -83,6 +83,10 @@ class SceneGlobals final {
       uboGlobalCpu.cloudOpt.w = front;
       uboGlobalCpu.cloudStorm = Tempest::Vec4(cell.x, cell.y, cell.z, fleece);
       }
+    void setShower(const Tempest::Vec4& cell, const Tempest::Vec3& fall) {
+      uboGlobalCpu.shower     = cell;
+      uboGlobalCpu.showerFall = Tempest::Vec4(fall.x, fall.y, fall.z, 0);
+      }
     void setWindStorm(float strength, float gustPhase) {
       uboGlobalCpu.windStorm = strength;
       uboGlobalCpu.windGust  = gustPhase;
@@ -233,6 +237,8 @@ class SceneGlobals final {
       Tempest::Vec4                   lowFog      = {}; // ground fog, low clouds, drift (cm)
       Tempest::Vec4                   moonMirror = {};      // direction to the moon, its light in a mirror
       Tempest::Vec4                   waterFalls[FallMap::MaxNear] = {}; // see FallMap
+      Tempest::Vec4                   shower     = {}; // see Weather::showerCell
+      Tempest::Vec4                   showerFall = {}; // see Weather::showerFall
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

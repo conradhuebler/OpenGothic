@@ -65,5 +65,5 @@ class WeatherBar : public QWidget {
     void  paintEvent(QPaintEvent* event) override;
 
   private:
-    QVector<int> shares; // overcast, rain, thunderstorm, fog
+    QVector<int> shares; // overcast, rain, thunderstorm, fog, gale, April
   };
