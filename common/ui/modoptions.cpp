@@ -110,6 +110,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"moonLight",       P, Kind::Range,  "Moonlight",         "Light and shadows of the moon at night. Needs moon phases.", steps(0,200,10), " %"},
       {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset, around one o'clock at noon.", steps(8,16,1), " h"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
+      {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps. 0 for none.", steps(0,300,25), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind of the weather blows. 0 for a calm.", steps(0,200,10), " %"},
       {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},

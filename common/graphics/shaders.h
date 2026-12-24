@@ -77,6 +77,8 @@ class Shaders {
     // wet land in the rain: darkens the g-buffer, then adds what a wet surface and a puddle mirror
     Tempest::RenderPipeline  wetSurface, wetReflection, wetReflectionSSR;
     Tempest::ComputePipeline sunShaftsTrace;
+    Tempest::ComputePipeline sunRaysTrace, sunRaysBlurH, sunRaysBlurV;
+    Tempest::RenderPipeline  sunRays;
     Tempest::RenderPipeline  sun;
     // the clouds of the weather as volumes; empty where the pipelines could not be built
     Tempest::ComputePipeline cloudsNoise;

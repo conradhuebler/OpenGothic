@@ -315,6 +315,8 @@ const Entry entries[] = {
   {"Loose items that belong to somebody are not picked up.", "Fremde lose Gegenstände bleiben liegen.", nullptr, nullptr},
   {"Distance haze", "Dunst in der Ferne", nullptr, nullptr},
   {"Strength of the bluish haze far away. Fog weather stays.", "Stärke des blauen Dunsts in der Ferne. Nebel bleibt.", nullptr, nullptr},
+  {"Sun rays", "Sonnenstrahlen", nullptr, nullptr},
+  {"Rays of light through trees, doors and gaps. 0 for none.", "Lichtstrahlen durch Bäume, Türen und Lücken. 0 für keine.", nullptr, nullptr},
   {"Height of the waves of the sea, with weather and swell.", "Höhe der Meereswellen, samt Wetter und Dünung.", nullptr, nullptr},
   {"Random weather", "Zufälliges Wetter", nullptr, nullptr},
   {"Every day brings its own weather, with the chances below.",

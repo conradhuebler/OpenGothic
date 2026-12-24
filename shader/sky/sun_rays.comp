@@ -1,0 +1,74 @@
+#version 450
+#extension GL_GOOGLE_include_directive    : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#include "scene.glsl"
+#include "common.glsl"
+
+// Rays of light in the air near the camera: along every view ray, how much of the way lies in the light of the sun
+// (by night the moon). Marched through the far shadow map at half resolution, with a dithered start that
+// sun_rays_blur.comp takes out again (ray marching with interleaved sampling: Toth and Umenhoffer, "Real-time
+// Volumetric Lighting in Participating Media", Eurographics 2009 Short Papers, doi:10.2312/egs.20091048).
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, std140) uniform UboScene {
+  SceneDesc scene;
+  };
+layout(binding = 1) uniform writeonly image2D result; // r: lit share of the way, weighted; g: linear depth
+layout(binding = 2) uniform sampler2D depth;
+layout(binding = 3) uniform sampler2D textureSm1;
+
+#include "sky/cloud_deck.glsl"
+
+const int   Samples = 24;
+const float Range   = 120.0; // m; the far shadow map reaches about 100 m
+const float Falloff = 45.0;  // m; the air nearby counts most, like light fading in haze
+
+vec3 project(mat4 m, vec3 pos) {
+  const vec4 p = m*vec4(pos,1);
+  return p.xyz/p.w;
+  }
+
+bool isLit(vec3 pos) {
+  const vec4 sh = scene.viewShadowLwc[1]*vec4(pos,1);
+  if(abs(sh.x)>=sh.w || abs(sh.y)>=sh.w)
+    return true;
+  const vec3 p = sh.xyz/sh.w;
+  return textureLod(textureSm1, p.xy*0.5+0.5, 0).r < p.z;
+  }
+
+void main() {
+  const ivec2 at   = ivec2(gl_GlobalInvocationID.xy);
+  const ivec2 size = imageSize(result);
+  if(at.x>=size.x || at.y>=size.y)
+    return;
+
+  const vec2  uv    = (vec2(at)+0.5)/vec2(size);
+  const float z     = textureLod(depth, uv, 0).r;
+  const float zLin  = linearDepth(z, scene.clipInfo);
+  const vec2  inPos = uv*2.0-1.0;
+  const vec3  pos0  = project(scene.viewProjectLwcInv, vec3(inPos, 0));
+  const vec3  pos1  = project(scene.viewProjectLwcInv, vec3(inPos, min(z, 0.9999)));
+  const float dist  = length(pos1-pos0)*0.01;
+  const vec3  dir   = (pos1-pos0)/max(dist, 0.0001); // cm per meter of the way
+
+  // every sample stands for the same share of the weight exp(-s/Falloff), so near air is sampled densely
+  const float norm   = 1.0 - exp(-Range/Falloff);
+  const float dither = interleavedGradientNoise(vec2(at));
+
+  // the shadows of the clouds are wide: at both ends of the way is enough
+  const float cloud0 = cloudShadow(scene.camPos + pos0);
+  const float cloud1 = cloudShadow(scene.camPos + pos0 + dir*min(dist, Range));
+
+  float sum = 0;
+  [[dont_unroll]]
+  for(int i=0; i<Samples; ++i) {
+    const float u = (float(i)+dither)/float(Samples);
+    const float s = -Falloff*log(1.0 - u*norm);
+    if(s>=dist)
+      break;
+    if(isLit(pos0 + dir*s))
+      sum += mix(cloud0, cloud1, s/Range);
+    }
+  imageStore(result, at, vec4(sum*norm/float(Samples), zLin, 0, 0));
+  }

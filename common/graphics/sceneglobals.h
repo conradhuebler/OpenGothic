@@ -197,7 +197,8 @@ class SceneGlobals final {
       Tempest::Vec4                   roofMap    = {}; // origin (xz), cells per cm, 1 if there is a map
       Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells
       float                           minBrightness = 0; // light every surface gets, whatever the exposure
-      float                           padding0[3] = {};
+      float                           sunRays = 0;       // strength of the rays of light in the haze
+      float                           padding0[2] = {};
       Tempest::Vec3                   lightDir   = {0,0,1}; // of the direct light: the sun or the moon
       float                           padding1   = 0;
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
@@ -221,6 +222,7 @@ class SceneGlobals final {
       uboGlobalCpu.cloudDeck = deck;
       }
     void                              setHazeStrength(float s) { uboGlobalCpu.hazeStrength = s; }
+    void                              setSunRays(float s) { uboGlobalCpu.sunRays = s; }
     void                              setSwimmer(const Tempest::Vec4& v) { uboGlobalCpu.swimmer = v; }
     void                              setShadowDebug(bool on) { uboGlobalCpu.shadowDebug = on ? 1.f : 0.f; }
     bool                              shadowDebug() const { return uboGlobalCpu.shadowDebug>0; }

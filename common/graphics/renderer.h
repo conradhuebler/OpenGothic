@@ -158,6 +158,7 @@ class Renderer final {
     void drawLightTreeDbg (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
 
     void setupSettings();
+    uint32_t shadowMapSize() const;
     void toggleGi();
     void toggleVsm();
     void toggleRtsm();
@@ -183,6 +184,7 @@ class Renderer final {
       bool           waterCoast         = true;
       float          bumpMapping        = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
+      float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
@@ -282,6 +284,9 @@ class Renderer final {
       Tempest::StorageImage  cloudsLut, fogLut3D, fogLut3DMs;
       Tempest::StorageImage  occlusionLut, irradianceLut, sunShafts;
       bool                   sunShaftsActive = false;
+      // rays of light in the near air, at half resolution: marched, and a second image for the blur
+      Tempest::StorageImage  sunRays, sunRaysTmp;
+      bool                   sunRaysActive = false;
       // the clouds of the weather as volumes: their noise, made once, and their picture at a third of the screen
       Tempest::StorageImage  cloudNoise;
       Tempest::Attachment    clouds3d;
