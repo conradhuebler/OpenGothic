@@ -677,7 +677,7 @@ void mainWater(vec4 t) {
   vec3 refrNormal = wx.normal;
   if(scene.waterRipples>0.0) {
     // Water without waves is a pond or a puddle: sheltered, so the breeze raises less
-    const float strength = scene.waterRipples*(waveMaxAmplitude>0.0 ? 1.0 : 0.5);
+    const float strength = scene.waterRipples*(waveMaxAmplitude>0.0 ? 1.0 : 0.5)*windOnPonds(coast);
     const vec2  slope    = seaRipples(coast, shInp.pos.xz, minLength, strength);
     const vec3  level    = wx.normal/max(wx.normal.y,0.001);
     wx.normal  = normalize(level - vec3(slope.x, 0, slope.y));

@@ -20,6 +20,8 @@ const float SkyShare  = 0.3;  // the sky has its own glow around the sun: less i
 const float Forward   = 0.76; // how much of the light keeps its direction (g of Henyey and Greenstein)
 const float Sideways  = 0.06; // share seen from the side, next to looking into the light
 const float Range     = 120.0; // m, as in sun_rays.comp
+const float Veil      = 0.65;  // share of the light of open air that is not drawn
+const float Unseen    = 0.3;   // strength left with the light far out of the picture
 const float Falloff   = 45.0;
 
 // Shape of the phase function of Henyey and Greenstein ("Diffuse radiation in the Galaxy", The Astrophysical
@@ -75,8 +77,17 @@ void main() {
   // scene.lightColor is the light under the clouds over the whole land, the march has the clouds of each place
   // Lit air adds light, shadowed air takes some from what is behind it: in front of a dark wood the rays are bright,
   // in front of the bright sky the shadows are dark bands, and the open sky keeps its color
-  const float k    = shape*up*air*Strength*scene.sunRays;
-  const float add  = r*k*(z>=1.0 ? SkyShare : 1.0);
+  // With the sun out of the picture the rays are weaker: what is left of them then is mostly a veil. The angle from
+  // the middle of the view, fading between about 40 and 75 degrees
+  const vec4  mid0 = scene.viewProjectLwcInv*vec4(0, 0, 0, 1);
+  const vec4  mid1 = scene.viewProjectLwcInv*vec4(0, 0, 0.9999, 1);
+  const vec3  ahead = normalize(mid1.xyz/mid1.w - mid0.xyz/mid0.w);
+  const float facing = mix(Unseen, 1.0, smoothstep(0.25, 0.77, dot(ahead, scene.lightDir)));
+
+  const float k    = shape*up*air*facing*Strength*scene.sunRays;
+  // The rays are the difference between lit and shadowed air. What all the air has when nothing shadows it is only a
+  // veil over the picture, looking into the sun: most of it is left out
+  const float add  = max(r - Veil*air0, 0.0)*k*(z>=1.0 ? SkyShare : 1.0);
   const float take = max(air0-r, 0.0)*k*Dimming;
   outColor = vec4(scene.lightColor*(add*scene.exposure/cloudSunAverage()), min(take, 0.9));
   }

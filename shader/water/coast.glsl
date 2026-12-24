@@ -196,8 +196,14 @@ float breakerFoam(SeaWave w) {
   }
 
 // Share of the aimless chop that is left between waves with a direction
+// Lakes and ponds follow the wind of the weather: half as high as the level sets them on a calm day, twice in a gale.
+// The sea has its own state (seaState)
+float windOnPonds(Coast c) {
+  return mix(0.5 + 1.5*clamp(scene.windStorm, 0.0, 1.0), 1.0, c.sea);
+  }
+
 float seaChop(Coast c) {
-  return 1.0 - 0.6*c.sea*c.open;
+  return (1.0 - 0.6*c.sea*c.open)*windOnPonds(c);
   }
 
 #endif
