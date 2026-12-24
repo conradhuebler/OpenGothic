@@ -337,6 +337,13 @@ void main() {
     if(scene.waterRipples>0.0)
       sky += sunGlitter(start, view, normal);
     sky *= scene.exposure;
+    // by night the water mirrors the sky no brighter than the player wants the night. The moon is a thing of its own
+    sky *= mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
+    // the moon itself, a disc of about two degrees: the waves draw it out into a path of light. Not under clouds
+    if(scene.moonMirror.w>0.0) {
+      const float disc = smoothstep(cos(radians(1.4)), cos(radians(0.9)), dot(normalize(refl), scene.moonMirror.xyz));
+      sky += vec3(0.85,0.9,1.0)*(disc*2.0*scene.moonMirror.w*(1.0 - 0.9*scene.weather.y)*scene.exposure);
+      }
     }
 
   // Total internal reflection loses nothing, only a reflection above the water takes the water's tint

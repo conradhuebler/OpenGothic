@@ -79,6 +79,7 @@ struct SceneDesc {
   float minBrightness;   // light that every surface gets, whatever the exposure: keeps nights and cellars playable, 0 for none
   float sunRays;         // [PATCHES] sunRays: strength of the rays of light in the haze, 1 as tuned, 0 for none
   float normalMapStrength; // of the normal maps of texture packs, 0 for none
+  float ambientScale;    // [PATCHES] nightBrightness, 1 by day
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
   // where characters push plants aside (xyz: feet, w: strength), this frame and the one before; see GrassBend
@@ -88,6 +89,8 @@ struct SceneDesc {
   vec4  levelOrigin;     // map of RoofMap::level: origin (xz), cells per cm, 1 if there is one
   vec4  levelRange;      // height of code 0, span of the codes, 1/size in cells
   vec4  lowFog;          // ground fog and low clouds of the weather, 0..1 of the thickest; zw: how far they drifted (cm)
+  vec4  moonMirror;      // xyz: direction to the moon, w: light of its disc in a mirror, 0 for none
+  vec4  waterFalls[6];   // feet of the nearest waterfalls, w: reach of the inflow, 0 for none (FallMap)
   };
 
 struct LightSource {

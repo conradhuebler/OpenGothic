@@ -20,6 +20,9 @@ class PfxObjects final {
     ~PfxObjects();
 
     static constexpr const float viewRage = 4000.f;
+    // Flames, smoke and the other effects of places are made within this distance: 40 m as the game has it, more with
+    // the longer draw distance ([PATCHES] drawDistance), else no camp fire is seen from afar
+    static float range();
 
     void       setViewerPos(const Tempest::Vec3& pos);
 

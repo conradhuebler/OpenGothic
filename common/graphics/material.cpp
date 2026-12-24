@@ -53,6 +53,9 @@ Material::Material(const zenkit::VisualDecal& decal) {
   loadFrames(decal.name, decal.texture_anim_fps);
 
   alpha        = loadAlphaFunc(decal.alpha_func, zenkit::MaterialGroup::UNDEFINED, decal.alpha_weight, tex, true);
+  // Levels add some of their spider webs to the picture. That is light of their own, they glowed in the dark
+  if(alpha==AdditiveLight && decal.name.find("SPIDERWEB")!=std::string::npos)
+    alpha = Transparent;
   alphaWeight  = float(decal.alpha_weight)/255.f;
   cameraObstruction = CameraObstruction::foliageTexture(decal.name);
   }

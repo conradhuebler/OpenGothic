@@ -9,6 +9,7 @@
 #include "graphics/dynamic/frustrum.h"
 #include "rtscene.h"
 #include "resources.h"
+#include "graphics/fallmap.h"
 
 class Sky;
 class WorldView;
@@ -46,6 +47,7 @@ class SceneGlobals final {
     void setWorld(const WorldView& wview);
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
+    void setWaterFalls(const FallMap* map, const Tempest::Vec3& camera);
     void setRoof(const RoofMap* map);
     auto levelTexture() const -> const Tempest::Texture2d& { return levelMap.isEmpty() ? Resources::fallbackBlack() : levelMap; }
     bool hasLevels() const { return !levelMap.isEmpty(); }
@@ -218,7 +220,7 @@ class SceneGlobals final {
       float                           minBrightness = 0; // light every surface gets, whatever the exposure
       float                           sunRays = 0;       // strength of the rays of light in the haze
       float                           normalMapStrength = 0; // of the normal maps of texture packs
-      float                           padding0[1] = {};
+      float                           ambientScale = 1; // of the light from all around, by night the choice of the player
       Tempest::Vec3                   lightDir   = {0,0,1}; // of the direct light: the sun or the moon
       float                           padding1   = 0;
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
@@ -229,6 +231,8 @@ class SceneGlobals final {
       Tempest::Vec4                   levelOrigin = {}; // origin (xz), cells per cm, 1 if there is a map; see RoofMap
       Tempest::Vec4                   levelRange  = {}; // height of code 0, span of the codes, 1/size in cells
       Tempest::Vec4                   lowFog      = {}; // ground fog, low clouds, drift (cm)
+      Tempest::Vec4                   moonMirror = {};      // direction to the moon, its light in a mirror
+      Tempest::Vec4                   waterFalls[FallMap::MaxNear] = {}; // see FallMap
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -244,6 +248,7 @@ class SceneGlobals final {
     void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setBumpMapping(float strength) { uboGlobalCpu.bumpMapping = strength; }
     void                              setNormalMapStrength(float s) { uboGlobalCpu.normalMapStrength = s; }
+    void                              setAmbientScale(float s) { uboGlobalCpu.ambientScale = s; }
     void                              setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {
       uboGlobalCpu.weather   = w;
       uboGlobalCpu.cloudDeck = deck;

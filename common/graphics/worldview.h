@@ -26,7 +26,7 @@ class gtime;
 class WorldView {
   public:
     WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coast = nullptr,
-              const RoofMap* roof = nullptr);
+              const RoofMap* roof = nullptr, std::shared_ptr<const FallMap> falls = nullptr);
     ~WorldView();
 
     const LightSource&        mainLight() const;
@@ -70,6 +70,7 @@ class WorldView {
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
+    void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on) { sGlobal.setClouds3d(on); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
     void setCloudPassage(float front, const Tempest::Vec3& cell, float fleece) { sGlobal.setCloudPassage(front, cell, fleece); }
@@ -78,6 +79,7 @@ class WorldView {
     void setGrassBend(const Tempest::Vec4* p, size_t count) { sGlobal.setGrassBend(p,count); }
     void setLowFog(float ground, float clouds, const Tempest::Vec2& drift) { sGlobal.setLowFog(ground,clouds,drift); }
     // The waves the scene shows at a point of the sea, nothing without a sea there
+    void setWaterFalls(const Tempest::Vec3& camera) { sGlobal.setWaterFalls(falls.get(), camera); }
     CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;
     float          waterSurfaceOffset(const Tempest::Vec3& pos) const;
     void setSkyIrradiance(const Tempest::Texture2d& t) { sGlobal.skyIrradiance = &t; }
@@ -137,6 +139,7 @@ class WorldView {
     PfxObjects    pfxGroup;
     Landscape     land;
     std::shared_ptr<const CoastMap> coast;
+    std::shared_ptr<const FallMap>  falls;
 
     bool needToUpdateCmd(uint8_t frameId) const;
     void invalidateCmd();

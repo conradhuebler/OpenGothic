@@ -544,6 +544,9 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setNormalMapStrength(settings.normalMapStrength);
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
+  // [PATCHES] nightBrightness in percent: the light from all around at night, over an hour of dusk and dawn
+  const float night = float(std::clamp(Gothic::settingsGetI("PATCHES","nightBrightness"),0,200))*0.01f;
+  wview.setAmbientScale(1.f + (night-1.f)*wview.sky().isNight());
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
@@ -605,6 +608,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     }
   wview.setSwimmer(swimmer);
   wview.setWaterCoast(settings.waterCoast, camera.originLwc());
+  wview.setWaterFalls(camera.originLwc());
   }
 
 void Renderer::resetViewport(Tempest::Size res, Tempest::Size fullRes) {

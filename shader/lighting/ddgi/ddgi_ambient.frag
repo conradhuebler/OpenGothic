@@ -61,6 +61,7 @@ void main() {
   color *= luminance;
   color *= textureLod(ssao, uv, 0).r;
   color *= scene.exposure;
+  color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
   color += textureAlbedo(diff)*textureLod(ssao, uv, 0).r*(norm.y*0.25+0.75)*scene.minBrightness;
   outColor = vec4(color, 1);
