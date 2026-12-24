@@ -116,7 +116,9 @@ float MoveTrigger::scaleRotSpeed(float speed) const {
   const float sFactor     = 300;
   const float sFactorBoat = 7;
   const float lowSpeed    = 0.006f;
-  if(world.name()=="newworld.zen" && vobName.starts_with("NW_HARBOUR_BOAT_"))
+  // the boats of the harbour of Khorinis, also where a mod has that harbour in a world of another name (Velaya):
+  // at the general factor they rocked forty times too fast
+  if(vobName.starts_with("NW_HARBOUR_BOAT_"))
     return sFactorBoat*speed;
   if(speed<lowSpeed)
     return sFactor*speed;
