@@ -66,13 +66,18 @@ void main() {
 
   // what the new frame shows around this place: the box the picture before has to stay in, and a smooth
   // picture for where there is none before
-  vec4 lo = vec4(1e9), hi = vec4(-1e9), soft = vec4(0);
+  vec4  lo = vec4(1e9), hi = vec4(-1e9), soft = vec4(0);
+  float softWeight = 0.0; // below 1 where the march has left pixels out (a<0)
   for(int y=-1; y<=1; ++y)
     for(int x=-1; x<=1; ++x) {
       const vec4 s = textureLod(clouds, (mid + vec2(x,y))*px, 0);
-      lo    = min(lo, s);
-      hi    = max(hi, s);
-      soft += s*((x==0 ? 2.0 : 1.0)*(y==0 ? 2.0 : 1.0)*(1.0/16.0));
+      if(s.a<0.0)
+        continue;
+      const float w = (x==0 ? 2.0 : 1.0)*(y==0 ? 2.0 : 1.0)*(1.0/16.0);
+      lo          = min(lo, s);
+      hi          = max(hi, s);
+      soft       += s*w;
+      softWeight += w;
       }
   const vec4 now = textureLod(clouds, at*px, 0);
 
@@ -88,7 +93,12 @@ void main() {
   const vec4 prev = scene.viewProjectPrev*vec4(was*100.0, 1.0);
   const vec2 uvp  = prev.xy/prev.w*0.5 + 0.5;
   if(reset>0.0 || prev.w<=0.0 || any(lessThan(uvp, vec2(0))) || any(greaterThan(uvp, vec2(1)))) {
-    outColor = soft;
+    outColor = softWeight>0.0 ? soft/softWeight : vec4(0,0,0,1);
+    return;
+    }
+  // hidden behind the land and not marched in this frame: the picture before goes on
+  if(softWeight<1.0) {
+    outColor = max(historyAt(uvp), vec4(0));
     return;
     }
 

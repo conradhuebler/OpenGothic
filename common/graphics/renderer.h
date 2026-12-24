@@ -202,6 +202,7 @@ class Renderer final {
       bool           realRooms          = true;  // [PATCHES] realRooms: they show the room of the level behind, with ray query
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
+      bool           cloudsSkipHidden   = false; // what the land hides of them is marched every 16th frame only
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
       bool           fsrEnabled         = false; // FSR2 or DLSS: upscaling, or their native anti-aliasing at full resolution
@@ -309,6 +310,7 @@ class Renderer final {
       Tempest::Attachment    clouds3d;
       // gathered over the frames, at two thirds of the screen; the one written last is the picture of the clouds
       Tempest::Attachment    cloudsHistory[2];
+      Tempest::StorageImage  cloudsSkyTiles; // where the sky shows, see clouds_mask.comp
       uint8_t                cloudsCurrent   = 0;
       bool                   cloudsValid     = false;
       uint32_t               cloudsFrame     = 0;

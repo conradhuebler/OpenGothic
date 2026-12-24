@@ -26,6 +26,7 @@ layout(std140, push_constant) uniform Push {
   vec2  viewportSize;
   vec2  jitter; // where in its pixel a ray goes through in this frame, -0.5..0.5 (clouds_resolve.frag)
   float frame;
+  float refresh; // 0..15: the tiles hidden behind the land that are marched in this frame; <0: march everything
   };
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -33,6 +34,7 @@ layout(binding = 0, std140) uniform UboScene {
 layout(binding = 1) uniform sampler2D tLUT;
 layout(binding = 2) uniform sampler2D skyLUT;
 layout(binding = 3) uniform sampler3D cloudNoise3d;
+layout(binding = 4) uniform usampler2D skyTiles; // clouds_mask.comp
 
 #include "cloud_deck.glsl"
 
@@ -272,6 +274,28 @@ vec3 viewVec() {
   return normalize(ret.xyz/ret.w);
   }
 
+// Behind the land nothing of the march is seen. The picture gathered over the frames must stay complete there, as the
+// land moves away from the sky when the view turns: clouds_resolve.frag keeps it as it was (a<0), and every 16th
+// frame each hidden tile is marched after all. Tiles are 16 pixels, those around count as well.
+bool hiddenByLand() {
+  if(refresh<0.0)
+    return false;
+  // the ray of the pixel, and the pixels of the screen it stands for
+  const vec2  uv   = gl_FragCoord.xy/viewportSize;
+  const ivec2 size = textureSize(skyTiles, 0);
+  const ivec2 tile = ivec2(gl_FragCoord.xy*3.0)/16;
+  if(((tile.x&3) + 4*(tile.y&3))==int(refresh))
+    return false;
+  for(int y=-1; y<=1; ++y)
+    for(int x=-1; x<=1; ++x)
+      if(texelFetch(skyTiles, clamp(tile + ivec2(x,y), ivec2(0), size-1), 0).x!=0u)
+        return false;
+  // what comes into the picture from outside has no history to keep
+  vec4 far = scene.viewProjectLwcInv*vec4(uv*2.0-1.0, 1.0, 1.0);
+  const vec4 prev = scene.viewProjectPrev*vec4(scene.camPos + normalize(far.xyz/far.w)*1.0e5, 1.0);
+  return prev.w>0.0 && all(lessThan(abs(prev.xy/prev.w), vec2(0.95)));
+  }
+
 // Distance along the view to the height hgt over the ground, from a camera below it
 float shellDistance(float camY, float viewY, float hgt) {
   const float r = RPlanet + camY;
@@ -282,6 +306,10 @@ float shellDistance(float camY, float viewY, float hgt) {
 
 void main() {
   outColor = vec4(0,0,0,1);
+  if(hiddenByLand()) {
+    outColor.a = -1.0;
+    return;
+    }
 
   vec3 view = viewVec();
   const float height = view.y; // cloudEyeView holds view above the horizon
