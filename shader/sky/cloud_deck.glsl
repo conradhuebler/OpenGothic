@@ -11,6 +11,26 @@ const float CloudDeckCell   = 500.0;           // m, the largest cells of the no
 const vec2  CloudUpwind     = vec2(0.0, -1.0); // xz, where the clouds come from; Weather::tick drifts the field the other way
 const vec3  CloudFlashColor = vec3(0.8, 0.85, 1.0);
 
+// The land of the game is flat and ends, the sky is that of a round planet and its clouds stop at the horizon: past
+// the end of the land the eye would see the model's own ground, a gap under the clouds. So the picture goes on below
+// the horizon as it is just above it
+vec3 cloudEyeView(vec3 view) {
+  const float Low = 0.004;
+  const float h   = length(view.xz);
+  if(view.y>=Low*h)
+    return view;
+  return h>1e-3 ? normalize(vec3(view.x, Low*h, view.z)) : vec3(1,0,0);
+  }
+
+// A cloud under a low sun is no brighter than the sky around it; high up in the day it may be, many times.
+// sky: the clear sky in that direction
+vec3 cloudUnderSky(vec3 color, vec3 sky, float extra) {
+  const vec3  Lum   = vec3(0.2125, 0.7154, 0.0721);
+  const float limit = dot(sky, Lum)*mix(1.0, 20.0, smoothstep(0.02, 0.35, scene.sunDir.y)) + extra;
+  const float lum   = dot(color, Lum);
+  return lum>limit ? color*(limit/lum) : color;
+  }
+
 float cloudHash(ivec2 p) {
   // the field repeats after 256 cells of an octave, which lets the drift wrap around
   const uvec2 q = uvec2(p & 255);
@@ -549,11 +569,12 @@ vec3 applyCloudFleece(vec3 skyColor, vec3 sunColor, in sampler2D skyLUT, vec3 pl
   amb *= 0.25;
   const vec3 grey = mix(amb, vec3(dot(amb, vec3(0.2125, 0.7154, 0.0721))), 0.75);
   const vec4 c    = cloudFleece(view, sunColor, grey);
-  return mix(skyColor, c.rgb, c.a);
+  return mix(skyColor, cloudUnderSky(c.rgb, skyColor, 0.0), c.a);
   }
 
 // How much of what is behind the clouds shows in this direction: the sun disc, the moon
 float cloudSkyVisibility(vec3 view) {
+  view = cloudEyeView(view);
   // drawn as volumes, the clouds come as a picture: the shader looks there (sun.frag)
   // thin as they are, the fleecy clouds let a pale sun through
   const float fleece = 1.0 - 0.85*cloudFleece(view, vec3(0), vec3(0)).a;
@@ -620,6 +641,9 @@ vec3 applyCloudDeck(vec3 skyColor, vec3 light, vec3 view, const bool eye) {
   // Clouds in front of the anvil stand in its shade and are no brighter than its underside: the sky of a storm
   // is one dark sky, without a step between the anvil and the clouds below it
   color = mix(color, min(color, anvil.rgb*0.85), anvil.a);
+
+  if(eye)
+    color = cloudUnderSky(color, skyColor, 0.0);
 
   // lightning lights a part of the deck from inside
   const float glow  = smoothstep(0.35, 0.7, cloudNoise(hit.at*0.21 + vec2(5.5,1.5)));

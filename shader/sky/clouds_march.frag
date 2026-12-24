@@ -275,9 +275,11 @@ float shellDistance(float camY, float viewY, float hgt) {
 void main() {
   outColor = vec4(0,0,0,1);
 
-  const vec3 view = viewVec();
-  if(view.y<-0.01)
+  vec3 view = viewVec();
+  // well below the horizon there is only land; just below it the clouds of the horizon go on (cloudEyeView)
+  if(view.y<-0.25)
     return;
+  view = cloudEyeView(view);
   setupCells();
   const bool deck = scene.weather.y>0.0;
   if(!deck && cellCount==0)
@@ -318,7 +320,10 @@ void main() {
   const bool anvil  = anvOut>anvIn;
 
   // light: the sun as it arrives up there, and the sky around the horizon for what comes from all sides
-  const vec3  sunColor = textureLUT(tLUT, vec3(0, RPlanet+CloudDeckHeight, 0), sun)*smoothstep(-0.02, 0.05, sun.y);
+  // A sun near the horizon is weak, and gone once it has set: the light of the sky is what remains
+  const float sunHigh  = smoothstep(0.0, 0.35, sun.y);
+  const vec3  sunColor = textureLUT(tLUT, vec3(0, RPlanet+CloudDeckHeight, 0), sun)*
+                         (smoothstep(-0.01, 0.12, sun.y)*mix(0.35, 1.0, sunHigh));
   const vec2  side     = abs(view.x)+abs(view.z)>1e-4 ? view.xz : vec2(1,0);
   const vec3  plPos    = vec3(0, RPlanet + scene.plPosY, 0);
   vec3 amb = vec3(0);
@@ -419,7 +424,8 @@ void main() {
       // in the shade of the anvil, towards the sun
       const float upP   = p.y + dot(p.xz-cam.xz, p.xz-cam.xz)*(0.5/RPlanet) - CloudDeckHeight;
       const float shade = (1.0 - s.ice)*anvilOver(p.xz - cam.xz + sun.xz*(max(iceHeight - upP, 0.0)/max(sun.y, 0.25)));
-      vec3 src = sunColor*(ms*3.4*powder*mix(1.0, 0.05, shade));
+      // low, it reaches the tops rather than the undersides
+      vec3 src = sunColor*(ms*3.4*powder*mix(1.0, 0.05, shade)*mix(mix(0.3, 1.0, s.height), 1.0, sunHigh));
       vec3 sky = mix(under*(1.15 - 0.8*s.depth), over, pow(s.height, 1.2));
       sky  = mix(sky, min(sky, iceUnder*(0.75 - 0.3*s.depth)), shade);
       sky  = mix(sky, mix(iceUnder*(1.1 - 0.5*s.depth), over, smoothstep(0.9, 1.0, s.height)), s.ice);
@@ -443,6 +449,10 @@ void main() {
   const vec3  haze  = grey*mix(1.0, dim*0.5, scene.weather.y);
   const float clear = exp(-(tMean/weight)/sight);
   light = light*clear + haze*((1.0-clear)*(1.0-trans));
+  if(trans<0.999) {
+    const vec3 around = textureSkyLUT(skyLUT, plPos, view, sun);
+    light = cloudUnderSky(light/(1.0-trans), around, 0.03*scene.weather.w)*(1.0-trans);
+    }
 
   outColor = vec4(light, trans);
   }

@@ -78,14 +78,7 @@ vec3 transmittanceAprox(in vec3 pos0, in vec3 pos1) {
 
 vec3 sky(vec2 uv, vec3 sunDir) {
   const vec2 inPos  = (2.0*gl_FragCoord.xy)*scene.screenResInv - 1.0;
-
-  vec3  pos  = vec3(0,RPlanet,0);
-  vec3  pos1 = inverse(vec3(inPos,1.0));
-  vec3  pos0 = inverse(vec3(inPos,0));
-
-  vec3 view  = normalize(pos1);
-  vec3 lum   = atmosphere(view, sunDir);
-  return lum;
+  return atmosphere(cloudEyeView(normalize(inverse(vec3(inPos,1.0)))), sunDir);
   }
 
 vec3 applyClouds(vec3 skyColor) {
@@ -93,8 +86,7 @@ vec3 applyClouds(vec3 skyColor) {
 
   float night    = scene.isNight;
   vec3  plPos    = vec3(0, RPlanet + scene.plPosY, 0);
-  vec3  pos1     = inverse(vec3(inPos,1.0));
-  vec3  viewDir  = normalize(pos1);
+  vec3  viewDir  = cloudEyeView(normalize(inverse(vec3(inPos,1.0))));
   return applyClouds(skyColor, skyLUT, plPos, scene.sunDir, viewDir, night,
                      scene.cloudsDir.xy, scene.cloudsDir.zw,
                      textureDayL1,textureDayL0, textureNightL1,textureNightL0);
@@ -102,7 +94,7 @@ vec3 applyClouds(vec3 skyColor) {
 
 void main() {
   const vec2 uv     = gl_FragCoord.xy*scene.screenResInv;
-  const vec3 view   = viewVec();
+  const vec3 view   = cloudEyeView(viewVec());
   const vec3 sunDir = scene.sunDir;
 
   // accounted in additive fog later
@@ -116,7 +108,8 @@ void main() {
   // Clouds
   lum = applyClouds(lum);
   // The weather's own clouds in front of the sky and the clouds of the sky texture: the fleecy ones high up first
-  lum = applyCloudFleece(lum, textureLUT(tLUT, vec3(0, RPlanet+CloudFleeceHeight, 0), sunDir)*smoothstep(-0.045, 0.0, sunDir.y),
+  lum = applyCloudFleece(lum, textureLUT(tLUT, vec3(0, RPlanet+CloudFleeceHeight, 0), sunDir)*smoothstep(-0.045, 0.0, sunDir.y)*
+                         mix(0.35, 1.0, smoothstep(0.0, 0.35, sunDir.y)),
                          skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view);
   lum = applyCloudDeck(lum, skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view, true);
   lum = lum * scene.GSunIntensity;

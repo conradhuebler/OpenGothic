@@ -90,7 +90,7 @@ void main() {
   const vec3  sun   = warm*(0.008 + 0.03*toSun*toSun*toSun*toSun);
 
   // a cloud is a bright thing in the sun, much brighter than the thin mist on the ground
-  const vec3  lit   = warm*(0.06 + 0.1*toSun*toSun*toSun*toSun);
+  const vec3  lit   = warm*((0.06 + 0.1*toSun*toSun*toSun*toSun)*mix(0.3, 1.0, smoothstep(0.0, 0.35, scene.sunDir.y)));
 
   vec3  light = vec3(0);
   float thru  = 1.0;
