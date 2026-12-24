@@ -152,17 +152,20 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
   ret.depth  = 0.0;
   ret.ice    = 0.0;
   if((parts & PartDeck)!=0 && scene.weather.y>0.0 && up>0.0 && up<deckThickness()*showerHeight()) {
+    const float cover  = cloudCoverAt(rel);
+    // heaps while the sky is open, a layer once it is closed
+    const float layer  = smoothstep(0.6, 1.0, cover);
+    const float shower = 1.0 + 0.7*showerCover(rel);
+    // no cloud of the deck reaches higher than this here (top below, with m = 1): spare the field above it
+    const bool  under  = cover>0.0 && up<deckThickness()*mix(0.80, 0.60, layer)*shower;
     // Where a cloud is says the field of the flat deck, which also casts the shadows
     vec2        q;
-    const float n     = cloudBase(p.xz*(1.0/CloudDeckCell) + scene.cloudDeck.xy, fine, q);
-    const float cover = cloudCoverAt(rel);
+    const float n     = under ? cloudBase(p.xz*(1.0/CloudDeckCell) + scene.cloudDeck.xy, fine, q) : 0.0;
     const float thr   = cloudThreshold(cover);
-    const float m     = clamp((n - (thr - 0.03))*(1.0/0.20), 0.0, 1.0);
-    if(m>0.0 && cover>0.0) {
-      // heaps while the sky is open, a layer once it is closed
-      const float layer = smoothstep(0.6, 1.0, cover);
+    const float m     = under ? clamp((n - (thr - 0.03))*(1.0/0.20), 0.0, 1.0) : 0.0;
+    if(m>0.0) {
       // a small cloud stays low, a large one heaps up
-      const float top   = deckThickness()*mix(0.30 + 0.50*m, 0.60, layer)*(1.0 + 0.7*showerCover(rel));
+      const float top   = deckThickness()*mix(0.30 + 0.50*m, 0.60, layer)*shower;
       const float y     = up/top;
       if(y<1.0) {
         // narrower with the height: a dome over a level base
@@ -434,7 +437,7 @@ void main() {
       const float powder = 1.0 - 0.7*exp(-s.sigma*220.0);
 
       // lightning lights a part of the clouds from inside
-      const float glow = smoothstep(0.35, 0.7, cloudNoise(p.xz*(0.21/CloudDeckCell) + vec2(5.5,1.5)));
+      const float glow = scene.weather.w>0.0 ? smoothstep(0.35, 0.7, cloudNoise(p.xz*(0.21/CloudDeckCell) + vec2(5.5,1.5))) : 0.0;
       // in the shade of the anvil, towards the sun
       const float upP   = p.y + dot(p.xz-cam.xz, p.xz-cam.xz)*(0.5/RPlanet) - CloudDeckHeight;
       const float shade = (1.0 - s.ice)*anvilOver(p.xz - cam.xz + sun.xz*(max(iceHeight - upP, 0.0)/max(sun.y, 0.25)));
