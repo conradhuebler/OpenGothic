@@ -1,3 +1,4 @@
+#include <cmath>
 #include <algorithm>
 #include "sceneglobals.h"
 
@@ -179,6 +180,10 @@ void SceneGlobals::setSky(const Sky& s) {
   uboGlobalCpu.lightCl       = s.sunLight().color();
   uboGlobalCpu.lightDir      = s.directLight().dir();
   uboGlobalCpu.lightColor    = s.moonLight();
+  // the disc as sun.frag draws it: it takes the night to be seen, and a thin moon gives a faint one
+  const float lit = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*s.moonPhase());
+  const auto  dir = s.moonDirection();
+  uboGlobalCpu.moonMirror    = Tempest::Vec4(dir.x, dir.y, dir.z, dir.y>0 ? s.moonIntensity()*0.4f*s.isNight()*lit : 0.f);
   uboGlobalCpu.GSunIntensity = s.sunIntensity();
   uboGlobalCpu.lightAmb      = s.ambientLight();
   uboGlobalCpu.cloudsDir[0]  = s.cloudsOffset(0, tickCount);

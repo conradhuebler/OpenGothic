@@ -204,6 +204,7 @@ class SceneGlobals final {
       float                           padding1   = 0;
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
       float                           padding2   = 0;
+      Tempest::Vec4                   moonMirror = {};      // direction to the moon, its light in a mirror
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
