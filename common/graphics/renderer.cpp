@@ -702,7 +702,8 @@ void Renderer::resetSkyFog() {
 
   {
     auto q = Quality::VolumetricLQ;
-    if(!settings.zFogRadial || settings.shadowMethod==ShadowMethod::None || shadowMapSize()==0 || shaders.fog3dHQ.isEmpty()) {
+    // the maps drawn for the rays in the haze alone leave the haze as it was: with them it took another look
+    if(!settings.zFogRadial || settings.shadowMethod==ShadowMethod::None || settings.shadowResolution==0 || shaders.fog3dHQ.isEmpty()) {
       q = Quality::VolumetricLQ;
       } else {
       q = Quality::VolumetricHQ;
