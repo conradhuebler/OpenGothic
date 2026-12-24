@@ -525,7 +525,17 @@ void WorldObjects::updatePresentation(uint64_t dt, const Vec3& eye) {
   const bool smooth = Gothic::settingsGetI("PATCHES","smoothAnims")!=0;
   const bool footIk = Gothic::settingsGetI("PATCHES","footIk")!=0;
   const bool lean   = Gothic::settingsGetI("PATCHES","moveLean")!=0;
+  const bool look   = Gothic::settingsGetI("PATCHES","lookAtPeople")!=0;
+  std::vector<const Npc*> speakers;
+  if(look) {
+    for(auto& i:npcArr)
+      if(i->isSpeaking() && (i->position()-eye).length()<3000.f)
+        speakers.push_back(i.get());
+    pr.speakers = &speakers;
+    pr.hero     = owner.player();
+    }
   for(auto& i:npcArr) {
+    pr.look   = look;
     pr.lean   = lean;
     pr.footIk = footIk;
     pr.dist   = (i->position()-eye).length();

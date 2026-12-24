@@ -61,6 +61,9 @@ void PoseDisplay::reset() {
   leanAcc    = Vec3();
   leanTilt   = Vec3();
   hasLeanPos = false;
+  lookYaw    = 0;
+  lookPitch  = 0;
+  hasHeadPos = false;
   }
 
 uint64_t PoseDisplay::layerKey(const Pose& pose) const {
@@ -161,6 +164,9 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
         legs[i][r] = skeleton->findNode(names[i][r]);
         hasLegs   &= legs[i][r]<skeleton->nodes.size();
         }
+    spine[0] = skeleton->findNode("BIP01 SPINE1");
+    spine[1] = skeleton->findNode("BIP01 SPINE2");
+    neck     = skeleton->findNode("BIP01 NECK");
     }
   lastTime = p.now;
   if(!p.smooth) {
@@ -179,6 +185,7 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
     mt.translate(-root.at(3,0),-dy,-root.at(3,2));
   }
 
+  aim(p);
   for(size_t i=0; i<nodes.size(); ++i) {
     const size_t parent = nodes[i].parent;
     auto         mat    = pose.hasSamples[i] ? mkMatrix(local[i]) : nodes[i].tr;
@@ -188,11 +195,77 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
       tr[i].rotateOY(pose.headRotY);
       tr[i].rotateOX(pose.headRotX);
       }
+    // before the bones below are placed, which follow
+    if(lookYaw!=0 || lookPitch!=0)
+      lookTurn(i,p);
+    if(i==skeleton->BIP01_HEAD) {
+      headPos    = origin(tr[i]);
+      hasHeadPos = true;
+      }
     }
   leanBody(obj,p);
   if(hasLegs)
     placeFeet(obj,p);
   return tr;
+  }
+
+// The angles from the direction of the body to the one looked at, approached at a human pace. The turn the game gives
+// the head itself (AI_LookAtNpc) is part of the pose already, see lookTurn.
+void PoseDisplay::aim(const Params& p) {
+  float yaw = 0, pitch = 0;
+  if(p.look && hasHeadPos) {
+    const Vec3  d    = p.lookAt-headPos;
+    const float flat = std::sqrt(d.x*d.x+d.z*d.z);
+    if(flat>30.f) {
+      yaw   = std::atan2(Vec3::crossProduct(p.facing,d).y, Vec3::dotProduct(p.facing,d));
+      pitch = std::atan2(d.y,flat);
+      }
+    // behind the back: nobody turns his head that far, and it must not snap from one shoulder to the other
+    if(std::abs(yaw)>1.9f) {
+      yaw   = 0;
+      pitch = 0;
+      }
+    yaw   = std::clamp(yaw,  -1.15f,1.15f);
+    pitch = std::clamp(pitch,-0.4f, 0.4f);
+    }
+  const float a    = ease(p.dt,0.22f), most = 3.f*p.dt;
+  lookYaw   += std::clamp((yaw  -lookYaw  )*a, -most, most);
+  lookPitch += std::clamp((pitch-lookPitch)*a, -most, most);
+  if(std::abs(lookYaw)<0.002f && yaw==0)
+    lookYaw = 0;
+  if(std::abs(lookPitch)<0.002f && pitch==0)
+    lookPitch = 0;
+  }
+
+// The upper body takes 30 percent of the turn, neck and head the rest
+void PoseDisplay::lookTurn(size_t bone, const Params& p) {
+  float yaw = 0, pitch = 0;
+  if(bone==spine[0] || bone==spine[1]) {
+    yaw = 0.15f*lookYaw;
+    }
+  else if(bone==neck) {
+    yaw   = 0.25f*lookYaw;
+    pitch = 0.3f*lookPitch;
+    }
+  else if(bone==skeleton->BIP01_HEAD) {
+    yaw   = 0.45f*lookYaw;
+    pitch = 0.7f*lookPitch;
+    // the game has turned the head already: only take back what the shoulders added, so the eyes stay on the target
+    if(p.gameLook) {
+      yaw   = -0.3f*lookYaw - (neck<skeleton->nodes.size() ? 0.25f*lookYaw : 0.f);
+      pitch = -0.3f*lookPitch;
+      }
+    }
+  if(yaw==0 && pitch==0)
+    return;
+  const Vec3 pivot = origin(tr[bone]);
+  if(yaw!=0)
+    rotate(tr[bone],pivot,Vec3(0,1,0),std::sin(yaw),std::cos(yaw));
+  if(pitch!=0) {
+    const Vec3 dir  = rotate(p.facing,Vec3(0,1,0),std::sin(lookYaw),std::cos(lookYaw));
+    const Vec3 side = Vec3::normalize(Vec3::crossProduct(dir,Vec3(0,1,0)));
+    rotate(tr[bone],pivot,side,std::sin(pitch),std::cos(pitch));
+    }
   }
 
 // The body tilts towards its acceleration, seen from the position alone: into a turn, forwards when setting off,

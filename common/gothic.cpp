@@ -328,6 +328,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "smoothAnims",     1);
   defaults->set("PATCHES", "footIk",          1);
   defaults->set("PATCHES", "moveLean",        1);
+  defaults->set("PATCHES", "lookAtPeople",    1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "nightBrightness", 100);

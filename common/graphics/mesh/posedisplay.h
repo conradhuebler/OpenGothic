@@ -21,6 +21,10 @@ class PoseDisplay final {
       bool                smooth = false; // eased transitions between animations
       const DynamicWorld* ground = nullptr; // feet stand on it; nullptr: as animated
       bool                feetDown = false; // false while jumping, swimming, climbing, lying: the correction fades out
+      bool                look     = false; // head and shoulders turn to lookAt
+      Tempest::Vec3       lookAt;           // eyes of the one looked at
+      Tempest::Vec3       facing;           // direction of the body, horizontal, of length one
+      bool                gameLook = false; // the game turns the head itself already
       bool                lean   = false; // the weight goes into turns, starts and stops
       float               leanSide = 1;   // share of the sideways lean, less where the game banks the hero itself
       };
@@ -34,6 +38,8 @@ class PoseDisplay final {
     uint64_t layerKey(const Pose& pose) const;
     uint64_t blendTime(const Pose& pose) const;
 
+    void     aim      (const Params& p);
+    void     lookTurn (size_t bone, const Params& p);
     void     leanBody (const Tempest::Matrix4x4& obj, const Params& p);
     void     placeFeet(const Tempest::Matrix4x4& obj, const Params& p);
     void     bendLeg  (size_t thigh, size_t calf, size_t foot, const Tempest::Vec3& target);
@@ -55,6 +61,11 @@ class PoseDisplay final {
     Foot                    feet[2];
     float                   pelvis     = 0;
     float                   ikWeight   = 0;
+
+    size_t                  spine[2] = {size_t(-1),size_t(-1)}, neck = size_t(-1);
+    float                   lookYaw = 0, lookPitch = 0; // as drawn, rad
+    Tempest::Vec3           headPos;
+    bool                    hasHeadPos = false;
 
     Tempest::Vec3           leanPos, leanVel, leanAcc, leanTilt; // tilt: axis times angle
     bool                    hasLeanPos = false;

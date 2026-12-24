@@ -72,6 +72,7 @@ PATCHES = {
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
+    "lookAtPeople": "Figuren: sehen den Sprechenden oder den Helden an",
 }
 
 # Off until switched on

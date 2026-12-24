@@ -315,6 +315,8 @@ const Entry entries[] = {
   {"Feet stand on stairs and slopes instead of floating or sinking.", "Füße stehen auf Treppen und Hängen, statt zu schweben oder zu versinken.", nullptr, nullptr},
   {"Lean while moving", "Körpergewicht", nullptr, nullptr},
   {"Characters lean into turns, when setting off and when braking.", "Figuren legen sich in Kurven und beim Anlaufen und Bremsen ins Zeug.", nullptr, nullptr},
+  {"People look at you", "Blicke", nullptr, nullptr},
+  {"Heads and shoulders turn to a speaker or to the hero nearby.", "Kopf und Oberkörper wenden sich Sprechenden oder dem Helden in der Nähe zu.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},
   {"The hero slides along walls and around corners instead of sticking.", "Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.", nullptr, nullptr},
   {"Weather pace", "Wettertempo", nullptr, nullptr},
