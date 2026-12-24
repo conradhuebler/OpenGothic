@@ -123,7 +123,7 @@ Seite *Grafik*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Fe
 - **Was dazugehört:** Flammen und Rauch, das Licht, der Schein an Fackeln und das Knistern von Lagerfeuern, Herden,
   Fackeln, Lampen und Kerzen der Welt. Teile am selben Ort gelten als ein Feuer und gehen gemeinsam an und aus.
 - **Wer zählt:** lebende Menschen, Orks (auch Ork-Sklaven), Goblins und Echsenmenschen, nach den Gildenkonstanten der
-  Skripte. Der Held zählt mit: Ein verlassenes Feuer geht an, wenn er so nah herankommt.
+  Skripte. Der Held zündet kein Feuer an, verlassene bleiben kalt; er hält nur brennende am Leben (siehe unten).
 - **Wer nicht zählt:** Tiere, Monster, Skelette (auch Goblin-Skelette), Zombies und untote Orks.
 - **Ruhe:** Angezündet wird bei `fireRadius`, gelöscht erst 3 m (ab 15 m Radius: 20 %) weiter draußen. Solange der Held
   höchstens 6 m entfernt ist, geht ein brennendes Feuer nicht aus. Licht und Ton blenden in 1,5 s ein und aus.

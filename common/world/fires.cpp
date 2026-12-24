@@ -189,8 +189,10 @@ void Fires::decide(float r) {
       if(!isPerson(npc))
         return;
       if(npc.isPlayer()) {
+        // the hero lights no fire: a deserted place stays dark. One that burns does not go out next to him
         hero    = npc.position();
         hasHero = true;
+        return;
         }
       people.push_back(npc.position());
       });
