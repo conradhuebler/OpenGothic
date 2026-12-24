@@ -104,6 +104,24 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
+# How the window arranges the switches and numbers, like the pages of the game menu
+GROUPS = {
+    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor"],
+    "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
+                           "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
+    "Komfort": ["autosave", "speedFreak", "pickLockHelper"],
+    "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
+                             "moveLean", "lookAtPeople"],
+    "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],
+    "Bild": ["bloom", "dof", "dofGameplay", "sharpen"],
+    "Licht und Feuer": ["moonPhases"],
+    "Fenster und Relief": ["realWindows", "bumpMapping", "normalMaps"],
+    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples"],
+    "Himmel": ["cloudsFromSky", "clouds3d"],
+    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer"],
+    "Wetter": ["weather"],
+}
+
 # Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
          2: "Licht: Verfahren 2", 3: "Licht: Verfahren 3", 4: "Licht: Verfahren 4"}
@@ -447,7 +465,7 @@ def window(cfg):
     app = QtWidgets.QApplication(sys.argv)
     win = QtWidgets.QWidget()
     win.setWindowTitle("OpenGothic Modstarter")
-    win.resize(620, 560)
+    win.resize(900, 700)
     layout = QtWidgets.QVBoxLayout(win)
     table = QtWidgets.QTreeWidget()
     table.setHeaderLabels(["Mod", "Version", "Quelle"])
@@ -464,45 +482,15 @@ def window(cfg):
         light.addItem(text, value)
     options.addWidget(light)
     layout.addLayout(options)
-    group = QtWidgets.QGroupBox("Patches")
-    switches = QtWidgets.QVBoxLayout(group)
+    tabs = QtWidgets.QTabWidget()
     boxes = {}
-    for name, text in PATCHES.items():
-        box = QtWidgets.QCheckBox(text)
-        box.setChecked(bool(cfg["patches"].get(name)))
-        box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save_config(cfg)))
-        switches.addWidget(box)
-        boxes[name] = box
-    row = QtWidgets.QHBoxLayout()
-    strength = QtWidgets.QSpinBox()
-    strength.setRange(0, 500)
-    strength.setValue(int(cfg["values"].get("sprintStrength", 40)))
-    strength.valueChanged.connect(lambda value: (cfg["values"].update(sprintStrength=value), save_config(cfg)))
-    row.addWidget(QtWidgets.QLabel("Stärke zum Rennen:"))
-    row.addWidget(strength)
-    sea = QtWidgets.QSpinBox()
-    sea.setRange(0, 200)
-    sea.setSuffix(" %")
-    sea.setValue(int(cfg["values"].get("seaStrength", 100)))
-    sea.valueChanged.connect(lambda value: (cfg["values"].update(seaStrength=value), save_config(cfg)))
-    row.addWidget(QtWidgets.QLabel("Seegang durch Wetter und Dünung:"))
-    row.addWidget(sea)
-    sizes = QtWidgets.QHBoxLayout()
-    numbers = {strength: "sprintStrength", sea: "seaStrength"}
-    for name, text, low, high, step, unit in (("interfaceSize", "Oberflächengröße:", 70, 250, 10, " %"),
-                                              ("inventoryScale", "Inventargröße:", 70, 200, 10, " %"),
-                                              ("invMaxColumns", "Inventarspalten:", 3, 15, 1, ""),
-                                              ("itemPreviewSize", "Großes Bild, Anteil der Höhe:", 20, 90, 5, " %")):
-        box = QtWidgets.QSpinBox()
-        box.setRange(low, high)
-        box.setSingleStep(step)
-        box.setSuffix(unit)
-        box.setValue(int(cfg["values"][name]))
-        box.valueChanged.connect(lambda value, name=name: (cfg["values"].update({name: value}), save_config(cfg)))
-        sizes.addWidget(QtWidgets.QLabel(text))
-        sizes.addWidget(box)
-        numbers[box] = name
-    sizes.addStretch()
+    numbers = {}
+    spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
+             "seaStrength": ("Seegang durch Wetter und Dünung:", 0, 200, 1, " %"),
+             "interfaceSize": ("Oberflächengröße:", 70, 250, 10, " %"),
+             "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),
+             "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
+             "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):
@@ -518,11 +506,45 @@ def window(cfg):
 
     show_colour(cfg["values"].get("logColor", "FFC040"))
     colour.clicked.connect(pick_colour)
-    row.addWidget(colour)
-    row.addStretch()
-    switches.addLayout(row)
-    switches.addLayout(sizes)
-    layout.addWidget(group)
+
+    def add_switch(column, name):
+        box = QtWidgets.QCheckBox(PATCHES[name])
+        box.setChecked(bool(cfg["patches"].get(name)))
+        box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save_config(cfg)))
+        column.addWidget(box)
+        boxes[name] = box
+
+    def add_number(column, name):
+        text, low, high, step, unit = spins[name]
+        box = QtWidgets.QSpinBox()
+        box.setRange(low, high)
+        box.setSingleStep(step)
+        box.setSuffix(unit)
+        box.setValue(int(cfg["values"].get(name, VALUES[name])))
+        box.valueChanged.connect(lambda value, name=name: (cfg["values"].update({name: value}), save_config(cfg)))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel(text))
+        row.addWidget(box)
+        row.addStretch()
+        column.addLayout(row)
+        numbers[box] = name
+
+    for title, names in GROUPS.items():
+        page = QtWidgets.QWidget()
+        column = QtWidgets.QVBoxLayout(page)
+        for name in names:
+            if name in PATCHES:
+                add_switch(column, name)
+            elif name in spins:
+                add_number(column, name)
+            elif name == "logColor":
+                column.addWidget(colour, alignment=QtCore.Qt.AlignLeft)
+        column.addStretch()
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        tabs.addTab(scroll, title)
+    layout.addWidget(tabs)
     buttons = QtWidgets.QHBoxLayout()
     layout.addLayout(buttons)
 

@@ -6,7 +6,7 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel, Aprilwetter), Anteile
   einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden (Gewitter: 45 bis 75 Minuten); außerhalb davon
   und an klaren Tagen ziehen lockere Wolken, ganz wolkenlos ist nur etwa jeder zehnte Tag. Spielstände brauchen dafür nichts.
-- **Jetzt starten:** je Wetterart im Menü, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
+- **Jetzt starten:** je Wetterart unter *Mod-Optionen → Wetter jetzt*, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
 - **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten. Mit `cloudsFromSky=1`
   (Standard) geben Himmelsbilder des Spiels der Decke Ränder und Struktur (`SKYRAINCLOUDS`, sonst die Tageswolken;
   zur Laufzeit aus den Spieldaten, nichts wird mitgeliefert), mit `0` sind es die berechneten Wolken.
@@ -82,8 +82,8 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
 
 ## Aprilwetter 🤖
 
-`[PATCHES] weatherApril` (Anteil der Tage in Prozent, Standard 10) und *jetzt starten* im Menü *Mod-Optionen* unter
-*Wetter* (`weatherNowApril`).
+`[PATCHES] weatherApril` (Anteil der Tage in Prozent, Standard 10) unter *Mod-Optionen → Wetterhäufigkeit*, sofort starten
+unter *Wetter jetzt* (`weatherNowApril`).
 
 - **Ablauf:** lockere Haufenwolken mit wanderndem Schatten, dazu etwa alle vier Minuten Spielzeit eine dunkle
   Schauerwolke. Sie bildet sich weit im Luv, zieht mit dem Wind heran und löst sich im Lee auf; eine von fünf zieht
@@ -120,7 +120,7 @@ Pfadtracing-Modus.
 
 ## Gras weicht aus 🤖
 
-`[PATCHES] grassBend` (an; Menü *Mod-Optionen*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
+`[PATCHES] grassBend` (an; Menü *Mod-Optionen → Wind und Nässe*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
 Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen sie zurück.
 
 - Welche Pflanzen nachgeben, entscheidet der Meshname (`GRASS`, `BUSH`, `FARN`, `PLANT`, `WEED`, `REED` u. a.) und eine
@@ -136,7 +136,7 @@ Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen
 
 ## Tiefe Wolken und Bodennebel 🤖
 
-`[PATCHES] lowClouds` und `groundFog` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen*, Starter). Beides
+`[PATCHES] lowClouds` und `groundFog` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen → Himmel*, Starter). Beides
 hängt nicht am Schalter für das Zufallswetter.
 
 - **Bodennebel** liegt flach über dem Land und dicker in weiten Senken, auch über dem Wasser. Er kommt morgens (um den
@@ -178,7 +178,7 @@ State: builds; **not tested** in the game.
 
 ## Day length
 
-`[PATCHES] dayLength` (menu *Mod-Optionen*, starter) sets the hours of sunshine, 8 to 16, the same before and after
+`[PATCHES] dayLength` (menu *Mod-Optionen → Himmel*, starter) sets the hours of sunshine, 8 to 16, the same before and after
 13:00; default 14 (6:00 to 20:00). Before, the sun rose at 4:45 and set at 21:33. Routines of the characters and the
 change between day and night music keep their own hours. State: seen by the user in play with the default of 14 hours (better than before); other lengths **not tested**.
 
@@ -190,7 +190,7 @@ phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the
 ## Moonlight 🤖
 
 With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
-*Mod-Optionen*, starter; percent, 0 to 200, default 100).
+*Mod-Optionen → Licht und Feuer*, starter; percent, 0 to 200, default 100).
 
 - It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
   direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
@@ -208,7 +208,7 @@ frame time not measured.
 ## Sun rays 🤖
 
 Rays of light in the air: through tree crowns, doorways, cave mouths and rock gaps, strongest with a low sun and
-looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *Mod-Optionen*, starter; percent, 0 to
+looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *Mod-Optionen → Himmel*, starter; percent, 0 to
 300, default 100, 0 for none). Needs `Radial Fog` in the game's settings, which is on by default.
 
 - **What was there, and why it showed nothing:** the screen-space sun rays and the fog that takes shadows both ran
@@ -247,7 +247,7 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 ## Heat haze and wind on flames 🤖
 
 Hot air rises over fires and what lies behind it wavers; outdoors the wind of the weather bends flames, smoke, sparks
-and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen*, starter; percent, 0 to 200, default 100, 0 for no haze).
+and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Licht und Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
 The wind on flames has no switch of its own: it follows the weather (`weather`, `windStrength`).
 
 - **Where:** over the flames of particle effects (camp fires, hearths, forges, torches, coal, and the flames of

@@ -4,6 +4,30 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 
 Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modstartern (`[PATCHES]` in `Gothic.ini`).
 
+## Seiten im Menü
+
+Die Übersicht zeigt zwei Spalten. Was nur mit einem anderen Schalter wirkt, steht eingerückt darunter und ist grau,
+solange dieser aus ist.
+
+| Spalte | Seite | Inhalt |
+|---|---|---|
+| Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog |
+| Spielen | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
+| Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe |
+| Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
+| Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
+| Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen |
+| Bild und Welt | *Licht und Feuer* | Nacht, Mond, Kerzen, Feuer, Hitzeflimmern, indirektes Licht |
+| Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
+| Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
+| Bild und Welt | *Himmel* | Wolken, Dunst, Nebel, Tageslänge, Sonnenstrahlen |
+| Bild und Welt | *Wind und Nässe* | Wind, Bäume, Gras, nasses Land |
+| Bild und Welt | *Wetterhäufigkeit* | Wettertempo, Zufallswetter und Anteile |
+| Bild und Welt | *Wetter jetzt* | ein Wetter sofort starten (nur im Spielmenü) |
+
+- Der Qt-Modstarter fasst dieselben Gruppen auf fünf Seiten zusammen, der Python-Starter auf je einen Reiter.
+- 🤖 Bildschirmfotos aller Seiten in 3440x1440 und 1920x1080 von der KI geprüft. Von Menschen nicht geprüft.
+
 ## Was es gibt
 - **Beute:** Quickloot auf `G` (Leiche, offene Truhe, lose Gegenstände in der Nähe; fremdes Eigentum bleibt liegen,
   abschaltbar), optional auch rechte Maustaste. Geleerte Leichen erscheinen nicht im Fokus.
@@ -42,7 +66,7 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
 Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
 
 Bogen und Armbrust in jedem Gothic-II-Spiel, auch ohne die Mod Gothic Free Aim (GFA). Schalter unter *Mod-Optionen →
-Spiel*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für sie gilt dieser Schalter nicht.
+Kampf und Zielen*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für sie gilt dieser Schalter nicht.
 
 - **Bedienung, Gothic-1-Tasten** (`useGothic1Controls=1`): Aktionstaste halten (Strg oder linke Maustaste), dann
   **Vorwärts** (W) zum Schießen.
@@ -118,7 +142,7 @@ höchstens 20° (Wert nach Conrads Erfahrung mit dem Bogen angehoben, vorher 0,3
 Status: baut; **nicht getestet**.
 
 ## Feuer nur bei Leuten (`fireRadius`, aus)
-Seite *Grafik*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
+Seite *Licht und Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
 
 - **Was dazugehört:** Flammen und Rauch, das Licht, der Schein an Fackeln und das Knistern von Lagerfeuern, Herden,
   Fackeln, Lampen und Kerzen der Welt. Teile am selben Ort gelten als ein Feuer und gehen gemeinsam an und aus.

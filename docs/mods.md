@@ -42,8 +42,8 @@ Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
 ## Optionen im Spiel
 
 Einstellungen → *Mod-Optionen* (bei New Adventure *OpenGothic*): Komfortfunktionen (Erfahrungsleiste, Rennen,
-Schnellplündern auf `G`, Inventar-Reiter, Autosave, Kompass, Gegenstandsmarkierung auf `V` und andere), Grafik und
-Wasser. Die Komfortfunktionen sind eigene Nachbauten in der Engine, nicht die Union-Plugins.
+Schnellplündern auf `G`, Inventar-Reiter, Autosave, Kompass, Gegenstandsmarkierung auf `V` und andere), Bild, Licht,
+Wasser, Himmel und Wetter, auf Seiten nach Themen. Die Komfortfunktionen sind eigene Nachbauten in der Engine, nicht die Union-Plugins.
 
 Einzelheiten: [comfort.md](comfort.md).
 
@@ -76,7 +76,7 @@ vorher, Lagerfeuer stärker und reichen weiter, Fackeln und Laternen etwa wie vo
   Helligkeit. Hat eine Flamme zusätzlich ein eigenes bewegtes Licht, bleibt das eingerechnete aus.
 - Mit Software-Strahlenschatten haben die Schatten von Punktlichtern weiche Ränder (`shader/rtsm/rtsm_omni_blur.comp`),
   und ein Teil jedes Lichts kommt ohne Schatten an, als Ersatz für das Streulicht vom Boden.
-- Regler im Menü *Grafik*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
+- Regler unter *Mod-Optionen → Licht und Feuer*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
   Feuer“ (`flameLightLarge`), je 0 bis 300 %, und „Mindesthelligkeit“ (`minBrightness`, Standard 0): Licht, das jede
   Fläche mindestens bekommt, damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
 

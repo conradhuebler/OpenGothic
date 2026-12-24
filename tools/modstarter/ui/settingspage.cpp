@@ -328,9 +328,10 @@ SettingsPage::SettingsPage(Store& store, const Page& page)
         }
       card->addRow(row);
       rows += row;
+      // the bar of the shares below the last of them
+      if(opt.key==QLatin1String("weatherFog"))
+        card->addRow(weather = new WeatherRow(store));
       }
-    if(group.options.front().key==QLatin1String("weather"))
-      card->addRow(weather = new WeatherRow(store));
     }
   if(page.icon==QLatin1String("graphics")) {
     auto light = new MutedLabel(tr("Das indirekte Licht (Raytracing) wird für jede Mod einzeln gewählt: <a href=\"mods\">zur Bibliothek</a>."));

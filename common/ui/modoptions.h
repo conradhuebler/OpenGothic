@@ -25,10 +25,12 @@ namespace ModOptions {
     const char*      unit   = "";      // behind the number of a Range
     const char*      names  = "";      // a|b|c for a Choice
     const char*      file   = nullptr; // comes with a patch, which the starter only loads while the switch is on
+    const char*      needs  = nullptr; // key of the option this one is without effect without
     };
 
   struct Page {
     const char*         menu;
+    int                 column; // on the page that lists them
     const char*         title;
     const char*         help;
     std::vector<Option> options;
@@ -54,6 +56,10 @@ namespace ModOptions {
   std::string valueText(const Option& opt, const State& state);
   // The help of the option, or what is missing for it
   std::string help (const Option& opt);
+  // Whether the options this one needs are on
+  bool        active(const Option& opt);
+  // How many of them stand above it on its page
+  int         depth (const Page& page, const Option& opt);
   // The color a Color option stands on, false for none
   bool        color(const State& state, int& rgb);
   }

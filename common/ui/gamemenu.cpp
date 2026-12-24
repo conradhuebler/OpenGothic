@@ -634,7 +634,7 @@ void GameMenu::initModEntry() {
   // some mods have mod options of their own
   const bool taken=vm->find_symbol_by_name("MENU_OPT_MOD")!=nullptr;
   entry.handle->text[0]=taken ? std::string("OpenGothic") : std::string(UiText::tr("Mod options"));
-  entry.handle->text[1]=UiText::tr("Display, convenience, gameplay, graphics and weather.");
+  entry.handle->text[1]=UiText::tr("What OpenGothic adds to the game, sorted by topic.");
   entry.handle->on_sel_action_s[0]=std::string(ModOptions::MenuName);
   for(auto& e:entry.handle->on_event_action)
     e=0;
@@ -724,14 +724,20 @@ void GameMenu::initModPage() {
 
   constexpr int top=1650, bottom=6700;
   if(page==nullptr) {
-    // the entries move together when there are many pages
-    const int step=std::min(700,(bottom-2000)/int(ModOptions::pages().size()));
-    int       y   =2000;
-    for(auto& p:ModOptions::pages()) {
-      auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),0,y,8192,500,Flag::SELECTABLE|Flag::CENTERED);
-      item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
-      item.handle->on_sel_action_s[0]=p.menu;
-      y+=step;
+    // two columns, the game on the left, its looks on the right
+    static const char* headings[] = {"Playing","Picture and world"};
+    for(int column=0; column<2; ++column) {
+      const int x=column*4096;
+      add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,1650,4096,500,Flag::CENTERED).handle->fontname=valueFont;
+      int y=2250;
+      for(auto& p:ModOptions::pages()) {
+        if(p.column!=column)
+          continue;
+        auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),x,y,4096,500,Flag::SELECTABLE|Flag::CENTERED);
+        item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
+        item.handle->on_sel_action_s[0]=p.menu;
+        y+=530;
+        }
       }
     }
   else {
@@ -740,15 +746,18 @@ void GameMenu::initModPage() {
     for(auto& opt:page->options) {
       const auto name=std::string("OPENGOTHIC_MODOPTION_")+opt.key;
       const auto hint=ModOptions::help(opt);
+      // what needs a switch stands indented below it
+      const auto title=std::string(size_t(ModOptions::depth(*page,opt))*3,' ')+std::string(UiText::tr(opt.title));
       // a selected label brings its value along, as in the menus of the scripts
-      add(name+"_LABEL",UiText::tr(opt.title),hint,700,y,4150,step,Flag::SELECTABLE|Flag::EFFECTS);
+      add(name+"_LABEL",title,hint,500,y,4750,step,Flag::SELECTABLE|Flag::EFFECTS).row=&opt;
       const bool range=opt.kind==ModOptions::Kind::Range;
-      auto& item=add(name,"",hint,4850,range ? y : y+120,range ? 1700 : 2500,range ? step : 350,Flag(0));
+      auto& item=add(name,"",hint,5300,range ? y : y+120,range ? 1700 : 2500,range ? step : 350,Flag(0));
       item.handle->fontname=valueFont;
       item.handle->type    =range ? zenkit::MenuItemType::SLIDER : zenkit::MenuItemType::CHOICEBOX;
       item.handle->on_chg_set_option_section=opt.section;
       item.handle->on_chg_set_option        =opt.key;
       item.option=&opt;
+      item.row   =&opt;
       if(range)
         item.img=Resources::loadTexture("MENU_SLIDER_BACK.TGA");
       updateItem(item);
@@ -1933,6 +1942,9 @@ const GthFont& GameMenu::getTextFont(const GameMenu::Item &it) {
     return Resources::font(it.handle->fontname, Resources::FontType::Disabled, scale);
   if(selectionIncludes(it))
     return Resources::font(it.handle->fontname, Resources::FontType::Hi, scale);
+  // greyed, but still to be set, while a switch it needs is off
+  if(it.row!=nullptr && !ModOptions::active(*it.row))
+    return Resources::font(it.handle->fontname, Resources::FontType::Disabled, scale);
   return Resources::font(it.handle->fontname, Resources::FontType::Normal, scale);
   }
 

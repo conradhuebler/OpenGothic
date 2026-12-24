@@ -78,6 +78,7 @@ class GameMenu : public Tempest::Widget {
       int32_t                             scroll  = 0;
       bool                                visible = true;
       const ModOptions::Option*           option  = nullptr; // on the pages of ModOptions: what this value sets
+      const ModOptions::Option*           row     = nullptr; // and what label and value of a row belong to
       ModOptions::State                   state;
       };
 

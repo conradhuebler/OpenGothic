@@ -29,6 +29,12 @@ static std::vector<int> steps(int from, int to, int step) {
   return ret;
   }
 
+// An option that only has an effect while another one is on; it stands below that one, on the same page if it can
+static Option under(const char* master, Option opt) {
+  opt.needs = master;
+  return opt;
+  }
+
 const std::vector<Page>& ModOptions::pages() {
   static const char* P = "PATCHES";
   static const char* E = "ENGINE";
@@ -36,121 +42,159 @@ const std::vector<Page>& ModOptions::pages() {
   static const auto  percent = steps(0,100,5);
 
   static const std::vector<Page> ret = {
-    {"OPENGOTHIC_MODOPTIONS_DISPLAY", "Display", "Size of the interface, experience bar, stats, compass and quest log.", {
-      {"interfaceSize", P, Kind::Range, "Interface size",     "Menus, journal, inventory, dialogs and displays, if there is room.", steps(70,250,10), " %"},
-      {"xpBar",       P, Kind::Switch, "Experience bar",      "Shows the experience towards the next level."},
-      {"stats",       P, Kind::Switch, "Show stats",          "Time, learning points, experience, gold and ammunition.", {}, "", "", "SAIS_GOLD-C.TEX"},
-      {"compass",     P, Kind::Switch, "Compass",             "Compass in the top right corner.", {}, "", "", "PATCH_COMPASS_BACK-C.TEX"},
+    {"OPENGOTHIC_MODOPTIONS_DISPLAY", 0, "Display", "Size of the interface and what it shows.", {
+      {"interfaceSize", P, Kind::Range, "Interface size",     "Size of menus, journal, inventory, dialogs and displays, as far as there is room.", steps(70,250,10), " %"},
+      {"xpBar",       P, Kind::Switch, "Experience bar",      "Shows the experience towards the next level at the top right."},
+      {"stats",       P, Kind::Switch, "Show stats",          "Shows time, learning points, experience, gold and ammunition all the time.", {}, "", "", "SAIS_GOLD-C.TEX"},
+      {"compass",     P, Kind::Switch, "Compass",             "Shows a compass in the top right corner.", {}, "", "", "PATCH_COMPASS_BACK-C.TEX"},
       {"itemLocator", P, Kind::Switch, "Locate items",        "Hold V to mark the items nearby."},
-      {"itemLocatorLoot", P, Kind::Switch, "Locate loot",       "Holding V also marks chests and bodies with loot."},
+      under("itemLocator", {"itemLocatorLoot", P, Kind::Switch, "Locate loot", "Holding V also marks chests and bodies with loot."}),
       {"orderedLog",  P, Kind::Switch, "Sort quest log",      "Quests with new entries come first and are colored."},
-      {"logColor",    P, Kind::Color,  "Color of new entries","Color of quests with new entries, needs the sorted quest log."},
+      under("orderedLog", {"logColor", P, Kind::Color, "Color of new entries", "The color of quests with new entries."}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_INVENTORY", "Loot and inventory", "Quick loot, size of the inventory and large item pictures.", {
+    {"OPENGOTHIC_MODOPTIONS_INVENTORY", 0, "Inventory and loot", "Quick loot, inventory and item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
-      {"quickLootItems", P, Kind::Switch, "Loose items too",    "G also picks up what lies around. Owners notice a theft."},
-      {"quickLootNoTheft",P, Kind::Switch, "Leave property",     "Loose items that belong to somebody are not picked up."},
-      {"quickLootMouse", P, Kind::Switch, "Right mouse button", "The right mouse button loots too, with the weapon put away."},
-      {"advInventory",   P, Kind::Switch, "Inventory tabs",     "Tabs with Q and E, search with F, your own stock while trading."},
+      under("quickLoot",      {"quickLootItems",   P, Kind::Switch, "Loose items too", "G also picks up what lies around, and owners notice a theft."}),
+      under("quickLootItems", {"quickLootNoTheft", P, Kind::Switch, "Leave property",  "Loose items that belong to somebody stay where they are."}),
+      under("quickLoot",      {"quickLootMouse",   P, Kind::Switch, "Right mouse button", "The right mouse button loots too while the weapon is put away."}),
+      {"advInventory",   P, Kind::Switch, "Inventory tabs",     "Tabs with Q and E, search with F and your own stock while trading."},
       {"inventoryScale", P, Kind::Range,  "Inventory size",     "Size of slots, tabs and texts, as far as the screen has room.", steps(70,200,10), " %"},
-      {"invMaxColumns",  G, Kind::Range,  "Inventory columns",  "Items side by side, as far as the screen has room.", steps(3,15,1)},
+      {"invMaxColumns",  G, Kind::Range,  "Inventory columns",  "Number of items side by side, as far as the screen has room.", steps(3,15,1)},
       {"itemPreview",    P, Kind::Switch, "Large item picture", "The selected item turns large in front of the world."},
-      {"itemPreviewSize",P, Kind::Range,  "Size of the picture","Percent of the height of the screen, if there is room.", steps(20,90,5), " %"},
+      under("itemPreview", {"itemPreviewSize", P, Kind::Range, "Size of the picture", "Share of the height of the screen the picture takes.", steps(20,90,5), " %"}),
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward and lockpicking.", {
+      {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, but never during fights and dialogs."},
+      under("autosave", {"autosaveMinutes", P, Kind::Range,  "Minutes between",   "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"}),
+      under("autosave", {"autosaveSlots",   P, Kind::Range,  "Autosave slots",    "So many autosaves are kept before the oldest one is overwritten.", steps(1,10,1)}),
+      under("autosave", {"autosaveEvents",  P, Kind::Switch, "Save after quests", "Saves also after a solved quest and at a new chapter."}),
+      {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
+      under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", "Convenience", "Autosave and fast forward.", {
-      {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, never during fights and dialogs."},
-      {"autosaveMinutes",P, Kind::Range,  "Minutes between",    "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"},
-      {"autosaveSlots",  P, Kind::Range,  "Autosave slots",     "So many autosaves are kept, the oldest one is overwritten.", steps(1,10,1)},
-      {"autosaveEvents", P, Kind::Switch, "Save after quests",  "Autosaves also after a solved quest and at a new chapter."},
-      {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
-      {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"},
-      }},
-    {"OPENGOTHIC_MODOPTIONS_PLAY", "Gameplay", "Sprinting, fighting and swimming.", {
-      {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, companions keep up."},
-      {"sprintStrength", P, Kind::Range,  "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)},
+    {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
+      {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, and companions keep up."},
+      under("sprint", {"sprintStrength", P, Kind::Range, "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)}),
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
-      {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow: camera over the shoulder and crosshair."},
+      {"diveAngle",      P, Kind::Range,  "Angle to dive",      "The hero dives when you look down steeper than this.", steps(20,85,5), " degrees"},
+      under("waterCoast", {"waveSwim", E, Kind::Switch, "Waves carry you", "Swimming with the waves is faster; needs coastal waves (page Water)."}),
+      {"smoothAnims",    P, Kind::Switch, "Smooth animations",  "Animations blend into each other instead of jumping."},
+      {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
+      {"moveLean",       P, Kind::Switch, "Lean while moving",  "Characters lean into turns, when setting off and when braking."},
+      {"lookAtPeople",   P, Kind::Switch, "People look at you", "Heads and shoulders turn to a speaker or to the hero nearby."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
+      {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
+      under("freeAimAll", {"aimSpread", P, Kind::Range, "Aim scatter", "Size of the circle arrows may hit around the crosshair, smaller with talent.", steps(0,300,10), " %"}),
       {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "The hero does not hurt friends unless they attack."},
       {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
-      {"aimSpread",      P, Kind::Range,  "Aim scatter",        "Free aiming without a mod: the circle around the crosshair, smaller with talent.", steps(0,300,10), " %"},
-      {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further. 0 as before.", steps(0,80,10), " cm"},
-      {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies. Changes the balance."},
-      {"splashEnemies",  P, Kind::Range,  "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)},
-      {"splashDistance", P, Kind::Range,  "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"},
-      {"diveAngle",      P, Kind::Range,  "Angle to dive",      "The hero dives when you look down steeper than this.", steps(20,85,5), " degrees"},
-      {"waveSwim",       E, Kind::Switch, "Waves carry you", "Swimming with the waves is faster. Needs coastal waves."},
+      {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further than in the game.", steps(0,80,10), " cm"},
+      {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies, which changes the balance."},
+      under("splash", {"splashEnemies",  P, Kind::Range, "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)}),
+      under("splash", {"splashDistance", P, Kind::Range, "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_GRAPHICS", "Graphics", "Bloom, depth of field, sharpening, relief and light.", {
-      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world and its objects are drawn, next to the game's own limit.", steps(100,500,50), " %"},
+    {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
+      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},
       {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
-      {"bloomStrength",   P, Kind::Range,  "Bloom strength",    "How strongly bright surfaces glow.", percent, " %"},
+      under("bloom", {"bloomStrength", P, Kind::Range, "Bloom strength", "How strongly bright surfaces glow.", percent, " %"}),
       {"dof",             P, Kind::Switch, "Depth of field",    "Blurs the background in dialogs and cutscenes."},
-      {"dofGameplay",     P, Kind::Switch, "Also while playing","Blurs the distance while playing too."},
-      {"dofStrength",     P, Kind::Range,  "Blur strength",     "How strong the blur of the depth of field is.", percent, " %"},
-      {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture. Not with TAA, FSR and DLSS."},
-      {"sharpenStrength", P, Kind::Range,  "Sharpen strength",  "How strongly the picture is sharpened.", percent, " %"},
-      {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
-      {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail. Needs a texture pack with normal maps."},
-      {"normalMapStrength",P,Kind::Range,  "Normal map strength","How deep the normal maps of the texture pack look.", steps(0,200,10), " %"},
-      {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns light their surroundings.", steps(0,300,10), " %"},
-      {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths light their surroundings.", steps(0,300,10), " %"},
-      {"fireRadius",      P, Kind::Range,  "Fires only near people", "A camp fire, torch or candle burns only if a person, orc or goblin is this close. 0: fires always burn.",
+      under("dof", {"dofGameplay", P, Kind::Switch, "Also while playing", "Blurs the distance while playing too."}),
+      under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
+      {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
+      under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
+      }},
+    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and fire", "Nights, moonlight, candles and fires.", {
+      {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night, where 100 % is the game and less makes darker nights.", steps(0,200,10), " %"},
+      {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
+      {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
+      under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
+      {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
+      {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
+      {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
-      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over fires, torches, candles, lava and the flames of spells, and leans with the wind. 0 for none.", steps(0,200,10), " %"},
-      {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow as if light stood behind them and throw its colours onto floor and walls. 0 for none.", steps(0,200,10), " %"},
-      {"realWindows",     P, Kind::Switch, "Real windows",      "Windows painted on houses get a room behind the pane, mirror the sky and glow at night where someone is at home."},
-      {"smoothAnims",     P, Kind::Switch, "Smooth animations", "Changes between animations are eased instead of jumping."},
-      {"footIk",          P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
-      {"moveLean",        P, Kind::Switch, "Lean while moving", "Characters lean into turns, when setting off and when braking."},
-      {"lookAtPeople",    P, Kind::Switch, "People look at you", "Heads and shoulders turn to a speaker or to the hero nearby."},
-      {"nightBrightness", P, Kind::Range,  "Night brightness",  "The light from all around at night. 100 % as the game, less for darker nights.", steps(0,200,10), " %"},
-      {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this. 0 leaves them as they are.", percent, " %"},
-      {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing. Default: as set by GI in the graphics menu.", {-1,0,1,2,3,4}, "",
+      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
+      {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing; Default follows GI in the graphics menu.", {-1,0,1,2,3,4}, "",
        "Default|Off|Method 1|Method 2|Method 3|Method 4"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_WATER", "Sea and water", "Waves, foam and ripples.", {
-      {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
-      {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
+    {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass and relief.", {
+      {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
+      {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow and throw their colors into the room; 0 for none.", steps(0,200,10), " %"},
+      {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
+      {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},
+      under("normalMaps", {"normalMapStrength", P, Kind::Range, "Normal map strength", "How deep the normal maps look.", steps(0,200,10), " %"}),
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WATER", 1, "Water", "Waves, foam and ripples.", {
       {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
-      {"seaStrength",     P, Kind::Range,  "Rough sea",         "Height of the waves of the sea, with weather and swell.", steps(0,200,10), " %"},
+      {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,200,10), " %"},
+      {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
+      {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_SKY", "Clouds, haze and wind", "How the weather looks.", {
-      {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "The clouds take their shape from the sky pictures of the game. Off: computed."},
-      {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth instead of a flat deck. Costs speed."},
-      {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes, wanes, rises and sets; thin moons give darker nights."},
-      {"moonLight",       P, Kind::Range,  "Moonlight",         "Light and shadows of the moon at night. Needs moon phases.", steps(0,200,10), " %"},
-      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset, around one o'clock at noon.", steps(8,16,1), " h"},
-      {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away. Fog weather stays.", steps(0,200,10), " %"},
-      {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps. 0 for none.", steps(0,300,25), " %"},
-      {"sunRayStep",     P, Kind::Range,  "Sun ray steps",      "How far the sun moves before the rays follow, in 1/100 degree. Small is smoother.", steps(1,20,1)},
-      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain. 0 for none.", steps(0,200,10), " %"},
-      {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds that drift over the valleys and along the horizon. 0 for none.", steps(0,200,10), " %"},
-      {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning, after rain and in fog weather. 0 for none.", steps(0,200,10), " %"},
-      {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind of the weather blows. 0 for a calm.", steps(0,200,10), " %"},
-      {"windAllTrees",    P, Kind::Switch, "All trees sway",     "In a gale also the trees and bushes move that the world keeps still."},
-      {"grassBend",       P, Kind::Switch, "Grass gives way",    "Grass and bushes bend away from characters walking through them."},
-      {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles. Not under a roof."},
-      {"wetnessStrength", P, Kind::Range,  "Wetness strength",  "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"},
+    {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Clouds, haze, fog and sun.", {
+      {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},
+      {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth, at the cost of speed."},
+      {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
+      {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
+      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
+      {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
+      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
+      {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
+      under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_WEATHER", "Weather", "Random weather and starting it at once.", {
+    {"OPENGOTHIC_MODOPTIONS_WIND", 1, "Wind and wetness", "Wind, swaying plants and wet land.", {
+      {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},
+      {"windAllTrees",    P, Kind::Switch, "All trees sway",    "In a gale all trees and bushes move, not only some."},
+      {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
+      {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
+      under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WEATHER", 1, "Weather chances", "How often which weather comes.", {
       {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},
-      {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
-      {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All six together 100 % at most.", percent, " %"},
-      {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherRain",     P, Kind::Range,  "Rainy days",        "Days with rain. All six together 100 % at most.", percent, " %"},
-      {"weatherNowRain",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherStorm",    P, Kind::Range,  "Thunderstorms",     "Days with a thunderstorm. All six together 100 % at most.", percent, " %"},
-      {"weatherNowStorm",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherGale",     P, Kind::Range,  "Gales",             "Days with a storm of wind. All six together 100 % at most.", percent, " %"},
-      {"weatherNowGale",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherApril",    P, Kind::Range,  "April days",        "Days of April weather: showers and sunshine. All six together 100 % at most.", percent, " %"},
-      {"weatherNowApril", P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherFog",      P, Kind::Range,  "Foggy days",        "Days with morning fog. All six together 100 % at most.", percent, " %"},
-      {"weatherNowFog",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
+      {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, drawn from the shares below."},
+      under("weather", {"weatherOvercast", P, Kind::Range, "Overcast days", "Share of cloudy days; all six together are 100 % at most.", percent, " %"}),
+      under("weather", {"weatherRain",     P, Kind::Range, "Rainy days",    "Share of rainy days; all six together are 100 % at most.", percent, " %"}),
+      under("weather", {"weatherStorm",    P, Kind::Range, "Thunderstorms", "Share of days with a thunderstorm; all six together are 100 % at most.", percent, " %"}),
+      under("weather", {"weatherGale",     P, Kind::Range, "Gales",         "Share of days with a storm of wind; all six together are 100 % at most.", percent, " %"}),
+      under("weather", {"weatherApril",    P, Kind::Range, "April days",    "Share of days with showers and sunshine; all six together are 100 % at most.", percent, " %"}),
+      under("weather", {"weatherFog",      P, Kind::Range, "Foggy days",    "Share of days with morning fog; all six together are 100 % at most.", percent, " %"}),
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WEATHERNOW", 1, "Weather now", "Start a kind of weather at once.", {
+      {"weatherNowOvercast", P, Kind::Switch, "Overcast",      "Clouds come up within a minute and stay until switched off."},
+      {"weatherNowRain",     P, Kind::Switch, "Rain",          "Rain comes up within a minute, though not indoors."},
+      {"weatherNowStorm",    P, Kind::Switch, "Thunderstorm",  "A thunderstorm comes up within a minute."},
+      {"weatherNowGale",     P, Kind::Switch, "Gale",          "A storm of wind comes up within a minute."},
+      {"weatherNowApril",    P, Kind::Switch, "April weather", "Showers and sunshine start within a minute."},
+      {"weatherNowFog",      P, Kind::Switch, "Fog",           "Fog comes up within a minute, also together with other weather."},
       }},
     };
   return ret;
+  }
+
+static const Option* findOption(std::string_view key) {
+  for(auto& page:ModOptions::pages())
+    for(auto& opt:page.options)
+      if(opt.key==key)
+        return &opt;
+  return nullptr;
+  }
+
+bool ModOptions::active(const Option& opt) {
+  for(const Option* i=&opt; i->needs!=nullptr;) {
+    i = findOption(i->needs);
+    if(i==nullptr)
+      break;
+    if(Gothic::settingsGetF(i->section,i->key)==0.f)
+      return false;
+    }
+  return true;
+  }
+
+int ModOptions::depth(const Page& page, const Option& opt) {
+  if(opt.needs==nullptr)
+    return 0;
+  for(auto& i:page.options)
+    if(std::string_view(i.key)==opt.needs)
+      return depth(page,i)+1;
+  return 0;
   }
 
 const Page* ModOptions::find(std::string_view menu) {

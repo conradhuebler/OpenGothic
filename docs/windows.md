@@ -1,6 +1,6 @@
 # Windows 🤖
 
-Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen* and in the starter:
+Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Fenster und Relief* and in the starter:
 
 | Setting | Default | What it changes |
 |---|---|---|
