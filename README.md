@@ -71,7 +71,9 @@ Much of it is checked in test runs only, not in long play.
   [docs/weather-water.md](docs/weather-water.md#heat-haze-and-wind-on-flames-)).
 - **Windows:** the stained church windows of Odyssee glow and throw their colours onto the floor (`stainedGlass`);
   optionally, windows painted on houses get a room behind the pane and light at night where someone lives
-  (`realWindows`, off; checked by the AI in scripted runs, not tested by a person; see [docs/windows.md](docs/windows.md)).
+  (`realWindows`, off). With ray query, where the house has a room behind that wall, the window shows it, and from that
+  room the street (`realRooms`). Checked by the AI in scripted runs, not tested by a person; see
+  [docs/windows.md](docs/windows.md).
 - **Normal maps** of texture packs, named as for the D3D11 renderer (`normalMaps`; none ship with the games; tested
   with generated maps in scripted runs, not by a person, [docs/normal-maps.md](docs/normal-maps.md)).
 - **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales, fog and April weather (passing showers, sun, gusts and a rainbow), drawn from the day

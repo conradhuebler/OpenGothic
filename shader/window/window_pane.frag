@@ -1,7 +1,10 @@
-#version 450
+#version 460
 
 #extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_samplerless_texture_functions : enable
 
+#include "lighting/rt/rt_common.glsl"
+#include "lighting/tonemapping.glsl"
 #include "scene.glsl"
 #include "common.glsl"
 #include "window/window.glsl"
@@ -14,6 +17,12 @@ layout(binding = 1, std430) readonly buffer Panes {
   };
 layout(binding = 2) uniform sampler2D paneTex;
 layout(binding = 4) uniform sampler2D skyLUT;
+#if defined(RAY_QUERY)
+layout(binding = 5, std430) readonly buffer SsboLighting {
+  LightSource lights[];
+  };
+layout(binding = 12) uniform texture2D irradiance;
+#endif
 
 layout(location = 0) in vec3     inPos;
 layout(location = 1) in flat int inPane;
@@ -116,6 +125,138 @@ vec3 interior(const WindowPane p, vec3 pos, vec3 view, float lamp, vec3 day) {
   return ret;
   }
 
+#if defined(RAY_QUERY)
+vec3 skyIrradiance(vec3 n) {
+  const ivec3 d = ivec3(n.x>=0 ? 1 : 0, n.y>=0 ? 1 : 0, n.z>=0 ? 1 : 0);
+  n = n*n;
+  return texelFetch(irradiance, ivec2(0,d.x), 0).rgb * n.x +
+         texelFetch(irradiance, ivec2(1,d.y), 0).rgb * n.y +
+         texelFetch(irradiance, ivec2(2,d.z), 0).rgb * n.z;
+  }
+
+bool isBlocked(vec3 pos, vec3 dir, float len) {
+  rayQueryEXT rayQuery;
+  rayQueryInitializeEXT(rayQuery, topLevelAS, RayFlagsShadow, CM_ShadowCaster, pos, 1.0, dir, len);
+  rayQueryProceedShadow(rayQuery);
+  return rayQueryGetIntersectionTypeEXT(rayQuery, true)!=gl_RayQueryCommittedIntersectionNoneEXT;
+  }
+
+// A surface behind a window, lit as the ambient and lamp passes light what is seen directly
+vec3 litSurface(const WindowPane p, vec3 pos, vec3 nr, vec3 albedo) {
+  vec3 ambient = scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert;
+  vec3 ret     = ambient*scene.exposure*scene.ambientScale + vec3((nr.y*0.25+0.75)*scene.minBrightness);
+  // there is no light bounced off walls in this engine; a room somebody has lit is warm at night, as the made up one is
+  if(int(p.center.w)==WinStreet) {
+    const float night = 1.0 - smoothstep(-0.04, 0.16, scene.sunDir.y);
+    ret += vec3(1.0,0.56,0.22)*(0.35*night*p.normal.w);
+    }
+  for(int i=0; i<4; ++i) {
+    const int id = int(floor(p.lamps[i]));
+    if(id<0)
+      break;
+    const LightSource l    = lights[id];
+    const vec3        to   = l.pos - pos;
+    const float       dist = length(to);
+    if(dist>=l.range)
+      continue;
+    const float light = max(0.0, dot(to/dist, nr)) * lightFalloff(dist*dist/(l.range*l.range), l.nearCap);
+    // the light usually sits inside a lamp housing: its own geometry must not shadow it
+    const float len   = dist - max(l.range*0.0375, 40.0);
+    if(light<=0.0 || (len>1.0 && isBlocked(pos + nr*2.0, to/dist, len)))
+      continue;
+    ret += l.color * (light * max(1.0, scene.exposure) * Fd_Lambert * 0.25);
+    }
+  return albedo*ret;
+  }
+
+// The first face of the level, seen from its front; w: distance, -1 if there is none
+vec4 traceLevel(const WindowPane p, vec3 start, vec3 dir, float maxDist, bool outdoor) {
+  rayQueryEXT rayQuery;
+  rayQueryInitializeEXT(rayQuery, topLevelAS, gl_RayFlagsCullBackFacingTrianglesEXT | gl_RayFlagsSkipAABBEXT, CM_ShadowCaster,
+                        start, 0.5, dir, maxDist);
+  rayQueryProceedAlphaTest(rayQuery);
+  if(rayQueryGetIntersectionTypeEXT(rayQuery, true)==gl_RayQueryCommittedIntersectionNoneEXT)
+    return vec4(0,0,0,-1);
+
+  const float   rayT  = rayQueryGetIntersectionTEXT(rayQuery, true);
+  const HitDesc hit   = pullCommitedHitDesc(rayQuery);
+  const uint    id    = hit.instanceId;
+  const uvec3   index = pullTrinagleIds(id, hit.primitiveId);
+  const vec3    b     = hit.baryCoord;
+
+  const vec2 uv = b.x*pullTexcoord(id,index.x) + b.y*pullTexcoord(id,index.y) + b.z*pullTexcoord(id,index.z);
+  vec3       nr = b.x*pullNormal  (id,index.x) + b.y*pullNormal  (id,index.y) + b.z*pullNormal  (id,index.z);
+  nr = normalize(mat3x3(rayQueryGetIntersectionObjectToWorldEXT(rayQuery, true))*nr);
+
+  const float lod    = clamp(log2(rayT/500.0), 0.0, 6.0);
+  const vec3  albedo = textureAlbedo(textureLod(sampler2D(textures[nonuniformEXT(id)], smp), uv, lod).rgb);
+  const vec3  pos    = start + dir*rayT;
+
+  vec3 ret = litSurface(p, pos, nr, albedo);
+  if(outdoor) {
+    const float sun = max(dot(nr, scene.lightDir), 0.0);
+    if(sun>0.0 && !isBlocked(pos + nr*2.0, scene.lightDir, 500000.0))
+      ret += albedo*scene.lightColor*(sun*Fd_Lambert*scene.exposure);
+    }
+  return vec4(ret, rayT);
+  }
+
+// Candles and torches are particles and not part of the traced scene: a small flame where their light is
+vec3 lampFlames(const WindowPane p, vec3 start, vec3 dir, float maxDist) {
+  vec3 ret = vec3(0);
+  for(int i=0; i<4; ++i) {
+    if(p.lamps[i]<0.0 || fract(p.lamps[i])<0.25)
+      continue;
+    const LightSource l  = lights[int(p.lamps[i])];
+    const float       at = dot(l.pos-start, dir);
+    if(l.range<=0.0 || at<=0.0 || at>maxDist+10.0)
+      continue;
+    const vec3 hue = l.color/max(max(l.color.r, max(l.color.g, l.color.b)), 1e-4);
+    ret += hue*(2.0*smoothstep(6.0, 1.5, length(l.pos-start-dir*at)));
+    }
+  return ret;
+  }
+
+// The room of the level behind the wall. Nothing beyond the room is shown: the ray ends where it leaves its box
+vec3 realRoom(const WindowPane p, vec3 pos, vec3 view) {
+  const vec3 n    = normalize(vec3(p.normal.x, 0, p.normal.z));
+  const vec3 side = normalize(cross(vec3(0,1,0), n));
+  const vec3 lo   = p.boxLo.xyz, hi = p.boxHi.xyz;
+
+  vec3 d = vec3(dot(view,side), view.y, -dot(view,n));
+  d  += vec3(equal(d, vec3(0)))*1e-4;
+  // behind the wall
+  const float skip = (p.boxLo.w+2.0)/max(d.z, 0.1);
+  const vec3  rel  = pos + view*skip - p.center.xyz;
+  const vec3  o    = vec3(dot(rel,side), rel.y, -dot(rel,n));
+
+  const vec3 plaster = vec3(0.22,0.17,0.11);
+  if(any(lessThan(o.xy, lo.xy)) || any(greaterThan(o.xy, hi.xy)))
+    return litSurface(p, pos + view*skip, n, plaster*0.5); // seen into the side of the window hole
+
+  const vec3  t3   = (mix(lo, hi, greaterThan(d, vec3(0))) - o)/d;
+  const float tBox = max(min(min(t3.x,t3.y),t3.z), 1.0);
+
+  const vec4 hit = traceLevel(p, pos + view*skip, view, tBox, false);
+  const vec3 lit = lampFlames(p, pos + view*skip, view, hit.w>=0.0 ? hit.w : tBox);
+  if(hit.w>=0.0)
+    return hit.rgb + lit;
+  // a gap: a wall of the box stands for what is missing
+  const vec3 nb = t3.x<=min(t3.y,t3.z) ? side*(-sign(d.x)) : (t3.y<=t3.z ? vec3(0,-sign(d.y),0) : n);
+  return litSurface(p, pos + view*(skip+tBox), nb, plaster) + lit;
+  }
+
+// What stands before the outer side of the wall, seen from the room
+vec3 realStreet(const WindowPane p, vec3 pos, vec3 view) {
+  const vec3  n    = normalize(vec3(p.normal.x, 0, p.normal.z));
+  const float skip = (p.boxLo.w+2.0)/max(-dot(view,n), 0.1);
+  const vec4  hit  = traceLevel(p, pos + view*skip, view, 100000.0, true);
+  if(hit.w<0.0)
+    return view.y>-0.02 ? skyColor(view) : skyColor(vec3(0,1,0))*0.15;
+  return mix(skyColor(vec3(view.x, 0, view.z)), hit.rgb, exp(-hit.w/30000.0));
+  }
+#endif
+
 void main() {
   const WindowPane p     = pane[inPane];
   const int        kind  = int(p.center.w);
@@ -183,6 +324,12 @@ void main() {
     glass = 0.9*smoothstep(0.10, 0.20, lum);
 
   vec3 behind;
+#if defined(RAY_QUERY)
+  if(p.boxHi.w>0.0) {
+    behind = kind==WinStreet ? realRoom(p, inPos, view) : realStreet(p, inPos, view);
+    }
+  else
+#endif
   if(kind==WinStreet) {
     const vec3 day = skyColor(vec3(0,1,0))*0.45;
     behind = interior(p, inPos, view, p.normal.w*night, day);

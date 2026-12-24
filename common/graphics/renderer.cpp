@@ -177,6 +177,7 @@ void Renderer::setupSettings() {
                                 ? std::clamp(normals, 0.f, 3.f) : 0.f;
   settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
   settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
+  settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
 #if !defined(__ANDROID__)
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
@@ -436,6 +437,10 @@ bool Renderer::requiresRtScene() const {
   return false;
   }
 
+bool Renderer::hasRealRooms() const {
+  return settings.realWindows && settings.realRooms && !Shaders::inst().windowPaneRq.isEmpty();
+  }
+
 bool Renderer::requiresLightsTree() const {
   if(!Shaders::isLightsTreeSupported())
     return false;
@@ -583,7 +588,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
     heatHaze.clear();
   if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater())
-    windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows); else
+    windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows, hasRealRooms()); else
     windowGlass.clear();
   wview.setSunRays(settings.sunRays);
   Vec4 fadeTarget = {};
@@ -926,7 +931,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     }
   upscale.jitterPhases = settings.fsrEnabled ? Fsr2::jitterPhases(res.w, result.w()) : 8;
 
-  if(requiresRtScene())
+  if(requiresRtScene() || (hasRealRooms() && !windowGlass.isEmpty()))
     wview.updateRtScene();
   wview.updateLights(gameTime);
 
@@ -1028,7 +1033,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("Sun&Moon");
   drawSunMoon(cmd, wview);
-  windowGlass.drawPanes(cmd, fId, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main], sky.viewCldLut, sceneLinear, zbuffer);
+  windowGlass.drawPanes(cmd, fId, wview.sceneGlobals(), sky.viewCldLut, sky.irradianceLut, sceneLinear, zbuffer);
   cmd.setDebugMarker("Translucent");
   wview.drawTranslucent(cmd, fId);
 

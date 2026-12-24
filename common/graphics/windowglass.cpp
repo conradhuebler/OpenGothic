@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "graphics/sceneglobals.h"
 #include "graphics/shaders.h"
 #include "graphics/worldview.h"
 #include "physics/dynamicworld.h"
@@ -47,7 +48,172 @@ WindowGlass::Kind WindowGlass::classify(World& world, const WindowData::Pane& p)
   return walls>=3 ? Room : Street;
   }
 
-void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera, float strength, bool painted) {
+void WindowGlass::look(World& world, size_t i) {
+  auto& s = state[i];
+  auto& p = data->panes[i];
+  s.kind = int8_t(classify(world, p));
+  // how far below the pane the floor is, on the side one looks at
+  const Vec3 from = p.center + p.normal*150.f;
+  const auto down = world.physic()->ray(from, from-Vec3(0,3000,0));
+  s.height = down.hasCol ? std::max(from.y-down.v.y, 0.f) : 400.f;
+  }
+
+// Whether the level has a room behind the wall of a painted window, or, for a window seen from a room, the open.
+// Rays of the physics see faces from their front only
+bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, Behind& out) {
+  Vec3 n(p.normal.x, 0, p.normal.z);
+  if(n.length()<0.8f)
+    return false;
+  n = Vec3::normalize(n);
+  const Vec3 into = n*(-1.f);
+  auto&      phys = *world.physic();
+  const bool room = (kind==Street);
+
+  // the far face of the wall: seen from behind it, close to the pane
+  float wall = -1;
+  for(float d:{70.f, 130.f, 200.f, 300.f}) {
+    const Vec3 q = p.center + into*d;
+    if(world.roomAt(q).empty()==room)
+      continue;
+    const auto hit = phys.ray(q, p.center);
+    if(!hit.hasCol)
+      continue;
+    const float t = Vec3::dotProduct(hit.v-p.center, into);
+    if(t>2.f && t<120.f) {
+      wall = t;
+      break;
+      }
+    }
+  if(wall<0)
+    return false;
+
+  const Vec3 s = p.center + into*(wall+40.f);
+  if(world.roomAt(s).empty()==room)
+    return false;
+  out.wall = wall;
+  out.out  = s;
+  const auto down = phys.ray(s, s-Vec3(0, room ? 500.f : 2000.f, 0));
+  if(!down.hasCol)
+    return false;
+  if(!room)
+    return true;
+
+  const auto up = phys.ray(s, s+Vec3(0,700,0));
+  if(!up.hasCol)
+    return false;
+  float floor = down.v.y - p.center.y;
+  float ceil  = up.v.y   - p.center.y;
+  // the window has to be a window of this room
+  if(floor>-10.f || floor<-420.f || ceil<-10.f || ceil-floor<180.f)
+    return false;
+
+  const Vec3 eye = Vec3(s.x, p.center.y + std::clamp(0.f, floor+60.f, ceil-20.f), s.z);
+  auto reach = [&phys](const Vec3& from, const Vec3& dir, float max) {
+    const auto hit = phys.ray(from, from+dir*max);
+    return hit.hasCol ? (hit.v-from).length() : max;
+    };
+  const float depth = Vec3::dotProduct(eye-p.center, into) + reach(eye, into, 800.f);
+  if(depth-wall<100.f)
+    return false;
+
+  // the room may be wider or higher farther in
+  const Vec3  side  = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n));
+  const Vec3  mid   = eye + into*(0.5f*(depth-wall-40.f));
+  const float left  = std::max(reach(eye, side*(-1.f), 600.f), reach(mid, side*(-1.f), 600.f));
+  const float right = std::max(reach(eye, side,        600.f), reach(mid, side,        600.f));
+  floor = std::min(floor, mid.y - reach(mid, Vec3(0,-1,0), 450.f) - p.center.y);
+  ceil  = std::max(ceil,  mid.y + reach(mid, Vec3(0, 1,0), 450.f) - p.center.y);
+
+  out.lo = Vec3(-left -30.f, floor-25.f, wall);
+  out.hi = Vec3( right+30.f, ceil +25.f, depth+30.f);
+  return true;
+  }
+
+// All windows of the level at once, when it is first looked at
+void WindowGlass::findRooms(World& world) {
+  const auto time = Application::tickCount();
+  roomsKnown = true;
+  size_t painted = 0, street = 0, streetReal = 0, inner = 0, innerReal = 0;
+  for(size_t i=0; i<data->panes.size(); ++i) {
+    auto& p = data->panes[i];
+    if(p.glass || p.style==WindowData::Stained)
+      continue; // real glass shows what is behind it, painted stained glass keeps its picture
+    ++painted;
+    auto& s = state[i];
+    if(s.kind<0)
+      look(world, i);
+    const Kind kind = Kind(s.kind);
+    Behind     b;
+    b.pane  = uint32_t(i);
+    b.found = findRoom(world, p, kind, b);
+    (kind==Street ? street : inner)++;
+    if(!b.found)
+      continue;
+    (kind==Street ? streetReal : innerReal)++;
+    s.behind = int32_t(behind.size());
+    behind.push_back(b);
+    }
+  // The halves of one window: where the rays of one half fail, it shows what the other half has
+  const size_t probed = behind.size();
+  for(size_t i=0; i<data->panes.size(); ++i) {
+    auto& p = data->panes[i];
+    auto& s = state[i];
+    if(p.glass || p.style==WindowData::Stained || s.behind>=0)
+      continue;
+    const Kind kind = Kind(s.kind);
+    for(size_t r=0; r<probed; ++r) {
+      auto&      q = data->panes[behind[r].pane];
+      const Vec3 d = p.center - q.center;
+      if(state[behind[r].pane].kind!=s.kind || d.quadLength()>120.f*120.f || std::abs(d.y)>60.f ||
+         Vec3::dotProduct(p.normal,q.normal)<0.95f || std::abs(Vec3::dotProduct(d,q.normal))>15.f)
+        continue;
+      const Vec3  n     = Vec3::normalize(Vec3(q.normal.x, 0, q.normal.z));
+      const Vec3  side  = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n));
+      const float depth = Vec3::dotProduct(d,n);
+      const Vec3  shift = Vec3(-Vec3::dotProduct(d,side), -d.y, depth);
+      Behind b = behind[r];
+      b.pane  = uint32_t(i);
+      b.wall += depth;
+      b.lo   += shift;
+      b.hi   += shift;
+      s.behind = int32_t(behind.size());
+      behind.push_back(b);
+      (kind==Street ? streetReal : innerReal)++;
+      break;
+      }
+    }
+  Log::i("windows: ",painted," painted panes: a real room behind ",streetReal," of ",street," seen from outside, the real ",
+         "outside behind ",innerReal," of ",inner," seen from a room, ",Application::tickCount()-time," ms");
+  }
+
+// The lamps that stand in the room, or in front of the window of a room, nearest first
+void WindowGlass::chooseLamps(const WorldView& view, const WindowData::Pane& p, Kind kind, Behind& b) const {
+  const Vec3 n    = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
+  const Vec3 side = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n));
+  const Vec3 at   = kind==Street ? p.center - n*(0.5f*(b.lo.z+b.hi.z)) : b.out;
+
+  std::vector<LightGroup::Near> near;
+  view.lights().lightsNear(at, 900.f, near);
+  if(kind==Street) {
+    std::erase_if(near, [&](const LightGroup::Near& l) {
+      const Vec3 rel = l.pos - p.center;
+      const Vec3 at(Vec3::dotProduct(rel,side), rel.y, -Vec3::dotProduct(rel,n));
+      return at.x<b.lo.x-20.f || at.x>b.hi.x+20.f || at.y<b.lo.y-20.f || at.y>b.hi.y+20.f ||
+             at.z<b.lo.z-20.f || at.z>b.hi.z+20.f;
+      });
+    }
+  // burning ones before those that are out
+  std::sort(near.begin(), near.end(), [&at](const LightGroup::Near& a, const LightGroup::Near& b) {
+    if(a.lit!=b.lit)
+      return a.lit;
+    return (a.pos-at).quadLength() < (b.pos-at).quadLength();
+    });
+  b.lit = !near.empty() && near[0].lit;
+  for(size_t i=0; i<4; ++i)
+    b.lamps[i] = i<near.size() ? float(near[i].id) + (near[i].flame ? 0.5f : 0.f) : -1.f;
+  }
+
+void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera, float strength, bool painted, bool rooms) {
   paneGpu.clear();
   vert.clear();
   draws.clear();
@@ -58,6 +224,8 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     data   = d;
     serial = d!=nullptr ? d->serial : 0;
     state.assign(d!=nullptr ? d->panes.size() : 0, State());
+    behind.clear();
+    roomsKnown = false;
     textures.clear();
     if(d!=nullptr)
       for(auto& i:d->textures)
@@ -65,6 +233,10 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     }
   if(data==nullptr || (strength<=0 && !painted))
     return;
+
+  roomsUsed = painted && rooms;
+  if(roomsUsed && !roomsKnown)
+    findRooms(world);
 
   const uint64_t now = Application::tickCount();
   const float    dt  = lastTick==0 ? 0.f : std::min(float(now-lastTick)*0.001f, 0.1f);
@@ -94,12 +266,7 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
   for(auto& i:items) {
     auto& s = state[i.id];
     if(s.kind<0 && looks>0) {
-      auto& p = data->panes[i.id];
-      s.kind = int8_t(classify(world, p));
-      // how far below the pane the floor is, on the side one looks at
-      const Vec3 from = p.center + p.normal*150.f;
-      const auto down = world.physic()->ray(from, from-Vec3(0,3000,0));
-      s.height = down.hasCol ? std::max(from.y-down.v.y, 0.f) : 400.f;
+      look(world, i.id);
       --looks;
       }
     }
@@ -128,7 +295,15 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
         --rays;
       s.sun = lit ? 1.f : 0.f;
       }
-    if(kind!=Backlit && kind!=Real && ((frame+it.id)%32==0 || s.seen+1!=frame))
+    Behind* real = roomsUsed && s.behind>=0 ? &behind[size_t(s.behind)] : nullptr;
+    if(real!=nullptr && (real->lampsAt==0 || (frame+it.id)%64==32)) {
+      chooseLamps(view, p, kind, *real);
+      real->lampsAt = frame;
+      }
+    // a real room is lit by its own lamps, a made up one while somebody keeps a fire behind the window
+    if(real!=nullptr && kind==Street)
+      s.inhabited = real->lit;
+    else if(kind!=Backlit && kind!=Real && ((frame+it.id)%32==0 || s.seen+1!=frame))
       s.inhabited = world.fires().isInhabited(p.center, p.normal, PeopleDist);
     const float to = s.inhabited ? 1.f : 0.f;
     if(s.seen+1!=frame)
@@ -168,6 +343,14 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     g.uvV    = Vec4(p.uvV.x, p.uvV.y, seed, amp);
     g.light  = Vec4(dir.x, dir.y, dir.z, mode);
     g.more   = Vec4(reach, 0, 0, 0);
+    g.boxLo  = Vec4();
+    g.boxHi  = Vec4();
+    g.lamps  = Vec4(-1,-1,-1,-1);
+    if(real!=nullptr) {
+      g.boxLo = Vec4(real->lo.x, real->lo.y, real->lo.z, real->wall);
+      g.boxHi = Vec4(real->hi.x, real->hi.y, real->hi.z, 1);
+      g.lamps = Vec4(real->lamps[0], real->lamps[1], real->lamps[2], real->lamps[3]);
+      }
 
     if(draws.empty() || draws.back().texture!=p.texture)
       draws.push_back({p.texture, uint32_t(paneGpu.size()), 0, uint32_t(vert.size()), 0});
@@ -217,24 +400,37 @@ void WindowGlass::drawLight(Encoder<CommandBuffer>& cmd, uint8_t fId, const Ligh
     }
   }
 
-void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const StorageBuffer& scene, const Attachment& skyLut,
-                            Attachment& color, ZBuffer& depth) {
+void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene, const Attachment& skyLut,
+                            const StorageImage& irradiance, Attachment& color, ZBuffer& depth) {
   if(isEmpty())
     return;
   upload(fId);
   auto& shaders = Shaders::inst();
 
+  // the traced scene is built a frame after it is first asked for
+  const bool traced = roomsUsed && !shaders.windowPaneRq.isEmpty() && !scene.rtScene.tlas.isEmpty() && scene.lights!=nullptr;
+
   cmd.setDebugMarker("Window panes");
   cmd.setFramebuffer({{color, Tempest::Preserve, Tempest::Preserve}}, {depth, Tempest::Preserve, Tempest::Preserve});
-  cmd.setBinding(0, scene);
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, paneSsbo[fId]);
   cmd.setBinding(3, vertSsbo[fId]);
   cmd.setBinding(4, skyLut, Sampler::bilinear(ClampMode::ClampToEdge));
+  if(traced) {
+    cmd.setBinding(5,  *scene.lights);
+    cmd.setBinding(6,  scene.rtScene.tlas);
+    cmd.setBinding(7,  Sampler::bilinear());
+    cmd.setBinding(8,  scene.rtScene.tex);
+    cmd.setBinding(9,  scene.rtScene.vbo);
+    cmd.setBinding(10, scene.rtScene.ibo);
+    cmd.setBinding(11, scene.rtScene.rtDesc);
+    cmd.setBinding(12, irradiance);
+    }
   for(auto& i:draws) {
     if(textures[i.texture]==nullptr)
       continue;
     cmd.setBinding(2, *textures[i.texture], Sampler::trillinear());
-    cmd.setPipeline(shaders.windowPane);
+    cmd.setPipeline(traced ? shaders.windowPaneRq : shaders.windowPane);
     cmd.draw(nullptr, i.firstVert, i.vertexCount);
     }
   }

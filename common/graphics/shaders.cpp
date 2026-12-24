@@ -416,6 +416,12 @@ void Shaders::compileShaders() noexcept {
     pane.setBlendSource  (RenderState::BlendMode::One);
     pane.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
     windowPane = pipeline("window_pane", pane);
+    if(opts.doRayQuery && device.properties().descriptors.nonUniformIndexing) {
+      // the rooms of the level behind painted windows
+      auto vs = shaderSource("window_pane.vert.sprv");
+      auto fs = shaderSource("window_pane_rq.frag.sprv");
+      windowPaneRq = device.pipeline(Triangles, pane, device.shader(vs.data,vs.len), device.shader(fs.data,fs.len));
+      }
 
     // far sides of boxes, so that the camera may stand inside
     RenderState light;

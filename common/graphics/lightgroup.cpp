@@ -271,6 +271,18 @@ void LightGroup::hotLights(const Vec3& camera, float maxDist, std::vector<Hot>& 
     }
   }
 
+void LightGroup::lightsNear(const Vec3& at, float maxDist, std::vector<Near>& out) const {
+  std::lock_guard<std::mutex> guard(sync);
+  for(size_t i=0; i<lightSourceDesc.size(); ++i) {
+    auto& l = lightSourceDesc[i];
+    if((l.position()-at).quadLength()>maxDist*maxDist)
+      continue;
+    // a freed slot has a range of 0 as a lamp that is out, and no preset
+    const bool flame = l.flame()!=LightSource::Flame::None && l.flame()!=LightSource::Flame::Baked;
+    out.push_back({l.position(), uint32_t(i), lightSourceData[i].range>0, flame});
+    }
+  }
+
 void LightGroup::dbgLights(DbgPainter& p) const {
   static bool ddraw=false;
   if(!ddraw)

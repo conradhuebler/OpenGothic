@@ -68,6 +68,15 @@ class LightGroup final {
       };
     void   hotLights(const Tempest::Vec3& camera, float maxDist, std::vector<Hot>& out) const;
 
+    // Lights whose source is not farther than maxDist from a place, burning or not (WindowGlass)
+    struct Near {
+      Tempest::Vec3 pos;
+      uint32_t      id  = 0; // in lightsSsbo
+      bool          lit   = false;
+      bool          flame = false; // a candle, torch or fire burns there
+      };
+    void   lightsNear(const Tempest::Vec3& at, float maxDist, std::vector<Near>& out) const;
+
   private:
     using Vertex = Resources::VertexL;
 
