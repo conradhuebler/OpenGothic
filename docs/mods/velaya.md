@@ -41,10 +41,12 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   Satz stehen. `Npc_ExchangeRoutine` beendet die alte Routine, indem es deren Endzeit auf „jetzt“ setzt. Das
   unmittelbar folgende `AI_StartState` übernahm diese abgelaufene Zeit, der Gesprächszustand endete beim ersten
   Durchlauf. Eine abgelaufene Endzeit wird nicht mehr übernommen (gilt für alle Spiele und Mods).
+- 🤖 **Sprecher reden nicht mehr durcheinander:** Außerhalb des Dialogfensters begann die nächste Zeile eines anderen
+  Sprechers, während die vorige noch lief. Jetzt wartet er (gilt für alle Spiele und Mods).
 
-  Geprüft in Testläufen ab einem Spielstand vor der Brücke, mit protokollierten Zeilen: alle 19 Zeilen werden
-  gesprochen, beide kehren auf ihren Posten zurück. **Nicht geprüft:** der Ton (Testläufe ohne Audio), die späteren
-  Brückengespräche und andere Mods.
+  Beides geprüft in Testläufen ab einem Spielstand vor der Brücke, mit protokollierten Zeilen und Zeiten: alle 19
+  Zeilen werden nacheinander gesprochen, beide kehren auf ihren Posten zurück. **Nicht geprüft:** der Ton (Testläufe
+  ohne Audio), die späteren Brückengespräche und andere Mods.
 
 ## Offen oder gemeldet
 

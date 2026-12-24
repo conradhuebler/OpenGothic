@@ -540,6 +540,9 @@ bool Npc::performOutput(const AiQueue::AiAction &act) {
     return false;
   if(aiOutputBarrier>owner.tickCount() && act.target==this && !isPlayer())
     return false;
+  // A dialog holds the next line back until the last one is over, outside of it only this keeps two speakers apart
+  if(act.act==AI_Output && act.target->aiOutputBarrier>owner.tickCount() && outputPipe==owner.script().openAiOuput())
+    return false;
   if(act.act==AI_Output && act.s0.empty())
     return true; // no text, no sound: only the place in the order of the lines (TRIA_Start of LeGo)
   if(aiPolicy>=NpcProcessPolicy::AiFar)
