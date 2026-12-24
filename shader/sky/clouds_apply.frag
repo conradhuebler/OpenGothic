@@ -27,5 +27,8 @@ void main() {
     if(over>0.35)
       c.rgb = mix(c.rgb, mix(vec3(lum), c.rgb, 0.35/over), low);
     }
+  // by night they would be black holes: the sky shows through them, so they stay a dim blue grey
+  const float night = 1.0 - smoothstep(-0.2, -0.04, scene.sunDir.y);
+  c.a = mix(c.a, 1.0, 0.55*night);
   outColor = vec4(c.rgb*(scene.GSunIntensity*scene.exposure), c.a);
   }

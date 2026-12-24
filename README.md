@@ -57,6 +57,9 @@ Much of it is checked in test runs only, not in long play.
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).
+- **Dusk and horizon:** the afterglow stands where the sun went down, the other side is darker and cool, clouds are
+  lit to match, and sky and clouds reach down to the end of the land (checked by the AI on still pictures, not by a
+  person).
 - **Grass gives way:** grass, ferns and bushes bend away from characters walking through them (`grassBend`, on;
   seen in scripted runs by the AI, not played by a person).
 - **Sun rays:** light shafts in the air through tree crowns, doorways and rock gaps, also with the software ray traced

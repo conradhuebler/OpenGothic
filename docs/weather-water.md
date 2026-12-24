@@ -124,7 +124,7 @@ hängt nicht am Schalter für das Zufallswetter.
   kühl, tief unten der Erdschatten. Der Dunst folgt. Tagsüber unverändert. Die Faktoren sind nach Augenmaß gesetzt.
 - **Wolken bei tiefer Sonne** (`cloudAtDusk`): gegen den hellen Horizont dunkel mit rötlichen dünnen Rändern, auf der
   dunklen Seite heller als der Himmel und von unten angestrahlt. Sie sehen die Sonne etwas länger als der Boden
-  (rund eine halbe Spielstunde nach Sonnenuntergang), danach stumpf blaugrau. Farbige Ränder sind begrenzt.
+  (rund eine halbe Spielstunde nach Sonnenuntergang), danach stumpf blaugrau, nachts halb durchsichtig. Farbige Ränder sind begrenzt.
 - Geprüft von der KI im Spielfenster (Hauptspiel, 3D-Wolken an, Standbilder von 19:00 bis 20:55, zur Sonne und von
   ihr weg, Mittag und bedeckt aus großer Höhe). **Nicht geprüft:** von Menschen, die Morgendämmerung, flache
   Wolkendecke (3D-Wolken aus), Gewitterwolke bei tiefer Sonne, Bildfolgen in Bewegung, Velaya.
