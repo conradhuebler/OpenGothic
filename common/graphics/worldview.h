@@ -26,7 +26,7 @@ class gtime;
 class WorldView {
   public:
     WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coast = nullptr,
-              const RoofMap* roof = nullptr);
+              const RoofMap* roof = nullptr, std::shared_ptr<const FallMap> falls = nullptr);
     ~WorldView();
 
     const LightSource&        mainLight() const;
@@ -76,6 +76,7 @@ class WorldView {
     void setWindStorm(float strength, float gustPhase) { sGlobal.setWindStorm(strength, gustPhase); }
     void setWindAll(bool all) { sGlobal.setWindAll(all); }
     // The waves the scene shows at a point of the sea, nothing without a sea there
+    void setWaterFalls(const Tempest::Vec3& camera) { sGlobal.setWaterFalls(falls.get(), camera); }
     CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;
     float          waterSurfaceOffset(const Tempest::Vec3& pos) const;
     void setSkyIrradiance(const Tempest::Texture2d& t) { sGlobal.skyIrradiance = &t; }
@@ -135,6 +136,7 @@ class WorldView {
     PfxObjects    pfxGroup;
     Landscape     land;
     std::shared_ptr<const CoastMap> coast;
+    std::shared_ptr<const FallMap>  falls;
 
     bool needToUpdateCmd(uint8_t frameId) const;
     void invalidateCmd();

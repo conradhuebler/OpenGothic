@@ -81,6 +81,7 @@ struct SceneDesc {
   float normalMapStrength; // of the normal maps of texture packs, 0 for none
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
+  vec4  waterFalls[6];   // feet of the nearest waterfalls, w: reach of the inflow, 0 for none (FallMap)
   };
 
 struct LightSource {

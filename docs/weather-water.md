@@ -160,5 +160,29 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 ## Lakes and the wind
 
 Waves and ripples of lakes and ponds follow the wind of the weather: half of what the level sets on a calm day, twice
-as much in a gale. The sea keeps its own rule. In- and outflow are not considered: the levels do not say where water
-comes from. State: builds; **not tested** in the game.
+as much in a gale. The sea keeps its own rule. Flowing water and waterfalls: next section. State: builds;
+**not tested** in the game.
+
+## Flowing water and waterfalls 🤖
+
+Part of `waterRipples` and `waterFoam`, no setting of its own.
+
+- **Flowing water** (material of the group water with a moving texture): the ripples drift the way the texture moves
+  and no longer follow the wind. The direction is taken per pixel from how position and texture coordinate change
+  across the screen, so it also works for water made of objects. Speed of the drift: the same everywhere. Where the
+  water falls almost straight down there are no drifting ripples.
+- **Waterfalls into still water:** rings spread from the foot of the fall, with choppy water and foam right under
+  it, fading with distance. The feet are found at load time from the world mesh (`common/graphics/fallmap.cpp`,
+  `shader/water/flow.glsl`): steep polygons with a moving texture, of the group water or with `WFALL`/`WATERFALL` in
+  the name, that meet the level of still water. The shader gets the six nearest within 150 m.
+- **Which worlds have what** (read from the world files): water of the group water that flows only in the Valley of
+  Mines (river) and in the desert of Odyssee; Khorinis, Jharkendar, Velaya and Archolos have none, their streams
+  are either still water or not water to the engine. Waterfalls ending in a pond: Khorinis (12 feet), Velaya (same),
+  Jharkendar (3), Valley of Mines (30), Archolos (58); none found in the desert of Odyssee.
+- **Not implemented:** waterfalls made of objects (vobs) instead of the world mesh; none were found by name in
+  Khorinis, Jharkendar and Velaya. Rivers drawn without the water group keep their look. Waves of the mesh are
+  unchanged.
+- **Cost:** a load-time pass of 1 to 10 ms in its own thread; per water pixel a loop over six entries, more only near
+  a fall and on flowing water. Frame time not measured.
+
+State: builds; feet checked against the world files; **not tested** in the game.

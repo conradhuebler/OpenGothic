@@ -6,6 +6,7 @@
 #include "graphics/dynamic/frustrum.h"
 #include "rtscene.h"
 #include "resources.h"
+#include "graphics/fallmap.h"
 
 class Sky;
 class WorldView;
@@ -43,6 +44,7 @@ class SceneGlobals final {
     void setWorld(const WorldView& wview);
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
+    void setWaterFalls(const FallMap* map, const Tempest::Vec3& camera);
     void setRoof(const RoofMap* map);
     auto roofTexture() const -> const Tempest::Texture2d& { return roofMap.isEmpty() ? Resources::fallbackBlack() : roofMap; }
     void setWetness(float wet, float puddles, float strength) {
@@ -204,6 +206,7 @@ class SceneGlobals final {
       float                           padding1   = 0;
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
       float                           padding2   = 0;
+      Tempest::Vec4                   waterFalls[FallMap::MaxNear] = {}; // see FallMap
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

@@ -229,6 +229,15 @@ void SceneGlobals::setCoast(const CoastMap* map, const Tempest::Vec3& camera) {
   uboGlobalCpu.coastCameraSea  = std::abs(uboGlobalCpu.waterLevel-map->level)<50.f ? s.sea : 0.f;
   }
 
+void SceneGlobals::setWaterFalls(const FallMap* map, const Tempest::Vec3& camera) {
+  if(map!=nullptr) {
+    map->nearest(camera, uboGlobalCpu.waterFalls);
+    return;
+    }
+  for(auto& i:uboGlobalCpu.waterFalls)
+    i = Tempest::Vec4();
+  }
+
 void SceneGlobals::setRoof(const RoofMap* map) {
   if(map==nullptr || map->isEmpty()) {
     roofMap                 = Tempest::Texture2d();

@@ -598,6 +598,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     }
   wview.setSwimmer(swimmer);
   wview.setWaterCoast(settings.waterCoast, camera.originLwc());
+  wview.setWaterFalls(camera.originLwc());
   }
 
 void Renderer::resetViewport(Tempest::Size res, Tempest::Size fullRes) {
