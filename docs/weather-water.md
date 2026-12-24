@@ -167,4 +167,4 @@ comes from. State: builds; **not tested** in the game.
 
 The disc of the risen moon is mirrored in water at night, drawn out into a path by the waves; weaker under clouds and
 for a thin moon. Spider webs that a level adds to the picture are blended instead, and water mirrors the night sky as
-`nightBrightness` says. State: builds; **not tested** in the game.
+`nightBrightness` says. The webs no longer glow (seen by the user in play); the mirrored moon is **not tested**.
