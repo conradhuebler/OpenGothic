@@ -45,6 +45,8 @@ class Vob {
 
     /// zCVob.showVisual and the dynamic collision, a script of a mod changes them (CHANGEVOBCOLLISION of CoM)
     virtual void  setVobVisual(bool show, bool collideDynamic);
+    /// a part of a fire of the world (see Fires): whether it burns, level fades from 0 to 1
+    virtual void  setFire(bool burns, float level);
     virtual float extendedSearchRadius() const;
 
   protected:

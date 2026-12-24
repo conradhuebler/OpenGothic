@@ -2,6 +2,7 @@
 
 #include <Tempest/Log>
 
+#include "world/fires.h"
 #include "world/world.h"
 #include "utils/string_frm.h"
 
@@ -13,6 +14,24 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
   visual.setObjMatrix(viewTransform());
 
   scheme = vob.visual->name;
+
+  // what a script has inserted stays as it is
+  const auto role = (flags & (Flags::Static|Flags::Startup)) ? Fires::visualRole(scheme) : Fires::NoFire;
+  if(role!=Fires::NoFire && visual.isParticles()) {
+    world.fires().add(*this, role);
+    isFire = true;
+    }
+  }
+
+StaticObj::~StaticObj() {
+  if(isFire)
+    world.fires().del(*this);
+  }
+
+void StaticObj::setFire(bool burns, float level) {
+  // particles die out by themselves, a decal has no fade
+  const bool decal = visual.isDecalParticles();
+  visual.setDoused(decal ? level<0.5f : !burns, world, viewTransform());
   }
 
 void StaticObj::setVobVisual(bool show, bool collideDynamic) {

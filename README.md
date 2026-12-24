@@ -79,6 +79,9 @@ Much of it is checked in test runs only, not in long play.
   being lost (`attackBuffer`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
 - **Melee reach:** the hero's blows reach 30 cm further than the distance rule alone, so that a flinching target is
   less often just out of reach for the next blow (`meleeReach`; [docs/comfort.md](docs/comfort.md#hiebweite-meleereach-30-cm)).
+- **Fires only near people:** camp fires, hearths, torches, lamps and candles burn only while a person, orc or goblin
+  is close (`fireRadius`, off; checked by scripted runs, not by a person,
+  [docs/comfort.md](docs/comfort.md#feuer-nur-bei-leuten-fireradius-aus)).
 - **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
   item picture ([docs/comfort.md](docs/comfort.md)).
 - **Interface size:** one setting scales menus, journal, inventory, dialogs and displays, windows and text together

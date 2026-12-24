@@ -9,6 +9,7 @@
 #include "game/serialize.h"
 #include "world/triggers/abstracttrigger.h"
 #include "world/objects/npc.h"
+#include "world/fires.h"
 #include "world/objects/sound.h"
 #include "utils/string_frm.h"
 #include "world.h"
@@ -36,6 +37,8 @@ struct WorldSound::WSound final {
   bool           random         = false;   // comes back after a random pause
   bool           ambient        = false;   // not dampened by walls
   float          volume         = 1.f;
+  float          fire           = 1.f;     // 0 to 1, of a fire that burns or not
+  float          fullVolume     = 1.f;     // of the current effect
   bool           omni           = false;   // louder and quieter with the distance, but from no direction
   Tempest::Vec3  ellipsoid;                // half size of the space it is heard in, 0 for a sphere
   bool           active         = false;
@@ -263,7 +266,28 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
     s.sndEnd   = gtime(24,0);
     }
 
+  if(Fires::soundRole(s.eff0)!=Fires::NoFire)
+    owner.fires().addSound(worldEff.size(), s.pos);
   worldEff.emplace_back(std::move(s));
+  }
+
+void WorldSound::setFireLevel(size_t id, float level) {
+  std::lock_guard guard(sync);
+  if(id>=worldEff.size())
+    return;
+  auto& s = worldEff[id];
+  s.fire = level;
+  if(s.current.isEmpty())
+    return;
+  if(level>0) {
+    s.current.setVolume(s.fullVolume*level);
+    return;
+    }
+  // like a trigger that stops it, but the sound stays switched on
+  s.current.val->active = false;
+  s.current.val->loop   = false;
+  s.current.val->eff    = Tempest::SoundEffect();
+  s.current             = Sound();
   }
 
 Sound WorldSound::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range) {
@@ -368,7 +392,7 @@ void WorldSound::tick(Npc& player) {
     i.current.setLooping(false);
     i.current = Sound();
 
-    if(i.restartTimeout>owner.tickCount() && !i.loop)
+    if((i.restartTimeout>owner.tickCount() && !i.loop) || i.fire<=0)
       continue;
 
     if(!isInListenerRange(i.pos,i.sndRadius))
@@ -388,6 +412,9 @@ void WorldSound::tick(Npc& player) {
 
     i.current        = Gothic::inst().emitWorldSound(T_Vob, name, i.pos, i.sndRadius, false, i.volume, &owner);
     i.current.setAmbient(i.ambient);
+    i.fullVolume = i.current.volume();
+    if(i.fire<1)
+      i.current.setVolume(i.fullVolume*i.fire);
     i.current.setPosition(i.sourceFor(plPos));
     i.restartTimeout = owner.tickCount() + (i.random ? i.pause() : i.delay);
 

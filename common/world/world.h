@@ -14,6 +14,7 @@
 #include "graphics/meshobjects.h"
 #include "game/gamescript.h"
 #include "physics/dynamicworld.h"
+#include "fires.h"
 #include "worldobjects.h"
 #include "worldsound.h"
 #include "zonefog.h"
@@ -90,6 +91,7 @@ class World final {
 
     WorldView*           view()     const { return wview.get();    }
     WorldSound*          sound()          { return &wsound;        }
+    Fires&               fires()          { return fireVobs;       }
     DynamicWorld*        physic()   const { return wdynamic.get(); }
     GlobalEffects*       globalFx() const { return globFx.get();   }
     const ZoneFog&       zoneFog()  const { return fogZones;       }
@@ -270,6 +272,7 @@ class World final {
     std::unique_ptr<DynamicWorld>         wdynamic;
     std::unique_ptr<WorldView>            wview;
     std::unique_ptr<GlobalEffects>        globFx;
+    Fires                                 fireVobs{*this}; // before wobj: its vobs leave it when they die
     WorldSound                            wsound;
     ZoneFog                               fogZones;
     WorldObjects                          wobj;

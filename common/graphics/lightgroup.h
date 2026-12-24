@@ -27,6 +27,7 @@ class LightGroup final {
         void     setPosition(const Tempest::Vec3& p);
 
         void     setEnabled(bool e);
+        void     setDim(float d);
 
         void     setRange (float r);
         void     setColor (const Tempest::Vec3& c);

@@ -107,6 +107,16 @@ void LightGroup::Light::setEnabled(bool e) {
   owner->markAsDurty(id);
   }
 
+void LightGroup::Light::setDim(float d) {
+  if(owner==nullptr)
+    return;
+  auto& data = owner->lightSourceDesc[id];
+  data.setDim(d);
+
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
+  owner->markAsDurty(id);
+  }
+
 void LightGroup::Light::setRange(float r) {
   if(owner==nullptr)
     return;
@@ -371,8 +381,8 @@ const zenkit::LightPreset& LightGroup::findPreset(std::string_view preset) const
 LightGroup::LightSsbo LightGroup::mkSsbo(const LightSource& l, size_t id) const {
   LightSsbo ssbo;
   ssbo.pos   = l.position();
-  ssbo.color = l.currentColor();
-  ssbo.range = l.isEnabled() ? clampRange(l.currentRange()) : 0;
+  ssbo.color = l.currentColor()*l.dim();
+  ssbo.range = l.isEnabled() && l.dim()>0 ? clampRange(l.currentRange()) : 0;
   if(l.flame()==LightSource::Flame::None || ssbo.range<=0)
     return ssbo;
 

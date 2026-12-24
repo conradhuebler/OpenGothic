@@ -41,6 +41,8 @@ class LightSource final {
     void                 setRange(const std::vector<float>& rangeAniScale, float base, float fps, bool smooth);
 
     void                 setEnabled(bool e);
+    void                 setDim(float d) { dimming = d; } // part of the brightness, a fire fades
+    float                dim() const     { return dimming; }
 
     void                 update(uint64_t time);
     bool                 isDynamic() const;
@@ -79,6 +81,7 @@ class LightSource final {
     float              curRgn = 0;
 
     bool               enable = true;
+    float              dimming = 1;
     Flame              flameKind = Flame::None;
     float              flameSz   = 1;
   };

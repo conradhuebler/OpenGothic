@@ -2,6 +2,7 @@
 
 #include <cctype>
 
+#include "world/fires.h"
 #include "world/objects/lensflare.h"
 #include "world.h"
 
@@ -12,6 +13,7 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     return;
 #endif
 
+  gameVob  = (flags & (Flags::Static|Flags::Startup))!=Flags::None;
   light    = world.addLight(vob);
   preset   = vob.preset;
   range    = vob.range;
@@ -37,7 +39,8 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     return;
     }
 
-  glow = LensFlare::mkGlow(world, vob.lensflare_fx, transform());
+  glow    = LensFlare::mkGlow(world, vob.lensflare_fx, transform());
+  hasGlow = !glow.isEmpty();
 
   if(vob.is_static && !vob.on) {
     //light.setEnabled(false);
@@ -63,6 +66,20 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     // unmotivated light blobs in old-mine ("MINE_DARK"/"MINE_DARKLIGHT")
     light.setEnabled(false);
     }
+  }
+
+VobLight::~VobLight() {
+  if(isFire)
+    world.fires().del(*this);
+  }
+
+void VobLight::setFire(bool, float level) {
+  light.setDim(level);
+  if(!hasGlow || glow.isEmpty()==(level<0.5f))
+    return;
+  if(level<0.5f)
+    glow = PfxEmitter(); else
+    glow = LensFlare::mkGlow(world, flare, transform());
   }
 
 static bool has(std::string_view s, std::initializer_list<const char*> words) {
@@ -101,16 +118,26 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
     else if(warmFlicker)
       f = range<450.f ? Flame::Lamp : Flame::Torch;
     }
+  // for Fires: a flame one can see makes a fire; other fire light belongs to a flame close by. Crystals flicker warm too
+  const bool firePreset = has(preset, {"FIRE","FEUER","FACKEL","TORCH"});
+  auto       role       = Fires::NoFire;
+  if((byVisual && f!=Flame::None) || (firePreset && !isStatic))
+    role = Fires::Flame;
+  else if(firePreset || warmFlicker || f==Flame::Torch)
+    role = Fires::Extra;
   if(f==Flame::None && isStatic)
     f = Flame::Baked;
-  if(f==Flame::None)
-    return;
   if(isStatic && dynamicSibling && byVisual) {
     // the baked light of a flame that has a dynamic one as well: both lit would count the flame twice
     light.setEnabled(false);
     return;
     }
-  light.setFlame(f, range);
+  if(gameVob && role!=Fires::NoFire && !isFire) {
+    world.fires().add(*this, role);
+    isFire = true;
+    }
+  if(f!=Flame::None)
+    light.setFlame(f, range);
   }
 
 void VobLight::moveEvent() {
