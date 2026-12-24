@@ -123,8 +123,46 @@ QStringList Config::valueKeys() const {
   return ret;
   }
 
+int Config::preset() const {
+  for(int level=0; level<Options::levels().size(); ++level) {
+    bool match = true;
+    for(auto& i:Options::presets()) {
+      const int want = i.value[level];
+      if(QLatin1String(i.key)==QLatin1String("giMethod")) {
+        // without any choice of a light there is nothing that differs
+        for(auto v:lights)
+          match &= v.toInt(-1)==want;
+        }
+      else if(Options::isPatch(i.key)) {
+        match &= patch(i.key)==(want!=0);
+        }
+      else {
+        // the SSAO is on unless something has set it
+        const double found = values[i.key].toDouble(QLatin1String(i.key)==QLatin1String("zCloudShadowScale") ? 1 : 0);
+        match &= i.strength ? (found!=0)==(want!=0) : found==want;
+        }
+      }
+    if(match)
+      return level;
+    }
+  return -1;
+  }
+
+void Config::applyPreset(int level) {
+  for(auto& i:Options::presets()) {
+    const int want = i.value[level];
+    if(QLatin1String(i.key)==QLatin1String("giMethod"))
+      lights = {{"*", want}};
+    else if(Options::isPatch(i.key))
+      setPatch(i.key,want!=0);
+    else if(!(i.strength && want!=0 && values[i.key].toDouble()!=0))
+      setValue(i.key,want);
+    }
+  }
+
 int Config::light(const QString& mod) const {
-  const int method = lights[mod].toInt(-1);
+  // "*" is what a preset chose for every mod without a choice of its own
+  const int method = lights[lights.contains(mod) ? mod : QString("*")].toInt(-1);
   return method>=0 && method<=4 ? method : -1;
   }
 

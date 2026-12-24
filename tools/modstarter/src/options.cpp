@@ -61,6 +61,7 @@ const QVector<Default>& Options::patches() {
     {"footIk",         true },
     {"moveLean",       true },
     {"lookAtPeople",   true },
+    {"cloudsSkipHidden",false},
     };
   return ret;
   }
@@ -113,6 +114,32 @@ const QVector<Default>& Options::values() {
     {"invMaxColumns",        5       },
     {"itemPreviewSize",      50      },
     };
+  return ret;
+  }
+
+// As in common/ui/modoptions.cpp and scripts/modstarter.py
+const QVector<Preset>& Options::presets() {
+  static const QVector<Preset> ret = {
+    {"drawDistance",      {100,  300,  500}},
+    {"clouds3d",          {0,    0,    1  }},
+    {"sunRays",           {0,    100,  100}, true},
+    {"lowClouds",         {0,    100,  100}, true},
+    {"groundFog",         {0,    100,  100}, true},
+    {"giMethod",          {0,    0,    4  }},
+    {"zCloudShadowScale", {0,    1,    1  }},
+    {"bloom",             {0,    1,    1  }},
+    {"sharpen",           {0,    1,    1  }},
+    {"heatHaze",          {0,    100,  100}, true},
+    {"bumpMapping",       {0,    1,    1  }},
+    {"normalMaps",        {0,    1,    1  }},
+    {"realWindows",       {0,    0,    0  }},
+    {"stainedGlass",      {0,    100,  100}, true},
+    };
+  return ret;
+  }
+
+const QStringList& Options::levels() {
+  static const QStringList ret = {"low", "medium", "high"};
   return ret;
   }
 
@@ -225,6 +252,7 @@ const QVector<Page>& Options::pages() {
       {T("Himmel"), {
         {"cloudsFromSky",   Kind::Switch, T("Spielwolken"), T("Die Wolken bekommen ihre Form aus den Himmelsbildern des Spiels.")},
         {"clouds3d",        Kind::Switch, T("3D-Wolken"), T("Wolken mit Höhe und Tiefe, was Leistung kostet.")},
+        {"cloudsSkipHidden",Kind::Switch, T("Verdeckte Wolken sparen"), T("Wolken hinter dem Land seltener berechnen: schneller, Himmel leicht anders."), "clouds3d"},
         {"lowClouds",    Kind::Range,  T("Tiefe Wolken"), T("Wolken über Tälern und am Horizont; 0 für keine."), nullptr, steps(0,200,10), T(" %")},
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke des bläulichen Dunsts in der Ferne."), nullptr, steps(0,200,10), T(" %")},
         {"fogStrength",  Kind::Range,  T("Nebeldichte"), T("Dichte von Nebel und Regendunst; 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
@@ -264,7 +292,8 @@ bool Options::isPatch(const QString& key) {
   }
 
 QString Options::section(const QString& key) {
-  static const QStringList engine = {"bumpMapping", "waterRipples", "waterFoam", "waterCoast", "waveSwim", "giMethod"};
+  static const QStringList engine = {"bumpMapping", "waterRipples", "waterFoam", "waterCoast", "waveSwim", "giMethod",
+                                     "zCloudShadowScale"};
   if(key=="invMaxColumns")
     return "GAME";
   return engine.contains(key) ? "ENGINE" : "PATCHES";

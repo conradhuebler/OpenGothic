@@ -6,6 +6,8 @@
   modstarter.py start <key> [args]   start one, extra args go to OpenGothic
   modstarter.py add-game <dir>       add a Gothic installation
   modstarter.py add-spine <dir>      add a Spine "mods" folder
+  modstarter.py preset [low|medium|high]
+                                     show or set the quality preset
   modstarter.py freeze               play with a copy of the current build, unaffected by later builds
   modstarter.py gaps [key]           what the mods asked for and did not get while playing
 
@@ -74,19 +76,20 @@ PATCHES = {
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
     "lookAtPeople": "Figuren: sehen den Sprechenden oder den Helden an",
+    "cloudsSkipHidden": "Grafik: 3D-Wolken hinter dem Land seltener berechnen (schneller, Himmel leicht anders)",
 }
 
 # Off until switched on
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
-            "smoothCollision", "freeAimAll", "realWindows"}
+            "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
 
 # Switches the engine reads from another section than [PATCHES]
 SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENGINE",
-            "waterCoast": "ENGINE", "waveSwim": "ENGINE", "invMaxColumns": "GAME"}
+            "waterCoast": "ENGINE", "waveSwim": "ENGINE", "invMaxColumns": "GAME", "zCloudShadowScale": "ENGINE"}
 
 # Settings of the patches with their defaults
 VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
@@ -118,10 +121,23 @@ GROUPS = {
     "Licht und Feuer": ["moonPhases"],
     "Fenster und Relief": ["realWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples"],
-    "Himmel": ["cloudsFromSky", "clouds3d"],
+    "Himmel": ["cloudsFromSky", "clouds3d", "cloudsSkipHidden"],
     "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer"],
     "Wetter": ["weather"],
 }
+
+# Quality presets as in the mod options of the game, see docs/performance.md: low, medium, high
+PRESETS = {
+    "drawDistance": (100, 300, 500), "clouds3d": (0, 0, 1), "sunRays": (0, 100, 100), "lowClouds": (0, 100, 100),
+    "groundFog": (0, 100, 100), "giMethod": (0, 0, 4), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
+    "sharpen": (0, 1, 1), "heatHaze": (0, 100, 100), "bumpMapping": (0, 1, 1), "normalMaps": (0, 1, 1),
+    "realWindows": (0, 0, 0), "stainedGlass": (0, 100, 100),
+}
+LEVELS = {"low": "Niedrig", "medium": "Mittel", "high": "Hoch"}
+# A preset only turns these off or on again, a strength other than 0 is a matter of taste and stays
+STRENGTHS = {"sunRays", "lowClouds", "groundFog", "heatHaze", "stainedGlass"}
+# Written only once a preset or the game has set them, the engine picks their default by the graphics card
+UNSET = {"zCloudShadowScale": 1}
 
 # Ray traced indirect light (-gi), selectable per mod
 LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
@@ -324,7 +340,35 @@ def patch_folders(cfg):
 
 
 def light_of(cfg, mod):
-    return cfg["light"].get(mod.key, LIGHT_DEFAULTS.get(mod.key))
+    # "*" is what a preset chose for every mod without a choice of its own
+    return cfg["light"].get(mod.key, cfg["light"].get("*", LIGHT_DEFAULTS.get(mod.key)))
+
+
+def apply_preset(cfg, level):
+    for key, wanted in PRESETS.items():
+        value = wanted[list(LEVELS).index(level)]
+        if key == "giMethod":
+            cfg["light"] = {"*": value}
+        elif key in PATCHES:
+            cfg["patches"][key] = bool(value)
+        elif not (key in STRENGTHS and value and cfg["values"].get(key)):
+            cfg["values"][key] = value
+
+
+def preset_of(cfg):
+    """The preset the settings match, or None."""
+    for index, level in enumerate(LEVELS):
+        def matches(key, value):
+            if key == "giMethod":
+                # without any choice of a light there is nothing that differs
+                return all(light == value for light in cfg["light"].values())
+            if key in PATCHES:
+                return bool(cfg["patches"].get(key)) == bool(value)
+            found = cfg["values"].get(key, UNSET.get(key, 0))
+            return bool(found) == bool(value) if key in STRENGTHS else found == value
+        if all(matches(key, wanted[index]) for key, wanted in PRESETS.items()):
+            return level
+    return None
 
 
 def ini_settings(cfg, mod):
@@ -362,6 +406,8 @@ def adopt_settings(cfg):
         except ValueError:
             continue
         found = {}
+        if ini and ini.has_option("ENGINE", "zCloudShadowScale"):
+            written.setdefault("ENGINE.zCloudShadowScale", None)
         for name, old in written.items():
             section, key = name.split(".", 1)
             text = ini.get(section, key, fallback=None) if ini else None
@@ -478,6 +524,13 @@ def window(cfg):
     options.addWidget(in_window)
     options.addWidget(marvin)
     options.addStretch()
+    options.addWidget(QtWidgets.QLabel("Qualität:"))
+    quality = QtWidgets.QComboBox()
+    quality.addItem("Eigene", None)
+    for level, text in LEVELS.items():
+        quality.addItem(text, level)
+    quality.setToolTip("Stellt alles, was Leistung kostet, auf einmal ein; danach einzeln änderbar.")
+    options.addWidget(quality)
     light = QtWidgets.QComboBox()
     for value, text in LIGHT.items():
         light.addItem(text, value)
@@ -486,6 +539,14 @@ def window(cfg):
     tabs = QtWidgets.QTabWidget()
     boxes = {}
     numbers = {}
+
+    def show_preset():
+        quality.setCurrentIndex(quality.findData(preset_of(cfg)) if preset_of(cfg) else 0)
+
+    def save():
+        save_config(cfg)
+        show_preset()
+
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
              "seaStrength": ("Seegang durch Wetter und Dünung:", 0, 200, 1, " %"),
              "interfaceSize": ("Oberflächengröße:", 70, 250, 10, " %"),
@@ -511,7 +572,7 @@ def window(cfg):
     def add_switch(column, name):
         box = QtWidgets.QCheckBox(PATCHES[name])
         box.setChecked(bool(cfg["patches"].get(name)))
-        box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save_config(cfg)))
+        box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save()))
         column.addWidget(box)
         boxes[name] = box
 
@@ -522,7 +583,7 @@ def window(cfg):
         box.setSingleStep(step)
         box.setSuffix(unit)
         box.setValue(int(cfg["values"].get(name, VALUES[name])))
-        box.valueChanged.connect(lambda value, name=name: (cfg["values"].update({name: value}), save_config(cfg)))
+        box.valueChanged.connect(lambda value, name=name: (cfg["values"].update({name: value}), save()))
         row = QtWidgets.QHBoxLayout()
         row.addWidget(QtWidgets.QLabel(text))
         row.addWidget(box)
@@ -577,12 +638,9 @@ def window(cfg):
         mod = selected()
         if mod:
             cfg["light"][mod.key] = list(LIGHT)[index]
-            save_config(cfg)
+            save()
 
-    def sync(*_):
-        """Show what was changed in the game meanwhile."""
-        if app.applicationState() != QtCore.Qt.ApplicationActive or not adopt_settings(cfg):
-            return
+    def show_settings():
         for widget in [*boxes.values(), *numbers]:
             widget.blockSignals(True)
         for name, box in boxes.items():
@@ -593,7 +651,23 @@ def window(cfg):
             widget.blockSignals(False)
         show_colour(cfg["values"]["logColor"])
         show_light()
+        show_preset()
 
+    def sync(*_):
+        """Show what was changed in the game meanwhile."""
+        if app.applicationState() == QtCore.Qt.ApplicationActive and adopt_settings(cfg):
+            show_settings()
+
+    def set_preset(index):
+        level = quality.itemData(index)
+        if level:
+            adopt_settings(cfg)
+            apply_preset(cfg, level)
+            save_config(cfg)
+            show_settings()
+
+    quality.activated.connect(set_preset)
+    show_preset()
     app.applicationStateChanged.connect(sync)
     table.currentItemChanged.connect(show_light)
     light.activated.connect(set_light)
@@ -654,6 +728,13 @@ def main(argv):
     if command == "list":
         for mod in find_mods(cfg):
             print(f"{mod.key:24} {mod.title} {mod.version}  [{mod.overlay or mod.game}]")
+    elif command == "preset":
+        if rest:
+            if rest[0] not in LEVELS:
+                sys.exit(f"unknown preset: {rest[0]}")
+            apply_preset(cfg, rest[0])
+            save_config(cfg)
+        print(preset_of(cfg) or "custom")
     elif command == "freeze":
         print("eingefroren:", freeze(cfg))
     elif command == "gaps":

@@ -725,18 +725,31 @@ void GameMenu::initModPage() {
   constexpr int top=1650, bottom=6700;
   if(page==nullptr) {
     // two columns, the game on the left, its looks on the right
+    auto&      opt  = ModOptions::quality();
+    const auto hint = ModOptions::help(opt);
+    add("OPENGOTHIC_MODOPTION_quality_LABEL",UiText::tr(opt.title),hint,1500,1500,3000,500,
+        Flag::SELECTABLE|Flag::EFFECTS).row=&opt;
+    auto& preset=add("OPENGOTHIC_MODOPTION_quality","",hint,4700,1620,2500,350,Flag(0));
+    preset.handle->fontname=valueFont;
+    preset.handle->type    =zenkit::MenuItemType::CHOICEBOX;
+    preset.handle->on_chg_set_option_section="PATCHES";
+    preset.handle->on_chg_set_option        =opt.key;
+    preset.option=&opt;
+    preset.row   =&opt;
+    updateItem(preset);
+
     static const char* headings[] = {"Playing","Picture and world"};
     for(int column=0; column<2; ++column) {
       const int x=column*4096;
-      add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,1650,4096,500,Flag::CENTERED).handle->fontname=valueFont;
-      int y=2250;
+      add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,2050,4096,500,Flag::CENTERED).handle->fontname=valueFont;
+      int y=2550;
       for(auto& p:ModOptions::pages()) {
         if(p.column!=column)
           continue;
         auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),x,y,4096,500,Flag::SELECTABLE|Flag::CENTERED);
         item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
         item.handle->on_sel_action_s[0]=p.menu;
-        y+=530;
+        y+=500;
         }
       }
     }
@@ -1523,6 +1536,11 @@ void GameMenu::requestDeleteSave(std::string_view hint) {
 
 void GameMenu::onTick() {
   update();
+
+  // the pages below this one change what the preset is matched against
+  for(auto& i:hItems)
+    if(i.handle!=nullptr && i.option!=nullptr && i.option->kind==ModOptions::Kind::Preset)
+      updateItem(i);
 
   const float scale = menuScale();
   const float fx    = 640.0f * scale;

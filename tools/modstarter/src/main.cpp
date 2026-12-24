@@ -8,6 +8,7 @@
 
 #include <cstdio>
 
+#include "options.h"
 #include "starter.h"
 #include "ui/mainwindow.h"
 
@@ -19,6 +20,8 @@ static const char* Usage =
   "  opengothic-modstarter start <key> [args]   start one, extra args go to OpenGothic\n"
   "  opengothic-modstarter add-game <dir>       add a Gothic installation\n"
   "  opengothic-modstarter add-spine <dir>      add a Spine \"mods\" folder\n"
+  "  opengothic-modstarter preset [low|medium|high]\n"
+  "                                             show or set the quality preset\n"
   "  opengothic-modstarter freeze               play with a copy of the current build, unaffected by later builds\n"
   "  opengothic-modstarter gaps [key]           what the mods asked for and did not get while playing\n";
 
@@ -65,6 +68,18 @@ static int command(const QStringList& args) {
     }
   if(name=="gaps") {
     print(Starter::gapText(Starter::gaps(cfg,args.value(1))));
+    return 0;
+    }
+  if(name=="preset") {
+    if(args.size()>1) {
+      const int level = Options::levels().indexOf(args[1]);
+      if(level<0)
+        return fail("unknown preset: "+args[1]);
+      cfg.applyPreset(level);
+      if(!cfg.save())
+        return fail("not writable: "+Config::path());
+      }
+    print(cfg.preset()<0 ? QString("custom") : Options::levels()[cfg.preset()]);
     return 0;
     }
   if(name=="freeze") {

@@ -22,6 +22,49 @@ static const struct { int rgb; const char* name; } colors[] = {
   {0x70B8FF, "Blue"},
   };
 
+// What the quality presets set, see docs/performance.md. Where a strength is a matter of taste, a preset only turns
+// the effect off or on again, and leaves a strength that is not 0 as it is
+static const struct { const char* section; const char* key; int value[3]; bool strength = false; } presets[] = {
+  // key                                low  medium  high
+  {"PATCHES", "drawDistance",         {100,  300,    500}},
+  {"PATCHES", "clouds3d",             {0,    0,      1  }},
+  {"PATCHES", "sunRays",              {0,    100,    100}, true},
+  {"PATCHES", "lowClouds",            {0,    100,    100}, true},
+  {"PATCHES", "groundFog",            {0,    100,    100}, true},
+  {"ENGINE",  "giMethod",             {0,    0,      4  }},
+  {"ENGINE",  "zCloudShadowScale",    {0,    1,      1  }}, // SSAO, in the graphics menu of the game
+  {"PATCHES", "bloom",                {0,    1,      1  }},
+  {"PATCHES", "sharpen",              {0,    1,      1  }},
+  {"PATCHES", "heatHaze",             {0,    100,    100}, true},
+  {"ENGINE",  "bumpMapping",          {0,    1,      1  }, true},
+  {"PATCHES", "normalMaps",           {0,    1,      1  }},
+  {"PATCHES", "realWindows",          {0,    0,      0  }},
+  {"PATCHES", "stainedGlass",         {0,    100,    100}, true},
+  };
+
+static int currentPreset() {
+  for(int level=0; level<3; ++level) {
+    bool match = true;
+    for(auto& i:presets) {
+      const float value = Gothic::settingsGetF(i.section,i.key);
+      const int   want  = i.value[level];
+      match &= i.strength ? (value!=0.f)==(want!=0) : value==float(want);
+      }
+    if(match)
+      return level;
+    }
+  return -1;
+  }
+
+static void applyPreset(int level) {
+  for(auto& i:presets) {
+    const int want = i.value[level];
+    if(i.strength && want!=0 && Gothic::settingsGetF(i.section,i.key)!=0.f)
+      continue;
+    Gothic::settingsSetI(i.section,i.key,want);
+    }
+  }
+
 static std::vector<int> steps(int from, int to, int step) {
   std::vector<int> ret;
   for(int i=from; i<=to; i+=step)
@@ -33,6 +76,12 @@ static std::vector<int> steps(int from, int to, int step) {
 static Option under(const char* master, Option opt) {
   opt.needs = master;
   return opt;
+  }
+
+const Option& ModOptions::quality() {
+  static const Option ret = {"quality", "", Kind::Preset, "Quality",
+                             "Sets what costs speed all at once; each can still be changed afterwards."};
+  return ret;
   }
 
 const std::vector<Page>& ModOptions::pages() {
@@ -93,7 +142,7 @@ const std::vector<Page>& ModOptions::pages() {
       under("splash", {"splashEnemies",  P, Kind::Range, "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)}),
       under("splash", {"splashDistance", P, Kind::Range, "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
+    {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur, sharpness and heat haze.", {
       {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},
       {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
       under("bloom", {"bloomStrength", P, Kind::Range, "Bloom strength", "How strongly bright surfaces glow.", percent, " %"}),
@@ -102,8 +151,9 @@ const std::vector<Page>& ModOptions::pages() {
       under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
       {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
       under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
+      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and fire", "Nights, moonlight, candles and fires.", {
+    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and fire", "Days, nights, moonlight, candles and fires.", {
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night, where 100 % is the game and less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
@@ -112,9 +162,9 @@ const std::vector<Page>& ModOptions::pages() {
       {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
-      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
       {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing; Default follows GI in the graphics menu.", {-1,0,1,2,3,4}, "",
        "Default|Off|Method 1|Method 2|Method 3|Method 4"},
+      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       }},
     {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass and relief.", {
       {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
@@ -132,11 +182,11 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Clouds, haze, fog and sun.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth, at the cost of speed."},
+      under("clouds3d", {"cloudsSkipHidden", P, Kind::Switch, "Skip hidden clouds", "Clouds behind land are marched less often: faster, the sky differs a little."}),
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
       {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
-      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
       under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
       }},
@@ -238,6 +288,18 @@ State ModOptions::read(const Option& opt) {
       ret.text   = UiText::tr(opt.names);
       value      = std::clamp(Gothic::settingsGetI(opt.section,opt.key),opt.values.front(),opt.values.back());
       break;
+    case Kind::Preset: {
+      // custom is only listed while no preset matches
+      value = currentPreset();
+      if(value<0) {
+        ret.values = {-1,0,1,2};
+        ret.text   = UiText::tr("Custom|Low|Medium|High");
+        } else {
+        ret.values = {0,1,2};
+        ret.text   = UiText::tr("Low|Medium|High");
+        }
+      break;
+      }
     case Kind::Color: {
       value = readColor(opt);
       for(auto& c:colors) {
@@ -264,6 +326,11 @@ void ModOptions::write(const Option& opt, State& state, int index) {
     return;
   state.index = index;
   const int value = state.values[size_t(index)];
+  if(opt.kind==Kind::Preset) {
+    if(value>=0)
+      applyPreset(value);
+    return;
+    }
   if(opt.kind==Kind::Color) {
     char hex[16] = "off";
     if(value!=NoColor)

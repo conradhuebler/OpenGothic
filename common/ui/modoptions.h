@@ -13,6 +13,7 @@ namespace ModOptions {
     Range,  // slider over values
     Choice, // values with names
     Color,  // RRGGBB or off
+    Preset, // sets many keys at once, see quality()
     };
 
   struct Option {
@@ -40,6 +41,8 @@ namespace ModOptions {
   inline constexpr std::string_view MenuName = "OPENGOTHIC_MODOPTIONS";
 
   const std::vector<Page>& pages();
+  // Low, medium or high for everything that costs speed, or custom; stands above the list of pages
+  const Option&            quality();
   const Page*              find(std::string_view menu);
   bool                     isMenu(std::string_view menu);
 

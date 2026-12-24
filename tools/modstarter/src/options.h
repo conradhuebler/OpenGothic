@@ -46,6 +46,16 @@ namespace Options {
     QStringList numbers;
     };
 
+  // A key of the quality presets; a strength is only turned off or on again, one other than 0 stays
+  struct Preset {
+    const char* key;
+    int         value[3]; // low, medium, high
+    bool        strength = false;
+    };
+
+  const QVector<Preset>&     presets();
+  // Names of the presets for the command line
+  const QStringList&         levels();
   const QVector<Page>&       pages();
   // Both in the order the Python starter writes them
   const QVector<Default>&    patches();

@@ -91,6 +91,8 @@ bool Starter::adoptSettings(Config& cfg) {
     Files::readFile(work+"/"+Written,data);
     auto written = QJsonDocument::fromJson(data).object();
     bool found   = false;
+    if(ini.has("ENGINE","zCloudShadowScale") && !written.contains("ENGINE.zCloudShadowScale"))
+      written["ENGINE.zCloudShadowScale"] = QJsonValue();
     for(auto& name:written.keys()) {
       const auto section = name.section('.',0,0);
       const auto key     = name.section('.',1);

@@ -1,4 +1,5 @@
 #include <QAbstractButton>
+#include <QComboBox>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -21,6 +22,7 @@ class WindowTest : public QObject {
 
     void settingsKeepForeignChanges();
     void weatherStaysWithinHundred();
+    void qualityPreset();
     void gameEndsWithError();
     void engineMissing();
     void backupComesBack();
@@ -115,6 +117,24 @@ void WindowTest::weatherStaysWithinHundred() {
   auto rain = row<QSlider>(view,"[PATCHES] weatherRain");
   rain->setValue(rain->maximum());
   QCOMPARE(saved("values","weatherRain").toInt(),45); // six kinds, gales take 5 %, April 10 %
+  }
+
+void WindowTest::qualityPreset() {
+  Store        store;
+  SettingsPage view(store,page("graphics"));
+  auto         quality = view.findChild<QComboBox*>("quality");
+  auto         bloom   = row<QAbstractButton>(view,"[PATCHES] bloom");
+  QVERIFY(quality!=nullptr);
+  QCOMPARE(quality->currentIndex(),0); // the defaults are none of the three
+
+  store.change([](Config& cfg) { cfg.setValue("sunRays",150); });
+  emit quality->activated(3);
+  QCOMPARE(quality->currentIndex(),3);
+  QVERIFY(bloom->isChecked());
+  QCOMPARE(saved("values","sunRays").toInt(),150);
+  QCOMPARE(saved("light","*").toInt(),4);
+  bloom->click();
+  QCOMPARE(quality->currentIndex(),0);
   }
 
 void WindowTest::gameEndsWithError() {

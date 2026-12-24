@@ -107,6 +107,18 @@ def main(binary):
             run("start", "archolos")
             run("start", "gothicgame-7")
             run("start", "velaya")
+            for level in ("low", "high", "medium"):
+                run("preset", level)
+                run("start", "na", "-window")
+                run("preset")
+            # a strength set by hand stays, the light of one mod can differ
+            ini = root / "work" / "na" / "Gothic.ini"
+            ini.write_text(ini.read_text().replace("sunRays=100", "sunRays=150").replace("giMethod=0", "giMethod=1")
+                           .replace("[ENGINE]", "[ENGINE]\nzCloudShadowScale=0", 1))
+            run("start", "ren")
+            run("preset")
+            run("preset", "high")
+            run("start", "na")
             run("gaps")
             run("gaps", "velaya")
             results.append((output, content(root)))
@@ -117,6 +129,9 @@ def main(binary):
             failed += 1
             print("python: ", a, "\nqt:     ", b, "\n")
     assert b"autosaveMinutes=20" in files_b["work/na/Gothic.ini"]
+    levels = [out.strip() for command, _, out in text_b if command == "preset"]
+    assert levels == ["low", "low", "high", "high", "medium", "medium", "custom", "high"], levels
+    assert b"sunRays=150" in files_b["work/na/Gothic.ini"] and b"giMethod=4" in files_b["work/na/Gothic.ini"]
     assert files_b["work/ren/arguments.txt"].decode().split("-overlay\n")[-2:] == \
         ["<root>/mods/538\n", "<root>/mods/mods/538\n-game:Ren.INI\n"]
     assert files_b["work/na/arguments.txt"].decode().count("mods/600") == 1

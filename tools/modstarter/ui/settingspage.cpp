@@ -1,6 +1,7 @@
 #include "settingspage.h"
 
 #include <QColorDialog>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -308,6 +309,8 @@ SettingsPage::SettingsPage(Store& store, const Page& page)
 
   const auto help = text(page.help)+" "+tr("Gilt für alle Mods, ab dem nächsten Start.");
   auto       box  = pageLayout(*this,text(page.title),help,reset);
+  if(page.icon==QLatin1String("graphics"))
+    addQuality(*box);
   for(auto& group:page.groups) {
     auto card = new Card();
     box->addSpacing(8);
@@ -344,7 +347,35 @@ SettingsPage::SettingsPage(Store& store, const Page& page)
   sync();
   }
 
+void SettingsPage::addQuality(QVBoxLayout& box) {
+  auto card = new Card();
+  auto row  = new QWidget();
+  auto line = new QHBoxLayout(row);
+  auto txt  = new QVBoxLayout();
+  line->setContentsMargins(14,9,14,9);
+  line->setSpacing(20);
+  txt->setSpacing(1);
+  txt->addWidget(new QLabel(tr("Qualität")));
+  txt->addWidget(new MutedLabel(tr("Stellt alles, was Leistung kostet, auf einmal ein, auch auf den anderen Seiten; danach einzeln änderbar.")));
+  quality = new QComboBox();
+  quality->setObjectName("quality");
+  quality->addItems({tr("Eigene"), tr("Niedrig"), tr("Mittel"), tr("Hoch")});
+  quality->setAccessibleName(tr("Qualität"));
+  line->addLayout(txt,1);
+  line->addWidget(quality);
+  card->addRow(row);
+  box.addSpacing(8);
+  box.addWidget(card);
+  connect(quality,&QComboBox::activated,this,[this](int index) {
+    if(index>0)
+      store.change([index](Config& cfg) { cfg.applyPreset(index-1); });
+    sync();
+    });
+  }
+
 void SettingsPage::sync() {
+  if(quality!=nullptr)
+    quality->setCurrentIndex(store.config().preset()+1);
   for(auto i:rows)
     i->sync();
   if(weather!=nullptr)

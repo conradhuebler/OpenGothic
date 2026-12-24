@@ -27,6 +27,10 @@ class Config {
     // All values, first the known ones
     QStringList valueKeys() const;
 
+    // Level of Options::presets() the settings match, -1 for none
+    int        preset() const;
+    void       applyPreset(int level);
+
     // Method of the indirect light, -1 for the default of the game
     int        light(const QString& mod) const;
     void       setLight(const QString& mod, int method);

@@ -5,6 +5,7 @@
 
 #include "src/options.h"
 
+class QComboBox;
 class QLabel;
 class QVBoxLayout;
 class Store;
@@ -39,12 +40,14 @@ class SettingsPage : public QScrollArea {
 
   private:
     void sync();
+    void addQuality(QVBoxLayout& box);
     void restoreDefaults(bool all);
 
     Store&               store;
     const Options::Page& page;
     QVector<OptionRow*>  rows;
     QWidget*             weather = nullptr;
+    QComboBox*           quality = nullptr;
   };
 
 // Scroll area with the title of a page above its content
