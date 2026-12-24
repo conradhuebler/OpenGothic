@@ -252,8 +252,12 @@ void SceneGlobals::setRoof(const RoofMap* map) {
     uboGlobalCpu.levelOrigin = {};
     return;
     }
-  Tempest::Pixmap pm(uint32_t(map->w), uint32_t(map->h), Tempest::TextureFormat::R16);
-  std::memcpy(pm.data(), map->height.data(), map->height.size()*sizeof(map->height[0]));
+  Tempest::Pixmap pm(uint32_t(map->w), uint32_t(map->h), Tempest::TextureFormat::RG16);
+  auto* px = reinterpret_cast<uint16_t*>(pm.data());
+  for(size_t i=0; i<map->height.size(); ++i) {
+    px[2*i+0] = map->height[i];
+    px[2*i+1] = map->water [i];
+    }
   roofMap                 = Resources::device().texture(pm, false);
   uboGlobalCpu.roofMap    = Tempest::Vec4(map->origin.x, map->origin.y, 1.f/map->cellSize, 1.f);
   uboGlobalCpu.roofHeight = Tempest::Vec4(map->minY, map->rangeY, 1.f/float(map->w), 1.f/float(map->h));

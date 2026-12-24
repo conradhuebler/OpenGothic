@@ -26,7 +26,7 @@ layout(binding = 7) uniform sampler2D  sunMask; // how much of the sun reaches t
 // rgb is added to the picture, which is first multiplied by a: a mirror hides what lies under it
 layout(location = 0) out vec4 outColor;
 
-#include "lighting/wetness.glsl"
+#include "lighting/hail.glsl"
 #include "water/rain_rings.glsl"
 #include "sky/cloud_deck.glsl"
 #include "water/moon_mirror.glsl"
@@ -129,10 +129,40 @@ float sunVisibility(ivec2 fragCoord, vec3 albedo, vec3 normal) {
   return smoothstep(0.45, 0.9, there/max(full, 1e-6));
   }
 
+// Drops hanging on wet leaves: bright points that sit still on the plant, here and there
+float leafDrops(vec3 pos, float px, float wet) {
+  const float lod = 1.0 - smoothstep(0.7, 2.0, px);
+  if(lod<=0.0)
+    return 0.0;
+  const vec3  c  = pos/3.0;
+  const ivec3 i  = ivec3(floor(c));
+  const uint  h  = wetHash(ivec2(i.x + i.y*1933, i.z - i.y*719));
+  if(float(h & 1023u)/1023.0 > 0.07*wet)
+    return 0.0;
+  const vec3  at = 0.3 + 0.4*vec3(float((h>>10) & 31u), float((h>>15) & 31u), float((h>>20) & 31u))/31.0;
+  return (1.0 - smoothstep(0.18, 0.36, length(fract(c) - at)))*lod;
+  }
+
+// Single grains of graupel catch the sun for a moment as the eye moves: each has a face turned its own way
+float hailSparkle(vec3 pos, vec3 view, vec3 normal, float px) {
+  const float lod = 1.0 - smoothstep(1.0, 3.0, px);
+  if(lod<=0.0)
+    return 0.0;
+  const vec2  q = (pos.xz + pos.y*vec2(0.31, 0.17))/2.2;
+  const ivec2 i = ivec2(floor(q));
+  const uint  h = wetHash(i + ivec2(911, -377));
+  const vec3  tilt  = vec3(float(h & 1023u), float((h>>10) & 1023u), float((h>>20) & 1023u))/1023.0 - 0.5;
+  const vec3  face  = normalize(normal + tilt*1.4);
+  const float glint = pow(max(dot(reflect(view, face), scene.lightDir), 0.0), 120.0);
+  return glint*(1.0 - smoothstep(0.2, 0.5, length(fract(q) - 0.5)))*lod;
+  }
+
 void main() {
   const ivec2 fragCoord = ivec2(gl_FragCoord.xy);
   const float z         = texelFetch(depth, fragCoord, 0).r;
-  const vec3  normal    = normalFetch(gbufNormal, fragCoord);
+  const uint  code      = texelFetch(gbufNormal, fragCoord, 0).r;
+  vec3        normal    = decodeNormal(code);
+  const bool  plant     = isPlant(code, normal);
 
   // from the camera: places in the world are too large numbers to tell one pixel from the next
   const vec2  ndc  = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
@@ -146,13 +176,18 @@ void main() {
   // Bright in a texture is taken to be high, as for the relief of materials/main.frag: the water stands in the
   // joints between the stones first
   const vec3    diff = texelFetch(gbufDiffuse, fragCoord, 0).rgb;
-  const Wetness w    = wetnessAt(pos, normal, dist, clamp((dot(diff, vec3(0.2126, 0.7152, 0.0722))-0.3)*4.0, -1.0, 1.0));
-  if(w.wet<=0.002)
+  const Wetness w    = wetnessAt(pos, normal, dist, clamp((dot(diff, vec3(0.2126, 0.7152, 0.0722))-0.3)*4.0, -1.0, 1.0), code);
+  const float px      = min(length(dFdx(rel)), length(dFdy(rel)));
+  const float grains  = hailAt(pos, normal, px, code)*(1.0 - w.puddle);
+  if(w.wet<=0.002 && grains<=0.002)
     discard;
 
   const vec3  view     = normalize(pos - scene.camPos);
   const float strength = min(scene.wetStrength, 2.0);
   const vec3  albedo   = textureAlbedo(diff);
+  // a leaf has two sides, the one seen is meant
+  if(plant && dot(normal, view)>0.0)
+    normal = -normal;
   float       sun      = 0.0;
   if(dot(normal, scene.lightDir)>0.0 || w.puddle>0.0)
     sun = sunVisibility(fragCoord, albedo, normal)*cloudSunLocal(pos);
@@ -184,21 +219,32 @@ void main() {
     color += sky*WaterAlbedo*(0.15*min(length(slope), 1.0)*w.puddle);
     }
 
-  const float film = w.wet*(1.0-w.puddle)*min(strength, 1.5);
+  const float film = w.wet*(1.0-w.puddle)*(1.0-grains)*min(strength, 1.5);
   if(film>0.0) {
     // A film of water on a rough surface: a mirror too, but one that smears the sky and is never as bright
     // at a flat angle as still water
     const float nv   = max(dot(normal, -view), 0.0);
-    const float f    = 0.02 + 0.98*pow(1.0-nv, 5.0);
+    // ragged leaves never make a mirror at a flat angle
+    const float f    = min(0.02 + 0.98*pow(1.0-nv, 5.0), plant ? 0.2 : 1.0);
     vec3        refl = reflect(view, normal);
     // the ground does not mirror what lies below the horizon
     const float up   = smoothstep(-0.1, 0.25, refl.y);
     refl = normalize(mix(normal, refl, 0.6));
     refl = normalize(vec3(refl.x, max(refl.y, 0.05), refl.z));
     vec3 light = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*(scene.GSunIntensity*0.35*up);
-    light += scene.lightColor*(sunHighlight(view, normal, 0.32)*sun);
+    light += scene.lightColor*(sunHighlight(view, normal, plant ? 0.2 : 0.32)*sun);
     color += light*(f*film*scene.exposure);
+    if(plant) {
+      const float drop = leafDrops(pos, px, film);
+      if(drop>0.0) {
+        const vec3 sky = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), vec3(0,1,0), scene.sunDir)*scene.GSunIntensity;
+        color += (sky*0.15 + scene.lightColor*(0.05*sun))*(drop*scene.exposure);
+        }
+      }
     }
+
+  if(grains>0.05 && sun>0.0)
+    color += scene.lightColor*(hailSparkle(pos, view, normal, px)*grains*sun*scene.exposure);
 
   outColor = vec4(color, keep);
   }

@@ -564,6 +564,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setSeaState(w.seaState());
     wview.setShower(w.showerCell(), w.showerFall());
     wview.setWetness(w.wetness(), w.puddles(), w.wetnessStrength());
+    wview.setHail(w.hailCover());
     wview.setWindStorm(w.wind(), w.gustPhase());
     // the strengths are the user's choice, in percent
     auto strength = [](const char* key) { return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,200))*0.01f; };
@@ -2549,7 +2550,12 @@ bool Renderer::isLandWet() const {
   if(game==nullptr || shaders.wetSurface.isEmpty())
     return false;
   auto& w = game->weather();
-  return w.wetnessStrength()>0 && (w.wetness()>0.002f || w.puddles()>0.002f);
+  return (w.wetnessStrength()>0 && (w.wetness()>0.002f || w.puddles()>0.002f)) || isHailLying();
+  }
+
+bool Renderer::isHailLying() const {
+  auto game = Gothic::inst().gameSession();
+  return game!=nullptr && !shaders.hailSurface.isEmpty() && game->weather().hailCover()>0.002f;
   }
 
 void Renderer::drawWetSurface(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
@@ -2567,6 +2573,11 @@ void Renderer::drawWetSurface(Encoder<CommandBuffer>& cmd, const WorldView& wvie
   cmd.setBinding(3, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setPipeline(shaders.wetSurface);
   cmd.draw(nullptr, 0, 3);
+  if(isHailLying()) {
+    // same bindings: whitens the colours, so the grains are lit and shadowed like all else
+    cmd.setPipeline(shaders.hailSurface);
+    cmd.draw(nullptr, 0, 3);
+    }
   }
 
 void Renderer::drawWetReflection(Encoder<CommandBuffer>& cmd, const WorldView& wview) {

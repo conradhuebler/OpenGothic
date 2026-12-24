@@ -78,6 +78,9 @@ class Weather final {
     // Not saved: after loading and after sleeping both are worked out from the weather of the last day
     float wetness() const { return wetStrength>0 ? wetNow    : 0.f; }
     float puddles() const { return wetStrength>0 ? puddleNow : 0.f; }
+    // Graupel lying as a thin white layer on the open ground, 0..1: it gathers while it falls and melts into wetness
+    // and puddles afterwards, sooner in sun. Worked out like the wetness, so nothing of it is saved
+    float hailCover() const { return hailLayer ? hailNow : 0.f; }
     // of the wet look, 0 for none
     float wetnessStrength() const { return wetStrength; }
 
@@ -119,7 +122,7 @@ class Weather final {
     float  rainNow() const { return std::max(cur.rain, shower.rain); }
     // planned: what the day brings, whatever was started by hand
     auto  target(gtime time, bool& storm, bool planned = false) const -> Level;
-    void  soak(float sec, float rain, float clouds, float wind, gtime time);
+    void  soak(float sec, float rain, float hail, float clouds, float wind, gtime time);
     void  soakFromDay(gtime time);
     float swell(gtime time) const;
     void  setupSettings();
@@ -144,6 +147,8 @@ class Weather final {
     float    puddleNow   = 0;
     float    soakedNow   = 0; // water taken up by the ground, puddles stand only when it is full
     float    wetStrength = 1;
+    float    hailNow     = 0;
+    bool     hailLayer   = true;
     int64_t  soakedAt    = 0;
     float    lightning = 0;
     float    groundFogNow = 0;

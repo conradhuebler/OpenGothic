@@ -73,7 +73,7 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
 - Blitze: nicht im Spiel geprüft.
 - Nasses Land, nicht geprüft: Tropfenringe auf Seen und Meer aus der Nähe; das Trocknen über die Zeit im Spiel;
   das Nachrechnen nach Laden und Schlafen; andere Schattenverfahren als die Software-Strahlenschatten; Mods.
-- Nasses Land, Grenzen: Das Bild kennt kein Material, also dunkelt alles gleich (Stein wie Haut und Metall).
+- Nasses Land, Grenzen: Das Bild kennt kein Material, also dunkelt fast alles gleich (Stein wie Haut und Metall).
   Gebäude, die Objekte statt Teil des Weltmeshs sind (Zelte, manche Hütten in Mods), gelten nicht als Dach. Bäume
   halten keinen Regen ab. Unter einem Schrägdach kann ein Balken dicht unter der Dachhaut als nass gelten (in einem
   von vier geprüften Häusern ein Streifen, 0,4 % des Bildes). Pfützen spiegeln nicht, was außerhalb des Bildes liegt.
@@ -90,7 +90,7 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
   seitlich vorbei. Am Ort regnet es etwa zwei Minuten, die letzten davon nach Abzug der Wolke.
 - Von Hand gestartet, steht die erste Wolke nach 70 Sekunden über dem Spieler, Regen ab etwa 35 Sekunden.
 - Unter der Wolke wird es dunkel (Wolkenschatten und Umgebungslicht), davor kommt eine Bö. Aus manchen Schauern
-  fällt in der Mitte Graupel (nur als fallende Körner, nichts bleibt liegen, kein eigenes Geräusch). Kein Blitz.
+  fällt in der Mitte Graupel (fallende Körner, die liegen bleiben, siehe unten; kein eigenes Geräusch). Kein Blitz.
 - Ein Tag mit Aprilwetter beginnt zwischen 5 und 18 Uhr und dauert 8 bis 13 Spielstunden.
 - **Regenschaft:** Die Schauer ist von außen als grauer Schleier unter ihrer Wolke zu sehen.
 - **Regenbogen** (`shader/sky/rain.frag`): um den Gegenpunkt der Sonne, Hauptbogen 40,7 bis 42,3 Grad (rot außen),
@@ -117,6 +117,44 @@ von Hand gestartet, mit angehobener Testkamera):
 Nicht geprüft: von Menschen; flüssige Bewegung beim Laufen und Schwenken (nur Standbilder); der Ablauf eines
 Aprilwetter-Tages aus der Tagesziehung samt Nässe nach Laden und Schlafen; Ton; Velaya und andere Mods; Wüstenwelten;
 Pfadtracing-Modus.
+
+## Liegender Graupel 🤖
+
+`[PATCHES] hailLayer` (an; Menü *Mod-Optionen* unter Grafik bei *Nasses Land*, Starter). Graupel aus einem
+Aprilschauer bleibt als dünne weiße Schicht liegen.
+
+- **Wo:** auf allem unter freiem Himmel, das nach oben zeigt: Boden, Dächer, Stände, Pflanzen. Zuerst fleckig, dicker
+  in Mulden und hinter dem, was gegen den Wind steht; auch geschlossen scheint der Untergrund noch durch.
+- **Wo nicht:** unter Dächern, in Häusern und Höhlen, auf und unter offenem Wasser (auch auf Seerosenblättern und bis
+  40 cm über dem Wasserspiegel nur teilweise oder gar nicht), auf Figuren, in Wüstenwelten. Dafür merkt sich die
+  Dachkarte je Ort jetzt auch die Höhe des Wassers (zweiter Kanal, `common/graphics/roofmap.cpp`).
+- **Ablauf:** bei kräftigem Graupel in etwa 45 Sekunden geschlossen. Danach schmilzt er: unter grauem Himmel in bis zu
+  fünf Minuten, in der Sonne in etwa zwei, mit Regen schneller. Was schmilzt, macht den Boden nass und füllt Pfützen;
+  solange etwas liegt, trocknet nichts. Ohne Spielstand, wie die Nässe: nach Laden und Schlafen nachgerechnet.
+- **Bild:** die Farben im G-Buffer werden zu Weiß gezogen (`shader/lighting/hail_surface.frag`, Muster in
+  `hail.glsl`), Sonne, Schatten und Lampen wirken also von selbst. Das Muster liegt fest in der Welt. In der Sonne
+  glitzern einzelne Körner (`wet_reflection.frag`).
+- **Kosten** (RTX 5070 Ti, 3440x1384, Zeiten des Programms je Durchlauf): die beiden Nässe-Durchläufe samt Graupel
+  zusammen rund 0,47 ms je Bild bei voller Decke, gegenüber rund 0,3 ms im Regen davor. Ohne Nässe und Graupel läuft
+  keiner.
+- **Geprüft von der KI im Spielfenster** (Hauptspiel, Khorinis, Mesh-Shader, bindless, Software-Strahlenschatten,
+  Standbilder, Aprilwetter von Hand): trocken, fleckig, geschlossen, beim Schmelzen; Platz mit Dächern und Ständen,
+  Seerosenteich mit Schilf; in der Hafentaverne nichts.
+- **Nicht geprüft:** von Menschen; das Glitzern (in keinem Bild schien die Sonne nah auf Körner); Schwimmen oder
+  Flimmern in Bewegung (nur Standbilder); TAA/FSR; Höhlen; Nachrechnen nach Laden und Schlafen; Schalter aus (nur als
+  Zeitmessung); Wüstenwelten; Velaya und andere Mods; ältere Grafikkarten; Android; Pfadtracing (dort keine Schicht).
+- **Grenzen:** Die Schicht hat keine Höhe und keine Trittspuren. Gegenstände, die Figuren tragen, können weiß werden.
+  Was Objekt statt Weltmesh ist (Zelte), gilt nicht als Dach. Sie schmilzt überall gleich schnell, auch im Schatten.
+
+## Nasse Pflanzen 🤖
+
+- Ausgeschnittene Flächen, die stehen oder schräg liegen (Gras, Schilf, Blätter, Wasserpflanzen), galten dem
+  Nässe-Durchlauf als Hauswand und blieben unten trocken: Im Bildvergleich im Regen am Teich waren die Halme mit und
+  ohne Nässe gleich. Jetzt werden sie ganz nass, etwas stärker dunkel, mit wenigen Tropfen und schwachem Glanz. Die
+  Wirkung ist zurückhaltend (im geprüften Bild rund 5 bis 10 % dunkler).
+- Dazu markiert der G-Buffer ausgeschnittene Flächen und bewegte Körper im niedrigsten Bit der Normale.
+- Das Wasser selbst ist unverändert.
+- **Nicht geprüft:** von Menschen; die Tropfen und der Glanz in der Sonne; Bäume aus der Nähe; Mods.
 
 ## Gras weicht aus 🤖
 

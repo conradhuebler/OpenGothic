@@ -44,21 +44,25 @@ struct Wetness {
 
 // pos: place in the world, cm. normal: of the surface. dist: from the camera, cm.
 // relief: -1..1, how far the surface rises above its surroundings as far as its texture tells, 0 if unknown
-Wetness wetnessAt(vec3 pos, vec3 normal, float dist, float relief) {
+// marks: of the g-buffer (common.glsl). Cut out leaves, grass and reeds are no walls, though their cards stand upright:
+// the drops come from all sides between them
+Wetness wetnessAt(vec3 pos, vec3 normal, float dist, float relief, uint marks) {
   Wetness ret = Wetness(0.0, 0.0);
 
   // Nothing gets wet under a roof or in a cave. A wall is asked a step in front of it: the map knows one height
   // per place, and at the wall itself that is the roof above it. There the ground has to lie below: under a
   // pitched roof a step to the side only leads closer to the roof
-  const float wall = 1.0 - abs(normal.y);
-  const vec2  at   = pos.xz + normal.xz*(1.5/max(scene.roofMap.z, 1e-6));
+  const bool  plant = isPlant(marks, normal);
+  const float wall  = plant ? 0.0 : 1.0 - abs(normal.y);
+  const vec2  at    = pos.xz + (plant ? vec2(0) : normal.xz*(1.5/max(scene.roofMap.z, 1e-6)));
   float       roof = pos.y;
   const float open = openSky(at, pos.y, 120.0*wall, roof);
   if(open<=0.0)
     return ret;
 
   // Rain falls on what faces up, and the wind (along z, see scene.wind) drives it against walls
-  const float faced = smoothstep(-0.3, 0.5, normal.y) + 0.4*min(scene.windStorm, 1.0)*max(-normal.z, 0.0)*step(-0.2, normal.y);
+  const float faced = plant ? 1.0 :
+                      smoothstep(-0.3, 0.5, normal.y) + 0.4*min(scene.windStorm, 1.0)*max(-normal.z, 0.0)*step(-0.2, normal.y);
   // Drying leaves patches: the same places dry first every time. Far away only their average is left
   const float far   = smoothstep(8000.0, 16000.0, dist);
   const vec2  q     = pos.xz + pos.y*vec2(0.31, 0.17);
@@ -66,7 +70,7 @@ Wetness wetnessAt(vec3 pos, vec3 normal, float dist, float relief) {
   ret.wet = clamp(scene.wetness*1.6 - patchy*0.6, 0.0, 1.0)*min(faced, 1.0)*open;
 
   const float level = scene.puddles*min(scene.wetStrength, 1.5);
-  const float flat_ = smoothstep(0.90, 0.985, normal.y);
+  const float flat_ = plant ? 0.0 : smoothstep(0.90, 0.985, normal.y);
   if(level<=0.0 || flat_<=0.0 || dist>30000.0)
     return ret;
 

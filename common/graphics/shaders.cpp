@@ -331,6 +331,10 @@ void Shaders::compileShaders() noexcept {
   state.setBlendSource(RenderState::BlendMode::DstColor);
   state.setBlendDest  (RenderState::BlendMode::Zero);
   wetSurface       = pso("wet_surface.frag.sprv");
+  // towards white by what the shader says; alpha (the flags of the g-buffer) stays as it is with an alpha of zero
+  state.setBlendSource(RenderState::BlendMode::One);
+  state.setBlendDest  (RenderState::BlendMode::OneMinusSrcColor);
+  hailSurface      = pso("hail_surface.frag.sprv");
   state.setBlendSource(RenderState::BlendMode::One);
   state.setBlendDest  (RenderState::BlendMode::SrcAlpha);
   wetReflection    = pso("wet_reflection.frag.sprv");

@@ -83,6 +83,7 @@ void Weather::setupSettings() {
   seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
   const float wet = Gothic::settingsGetF("PATCHES","wetnessStrength");
   wetStrength = Gothic::settingsGetI("PATCHES","wetness")!=0 && std::isfinite(wet) ? std::clamp(wet, 0.f, 200.f)*0.01f : 0.f;
+  hailLayer = Gothic::settingsGetI("PATCHES","hailLayer")!=0;
   const float blow = Gothic::settingsGetF("PATCHES","windStrength");
   windStrength = std::isfinite(blow) ? std::clamp(blow, 0.f, 200.f)*0.01f : 1.f;
   }
@@ -284,7 +285,21 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
   return {};
   }
 
-void Weather::soak(float sec, float rain, float clouds, float wind, gtime time) {
+void Weather::soak(float sec, float rain, float hail, float clouds, float wind, gtime time) {
+  const float hour  = float(time.timeInDay().toInt())/float(hourMs);
+  const float sun   = std::clamp((hour-5.5f)/2.5f, 0.f, 1.f)*std::clamp((20.5f-hour)/2.5f, 0.f, 1.f)*(1.f-clouds);
+  // Three quarters of a minute of heavy graupel cover the land. It melts within five minutes under a grey sky, within
+  // two in the sun, and rain takes it away sooner. What melts wets the ground and fills the puddles
+  if(hail>0.05f) {
+    hailNow = std::min(hailNow + sec*hail/45.f, 1.f);
+    }
+  else if(hailNow>0.f) {
+    const float melt = std::min(sec*(1.f + 1.5f*sun + rain)/300.f, hailNow);
+    hailNow  -= melt;
+    wetNow    = std::min(std::max(wetNow, std::min(hailNow*4.f, 1.f)) + melt, 1.f);
+    soakedNow = std::min(soakedNow + melt, 1.f);
+    puddleNow = std::min(puddleNow + 0.4f*melt, 1.f);
+    }
   if(rain>0.05f) {
     // Wet through after forty seconds of heavy rain. The ground takes up water for three minutes before any stands;
     // then puddles take four minutes, and a drizzle never fills them
@@ -296,8 +311,9 @@ void Weather::soak(float sec, float rain, float clouds, float wind, gtime time) 
     }
   // Drying is evaporation: faster under the sun and in moving air. Ten minutes under a still grey sky or at night,
   // a third of that on a sunny, windy day; puddles hold three times as long
-  const float hour  = float(time.timeInDay().toInt())/float(hourMs);
-  const float sun   = std::clamp((hour-5.5f)/2.5f, 0.f, 1.f)*std::clamp((20.5f-hour)/2.5f, 0.f, 1.f)*(1.f-clouds);
+  // nothing dries while graupel still lies on it
+  if(hailNow>0.f)
+    return;
   const float dryer = 1.f + 1.5f*sun + std::min(wind, 1.5f);
   wetNow    = std::max(wetNow    - sec*dryer/600.f,  0.f);
   puddleNow = std::max(puddleNow - sec*dryer/1800.f, 0.f);
@@ -310,12 +326,14 @@ void Weather::soakFromDay(gtime time) {
   wetNow    = 0;
   puddleNow = 0;
   soakedNow = 0;
+  hailNow   = 0;
   const int64_t now = time.toInt();
   for(int64_t at=std::max<int64_t>(now-24*hourMs, 0); at<now; at+=step) {
     bool        storm = false;
     const gtime t     = gtime(int64_t(0), int64_t(0), at/60000);
     const Level l     = target(t, storm, true);
-    soak(float(step)*0.001f/gameSpeed, l.clouds>=0.9f || l.april>0 ? l.rain : 0.f, l.clouds, l.wind*windStrength, t);
+    const float hail  = l.april>0 ? showerAt(aprilSec(t, true)).hail : 0.f;
+    soak(float(step)*0.001f/gameSpeed, l.clouds>=0.9f || l.april>0 ? l.rain : 0.f, hail, l.clouds, l.wind*windStrength, t);
     }
   }
 
@@ -492,10 +510,11 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     wetNow    = 0;
     puddleNow = 0;
     soakedNow = 0;
+    hailNow   = 0;
     }
   else if(soakedAt==0 || std::abs(at-soakedAt)>20*60*1000)
     soakFromDay(game.time()); else
-    soak(sec, rainNow(), cur.clouds, wind(), game.time());
+    soak(sec, rainNow(), shower.hail, cur.clouds, wind(), game.time());
   soakedAt = dry ? 0 : at;
   }
   // weather asked for by hand keeps its pace until all of it is there, not to crawl over the last part
