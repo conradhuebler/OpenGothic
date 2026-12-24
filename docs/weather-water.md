@@ -94,7 +94,8 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
 - Ein Tag mit Aprilwetter beginnt zwischen 5 und 18 Uhr und dauert 8 bis 13 Spielstunden.
 - **Regenschaft:** Die Schauer ist von außen als grauer Schleier unter ihrer Wolke zu sehen.
 - **Regenbogen** (`shader/sky/rain.frag`): um den Gegenpunkt der Sonne, Hauptbogen 40,7 bis 42,3 Grad (rot außen),
-  Nebenbogen 50,6 bis 52,9 Grad (Farben umgekehrt, 30 % der Stärke), dazwischen Alexanders dunkles Band. Winkel
+  Nebenbogen 50,6 bis 52,9 Grad (Farben umgekehrt, 30 % der Stärke), dazwischen Alexanders dunkles Band; die ganze
+  Fläche innerhalb des Hauptbogens ist aufgehellt. Winkel
   nach [Wikipedia, Rainbow](https://en.wikipedia.org/wiki/Rainbow). Nur bei Sonne über dem Horizont, nicht nachts,
   nur wo Tropfen in der Luft sind (Regen am Ort oder Regenschaft) und die Sonne sie erreicht. Unter geschlossener
   Decke also keiner; bei gewöhnlichem Regen erscheint er, wenn die Sonne durchkommt. Helligkeit nach Augenmaß. Die

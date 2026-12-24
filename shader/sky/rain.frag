@@ -62,12 +62,13 @@ float bowRing(float angle, float at, float width) {
   }
 
 vec4 rainbow(float angle) {
-  if(angle<30.0 || angle>58.0)
+  if(angle>58.0)
     return vec4(0);
   vec3 ret = vec3(bowRing(angle, 42.3, 0.6), bowRing(angle, 41.5, 0.6), bowRing(angle, 40.7, 0.6));
   ret += 0.3*vec3(bowRing(angle, 50.6, 0.9), bowRing(angle, 51.7, 0.9), bowRing(angle, 52.9, 0.9));
-  // inside the primary the sky is brighter
-  ret += vec3(0.10)*smoothstep(32.0, 40.0, angle)*(1.0 - smoothstep(40.0, 41.5, angle));
+  // All of the sky inside the primary is brighter: the drops there still send light back once reflected, none does
+  // that between the two bows. Most of it just inside the bow
+  ret += vec3(0.22)*mix(0.55, 1.0, smoothstep(10.0, 40.0, angle))*(1.0 - smoothstep(40.0, 41.5, angle));
   const float band = smoothstep(42.8, 44.5, angle)*(1.0 - smoothstep(48.0, 49.8, angle));
   return vec4(ret, band);
   }
