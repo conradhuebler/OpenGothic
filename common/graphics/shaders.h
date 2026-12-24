@@ -92,6 +92,7 @@ class Shaders {
 
     Tempest::RenderPipeline  underwaterT, underwaterS;
     Tempest::RenderPipeline  underwaterDown, underwaterDistort;
+    Tempest::RenderPipeline  heatHaze;
     Tempest::RenderPipeline  waterReflectionRq;
     Tempest::RenderPipeline  waterReflection, waterReflectionSSR;
 

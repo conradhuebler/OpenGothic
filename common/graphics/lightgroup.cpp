@@ -162,6 +162,13 @@ void LightGroup::Light::setFlame(LightSource::Flame f, float dataRange) {
   owner->markAsDurtyNoSync(id);
   }
 
+void LightGroup::Light::setHeatOffset(const Vec3& off) {
+  if(owner==nullptr)
+    return;
+  std::lock_guard<std::mutex> guard(owner->sync);
+  owner->lightSourceDesc[id].setHeatOffset(off);
+  }
+
 void LightGroup::Light::setTimeOffset(uint64_t t) {
   if(owner==nullptr)
     return;
@@ -246,6 +253,22 @@ LightGroup::Light LightGroup::add(const zenkit::VLight& vob) {
 
 LightGroup::Light LightGroup::add(std::string_view preset) {
   return add(findPreset(preset));
+  }
+
+void LightGroup::hotLights(const Vec3& camera, float maxDist, std::vector<Hot>& out) const {
+  std::lock_guard<std::mutex> guard(sync);
+  for(size_t i:animatedLights) {
+    auto&       l     = lightSourceDesc[i];
+    const float power = l.heat()*l.dim();
+    if(power<=0.01f || !l.isEnabled() || l.range()<=0)
+      continue;
+    const float d = maxDist*std::min(l.heat(), 1.f);
+    if((l.position()-camera).quadLength()>d*d)
+      continue;
+    // camp fires have their light among the logs
+    const float lift = l.flame()==LightSource::Flame::Campfire ? 25.f : 0.f;
+    out.push_back({l.position()+l.heatOffset()+Vec3(0,lift,0), power, i});
+    }
   }
 
 void LightGroup::dbgLights(DbgPainter& p) const {

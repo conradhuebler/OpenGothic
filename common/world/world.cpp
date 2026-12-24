@@ -103,6 +103,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     const auto data = Resources::loadWorld(wname, version().game==1 ? zenkit::GameVersion::GOTHIC_1
                                                                   : zenkit::GameVersion::GOTHIC_2);
     const auto& world = data->world;
+    roof = data->roof;
     time.step("load/static-world-data");
 
     loadProgress(20);
@@ -459,6 +460,25 @@ std::string_view World::roomAt(const Tempest::Vec3& p) {
     }
 
   return "";
+  }
+
+float World::windExposure(const Tempest::Vec3& at) {
+  if(!roomAt(at).empty())
+    return 0;
+  if(roof==nullptr || roof->isEmpty())
+    return 1;
+  // a place next to a wall or under an eave gets a part of the wind
+  static const float d = 150;
+  float open = 0;
+  for(auto& i:{Tempest::Vec3(0,0,0), Tempest::Vec3(d,0,0), Tempest::Vec3(-d,0,0), Tempest::Vec3(0,0,d), Tempest::Vec3(0,0,-d)})
+    if(roof->heightAt(at.x+i.x, at.z+i.z) < at.y+d)
+      open += 0.2f;
+  return open;
+  }
+
+auto World::lavaPlaces() const -> const std::vector<Tempest::Vec3>& {
+  static const std::vector<Tempest::Vec3> none;
+  return roof!=nullptr ? roof->lava : none;
   }
 
 std::string_view World::roomAt(const zenkit::BspNode& node) {

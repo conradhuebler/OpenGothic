@@ -15,3 +15,9 @@ Eine Runde wurde gespielt und gewonnen.
 
 - Der Gegner bekam keine Skelette. In den Skripten ist das an eine Bedingung geknüpft; ein Fehler war nicht erkennbar.
   Laut Erinnerung an das Original werden dort Skelette als Soldaten erzeugt.
+
+## Feuer, Rauch und Hitze 🤖
+
+- Durchsicht der Moddaten (Partikel- und Zaubereffekte, Texturnamen) am 24.12.2026 für Hitzeflimmern und Wind an Flammen
+  ([../weather-water.md](../weather-water.md#heat-haze-and-wind-on-flames-)); in dieser Mod nicht im Spiel angesehen.
+- Die Mod bringt keine eigenen Partikel- oder Zaubereffekte mit; es gelten die des Hauptspiels.

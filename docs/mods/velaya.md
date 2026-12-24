@@ -58,3 +58,9 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Taste `M` bricht das Intro ab (Funktion der Mod).
 - Sterbelaut von Velaya klang männlich (gemeldet, Stand nicht vermerkt).
 - Ältere Mod: Ein Teil der Bäume hat keine Windbewegung in den Daten; dafür gibt es eine zuschaltbare Option.
+
+## Feuer, Rauch und Hitze 🤖
+
+- Durchsicht der Moddaten (Partikel- und Zaubereffekte, Texturnamen) am 24.12.2026 für Hitzeflimmern und Wind an Flammen
+  ([../weather-water.md](../weather-water.md#heat-haze-and-wind-on-flames-)); in dieser Mod nicht im Spiel angesehen.
+- Eigene Feuer-Partikeleffekte der Mod: `MFX_CHAOS_EXPLOSION_*`, `MFX_CHAOS_FRING*`. `FIRE_MODEL_BIGWISP`, `FIRE_MODEL_GHOST` und `FIRE_MODEL_SEKTI` sind Irrlichter und Geister, kein Feuer, und bleiben ohne Flimmern und Wind. Rund 28 eigene Bildschirmblenden (`SCREENBLEND_*`, `TALDER_NEBENWIRKUNGEN_*`) sind Erzählblenden und Rauschwirkungen, kein Hitzeflimmern.

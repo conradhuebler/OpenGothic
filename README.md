@@ -65,6 +65,10 @@ Much of it is checked in test runs only, not in long play.
 - **Sun rays:** light shafts in the air through tree crowns, doorways and rock gaps, also with the software ray traced
   shadows (`sunRays`, percent; checked by the AI in test runs, not tested by a person;
   [docs/weather-water.md](docs/weather-water.md#sun-rays-)).
+- **Heat haze and wind on flames:** hot air wavers over camp fires, torches, candles, lava and the flames of spells;
+  outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
+  scripted runs on frame pairs, not tested by a person;
+  [docs/weather-water.md](docs/weather-water.md#heat-haze-and-wind-on-flames-)).
 - **Normal maps** of texture packs, named as for the D3D11 renderer (`normalMaps`; none ship with the games; tested
   with generated maps in scripted runs, not by a person, [docs/normal-maps.md](docs/normal-maps.md)).
 - **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales and fog, drawn from the day

@@ -49,6 +49,12 @@ void PfxObjects::tick(uint64_t ticks) {
   lastUpdate = ticks;
   }
 
+void PfxObjects::hotEmitters(const Vec3& camera, float maxDist, std::vector<Hot>& out) const {
+  std::lock_guard<std::recursive_mutex> guard(sync);
+  for(auto& i:bucket)
+    i.hotEmitters(camera, maxDist, out);
+  }
+
 float PfxObjects::range() {
   return viewRage*Gothic::settingsDistanceFactor();
   }

@@ -337,6 +337,8 @@ add_shader(underwater_t.frag         water/underwater.frag "")
 add_shader(underwater_s.frag         water/underwater.frag -DSCATTERING)
 add_shader(underwater_down.frag      water/underwater_down.frag)
 add_shader(underwater_distort.frag   water/underwater_distort.frag)
+add_shader(heat_haze.vert            heat_haze.vert)
+add_shader(heat_haze.frag            heat_haze.frag)
 
 # Based on Scalable and Production Ready Sky and Atmosphere
 # https://sebh.github.io/publications/egsr2020.pdf

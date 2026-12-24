@@ -31,6 +31,13 @@ class RoofMap final {
     int                   levelH    = 0;
     std::vector<uint16_t> level;
 
+    // Height of the highest surface over a place, minY where the level has nothing
+    float                 heightAt(float x, float z) const;
+
+    // Places on the lava of the level, about one per LavaCell: hot air rises there (HeatHaze)
+    std::vector<Tempest::Vec3> lava;
+
   private:
     void buildLevels(const zenkit::Mesh& mesh, float sizeX, float sizeZ);
+    void buildLava  (const zenkit::Mesh& mesh);
   };

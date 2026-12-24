@@ -21,3 +21,9 @@ Stand 23.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Die Musik wechselte beim Fliegen nicht. Vermutet: Die Kamera war über den Musikzonen. Das Log nennt jetzt jeden
   Zonenwechsel.
 - Freies Zielen (Gothic Free Aim): erste zwei Stufen, ungetestet.
+
+## Feuer, Rauch und Hitze 🤖
+
+- Durchsicht der Moddaten (Partikel- und Zaubereffekte, Texturnamen) am 24.12.2026 für Hitzeflimmern und Wind an Flammen
+  ([../weather-water.md](../weather-water.md#heat-haze-and-wind-on-flames-)); in dieser Mod nicht im Spiel angesehen.
+- Eigene Effekte der Mod: `TORCH_NPC`, `WHITE_SMOKE` (neigen sich mit dem Wind). Lava-Texturen `LAVA_FLUESSIG`, `LAVA_U`, `NEWLAVAZ_*` bekommen Flimmern, `LAVA_FEST` (erstarrt) nicht. Skriptsymbole `HITZESCHUTZ*` und `ZUVIELHITZEWUESTE` sind dem Namen nach Spiellogik der Wüste, nicht geprüft. Ikarus und LeGo sind vorhanden; Wetter- oder Hitzeeffekte darüber wurden nicht gefunden (nur nach Symbolnamen gesucht).

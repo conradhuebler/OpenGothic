@@ -1,14 +1,21 @@
 #include "pfxbucket.h"
 
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 
 #include "graphics/mesh/submesh/pfxemittermesh.h"
 #include "graphics/shaders.h"
 #include "pfxobjects.h"
 #include "particlefx.h"
 #include "world/objects/npc.h"
+#include "world/world.h"
+#include "game/gamesession.h"
+#include "gothic.h"
 
 using namespace Tempest;
+
+static const float WindInertia = 400; // ms until a particle goes with the air
 
 static uint64_t ppsDiff(const ParticleFx& decl, bool loop, uint64_t time0, uint64_t time1) {
   if(time1<=time0)
@@ -43,6 +50,8 @@ PfxBucket::PfxBucket(const ParticleFx &decl, PfxObjects& parent, const SceneGlob
   blockSize        = size_t(reserve);
   if(blockSize==0)
     blockSize=1;
+  if(!decl.isDecal())
+    classify(decl.dbgName);
 
   for(size_t i=0; i<Resources::MaxFramesInFlight; ++i) {
     auto& item = this->item[i];
@@ -91,6 +100,7 @@ size_t PfxBucket::allocBlock() {
     if(!block[i].allocated) {
       block[i].allocated = true;
       block[i].timeTotal = 0;
+      block[i].wind      = 0;
       return i;
       }
     }
@@ -394,6 +404,11 @@ void PfxBucket::tick(Block& sys, ImplEmitter& emitter, size_t particle, uint64_t
   ps.life  = uint16_t(ps.life-dt);
   ps.pos  += ps.dir*dtF;
   ps.dir  += decl.flyGravity*dtF;
+  if(sys.wind!=0 || ps.drift!=0) {
+    // the air takes it along by and by: it starts where it was made and leans away from there
+    ps.drift += (sys.wind-ps.drift)*std::min(dtF/WindInertia, 1.f);
+    ps.pos.z += ps.drift*dtF;
+    }
 
   if(maxTrlTime!=0)
     tickTrail(ps,emitter,dt);
@@ -435,6 +450,78 @@ void PfxBucket::tickTrail(ParState& ps, ImplEmitter& emitter, uint64_t dt) {
     }
   }
 
+// What burns, by the names the game and its mods give their effects. Textures tell nothing: those of flames are used
+// for teleports, summons and poison as well, and the light presets are shared with ice and lightning.
+void PfxBucket::classify(std::string_view name) {
+  std::string n(name);
+  for(auto& c:n)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  auto has = [&n](std::initializer_list<const char*> words) {
+    for(auto w:words)
+      if(n.find(w)!=std::string::npos)
+        return true;
+    return false;
+    };
+  // cold, magic without fire, and what only has fire in its name
+  if(has({"ICE","FROST","SNOW","WATER","MENU","FIREFLY","FIREFLIES","GLOWWORM","GROUNDFOG","OVERHEAL","MFX_SPARK",
+          "THUNDER","FIRE_SWORD","BIGWISP","GHOST","SEKTI","PSILAB","POTION","JOINT","GREENSMOKE","DEADSMOKE",
+          "BREATH","TOXIC","DEATH","POISON","LEECH","WIND","WHIRL"}))
+    return;
+  const bool smoke = has({"SMOKE"});
+  const bool hot   = has({"FIRE","FLAME","TORCH","BURN","COALGLOW","EMBER","PYRO","LAVA","EXPLOSION","CHARGEFB","_IFB_",
+                          "FB_TAIL"}) || n=="FB2" || n=="FB3" || n=="FBNEW";
+  if(!hot && !smoke)
+    return;
+
+  // what a spell throws keeps its way, its flames and sparks drift only a little; a burning character is a fire
+  const bool thrown = n.starts_with("MFX_") || n.starts_with("SPELLFX_") || n.starts_with("FB") ||
+                      has({"ARROW","BOW","BOLT","FLAMETHROWER","EXPLOSION","DRAGON"});
+  windShare = (thrown && !has({"HUMANBURN","HUMANSMOKE"})) ? 0.35f : 1.f;
+
+  // lava has its hot air from the level (RoofMap::lava)
+  if(smoke || has({"SPARK","LAVA"}))
+    return;
+  // how high the flame gets: the way of a particle and half of its size
+  const float life   = decl.lspPartAvg;
+  const float rise   = std::abs(decl.velAvg)*life + 0.5f*std::abs(decl.flyGravity.y)*life*life;
+  const float size   = decl.visSizeStart.y*std::max(1.f, decl.visSizeEndScale);
+  const float height = std::min(rise, 300.f) + 0.5f*std::min(size, 200.f);
+  heatPower = std::clamp(height/160.f, 0.15f, 1.4f);
+  // what flies has its heat behind it, not in a column above: little of it; more where it bursts or goes on burning
+  if(thrown)
+    heatPower = std::min(heatPower, has({"COLLIDE","SPREAD","EXPLOSION","RAIN","BURN","STORM"}) ? 0.9f : 0.45f);
+  }
+
+void PfxBucket::hotEmitters(const Vec3& camera, float maxDist, std::vector<PfxObjects::Hot>& out) const {
+  if(heatPower<=0)
+    return;
+  const float d = maxDist*std::min(heatPower, 1.f);
+  for(size_t i=0; i<impl.size(); ++i) {
+    auto& e = impl[i];
+    if(e.st==S_Free || e.block==size_t(-1) || (e.pos-camera).quadLength()>d*d)
+      continue;
+    // a flame that starts or dies has few particles
+    const float full = float(block[e.block].count)/(0.4f*float(blockSize));
+    if(full<=0)
+      continue;
+    out.push_back({e.pos, heatPower*std::min(full, 1.f), (uint64_t(reinterpret_cast<uintptr_t>(this))<<12) ^ uint64_t(i) ^ (uint64_t(1)<<63)});
+    }
+  }
+
+void PfxBucket::tickWind(Block& p, ImplEmitter& emitter, float storm, float gustPhase) {
+  if(emitter.windExposure<0 || (emitter.windAt-emitter.pos).quadLength()>100.f*100.f) {
+    auto* world = Gothic::inst().world();
+    emitter.windAt       = emitter.pos;
+    emitter.windExposure = world!=nullptr ? world->windExposure(emitter.pos) : 0.f;
+    }
+  // as heatWind in shader/heat_haze.glsl, so that hot air and flames lean alike
+  const auto& at   = emitter.pos;
+  const float gust = std::clamp(0.5f + 0.3f*std::sin(at.z*0.0004f - gustPhase) +
+                                0.2f*std::sin(at.z*0.0011f + at.x*0.0006f - 2.f*gustPhase), 0.f, 1.f);
+  const float wind = 8.f + 110.f*std::min(storm, 1.5f)*(0.4f + 1.2f*gust);
+  p.wind = windShare*emitter.windExposure*wind*0.001f;
+  }
+
 void PfxBucket::tick(uint64_t dt, const Vec3& viewPos) {
   if(decl.isDecal()) {
     implTickDecals(dt,viewPos);
@@ -444,7 +531,12 @@ void PfxBucket::tick(uint64_t dt, const Vec3& viewPos) {
   }
 
 void PfxBucket::implTickCommon(uint64_t dt, const Vec3& viewPos) {
-  bool doShrink = false;
+  bool  doShrink = false;
+  float storm = 0, gustPhase = 0;
+  if(auto game = Gothic::inst().gameSession(); game!=nullptr && windShare>0) {
+    storm     = game->weather().wind();
+    gustPhase = game->weather().gustPhase();
+    }
   for(auto& emitter:impl) {
     if(emitter.st==S_Free)
       continue;
@@ -465,6 +557,8 @@ void PfxBucket::implTickCommon(uint64_t dt, const Vec3& viewPos) {
 
     if(emitter.block!=size_t(-1)) {
       auto& p = getBlock(emitter);
+      if(windShare>0 && p.count>0)
+        tickWind(p, emitter, storm, gustPhase);
       if(p.count>0) {
         for(size_t i=0;i<blockSize;++i)
           tick(p,emitter,i,dt);
@@ -632,6 +726,7 @@ void PfxBucket::buildBilboard(PfxState& v, const Block& p, const ParState& ps, c
   v.bits0 |= uint32_t(0) << 3; // TODO: trails
   v.bits0 |= uint32_t(decl.visOrientation) << 4;
   v.dir   = ps.dir;
+  v.dir.z += ps.drift;
   }
 
 void PfxBucket::buildTrailSegment(PfxState& v, const Trail& a, const Trail& b, float maxT) {

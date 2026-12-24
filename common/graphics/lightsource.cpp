@@ -169,3 +169,16 @@ std::string_view LightSource::debugName() const {
   return "";
 #endif
   }
+
+float LightSource::heat() const {
+  switch(flameKind) {
+    case Flame::Candle:   return 0.12f*flameSz;
+    case Flame::Lamp:     return 0.16f*flameSz;
+    case Flame::Torch:    return 0.45f*flameSz;
+    case Flame::Campfire: return 1.00f*flameSz;
+    case Flame::None:
+    case Flame::Baked:
+      break;
+    }
+  return 0;
+  }

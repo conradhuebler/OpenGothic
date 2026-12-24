@@ -387,6 +387,20 @@ void Shaders::compileShaders() noexcept {
   underwaterS        = inWaterShader("underwater_s", true);
   underwaterDown     = postEffect("triangle_uv", "underwater_down",    RenderState::ZTestMode::Always);
   underwaterDistort  = postEffect("triangle_uv", "underwater_distort", RenderState::ZTestMode::Always);
+  {
+    // boxes around columns of hot air; their far sides, so that the camera may stand inside
+    RenderState state;
+    state.setZTestMode    (RenderState::ZTestMode::Always);
+    state.setZWriteEnabled(false);
+    state.setCullFaceMode (RenderState::CullMode::Front);
+    state.setBlendSource  (RenderState::BlendMode::SrcAlpha);
+    state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+    auto sh = shaderSource("heat_haze.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource("heat_haze.frag.sprv");
+    auto fs = device.shader(sh.data,sh.len);
+    heatHaze = device.pipeline(Triangles,state,vs,fs);
+  }
   waterReflection    = reflectionShader("water_reflection.frag.sprv", opts.doMeshShading);
   waterReflectionSSR = reflectionShader("water_reflection_ssr.frag.sprv", opts.doMeshShading);
   if(opts.doRayQuery && device.properties().descriptors.nonUniformIndexing)

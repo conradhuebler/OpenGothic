@@ -22,6 +22,12 @@ class LightSource final {
     void                 setFlame(Flame f, float size) { flameKind = f; flameSz = size; }
     Flame                flame()     const { return flameKind; }
     float                flameSize() const { return flameSz;   }
+    // Hot air above the flame of the light (HeatHaze): 0 for none, 1 for a camp fire. Lights of spells have no flame
+    // kind; their hot air comes from their particles
+    float                heat() const;
+    // The foot of the hot air, from the place of the light: the world hangs the light of a candle well above its wick
+    void                 setHeatOffset(const Tempest::Vec3& off) { heatOff = off; }
+    const Tempest::Vec3& heatOffset() const { return heatOff; }
 
     Tempest::Vec3        dir() const { return ldir; }
     void                 setDir(const Tempest::Vec3& d);
@@ -84,5 +90,6 @@ class LightSource final {
     float              dimming = 1;
     Flame              flameKind = Flame::None;
     float              flameSz   = 1;
+    Tempest::Vec3      heatOff;
   };
 

@@ -95,7 +95,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "flameLightLarge": 100, "fireRadius": 0, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "flameLightLarge": 100, "fireRadius": 0, "heatHaze": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 

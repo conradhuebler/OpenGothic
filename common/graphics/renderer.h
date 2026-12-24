@@ -14,6 +14,7 @@
 
 #include "worldview.h"
 #include "grassbend.h"
+#include "heathaze.h"
 #include "shaders.h"
 #include "fsr2.h"
 #include "dlss.h"
@@ -133,6 +134,7 @@ class Renderer final {
     void drawFog          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawZoneFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawLowFog (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
+    void drawHeatHaze(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview);
     void drawTaa          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawFsr2         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview, const Camera& camera, Tempest::Size display);
     void drawDof          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Camera& camera);
@@ -168,6 +170,7 @@ class Renderer final {
     void togglePathtrace();
 
     GrassBend                 grassBend;
+    HeatHaze                  heatHaze;
 
     struct Settings {
       uint32_t       shadowResolution   = 2048;
@@ -189,6 +192,7 @@ class Renderer final {
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
+      float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
@@ -315,6 +319,11 @@ class Renderer final {
     struct Underwater {
       Tempest::Attachment       blurred;
       } underwater;
+
+    struct Heat {
+      Tempest::Attachment       scene; // the picture without hot air
+      Tempest::StorageBuffer    sources[Resources::MaxFramesInFlight];
+      } heat;
 
     struct Smaa {
       Tempest::Attachment       color, edges, weights;

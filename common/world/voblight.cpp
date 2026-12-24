@@ -138,6 +138,14 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
     }
   if(f!=Flame::None)
     light.setFlame(f, range);
+  if(byVisual && (f==Flame::Candle || f==Flame::Lamp)) {
+    // hot air rises from the candle or lamp, not from where its light hangs
+    const auto&         b = host.bbox;
+    const Tempest::Vec3 top((b.min.x+b.max.x)*0.5f, b.max.y, (b.min.z+b.max.z)*0.5f);
+    const Tempest::Vec3 off = top-position();
+    if(b.max.y>b.min.y && off.length()<250.f)
+      light.setHeatOffset(off);
+    }
   }
 
 void VobLight::moveEvent() {

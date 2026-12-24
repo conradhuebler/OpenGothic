@@ -319,6 +319,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "flameLightLarge", 100);
   // Meters around a fire that somebody has to be for it to burn; 0: fires always burn
   defaults->set("PATCHES", "fireRadius",      0);
+  // Hot air wavers over fires, candles, lava and the flames of spells, in percent; 0 for none
+  defaults->set("PATCHES", "heatHaze",        100);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "nightBrightness", 100);

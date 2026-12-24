@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Tempest/CommandBuffer>
+#include <mutex>
 #include <unordered_set>
 #include <zenkit/vobs/Light.hh>
 
@@ -34,6 +35,7 @@ class LightGroup final {
         void     setColor (const std::vector<Tempest::Vec3>& c, float fps, bool smooth);
         void     setTimeOffset(uint64_t t);
         void     setFlame(LightSource::Flame f, float dataRange);
+        void     setHeatOffset(const Tempest::Vec3& off);
 
         uint64_t effectPrefferedTime() const;
 
@@ -57,6 +59,14 @@ class LightGroup final {
     void   prepareGlobals(Tempest::Encoder<Tempest::CommandBuffer> &cmd, uint8_t fId);
 
     void   dbgLights(DbgPainter& p) const;
+
+    // Lit lights with hot air above them, not farther than maxDist*heat from the camera
+    struct Hot {
+      Tempest::Vec3 pos;
+      float         power = 0;
+      size_t        id    = 0;
+      };
+    void   hotLights(const Tempest::Vec3& camera, float maxDist, std::vector<Hot>& out) const;
 
   private:
     using Vertex = Resources::VertexL;
@@ -96,7 +106,7 @@ class LightGroup final {
 
     std::vector<zenkit::LightPreset> presets;
 
-    std::mutex                       sync;
+    mutable std::mutex               sync;
     std::vector<size_t>              freeList;
     std::vector<LightSource>         lightSourceDesc;
     std::vector<LightSsbo>           lightSourceData;

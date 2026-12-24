@@ -206,6 +206,72 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
   the clouds across the land are not made: the march ends at 120 m, and the screen-space rays take the clouds for
   bright sky. The rays do not reach under water. A moon low over the horizon gives none.
 
+## Heat haze and wind on flames 🤖
+
+Hot air rises over fires and what lies behind it wavers; outdoors the wind of the weather bends flames, smoke, sparks
+and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen*, starter; percent, 0 to 200, default 100, 0 for no haze).
+The wind on flames has no switch of its own: it follows the weather (`weather`, `windStrength`).
+
+- **Where:** over the flames of particle effects (camp fires, hearths, forges, torches, coal, and the flames of
+  spells: fireball in the hand, in flight and where it bursts, fire storm, fire rain, burning characters), over lit
+  lights with a flame (candles and lamps are meshes with a light, see `VobLight::setHost`), and over the lava of the
+  level (world mesh textures with `LAVA` in the name, one column about every 3.5 m; `LAVA_FEST` of Odyssee is lava
+  gone solid and has none).
+- **Size by kind:** from the height a flame's particles reach, or the kind of the light. A candle gets a thread of
+  8 cm radius and 60 cm height that moves the picture by about half a centimetre and is gone by 5 m; a torch 23 cm
+  and 1.5 m, seen to about 20 m; a camp fire 43 cm and 2.8 m, seen to 45 m; lava 2.6 m, seen to 60 m. The column
+  widens upwards to 2.2 times its foot. Several lights and flames of one fire make one column. A flying fireball has
+  little (what flies has its heat behind it), a burst more. The foot of a candle's or lamp's thread is the top of
+  its mesh, because the world hangs the light well above the wick.
+- **A fire that is out has none:** with `fireRadius` its particles end and its light is dimmed; both are what the
+  haze reads. Ice, lightning, wind and healing spells, wisps and ghosts have none: fire is told by the names of the
+  effects, because flame textures and the light presets (`FIRESMALL`) are shared with ice, teleports and summons.
+- **How** (`common/graphics/heathaze.cpp`, `shader/heat_haze.*`): after the fog the picture is copied once, then a
+  box is drawn around every column (at most 96, the nearest). Each pixel takes the point where its view ray comes
+  closest to the axis of the column and shifts the picture there by a noise that is fixed in the world and rises with
+  the air, so it does not swim when the camera moves. What stands in front of the column is neither shifted nor
+  pulled into it (depth of the pixel and of the shifted pixel against the column). Under water there is none.
+- **Wind:** the speed is a breath on a calm day (8 cm/s) and up to about 1.8 m/s in the gusts of a gale, with the
+  gusts the trees have (`shader/wind.glsl`), along +z as for trees, rain and clouds. The column leans by wind over
+  rising speed. Particles of fires (`PfxBucket::classify`) are taken along by the air by and by (0.4 s), so a flame
+  keeps its foot and leans from there, smoke drifts away; lights are not moved. What spells throw gets a third of
+  it, which does not move the projectile (only its particles) and changes nothing in the game's rules; burning
+  characters get all of it.
+- **Indoors calm:** no wind in rooms of the level (`World::roomAt`) and under roofs and in caves (`RoofMap`), a
+  part of it next to walls (`World::windExposure`).
+- **Mods:** none of the installed mods ships a heat haze or an air distortion of its own (their screen blends are
+  story fades and drug effects), so nothing is doubled. Their fire effects are covered by name, see the pages under
+  [mods/](mods/README.md). Candle flames of the game are animated meshes and do not lean.
+- **Sources:** no code or shader was taken from other renderers. Shifting the picture behind hot air by a noise is
+  common practice in games; no original paper is cited for it (none was looked up and checked). The noise is a
+  plain value noise over the integer hash already used for the rain.
+- **Checked by the AI in the game window** (3440x1384, RTX 5070 Ti, SMAA, main game, a hunters' camp near Khorinis
+  and a room of a farm house), each on two frames 0.15 s apart and on a pair with the haze at 100 and at 0 while
+  the game time was slowed: a camp fire on a calm day and in a gale; a torch on a post on a calm day and in a gale
+  (flame and column lean along +z, the foot stays); a candle in a room (a faint thread over the wick, no lean, also
+  in a gale); a fireball in the hand, in flight and bursting; a fire storm bursting. With `fireRadius` at 5 the
+  deserted torches of the camp went out and left the list of hot places, the occupied camp fire stayed. The
+  character and the spit in front of the camp fire stay sharp. The camp fire was also run with TAA and with FSR at
+  67 %: the pictures show the same wavering and no blocks or seams. Velaya loads and lists its torches as hot places
+  (not looked at further).
+- **Measured** there: the pass takes 0.01 to 0.06 ms of GPU time per frame (frame about 6.9 ms), in all of SMAA, TAA
+  and FSR. The time on the CPU (gathering the places, the wind on particles) was not measured on its own.
+- **Lights of spells at night** (asked for with this work): they have no flame kind, so `flameLightSmall`,
+  `flameLightLarge` and `nightBrightness` do not touch them (seen in the list of lights while casting). They are
+  small by the data of the game: the fireball has a range of 0.01 cm in the hand and 1 m in flight, and with the
+  inverse-square light of this renderer that lights little more than the caster. Left as it is; whether spells
+  should light more is a decision of its own.
+- **Not tested:** by a person in play; while walking and turning (stills and frame pairs only; with the game time
+  slowed, two camera angles 1 degree apart show the wavering on the same things); lava (no level with lava was
+  loaded, the base game's save has none in Khorinis); fire rain, pyrokinesis and burning characters; the mods other
+  than one load of Velaya; lamps and forges on their own; rain together with the haze; other screen sizes and
+  graphics cards; Gothic 1; strengths other than 0 and 100 %.
+- **Limits:** the column is a straight, leaning cone: no curl, no trail behind a flying fireball. Fires without
+  particles and without a light of a flame kind get none. Lava under a roof of rock is treated like lava in the
+  open (a fixed third of the wind). Water and particles drawn before the haze waver with the picture, the flames
+  themselves too in their upper part. With TAA or FSR the wavering has no motion vectors, so it is slightly
+  smoothed. Not clang-formatted: written in the hand style of the files around it.
+
 ## Lakes and the wind
 
 Waves and ripples of lakes and ponds follow the wind of the weather: half of what the level sets on a calm day, twice

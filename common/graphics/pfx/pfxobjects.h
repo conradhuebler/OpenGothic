@@ -29,6 +29,14 @@ class PfxObjects final {
     void       resetTicks();
     void       tick(uint64_t ticks);
     bool       isInPfxRange(const Tempest::Vec3& pos) const;
+    // Flames that burn within maxDist*heat of the camera: where their foot is, how hot (1: a camp fire, as
+    // LightSource::heat) and a number that stays with the emitter
+    struct Hot {
+      Tempest::Vec3 pos;
+      float         power = 0;
+      uint64_t      id    = 0;
+      };
+    void       hotEmitters(const Tempest::Vec3& camera, float maxDist, std::vector<Hot>& out) const;
 
     void       preFrameUpdate(uint8_t fId);
 
@@ -50,7 +58,7 @@ class PfxObjects final {
     WorldView&                    world;
     const SceneGlobals&           scene;
     VisualObjects&                visual;
-    std::recursive_mutex          sync;
+    mutable std::recursive_mutex  sync;
 
     std::list<PfxBucket>          bucket;
     std::vector<SpriteEmitter>    spriteEmit;

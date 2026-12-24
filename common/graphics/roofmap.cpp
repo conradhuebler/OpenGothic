@@ -1,12 +1,18 @@
 #include "roofmap.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
+#include <string>
+#include <unordered_map>
 
 using namespace Tempest;
 
+static const float LavaCell = 350; // cm between two places of rising air
+
 RoofMap::RoofMap(const zenkit::Mesh& mesh) {
+  buildLava(mesh);
   auto& idx = mesh.polygons.vertex_indices;
   auto& mat = mesh.polygons.material_indices;
 
@@ -170,4 +176,66 @@ void RoofMap::buildLevels(const zenkit::Mesh& mesh, float sizeX, float sizeZ) {
     level[i*4+2] = code(wide[i]);
     level[i*4+3] = 65535;
     }
+  }
+
+float RoofMap::heightAt(float x, float z) const {
+  if(height.empty())
+    return minY;
+  const int cx = int(std::floor((x-origin.x)/cellSize));
+  const int cz = int(std::floor((z-origin.y)/cellSize));
+  if(cx<0 || cz<0 || cx>=w || cz>=h)
+    return minY;
+  return minY + float(height[size_t(cz*w+cx)])/65535.f*rangeY;
+  }
+
+void RoofMap::buildLava(const zenkit::Mesh& mesh) {
+  auto& idx = mesh.polygons.vertex_indices;
+  auto& mat = mesh.polygons.material_indices;
+
+  std::vector<bool> hot(mesh.materials.size(), false);
+  bool              any = false;
+  for(size_t i=0; i<mesh.materials.size(); ++i) {
+    std::string name = mesh.materials[i].texture;
+    for(auto& c:name)
+      c = char(std::toupper(static_cast<unsigned char>(c)));
+    // LAVA_FEST of a mod is lava gone solid
+    hot[i] = name.find("LAVA")!=std::string::npos && name.find("FEST")==std::string::npos;
+    any    = any || hot[i];
+    }
+  if(!any)
+    return;
+
+  struct Cell {
+    Vec3  sum;
+    float n = 0;
+    };
+  std::unordered_map<uint64_t,Cell> cells;
+  auto put = [&](const Vec3& p) {
+    const auto x = uint32_t(int32_t(std::floor(p.x/LavaCell)));
+    const auto z = uint32_t(int32_t(std::floor(p.z/LavaCell)));
+    // lava on several floors stays apart
+    const auto y = uint32_t(int32_t(std::floor(p.y/(2.f*LavaCell)))) & 0xFFFFu;
+    auto& c = cells[(uint64_t(x)<<40) ^ (uint64_t(z&0xFFFFFFu)<<16) ^ y];
+    c.sum += p;
+    c.n   += 1.f;
+    };
+  for(size_t i=0; i<mat.size(); ++i) {
+    if(!hot[mat[i]])
+      continue;
+    const auto& va = mesh.vertices[idx[i*3+0]];
+    const auto& vb = mesh.vertices[idx[i*3+1]];
+    const auto& vc = mesh.vertices[idx[i*3+2]];
+    const Vec3  a(va.x,va.y,va.z), b(vb.x,vb.y,vb.z), c(vc.x,vc.y,vc.z);
+    // large triangles are sampled
+    const float edge = std::max({(b-a).length(), (c-a).length(), (c-b).length()});
+    const int   n    = std::clamp(int(std::ceil(edge/(LavaCell*0.5f))), 1, 64);
+    for(int u=0; u<n; ++u)
+      for(int v=0; u+v<n; ++v) {
+        const float fu = (float(u)+0.33f)/float(n), fv = (float(v)+0.33f)/float(n);
+        put(a + (b-a)*fu + (c-a)*fv);
+        }
+    }
+  lava.reserve(cells.size());
+  for(auto& i:cells)
+    lava.push_back(i.second.sum/i.second.n);
   }

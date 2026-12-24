@@ -38,6 +38,10 @@ class PfxBucket {
       const Pose*           pose = nullptr;
 
       uint64_t      waitforNext = 0;
+
+      // part of the wind of the weather that reaches the emitter, where that was looked up; negative: not yet
+      float         windExposure = -1;
+      Tempest::Vec3 windAt       = {};
       std::unique_ptr<PfxEmitter> next;
       };
 
@@ -67,6 +71,9 @@ class PfxBucket {
     void                        tick(uint64_t dt, const Tempest::Vec3& viewPos);
     void                        buildSsbo();
 
+    // see PfxObjects::hotEmitters
+    void                        hotEmitters(const Tempest::Vec3& camera, float maxDist, std::vector<PfxObjects::Hot>& out) const;
+
   private:
     enum UboLinkpackage : uint8_t {
       L_Scene    = 0,
@@ -94,6 +101,7 @@ class PfxBucket {
       size_t        count     = 0;
 
       Tempest::Vec3 pos       = {};
+      float         wind      = 0; // cm per ms the air moves along +z
       };
 
     struct Trail final {
@@ -104,6 +112,7 @@ class PfxBucket {
     struct ParState final {
       uint16_t      life=0, maxLife=1;
       Tempest::Vec3 pos, dir;
+      float         drift = 0; // speed the wind has given it, along +z
 
       std::vector<Trail> trail;
 
@@ -140,6 +149,8 @@ class PfxBucket {
     void                        tick     (Block& sys, ImplEmitter& emitter, size_t particle, uint64_t dt);
     void                        tickTrail(ParState& ps, ImplEmitter& emitter, uint64_t dt);
 
+    void                        classify(std::string_view name);
+    void                        tickWind(Block& p, ImplEmitter& emitter, float storm, float gustPhase);
     void                        implTickCommon(uint64_t dt, const Tempest::Vec3& viewPos);
     void                        implTickDecals(uint64_t dt, const Tempest::Vec3& viewPos);
 
@@ -157,6 +168,10 @@ class PfxBucket {
     Draw                        itemTrl[Resources::MaxFramesInFlight];
     std::vector<PfxState>       trlCpu;
 
+    // Flames, smoke and sparks drift with the wind of the weather: 1 for fires, less for what spells leave, 0 else
+    float                       windShare  = 0;
+    // Hot air over its flames (HeatHaze), by the size of the flame: 0 for none, also for smoke and sparks
+    float                       heatPower  = 0;
     uint64_t                    maxTrlTime = 0;
     size_t                      blockSize = 0;
 

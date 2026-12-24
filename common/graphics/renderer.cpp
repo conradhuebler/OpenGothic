@@ -176,6 +176,7 @@ void Renderer::setupSettings() {
   settings.normalMapStrength  = Gothic::settingsGetI("PATCHES","normalMaps")!=0 && std::isfinite(normals)
                                 ? std::clamp(normals, 0.f, 3.f) : 0.f;
 #if !defined(__ANDROID__)
+  settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
   settings.sunShafts          = settings.sunRays>0;
   settings.softShadows        = true;
@@ -575,6 +576,9 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     grassBend.update(*world, camera.originLwc(), world->tickCount()); else
     grassBend.clear();
   wview.setGrassBend(grassBend.point, grassBend.count);
+  if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
+    heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
+    heatHaze.clear();
   wview.setSunRays(settings.sunRays);
   Vec4 fadeTarget = {};
   const auto player = Gothic::inst().player();
@@ -1041,6 +1045,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawFog(cmd, wview);
   drawZoneFog(cmd, wview, camera);
   drawLowFog(cmd, wview, camera);
+  drawHeatHaze(cmd, fId, wview);
   if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().bolt().w>0 && !camera.isInWater()) {
     // the bolt of a flash, on top of clouds and haze and behind the land
     struct Push {
@@ -1525,6 +1530,33 @@ void Renderer::drawLowFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, c
   cmd.setBinding(2, textureCast<const Texture2d&>(half), Sampler::nearest());
   cmd.setPipeline(shaders.lowFogApply);
   cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::drawHeatHaze(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldView& wview) {
+  auto& src = heatHaze.sources;
+  if(src.empty() || !Resources::device().properties().hasSamplerFormat(zBufferFormat))
+    return;
+
+  auto& ssbo = heat.sources[fId];
+  if(ssbo.isEmpty())
+    ssbo = Resources::device().ssbo(BufferHeap::Upload, Tempest::Uninitialized, HeatHaze::MaxSources*sizeof(HeatHaze::Source));
+  ssbo.update(src.data(), 0, src.size()*sizeof(src[0]));
+
+  // the columns read the picture as it was before any of them
+  auto& scene = usesAttachment(heat.scene, TextureFormat::R11G11B10UF, sceneLinear.size());
+  cmd.setDebugMarker("Heat haze");
+  cmd.setFramebuffer({{scene, Tempest::Discard, Tempest::Preserve}});
+  cmd.setBinding(0, sceneLinear, Sampler::nearest());
+  cmd.setPipeline(shaders.copy);
+  cmd.draw(nullptr, 0, 3);
+
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}});
+  cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, ssbo);
+  cmd.setBinding(2, scene,   Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(3, zbuffer, Sampler::nearest (ClampMode::ClampToEdge));
+  cmd.setPipeline(shaders.heatHaze);
+  cmd.draw(nullptr, 0, 36, 0, src.size());
   }
 
 void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview) {

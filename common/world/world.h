@@ -22,6 +22,7 @@
 #include "waymatrix.h"
 
 class GameSession;
+class RoofMap;
 class Focus;
 class WayMatrix;
 class VisualFx;
@@ -133,6 +134,10 @@ class World final {
     Npc*                 findNpcByInstance(size_t instance, size_t n = 0);
     Item*                findItemByInstance(size_t instance, size_t n = 0);
     std::string_view     roomAt(const Tempest::Vec3& arr);
+    // How much of the wind of the weather reaches a place: 0 in rooms, caves and under roofs, 1 under the open sky
+    float                windExposure(const Tempest::Vec3& at);
+    // Places on the lava of the level, see RoofMap
+    auto                 lavaPlaces() const -> const std::vector<Tempest::Vec3>&;
 
     void                 scaleTime(uint64_t& dt);
     void                 tick(uint64_t dt);
@@ -271,6 +276,7 @@ class World final {
 
     std::unique_ptr<DynamicWorld>         wdynamic;
     std::unique_ptr<WorldView>            wview;
+    std::shared_ptr<const RoofMap>        roof;
     std::unique_ptr<GlobalEffects>        globFx;
     Fires                                 fireVobs{*this}; // before wobj: its vobs leave it when they die
     WorldSound                            wsound;

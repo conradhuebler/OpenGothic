@@ -97,6 +97,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths light their surroundings.", steps(0,300,10), " %"},
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "A camp fire, torch or candle burns only if a person, orc or goblin is this close. 0: fires always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
+      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over fires, torches, candles, lava and the flames of spells, and leans with the wind. 0 for none.", steps(0,200,10), " %"},
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "The light from all around at night. 100 % as the game, less for darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this. 0 leaves them as they are.", percent, " %"},
       {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing. Default: as set by GI in the graphics menu.", {-1,0,1,2,3,4}, "",
