@@ -157,7 +157,9 @@ vec3 diffuseLight(float a) {
   vec3  ambient = scene.ambient + (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
   vec3  sky     = vec3(0); // TODO: irradiance
 
-  return (lcolor + ambient + ambient);
+  // Twice the ambient stands in for the light of the sky by day. By night that made webs and other thin things glow
+  // next to the ground, which has it once and follows the night brightness of the player
+  return lcolor + (ambient + ambient*(1.0 - scene.isNight))*scene.ambientScale;
   }
 
 vec4 dbgLambert() {
