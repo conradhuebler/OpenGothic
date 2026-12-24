@@ -552,6 +552,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
     wview.setSeaState(w.seaState());
+    wview.setShower(w.showerCell(), w.showerFall());
     wview.setWetness(w.wetness(), w.puddles(), w.wetnessStrength());
     wview.setWindStorm(w.wind(), w.gustPhase());
     // the strengths are the user's choice, in percent
@@ -1061,7 +1062,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     cmd.setPipeline(shaders.lightning);
     cmd.draw(nullptr, 0, 3);
     }
-  if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().rain()>0 && !camera.isInWater()) {
+  if(auto game = Gothic::inst().gameSession(); game!=nullptr && (game->weather().rain()>0 || game->weather().showerFall().x>0 || game->weather().showerFall().z>0) && !camera.isInWater()) {
     cmd.setDebugMarker("Rain");
     cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
     cmd.setBinding(1, zbuffer, Sampler::nearest());

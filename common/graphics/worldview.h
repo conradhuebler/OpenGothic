@@ -75,6 +75,7 @@ class WorldView {
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
     void setCloudPassage(float front, const Tempest::Vec3& cell, float fleece) { sGlobal.setCloudPassage(front, cell, fleece); }
     void setWindStorm(float strength, float gustPhase) { sGlobal.setWindStorm(strength, gustPhase); }
+    void setShower(const Tempest::Vec4& cell, const Tempest::Vec3& fall) { sGlobal.setShower(cell, fall); }
     void setWindAll(bool all) { sGlobal.setWindAll(all); }
     void setGrassBend(const Tempest::Vec4* p, size_t count) { sGlobal.setGrassBend(p,count); }
     void setLowFog(float ground, float clouds, const Tempest::Vec2& drift) { sGlobal.setLowFog(ground,clouds,drift); }

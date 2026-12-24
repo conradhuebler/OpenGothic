@@ -71,7 +71,7 @@ Much of it is checked in test runs only, not in long play.
   [docs/weather-water.md](docs/weather-water.md#heat-haze-and-wind-on-flames-)).
 - **Normal maps** of texture packs, named as for the D3D11 renderer (`normalMaps`; none ship with the games; tested
   with generated maps in scripted runs, not by a person, [docs/normal-maps.md](docs/normal-maps.md)).
-- **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales and fog, drawn from the day
+- **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales, fog and April weather (passing showers, sun, gusts and a rainbow), drawn from the day
   or started from the menu. Clouds with shadows drifting over the land, flat (shaped by the game's own sky pictures) or
   as volumes (*3D-Wolken*, off by default). Wet ground and puddles, dry under roofs and in caves; swimmers ride the
   waves ([docs/weather-water.md](docs/weather-water.md)). Ripples of flowing water drift with it, and waterfalls show where they

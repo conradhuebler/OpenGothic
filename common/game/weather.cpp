@@ -46,12 +46,13 @@ Weather::~Weather() {
 
 void Weather::setupSettings() {
   const bool wasEnabled = enabled;
-  float      before[6];
+  float      before[7];
   std::copy(std::begin(chance), std::end(chance), before);
   enabled          = Gothic::settingsGetI("PATCHES","weather")!=0;
   Kind started = Clear;
   const std::pair<const char*,Kind> switches[] = {
-    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowGale",Gale}, {"weatherNowStorm",Storm}};
+    {"weatherNowOvercast",Overcast}, {"weatherNowRain",Rain}, {"weatherNowGale",Gale}, {"weatherNowStorm",Storm},
+    {"weatherNowApril",April}};
   for(auto& [key,kind]:switches)
     if(Gothic::settingsGetI("PATCHES",key)!=0)
       started = kind;
@@ -70,6 +71,7 @@ void Weather::setupSettings() {
   chance[Storm]    = Gothic::settingsGetF("PATCHES","weatherStorm");
   chance[Fog]      = Gothic::settingsGetF("PATCHES","weatherFog");
   chance[Gale]     = Gothic::settingsGetF("PATCHES","weatherGale");
+  chance[April]    = Gothic::settingsGetF("PATCHES","weatherApril");
   for(auto& c:chance)
     c = std::isfinite(c) ? std::clamp(c, 0.f, 100.f) : 0.f;
   // Changed in the menu: no waiting for an hour until the clouds have gathered
@@ -102,7 +104,7 @@ float Weather::swell(gtime time) const {
 Weather::Day Weather::plan(int64_t day) const {
   Day ret;
   float pick = hash01(uint64_t(day)*4u)*100.f;
-  for(Kind k:{Overcast, Rain, Storm, Fog, Gale}) {
+  for(Kind k:{Overcast, Rain, Storm, Fog, Gale, April}) {
     if(pick<chance[k]) {
       ret.kind = k;
       break;
@@ -113,11 +115,62 @@ Weather::Day Weather::plan(int64_t day) const {
   const float start = ret.kind==Fog ? 4.f + 3.f*hash01(uint64_t(day)*4u+1u) : 5.f + 13.f*hash01(uint64_t(day)*4u+1u);
   // a thunderstorm passes in about an hour; the other weathers stay two to seven hours
   const float span  = hash01(uint64_t(day)*4u+2u);
-  const float hours = ret.kind==Storm ? 0.75f + 0.5f*span : 2.f + 5.f*span;
+  // April weather goes on for most of the day
+  const float hours = ret.kind==Storm ? 0.75f + 0.5f*span : (ret.kind==April ? 8.f + 5.f*span : 2.f + 5.f*span);
   ret.begin = int64_t(start*float(hourMs));
   ret.end   = ret.begin + int64_t(hours*float(hourMs));
   ret.power = 0.6f + 0.4f*hash01(uint64_t(day)*4u+3u);
   return ret;
+  }
+
+// Seconds of the clock for a millisecond of the game's day, see GameSession::multTime
+static constexpr float gameSpeed = 14.5f;
+
+// April weather: one shower about every four minutes of play, carried by the wind
+static const double showerPeriod = 240;  // s
+static const float  showerSpeed  = 25.f; // m/s
+// Started by hand, the middle of the first cloud is over the camera after this many seconds
+static const double showerFirst  = 70;
+
+static float smooth(float a, float b, float x) {
+  const float t = std::clamp((x-a)/(b-a), 0.f, 1.f);
+  return t*t*(3.f-2.f*t);
+  }
+
+Weather::Shower Weather::showerAt(double sec) {
+  // Every stretch of showerPeriod has its own cloud. It forms far upwind, passes and dissolves far downwind, and all
+  // of it is a function of the time: it never turns back
+  const double n    = std::floor(sec/showerPeriod);
+  const auto   seed = uint64_t(int64_t(n))*8u + 8000000u;
+  auto         h    = [seed](uint64_t i) { return hash01(seed+i); };
+  const double pass = (n + 0.45 + 0.1*double(n==0 ? 0.5f : h(1)))*showerPeriod;
+  const float  s    = float(sec-pass)*showerSpeed; // m the cloud is downwind of the camera
+
+  Shower ret;
+  ret.radius = 1100.f + 500.f*h(2);
+  const float r = ret.radius;
+  // one in five passes by at the side: seen, but dry here
+  const float side  = (n!=0 && h(3)<0.2f) ? (h(4)<0.5f ? -2.2f : 2.2f)*r : (h(4)-0.5f)*0.8f*r;
+  const float power = 0.7f + 0.3f*h(5);
+  const float form  = 1.f - smooth(2000.f, 2700.f, std::abs(s));
+  ret.at    = Vec2(side, s);
+  ret.cover = form;
+  ret.fall  = power*form;
+  // The rain lags behind its cloud, so the sun is back while the last of it still falls (shader/sky/rain.frag)
+  ret.rain = ret.fall*(1.f - smooth(0.7f, 1.f, Vec2(side*0.65f, s - 0.5f*r).length()/(1.2f*r)));
+  ret.over = form*(1.f - smooth(0.55f, 1.f, Vec2(side*0.65f, s).length()/r));
+  ret.hail = h(6)<0.35f ? smooth(0.f, 0.8f, ret.over) : 0.f; // graupel out of the thick middle only
+  // a squall runs ahead of the cloud, and the air is never quite still
+  const float squall = (s+r)/(0.6f*r);
+  ret.gust = 0.3f*form*std::exp(-squall*squall) + 0.12f*float(std::sin(sec*0.37)*std::sin(sec*0.13+1.3));
+  return ret;
+  }
+
+double Weather::aprilSec(gtime time, bool planned) const {
+  const double ms = double(time.toInt());
+  if(planned || aprilFrom<0)
+    return ms/(1000.0*double(gameSpeed));
+  return (ms - double(aprilFrom))/(1000.0*double(gameSpeed)) + 0.5*showerPeriod - showerFirst;
   }
 
 // How dark a deck is that rains
@@ -146,6 +199,12 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
       return {0.7f, 0.f, 0.f, 0.f, 0.3f, 0.f, 1.f};
     case Fog:
       break;
+    case April: {
+      // broken cumulus; the showers are clouds of their own (showerAt)
+      Level ret = {0.38f, showerAt(aprilSec(time,planned)).rain, 0.f, 0.f, 0.15f, 0.f, 0.3f};
+      ret.april = 1.f;
+      return ret;
+      }
     }
   if(!enabled)
     return {};
@@ -187,6 +246,8 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
     }
   if(now<day.begin-hourMs || day.end<now)
     return fair;
+  if(day.kind==April && now<day.begin)
+    return fair;
   // The clouds gather an hour before anything falls from them
   const bool early = now<day.begin;
   switch(day.kind) {
@@ -214,12 +275,14 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
       const float sky = hash01(uint64_t(time.day())*4u+1000003u);
       return {sky<0.1f ? 0.f : 0.6f+0.4f*sky, 0.f, early ? 0.f : day.power};
       }
+    case April: {
+      Level ret = {0.38f, showerAt(aprilSec(time,planned)).rain, 0.f, 0.f, 0.15f, 0.f, 0.3f};
+      ret.april = 1.f;
+      return ret;
+      }
     }
   return {};
   }
-
-// Seconds of the clock for a millisecond of the game's day, see GameSession::multTime
-static constexpr float gameSpeed = 14.5f;
 
 void Weather::soak(float sec, float rain, float clouds, float wind, gtime time) {
   if(rain>0.05f) {
@@ -252,7 +315,7 @@ void Weather::soakFromDay(gtime time) {
     bool        storm = false;
     const gtime t     = gtime(int64_t(0), int64_t(0), at/60000);
     const Level l     = target(t, storm, true);
-    soak(float(step)*0.001f/gameSpeed, l.clouds>=0.9f ? l.rain : 0.f, l.clouds, l.wind*windStrength, t);
+    soak(float(step)*0.001f/gameSpeed, l.clouds>=0.9f || l.april>0 ? l.rain : 0.f, l.clouds, l.wind*windStrength, t);
     }
   }
 
@@ -274,7 +337,8 @@ float Weather::fleece() const {
 
 Vec4 Weather::deck() const {
   // the wind of the vegetation blows along z (SceneGlobals), the clouds go with it
-  return Vec4(0.f, float(drift), cur.dark, cur.tower);
+  // under a shower cloud the day is dim all round
+  return Vec4(0.f, float(drift), std::min(cur.dark + 0.4f*shower.over, 1.f), cur.tower);
   }
 
 // A desert knows sunshine only. Odyssee's two worlds of Varant are the ones met so far; a world is taken for a
@@ -302,6 +366,10 @@ static bool isDryWorld(std::string_view world) {
   }
 
 void Weather::tick(GameSession& game, uint64_t dt) {
+  if(now!=April)
+    aprilFrom = -1;
+  else if(aprilFrom<0)
+    aprilFrom = int64_t(game.time().toInt());
   bool        storm = false;
   Level       to    = target(game.time(), storm);
   const bool  dry   = game.world()!=nullptr && isDryWorld(game.world()->name());
@@ -402,6 +470,20 @@ void Weather::tick(GameSession& game, uint64_t dt) {
   cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
   // the fields form and dissolve where they are, over a quarter of an hour
   cur.fleece = approach(cur.fleece, to.fleece, pace/400.f);
+  // April weather comes and goes within a quarter of a minute; its showers keep their own times
+  cur.april  = approach(cur.april, to.april, sec/15.f);
+  shower     = Shower();
+  if(cur.april>0) {
+    shower        = showerAt(aprilSec(game.time(), false));
+    shower.cover *= cur.april;
+    shower.fall  *= cur.april;
+    shower.rain  *= cur.april;
+    shower.over  *= cur.april;
+    shower.hail  *= cur.april;
+    shower.gust  *= cur.april;
+    }
+  // ordinary rain that stops here has moved on and still falls afar for a while
+  afterRain  = dry ? 0.f : std::max(cur.rain, afterRain - sec/150.f);
   outdoor    = approach(outdoor, indoor ? 0.f : 1.f, sec/1.5f);
   {
   // The clock was set, by sleeping or by a script: the hours in between happened all the same
@@ -413,11 +495,12 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     }
   else if(soakedAt==0 || std::abs(at-soakedAt)>20*60*1000)
     soakFromDay(game.time()); else
-    soak(sec, cur.rain, cur.clouds, cur.wind*windStrength, game.time());
+    soak(sec, rainNow(), cur.clouds, wind(), game.time());
   soakedAt = dry ? 0 : at;
   }
   // weather asked for by hand keeps its pace until all of it is there, not to crawl over the last part
-  if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && cur.rain==to.rain && cur.fog==to.fog &&
+  // (the showers of April weather do not count: they fall from an open sky, outside of cur.rain)
+  if(cur.tower==to.tower && cur.clouds==to.clouds && cur.dark==to.dark && (cur.rain==to.rain || to.april>0) && cur.fog==to.fog &&
      cur.wind==to.wind && cur.storm==to.storm)
     quick = false;
 
@@ -477,9 +560,10 @@ void Weather::lowFogOf(gtime time, bool dry) {
   const float sunrise = 13.f - float(std::clamp(Gothic::settingsGetI("PATCHES","dayLength"), 8, 16))*0.5f;
   const float morning = smooth(sunrise-3.f, sunrise-0.5f, hour)*(1.f-smooth(sunrise+1.5f, sunrise+4.f, hour));
   const float mist    = morning*smooth(0.2f, 0.65f, drawn(7000001u));
-  const float soaked  = wetNow*(1.f-cur.rain);
+  // between April showers the ground steams a little only
+  const float soaked  = wetNow*(1.f-rainNow())*(1.f-0.7f*cur.april);
 
-  groundFogNow = std::max({0.8f*mist, 0.7f*soaked, cur.fog, 0.3f*cur.rain});
+  groundFogNow = std::max({0.8f*mist, 0.7f*soaked, cur.fog, 0.3f*rainNow()});
   lowCloudNow  = std::clamp(0.15f + 0.45f*drawn(7000003u) + 0.2f*cur.clouds + 0.25f*mist + 0.25f*soaked +
                             0.2f*cur.fog, 0.f, 1.f);
   }
@@ -550,7 +634,7 @@ void Weather::tickWindSound(GameSession& game) {
   // Heard from a fresh wind on, swelling and falling with the gusts, muffled under a roof
   const float t      = float(windTime);
   const float gust   = 0.75f + 0.15f*std::sin(t*0.61f) + 0.1f*std::sin(t*1.57f + 1.f);
-  const float volume = std::clamp((cur.wind*windStrength-0.25f)/0.75f, 0.f, 1.f)*gust*(0.4f + 0.6f*outdoor);
+  const float volume = std::clamp((wind()-0.25f)/0.75f, 0.f, 1.f)*gust*(0.4f + 0.6f*outdoor);
   if(volume<=0.01f || windSoundMissing) {
     windSound = SoundEffect();
     return;
@@ -583,7 +667,7 @@ void Weather::tickWindSound(GameSession& game) {
 
 void Weather::tickSound(GameSession& game) {
   // Muffled under a roof
-  const float volume = cur.rain*(0.35f + 0.65f*outdoor);
+  const float volume = rainNow()*(0.35f + 0.65f*outdoor);
   if(volume<=0.01f) {
     rainSound = SoundEffect();
     return;

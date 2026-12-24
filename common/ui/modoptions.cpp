@@ -130,15 +130,17 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_WEATHER", "Weather", "Random weather and starting it at once.", {
       {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, with the chances below."},
-      {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All five together 100 % at most.", percent, " %"},
+      {"weatherOvercast", P, Kind::Range,  "Overcast days",     "Days with clouds. All six together 100 % at most.", percent, " %"},
       {"weatherNowOvercast",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherRain",     P, Kind::Range,  "Rainy days",        "Days with rain. All five together 100 % at most.", percent, " %"},
+      {"weatherRain",     P, Kind::Range,  "Rainy days",        "Days with rain. All six together 100 % at most.", percent, " %"},
       {"weatherNowRain",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherStorm",    P, Kind::Range,  "Thunderstorms",     "Days with a thunderstorm. All five together 100 % at most.", percent, " %"},
+      {"weatherStorm",    P, Kind::Range,  "Thunderstorms",     "Days with a thunderstorm. All six together 100 % at most.", percent, " %"},
       {"weatherNowStorm",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherGale",     P, Kind::Range,  "Gales",             "Days with a storm of wind. All five together 100 % at most.", percent, " %"},
+      {"weatherGale",     P, Kind::Range,  "Gales",             "Days with a storm of wind. All six together 100 % at most.", percent, " %"},
       {"weatherNowGale",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
-      {"weatherFog",      P, Kind::Range,  "Foggy days",        "Days with morning fog. All five together 100 % at most.", percent, " %"},
+      {"weatherApril",    P, Kind::Range,  "April days",        "Days of April weather: showers and sunshine. All six together 100 % at most.", percent, " %"},
+      {"weatherNowApril", P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
+      {"weatherFog",      P, Kind::Range,  "Foggy days",        "Days with morning fog. All six together 100 % at most.", percent, " %"},
       {"weatherNowFog",  P, Kind::Switch, "  start now",       "This weather comes up now, within a minute. No rain indoors."},
       }},
     };
@@ -220,7 +222,7 @@ void ModOptions::write(const Option& opt, State& state, int index) {
     }
   // one weather at a time
   if(value!=0 && std::string_view(opt.key).starts_with("weatherNow") && std::string_view(opt.key)!="weatherNowFog")
-    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm","weatherNowGale"})
+    for(auto other:{"weatherNowOvercast","weatherNowRain","weatherNowStorm","weatherNowGale","weatherNowApril"})
       if(std::string_view(other)!=opt.key)
         Gothic::settingsSetI(opt.section,other,0);
   Gothic::settingsSetI(opt.section,opt.key,value);

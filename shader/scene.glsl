@@ -91,6 +91,8 @@ struct SceneDesc {
   vec4  lowFog;          // ground fog and low clouds of the weather, 0..1 of the thickest; zw: how far they drifted (cm)
   vec4  moonMirror;      // xyz: direction to the moon, w: light of its disc in a mirror, 0 for none
   vec4  waterFalls[6];   // feet of the nearest waterfalls, w: reach of the inflow, 0 for none (FallMap)
+  vec4  shower;          // the shower cloud of April weather: xy: meters from the camera (x, z), z: radius, w: how much of it there is
+  vec4  showerFall;      // x: rain falling from it, y: graupel in that rain, z: rain still falling afar after it stopped here
   };
 
 struct LightSource {

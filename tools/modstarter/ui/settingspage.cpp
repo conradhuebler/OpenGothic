@@ -20,7 +20,7 @@
 
 using namespace Options;
 
-static const QStringList WeatherKeys = {"weatherOvercast", "weatherRain", "weatherStorm", "weatherFog", "weatherGale"};
+static const QStringList WeatherKeys = {"weatherOvercast", "weatherRain", "weatherStorm", "weatherFog", "weatherGale", "weatherApril"};
 
 OptionRow::OptionRow(Store& store, const Option& opt)
   :store(store), opt(opt) {
@@ -257,7 +257,7 @@ class WeatherRow : public QWidget {
       box->setContentsMargins(36,12,14,10);
       bar = new WeatherBar();
       box->addWidget(bar);
-      box->addWidget(new MutedLabel(QObject::tr("Alle fünf zusammen ergeben höchstens 100 %, der Rest sind klare Tage.")));
+      box->addWidget(new MutedLabel(QObject::tr("Alle sechs zusammen ergeben höchstens 100 %, der Rest sind klare Tage.")));
       }
 
     void sync() {
