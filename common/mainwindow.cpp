@@ -2421,7 +2421,8 @@ void MainWindow::render(){
     bool ready;
     {
     CpuTrace trace("OpenGothic::frame fence");
-    ready = sync.wait(0);
+    // sleep in the driver until the GPU is done, at most a moment so input is still read
+    ready = sync.wait(1);
     }
     if(!ready) {
       framePacer.reset();
@@ -2429,7 +2430,6 @@ void MainWindow::render(){
         ++statusTimings.skipped;
       CpuTrace trace("OpenGothic::skipped frame");
       // GPU rendering is not done, pass to next frame
-      std::this_thread::yield();
       return;
       }
     Resources::resetRecycled(cmdId);
