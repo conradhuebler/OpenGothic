@@ -19,7 +19,12 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
   const bool placed = (flags & (Flags::Static|Flags::Startup))!=Flags::None && (flags & Flags::Carried)==Flags::None;
   const auto role   = placed ? Fires::visualRole(scheme) : Fires::NoFire;
   if(role!=Fires::NoFire && visual.isParticles()) {
-    world.fires().add(*this, role);
+    std::string name(scheme);
+    for(auto& c:name)
+      c = char(std::toupper(static_cast<unsigned char>(c)));
+    const bool blaze = name.find("SMOKE")==std::string::npos && name.find("COALGLOW")==std::string::npos;
+    const bool camp  = blaze && (name.starts_with("FIRE.") || name.starts_with("FIRE_HOT") || name.starts_with("CAMPFIRE"));
+    world.fires().add(*this, role, false, camp, blaze && name.ends_with(".PFX"));
     isFire = true;
     }
   }

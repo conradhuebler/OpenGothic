@@ -5,6 +5,7 @@
 
 #include "game/constants.h"
 #include "game/gamescript.h"
+#include "world/objects/interactive.h"
 #include "world/objects/npc.h"
 #include "world/objects/vob.h"
 #include "world/world.h"
@@ -51,9 +52,9 @@ Fires::Role Fires::soundRole(std::string_view sound) {
   return NoFire;
   }
 
-void Fires::add(Vob& vob, Role role, bool lamp) {
+void Fires::add(Vob& vob, Role role, bool lamp, bool camp, bool flame) {
   if(role!=NoFire)
-    pending.push_back({&vob, 0, Vec3(), role, lamp});
+    pending.push_back({&vob, 0, Vec3(), role, lamp, camp, flame});
   }
 
 void Fires::del(Vob& vob) {
@@ -145,10 +146,13 @@ void Fires::assign() {
 void Fires::apply(const Part& p, const Fire& f) {
   if(f.fresh)
     return; // decide() does it
+  // a resting camp fire: no blaze, a red glow of light, a faint crackle; smoke stays
+  const bool  rests = f.rests && f.burns;
+  const float level = rests && !p.flame ? f.level*0.25f : f.level;
   if(p.vob!=nullptr)
-    p.vob->setFire(f.burns, f.level);
+    p.vob->setFire(f.burns && !(rests && p.flame), rests && p.flame ? 0.f : level);
   else
-    world.sound()->setFireLevel(p.sound, f.level);
+    world.sound()->setFireLevel(p.sound, level);
   }
 
 void Fires::resolveGuilds() {
@@ -249,8 +253,22 @@ void Fires::decide(float r) {
     if(lamps && !night && f.indoor==0 &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
       burns = false;
-    if(f.burns==burns && !f.fresh)
+    bool rests = false;
+    if(rest && !night && f.indoor==0 &&
+       std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
+      if(f.cooks<0) {
+        f.cooks = 0;
+        world.detectMob(at, 250.f, [&f](Interactive& m) {
+          const auto name = upper(m.schemeName());
+          if(name.find("BARBQ")!=std::string::npos || name.find("CAULDRON")!=std::string::npos)
+            f.cooks = 1;
+          });
+        }
+      rests = f.cooks==0;
+      }
+    if(f.burns==burns && f.rests==rests && !f.fresh)
       continue;
+    f.rests = rests;
     f.burns = burns;
     if(f.fresh) {
       f.fresh = false;
@@ -268,9 +286,11 @@ void Fires::tick(uint64_t dt) {
     timeOut = 0;
     const float r = float(std::clamp(Gothic::settingsGetI("PATCHES","fireRadius"),0,100))*100.f;
     const bool  l = Gothic::settingsGetI("PATCHES","lampsAtNight")!=0;
-    const bool  off = (r<=0 && radius>0) || (!l && lamps);
+    const bool  c   = Gothic::settingsGetI("PATCHES","campfiresRest")!=0;
+    const bool  off = (r<=0 && radius>0) || (!l && lamps) || (!c && rest);
     radius = r;
     lamps  = l;
+    rest   = c;
     if(off) {
       // switched off: everything burns again
       for(auto& f:fires)
@@ -278,7 +298,7 @@ void Fires::tick(uint64_t dt) {
       decide(radius);
       }
     }
-  if(radius<=0 && !lamps)
+  if(radius<=0 && !lamps && !rest)
     return;
 
   const bool news = !pending.empty();

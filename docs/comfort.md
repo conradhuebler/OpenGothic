@@ -374,3 +374,8 @@ Wasser, DLSS/FSR, GTX 1660, Gothic 1, Android, andere Mods. Vulkan-Validierung s
 
 
 Geister (`NPC_FLAG_GHOST`) zählen bei „Feuer nur bei Leuten“ nicht mehr als Bewohner. **Nicht getestet.**
+
+## Lagerfeuer ruhen tags (`campfiresRest`, an) 🤖
+
+Lagerfeuer im Freien ohne Kessel oder Spieß haben von Sonnenaufgang (mit dem Vorlauf der Fackeln) bis Sonnenuntergang
+keine Flamme, nur Rauch, schwaches Licht und leises Knistern. **Nicht getestet.**

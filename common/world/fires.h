@@ -27,7 +27,8 @@ class Fires final {
     static Role soundRole (std::string_view sound);
 
     // lamp: a lamp or lantern; out of doors these are lit for the night only, [PATCHES] lampsAtNight
-    void add(Vob& vob, Role role, bool lamp=false);
+    // camp: the flames of a camp fire; flame: particles that are the blaze itself, not its smoke or glow
+    void add(Vob& vob, Role role, bool lamp=false, bool camp=false, bool flame=false);
     void del(Vob& vob);
     void addSound(size_t id, const Tempest::Vec3& pos);
 
@@ -43,6 +44,8 @@ class Fires final {
       Tempest::Vec3 pos;             // of a sound; vobs may be moved
       Role          role  = NoFire;
       bool          lamp  = false;
+      bool          camp  = false;
+      bool          flame = false;
       };
 
     struct Fire {
@@ -51,6 +54,8 @@ class Fires final {
       bool              fresh = true; // no fade: nobody has seen it yet
       float             level = 1;
       int8_t            indoor = -1; // in a room of the level; -1 not looked up yet
+      int8_t            cooks  = -1; // a kettle or a spit stands at it
+      bool              rests  = false; // [PATCHES] campfiresRest: by day only its glow and smoke
       };
 
     Tempest::Vec3 place(const Part& p) const;
@@ -67,6 +72,7 @@ class Fires final {
     std::vector<Part>  loose;  // extras with no flame close by
     float              radius  = 0;
     bool               lamps   = false; // lampsAtNight
+    bool               rest    = false; // campfiresRest
     uint64_t           timeOut = 0;
 
     bool               guildsKnown = false;
