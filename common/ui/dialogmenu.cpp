@@ -224,6 +224,7 @@ void DialogMenu::clear() {
   for(auto& i:printMsg)
     i=PScreen();
   pscreen.clear();
+  heardTime = 0;
   }
 
 void DialogMenu::onWorldChanged() {
@@ -333,6 +334,7 @@ bool DialogMenu::aiOutput(Npc &npc, std::string_view msg) {
     }
   stopGestures(&npc);   // those who spoke before him: a trialog has more than two characters
 
+  heardTime       = 0;   // a line overheard before must not show again after this one
   currentSnd      = soundDevice.load(*msgSound);
   current.txt     = game->messageByName(msg);
   current.msgTime = game->messageTime(msg);
