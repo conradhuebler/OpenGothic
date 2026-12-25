@@ -16,7 +16,8 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
   scheme = vob.visual->name;
 
   // what a script has inserted stays as it is
-  const auto role = (flags & (Flags::Static|Flags::Startup)) ? Fires::visualRole(scheme) : Fires::NoFire;
+  const bool placed = (flags & (Flags::Static|Flags::Startup))!=Flags::None && (flags & Flags::Carried)==Flags::None;
+  const auto role   = placed ? Fires::visualRole(scheme) : Fires::NoFire;
   if(role!=Fires::NoFire && visual.isParticles()) {
     world.fires().add(*this, role);
     isFire = true;

@@ -14,6 +14,7 @@ class Vob {
       None    = 0,
       Startup = 0x1 << 0,
       Static  = 0x1 << 1,
+      Carried = 0x1 << 2, // part of an item, such as a burning torch: never a fire of the world
       };
     friend Flags operator | (Flags a, Flags b) { return Flags(uint8_t(a) | uint8_t(b)); }
     friend Flags operator & (Flags a, Flags b) { return Flags(uint8_t(a) & uint8_t(b)); }

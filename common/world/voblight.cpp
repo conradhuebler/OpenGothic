@@ -13,7 +13,7 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     return;
 #endif
 
-  gameVob  = (flags & (Flags::Static|Flags::Startup))!=Flags::None;
+  gameVob  = (flags & (Flags::Static|Flags::Startup))!=Flags::None && (flags & Flags::Carried)==Flags::None;
   light    = world.addLight(vob);
   preset   = vob.preset;
   range    = vob.range;
