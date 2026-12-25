@@ -204,8 +204,8 @@ void Sky::updateLight(const gtime gameTime) {
   // light it replaces is dark. Without moonlight the direction stays that of the sun, and nothing is drawn or traced
   moonClr = Vec3();
   if(Gothic::settingsGetI("PATCHES","moonPhases")!=0) {
-    // 200 % is what the user found the brightest a moon should be, and was the 100 % of before
-    const float percent = float(std::clamp(Gothic::settingsGetI("PATCHES","moonLight"),0,200))*0.005f;
+    // the user likes dark nights: halved twice, 200 % is half of what 100 % was at the start
+    const float percent = float(std::clamp(Gothic::settingsGetI("PATCHES","moonLight"),0,200))*0.0025f;
     const float share   = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
     const float fade    = smoothstep(0.f, 0.1f, -sun.dir().y) * smoothstep(0.02f, 0.2f, moonDir.y);
     // a moon of partial phase gives much less than its lit share: the ground of the moon throws the light back towards

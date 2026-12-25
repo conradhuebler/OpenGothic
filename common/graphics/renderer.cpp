@@ -565,8 +565,8 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   // [PATCHES] nightBrightness in percent: the light from all around at night, over an hour of dusk and dawn
-  // 200 % is the night of the game, what 100 % was before: the user wanted every step half as bright
-  const float night = float(std::clamp(Gothic::settingsGetI("PATCHES","nightBrightness"),0,200))*0.005f;
+  // halved twice, the user likes dark nights: 200 % is half of the night of the game
+  const float night = float(std::clamp(Gothic::settingsGetI("PATCHES","nightBrightness"),0,200))*0.0025f;
   wview.setAmbientScale(1.f + (night-1.f)*wview.sky().isNight());
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();

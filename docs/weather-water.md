@@ -623,3 +623,6 @@ den früheren 100 %. **Nicht getestet.**
 
 Ebenso ist die Skala der Nachthelligkeit halbiert: 200 % entspricht der Nacht des Spiels (früher 100 %). 0 % bleibt 0.
 **Nicht getestet.**
+
+Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 % ist die Hälfte dessen, was anfangs
+100 % waren. **Nicht getestet.**

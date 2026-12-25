@@ -247,7 +247,7 @@ const QVector<Page>& Options::pages() {
         {"sharpenStrength", Kind::Range,  T("Schärfe"), T("So stark wird das Bild nachgeschärft."), "sharpen", percent, T(" %")},
         }},
       {T("Tage und Nächte"), {
-        {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Licht in der Nacht: 200 % wie im Spiel, weniger macht dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},
+        {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Licht in der Nacht: 200 % ist halb so viel wie im Spiel, weniger macht dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},
         {"minBrightness",   Kind::Range, T("Mindesthelligkeit"), T("Dunkler werden Nächte und Keller nie; 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         {"moonPhases",   Kind::Switch, T("Mondphasen"), T("Der Mond nimmt zu und ab; schmaler Mond heißt dunklere Nacht.")},
         {"moonLight",    Kind::Range,  T("Mondlicht"), T("Stärke von Licht und Schatten des Mondes."), "moonPhases", steps(0,200,10), T(" %")},

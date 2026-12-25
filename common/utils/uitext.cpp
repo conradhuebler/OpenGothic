@@ -183,7 +183,7 @@ const Entry entries[] = {
   {"Sun ray steps", "Strahlenschritt", nullptr, nullptr},
   {"Fine tuning: a smaller value moves the rays more smoothly.", "Feineinstellung: Kleinere Werte bewegen die Strahlen flüssiger.", nullptr, nullptr},
   {"Night brightness", "Nachthelligkeit", nullptr, nullptr},
-  {"Light at night, where 200 % is the game and less makes darker nights.", "Licht in der Nacht: 200 % wie im Spiel, weniger macht dunklere Nächte.", nullptr, nullptr},
+  {"Light at night; 200 % is half of what the game has, less makes darker nights.", "Licht in der Nacht: 200 % ist halb so viel wie im Spiel, weniger macht dunklere Nächte.", nullptr, nullptr},
   {"Free aiming", "Freies Zielen", nullptr, nullptr},
   {"Aim scatter", "Streuung", nullptr, nullptr},
   {"Size of the circle arrows may hit around the crosshair, smaller with talent.", "Wie weit Pfeile danebengehen können, mit Talent weniger.", nullptr, nullptr},
