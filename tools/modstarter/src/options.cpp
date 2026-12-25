@@ -201,7 +201,7 @@ const QVector<Page>& Options::pages() {
         {"smoothAnims",    Kind::Switch, T("Weiche Animationen"), T("Animationen gehen weich ineinander über, statt zu springen.")},
         {"footIk",         Kind::Switch, T("Füße auf dem Boden"), T("Füße stehen auf Treppen und Hängen, statt zu schweben.")},
         {"moveLean",       Kind::Switch, T("In Kurven legen"), T("Figuren legen sich in Kurven, beim Anlaufen und beim Bremsen.")},
-        {"lookAtPeople",   Kind::Switch, T("Blickkontakt"), T("Figuren sehen den Sprechenden oder den Helden in ihrer Nähe an.")},
+        {"lookAtPeople",   Kind::Switch, T("Blickkontakt"), T("Im Gespräch wenden sich Kopf und Schultern dem Gegenüber zu.")},
         }},
       {T("Kampf und Zielen"), {
         {"freeAimAll",     Kind::Switch, T("Freies Zielen"), T("Bogen und Armbrust mit Schulterkamera und Fadenkreuz.")},

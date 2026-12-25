@@ -5775,7 +5775,7 @@ bool Npc::isSpeaking() const {
   return owner.tickCount()<aiOutputBarrier;
   }
 
-// Whom a character looks at of its own accord: a speaker nearby, else the hero nearby. The hero only looks at speakers.
+// Whom a character looks at of its own accord: the partner of its talk
 const Npc* Npc::attention(const Presentation& pr) const {
   const Npc*  ret  = nullptr;
   float       dist = 600.f;
@@ -5791,11 +5791,14 @@ const Npc* Npc::attention(const Presentation& pr) const {
     ret  = n;
     dist = l;
     };
+  // Only those in the same talk: who speaks to this one, or whom this one speaks to. Turning after everybody who
+  // passes or speaks nearby broke up the talks of the people
   if(pr.speakers!=nullptr)
     for(auto n:*pr.speakers)
-      consider(n,600.f);
-  if(ret==nullptr && !isPlayer() && pr.hero!=nullptr)
-    consider(pr.hero,350.f);
+      if(n->currentOther==this)
+        consider(n,600.f);
+  if(ret==nullptr && currentOther!=nullptr && isSpeaking())
+    consider(currentOther,600.f);
   return ret;
   }
 

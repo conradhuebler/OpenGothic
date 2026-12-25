@@ -46,3 +46,6 @@ Sie ändern nur, wie Figuren gezeichnet werden.
 - Übergänge: Idee der „Inertialization“, D. Bollo, „Inertialization: High-Performance Animation Transitions in
   ‚Gears of War‘“, [GDC 2018](https://gdcvault.com/play/1025165/Inertialization-High-Performance-Animation-Transitions);
   hier ohne den Geschwindigkeitsterm des Vortrags.
+
+## Blickkontakt nur im Gespräch
+Seit dem 25.12. drehen sich Figuren nur noch zu ihrem Gesprächspartner, nicht mehr dem Helden hinterher. **Nicht getestet.**

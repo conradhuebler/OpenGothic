@@ -76,7 +76,7 @@ PATCHES = {
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
-    "lookAtPeople": "Figuren: sehen den Sprechenden oder den Helden an",
+    "lookAtPeople": "Figuren: sehen im Gespräch ihr Gegenüber an",
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
     "cloudsSkipHidden": "Grafik: 3D-Wolken hinter dem Land seltener berechnen (schneller, Himmel leicht anders)",
 }
