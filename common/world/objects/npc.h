@@ -179,6 +179,9 @@ class Npc final {
 
     bool       toggleTorch();
     void       setTorch(bool use);
+    // the hero was told by script to walk off by the one he talks to: who is not to address him again on the way
+    void       noteSentAway();
+    bool       hasSentAway(const Npc& pl);
     bool       isUsingTorch() const;
     // [PATCHES] npcTorchRadius: a torch for the night, only to be seen: none in the pack, none dropped or saved
     void       setNightTorch(bool use);
@@ -686,6 +689,8 @@ class Npc final {
     Inventory                      invent;
     bool                           invTorch = false;
     bool                           nightTorch = false;
+    uint64_t                       sentAwayAt  = 0;
+    float                          sentAwayFar = 0;
     int32_t                        sparedNpc  = -1; // the friend a blow of the hero passed last, and when
     uint64_t                       sparedAt   = 0;
     uint64_t                       foodIdle = 0; // ms food has been in the hand without being eaten

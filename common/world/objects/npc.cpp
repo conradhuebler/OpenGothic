@@ -5820,14 +5820,41 @@ bool Npc::isAlignedToGround() const {
   }
 
 Vec3 Npc::groundNormal() const {
-  auto ground = mvAlgo.groundNormal();
-  const bool align = isAlignedToGround();
+  if(!isAlignedToGround() || mvAlgo.isInAir() || mvAlgo.isSwim())
+    return {0,1,0};
+  // The slope of the ground the body stands on, not of the one triangle under its middle: in a small dent of a road
+  // the animals stood askew
+  const float r    = 70.f;
+  const auto  at   = position();
+  auto*       phys = owner.physic();
+  auto        h    = [&](float dx, float dz) {
+    const auto hit = phys->ray(at+Vec3(dx,100.f,dz), at+Vec3(dx,-150.f,dz));
+    return hit.hasCol ? hit.v.y : at.y;
+    };
+  const Vec3  n     = Vec3::normalize({(h(-r,0)-h(r,0))/(2.f*r), 1.f, (h(0,-r)-h(0,r))/(2.f*r)});
+  // level up to 8 degrees, the whole slope from 14 on
+  const float angle = std::acos(std::clamp(n.y,-1.f,1.f))*180.f/float(M_PI);
+  const float k     = std::clamp((angle-8.f)/6.f, 0.f, 1.f);
+  return Vec3::normalize({n.x*k, n.y*k + (1.f-k), n.z*k});
+  }
 
-  if(!align || mvAlgo.isInAir() || mvAlgo.isSwim())
-    ground = {0,1,0};
-  if(ground==Vec3())
-    ground = {0,1,0};
-  return ground;
+void Npc::noteSentAway() {
+  if(isPlayer() && currentOther!=nullptr && currentOther!=this) {
+    currentOther->sentAwayAt  = owner.tickCount();
+    currentOther->sentAwayFar = 0;
+    }
+  }
+
+bool Npc::hasSentAway(const Npc& pl) {
+  if(sentAwayAt==0 || owner.tickCount()>sentAwayAt+20000)
+    return false;
+  // as long as the hero does not come closer again
+  const float d = (pl.position()-position()).length();
+  sentAwayFar = std::max(sentAwayFar,d);
+  if(d>=sentAwayFar-100.f)
+    return true;
+  sentAwayAt = 0;
+  return false;
   }
 
 Matrix4x4 Npc::mkPositionMatrix() const {

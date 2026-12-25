@@ -3275,6 +3275,10 @@ bool GameScript::npc_checkinfo(std::shared_ptr<zenkit::INpc> npcRef, int imp) {
   if(imp!=0 && Gothic::inst().isNpcInDialog(*hero) && !Gothic::inst().isNpcInDialog(*n))
     return false;
 
+  // a guard that has just sent him off addressed him again while he was walking away
+  if(imp!=0 && !Gothic::inst().isNpcInDialog(*n) && n->hasSentAway(*hero))
+    return false;
+
   auto& pl  = hero->handle();
   auto& npc = n->handle();
   for(auto& info:dialogsInfo) {
@@ -3856,6 +3860,7 @@ void GameScript::ai_gotowp(std::shared_ptr<zenkit::INpc> npcRef, std::string_vie
   if(to!=nullptr) {
     // the guard of the city of Velaya sends her away while he still has the last word
     npc->aiWaitForTalk();
+    npc->noteSentAway();
     npc->aiPush(AiQueue::aiGoToPoint(*to));
     return;
     }

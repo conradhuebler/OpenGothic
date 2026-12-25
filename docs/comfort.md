@@ -266,3 +266,10 @@ geschont. Pfeile bleiben wie zuvor. **Nicht getestet.**
 
 Beim ersten, wirkungslosen Hieb steht kurz „Freund verschont - noch ein Hieb trifft“ auf dem Bildschirm (mit
 Gamepad-Rückmeldung). Dass der zweite Hieb zählt, hat der Nutzer im Spiel gesehen; die Meldung ist **nicht getestet**.
+
+## Zwei Schönheitsfehler 🤖
+
+- Tiere und Monster, die sich dem Boden anpassen, nehmen die Neigung der Standfläche (140 cm breit), erst ab 8° und ab
+  14° ganz: eine kleine Delle stellt sie nicht mehr schief.
+- Wer den Helden per Skript weggeschickt hat (Torwache), spricht ihn 20 s lang nicht wieder an, solange er sich
+  entfernt; kommt er zurück, sofort wieder. **Beides nicht getestet.**
