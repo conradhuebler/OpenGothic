@@ -183,6 +183,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,200,10), " %"},
       {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
+      {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
       }},
     {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Clouds, haze, fog and sun.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},

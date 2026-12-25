@@ -15,6 +15,7 @@ layout(binding = 2) uniform sampler2D levelMap; // RoofMap::level
 layout(binding = 3) uniform sampler2D skyLUT;
 
 #include "sky/cloud_deck.glsl"
+#include "water/open_sea.glsl"
 
 layout(location = 0) out vec4 outColor;
 
@@ -76,11 +77,13 @@ void main() {
   const float z    = texelFetch(depth, at, 0).r;
   const vec2  ndc  = ((vec2(at)+0.5)*scene.screenResInv)*2.0 - vec2(1.0);
   const vec4  near4 = scene.viewProjectLwcInv*vec4(ndc, 0.0, 1.0);
-  const vec4  pos4  = scene.viewProjectLwcInv*vec4(ndc, z==1.0 ? 0.999 : z, 1.0);
+  // the open sea past the far plane is as far as the sky (water/open_sea.glsl)
+  const bool  open  = z==1.0 || (scene.openSea.x>0.0 && z>=OpenSeaFarDepth);
+  const vec4  pos4  = scene.viewProjectLwcInv*vec4(ndc, open ? 0.999 : z, 1.0);
   const vec3  ray   = pos4.xyz/pos4.w - near4.xyz/near4.w;
   const float len   = length(ray);
   const vec3  dir   = ray/max(len, 1e-3);
-  const float solid = z==1.0 ? 600000.0 : len;
+  const float solid = open ? 600000.0 : len;
   const float noise = interleavedGradientNoise(gl_FragCoord.xy);
 
   // Lit by the whole sky and a little by the sun, more so looking towards it

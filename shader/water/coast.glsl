@@ -91,19 +91,41 @@ float coastWeight(Coast c) {
   return c.sea * smoothstep(0.35, 0.8, length(c.dir)) * (1.0 - smoothstep(8.0, 18.0, c.travelTime));
   }
 
+// A few straight waves, repeating forever, stand out in the distance as stripes and lattices. Where they are small on
+// screen they are bent and vary in height from patch to patch, both by noise fixed in the world. far: 0 nearby,
+// where they keep their shape, to 1; size: of the patches in cm
+vec2 waveBend(vec2 pos, float size, float far) {
+  if(far<=0.0)
+    return pos;
+  const vec2 p = pos/size;
+  const vec2 a = vec2(valueNoise(p),                  valueNoise(p + vec2(41.7, 9.2)));
+  const vec2 b = vec2(valueNoise(p*2.7 + vec2(5.3)), valueNoise(p*2.7 + vec2(17.1, 63.4)));
+  return pos + (a + 0.5*b - vec2(0.75))*(size*0.45*far);
+  }
+
+float wavePatch(vec2 pos, float size, float far) {
+  if(far<=0.0)
+    return 1.0;
+  return mix(1.0, 0.3 + 1.4*valueNoise(pos/size + vec2(29.0, 3.0)), far);
+  }
+
 // Swell of the open sea, runs with the wind at the speed deep water gives each length (w*w = g*k)
 void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
   const float time   = seaTime();
   const vec3  len    = vec3(3900.0, 2600.0, 1700.0);
   const vec3  height = vec3(22.0, 12.0, 8.0);
   const vec3  turn   = vec3(-0.12, 0.28, -0.42);
+  // only the picture: the heights the swimmer and the mesh go by are asked for with a minLength of 0
+  const float away   = smoothstep(10.0, 100.0, minLength);
+  const vec2  bent   = waveBend(pos, 6000.0, away);
+  strength *= wavePatch(pos, 9000.0, away);
   for(int i=0; i<3; ++i) {
     const float k     = 2.0*M_PI/len[i];
     const float fade  = 1.0 - smoothstep(0.6, 2.0, k*minLength);
     const float s     = sin(turn[i]), c = cos(turn[i]);
     const vec2  dir   = vec2(seaWind.x*c - seaWind.y*s, seaWind.x*s + seaWind.y*c);
     const float speed = round(sqrt(981.0*k)*seaPeriod/(2.0*M_PI)) * (2.0*M_PI/seaPeriod);
-    const float x     = dot(dir,pos)*k - time*speed;
+    const float x     = dot(dir,bent)*k - time*speed;
     // Long crests that come and go
     const float a     = height[i]*strength*fade;
     w.height += a*cos(x);

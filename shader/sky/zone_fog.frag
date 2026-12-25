@@ -15,6 +15,11 @@ layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
   };
 layout(binding = 1) uniform sampler2D depth;
+layout(binding = 2) uniform sampler2D seaFlags; // colours of the g-buffer
+
+#define SEA_HAZE
+#define seaDepth depth
+#include "water/open_sea.glsl"
 
 layout(location = 0) out vec4 outColor;
 
@@ -29,11 +34,13 @@ void main() {
   const float dist2 = dot(ray,ray);
 
   float alpha = 1.0 - exp(-push.color_density2.w*dist2);
-  if(z==1.0) {
-    // The fog is a layer: less of it overhead than at the horizon
-    const float up = clamp(ray.y*inversesqrt(max(dist2,1.0)), 0.0, 1.0);
-    alpha = push.sky*mix(1.0, 0.7, up);
-    }
+  // The fog is a layer: less of it overhead than at the horizon
+  const float up  = clamp(ray.y*inversesqrt(max(dist2,1.0)), 0.0, 1.0);
+  const float sky = push.sky*mix(1.0, 0.7, up);
+  if(z==1.0)
+    alpha = sky; else
+    // far out the sea goes over into the sky, with its fog, or a hard line would stand between the two
+    alpha = mix(alpha, sky, openSeaHaze());
 
   // Lit by the whole sky, like the rain
   const vec3 light = (scene.ambient*3.0 + scene.sunColor*0.01)*scene.exposure;

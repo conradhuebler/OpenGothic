@@ -466,3 +466,42 @@ No setting of its own: part of the water, `waterRipples`, the reflections of the
 
 The lit side of the moon is turned towards the sun as seen on screen, so a thin moon in the dusk lies tilted
 (`sun.frag`, `Renderer::drawSunMoon`). State: builds; **not tested**.
+
+## Offenes Meer 🤖
+
+`[PATCHES] openSea` (an; Menü *Mod-Optionen → Wasser*, Starter): Wo das Meer mit der Welt aufhört statt an einem
+Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahinter der graue Boden des Himmelsmodells.
+
+- **Welche Welten:** die mit mindestens 10 ha Meer auf einer Höhe, dessen Wasser auf mindestens 500 m Länge ins Nichts
+  läuft, ohne Land daneben (`common/graphics/coastmap.cpp`). Binnengewässer, die rundum von Land umschlossen sind,
+  bekommen keines. Gibt es kein bewegtes Meer, zählt auch stehendes oder ins Mesh modelliertes Wasser (Höhen innerhalb
+  von 10 m); so bei der Athanos-Insel von Odyssee. Küstenwellen bekommt solches Wasser weiterhin nicht.
+- **Erkannt** (geladen und geprüft): Velaya, Khorinis, Jharkendar (`ADDONWORLD`), Dracheninsel, Minental (Meer an der
+  Ostseite), Athanos (Odyssee).
+- **Wie:** ein Durchlauf nach dem Wasser (`shader/water/open_sea.frag`) schreibt in die Bildpunkte, hinter denen
+  nichts liegt, dasselbe wie das Wasser der Welt: Farbe tiefer See, Wellennormale, Tiefe. Spiegelung von Himmel, Sonne,
+  Mond und fernen Inseln, Dunst, Nebel und Regen übernehmen danach die vorhandenen Durchläufe.
+- **Übergang zum Himmel:** ein zweiter Durchlauf (`sky.frag` mit `SEA_HAZE`) legt den Himmel nach Entfernung über
+  alles Meerwasser, das der Welt eingeschlossen: ab 1 km zunehmend, bei 8 km zu zwei Dritteln, bei Nebel und Regen
+  früher. So entsteht zwischen vorhandenem und angefügtem Wasser keine Naht. Örtlicher Zonennebel geht in der Ferne
+  in seinen Anteil am Himmel über, tiefe Wolken behandeln das ferne Meer wie freien Himmel.
+- **Nur mit Schalter an, auch am Wasser der Welt:** Wo unter dem Wasser gar kein Grund liegt, gilt es als tief und hat
+  keinen Uferschaum. Fernes Wasser spiegelt ein weichgezeichnetes Stück Himmel (sonst Klötze und Flecken aus der groben
+  Himmelstabelle), und Wolkenschatten im Sonnenglanz laufen zwischen 600 m und 2,5 km aus.
+- **Gegen Moiré** (auch ohne Schalter): Die kleinen Kräuselwellen und die lange Dünung werden dort, wo sie auf dem
+  Bildschirm klein sind, durch Rauschen verbogen und fleckig verschieden hoch gemacht. Aus wenigen geraden Sinuswellen
+  entstand sonst ein regelmäßiges Gitter. Außerdem werden die größeren Wellen ausgeblendet statt hart abgeschnitten
+  (`shader/water/coast.glsl`, `gerstner_wave.glsl`). Nah ist das Wasser unverändert. Rest: im hellsten Sonnenglanz
+  bleibt ein feines Gewebe sichtbar.
+- **Kosten** (RTX 5070 Ti, 3440x1384, GPU-Zeit je Durchlauf, zwei Ansichten aufs Meer): neues Wasser 0,04 bis 0,07 ms,
+  Dunst 0,04 bis 0,06 ms, Spiegelungen 0,1 bis 0,3 ms mehr (mehr Wasser auf dem Schirm), Verbiegen der Wellen etwa
+  0,06 ms (Einzelläufe). Kein zusätzlicher Speicher.
+- **Geprüft von der KI im Spielfenster** (Standbilder, freie Kamera, Schalter aus gegen an): Velaya und Khorinis von
+  oben und nah am Wasser; Velaya Mittag, Abend, Nacht, Morgen, Regen, Nebel; Athanos und Minental von oben. Zwei
+  Bilder im Abstand von 0,1 s: das angefügte Meer ändert sich weniger als das Wasser der Welt. Starter-Tests bestehen.
+- **Nicht geprüft:** von Menschen; Bewegung, Schwenken und Flimmern über die Zeit (nur Standbilder); TAA, FSR, DLSS;
+  ohne Ray-Queries; Schwimmen weit draußen; Mond im Wasser; Gewitter und Sturm; Gothic 1; Archolos und andere Mods;
+  Android.
+- **Grenzen:** nur Bild, kein Wasser für Figuren oder Kollision. Nicht im Pathtracing-Modus, nicht von unter dem
+  Meeresspiegel oder unter Wasser. Meere, die aus Objekten statt aus dem Weltmesh bestehen, werden nicht erkannt.
+- Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.

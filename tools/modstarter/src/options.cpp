@@ -53,6 +53,7 @@ const QVector<Default>& Options::patches() {
     {"clouds3d",       false},
     {"cloudsFromSky",  true },
     {"normalMaps",     true },
+    {"openSea",        true },
     {"windAllTrees",   false},
     {"grassBend",      true },
     {"wetness",        true },
@@ -256,6 +257,7 @@ const QVector<Page>& Options::pages() {
         {"seaStrength",  Kind::Range,  T("Seegang"), T("Wie stark Wetter und Dünung die Meereswellen erhöhen."), nullptr, steps(0,200,10), T(" %")},
         {"waterFoam",    Kind::Switch, T("Schaum"), T("Schaum am Ufer und auf hohen Wellen.")},
         {"waterRipples", Kind::Switch, T("Kräuselwellen"), T("Kleine Wellen auf dem Wasser.")},
+        {"openSea",      Kind::Switch, T("Offenes Meer"), T("Hinter dem Rand einer Inselwelt geht das Meer bis zum Horizont weiter.")},
         }},
       {T("Himmel"), {
         {"cloudsFromSky",   Kind::Switch, T("Spielwolken"), T("Die Wolken bekommen ihre Form aus den Himmelsbildern des Spiels.")},

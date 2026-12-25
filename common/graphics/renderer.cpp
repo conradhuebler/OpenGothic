@@ -177,6 +177,7 @@ void Renderer::setupSettings() {
   const float foam = Gothic::settingsGetF("ENGINE","waterFoam");
   settings.waterFoam          = std::isfinite(foam) ? std::clamp(foam, 0.f, 3.f) : 1.f;
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
+  settings.openSea            = Gothic::settingsGetI("PATCHES","openSea")!=0;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
@@ -633,6 +634,8 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     }
   wview.setSwimmer(swimmer);
   wview.setWaterCoast(settings.waterCoast, camera.originLwc());
+  wview.setOpenSea(settings.openSea && sky.quality!=PathTrace && !settings.pathTraceEnabled &&
+                   Resources::device().properties().hasSamplerFormat(zBufferFormat));
   wview.setWaterFalls(camera.originLwc());
   }
 
@@ -1041,6 +1044,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawWetReflection(cmd, wview);
 
   drawGWater(cmd, wview);
+  drawOpenSea(cmd, wview, camera);
 
   if(windowGlass.hasFigures()) {
     const auto size = sceneLinear.size();
@@ -1079,6 +1083,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     hud(cmd);
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
+  drawSeaHaze(cmd, wview, camera);
   drawZoneFog(cmd, wview, camera);
   drawLowFog(cmd, wview, camera);
   drawSteam(cmd, wview, camera);
@@ -1538,6 +1543,7 @@ void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
   cmd.setDebugMarker("Zone fog");
   cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, zbuffer, Sampler::nearest());
+  cmd.setBinding(2, gbufDiffuse, Sampler::nearest());
   cmd.setPushData(push);
   cmd.setPipeline(shaders.zoneFog);
   cmd.draw(nullptr, 0, 3);
@@ -2554,6 +2560,49 @@ void Renderer::drawGWater(Encoder<CommandBuffer>& cmd, WorldView& view) {
   view.drawWater(cmd);
   }
 
+bool Renderer::isOpenSeaSeen(const WorldView& wview, const Camera& camera) const {
+  // from below its level there is no sea to look at, as in a mine or under water
+  auto& scene = wview.sceneGlobals();
+  return scene.hasOpenSea() && !camera.isInWater() && camera.originLwc().y>scene.openSeaLevel()+20.f;
+  }
+
+void Renderer::drawOpenSea(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  if(!isOpenSeaSeen(wview, camera))
+    return;
+  auto& scene = wview.sceneGlobals();
+
+  cmd.setDebugMarker("Open sea");
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve},
+                      {gbufDiffuse, Tempest::Preserve, Tempest::Preserve},
+                      {gbufNormal,  Tempest::Preserve, Tempest::Preserve}},
+                     {zbuffer, Tempest::Preserve, Tempest::Preserve});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, sceneDepth, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(2, sky.irradianceLut);
+  cmd.setBinding(3, scene.coastMap);
+  cmd.setPipeline(shaders.openSea);
+  cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::drawSeaHaze(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  if(!isOpenSeaSeen(wview, camera))
+    return;
+  const bool  clouds3d = sky.clouds3dActive && !sky.clouds3d.isEmpty();
+  const float push     = clouds3d ? 1.f : 0.f;
+
+  // the sky again, over the water of the sea, the more the farther (sky.frag)
+  cmd.setDebugMarker("Sea haze");
+  bindSky(cmd, wview);
+  cmd.setBinding(11, gbufDiffuse, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(12, zbuffer,     Sampler::nearest(ClampMode::ClampToEdge));
+  if(clouds3d)
+    cmd.setBinding(13, sky.cloudsHistory[sky.cloudsCurrent], Sampler::bilinear(ClampMode::ClampToEdge)); else
+    cmd.setBinding(13, Resources::fallbackBlack(), Sampler::nearest());
+  cmd.setPushData(push);
+  cmd.setPipeline(sky.quality==VolumetricLQ ? shaders.seaHaze : shaders.seaHazeSep);
+  cmd.draw(nullptr, 0, 3);
+  }
+
 void Renderer::drawReflections(Encoder<CommandBuffer>& cmd, const WorldView& wview, bool underWater) {
   // Ray tracing finds what the screen can not show: off screen from below, hidden behind lily pads from above
   const bool rayTraced = (underWater || settings.zEnvMappingEnabled) && requiresRtScene() && !shaders.waterReflectionRq.isEmpty();
@@ -2923,6 +2972,21 @@ void Renderer::drawSky(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
     }
 
   auto& skyShader = sky.quality==VolumetricLQ ? shaders.sky : shaders.skySep;
+  bindSky(cmd, wview);
+  cmd.setPipeline(skyShader);
+  cmd.draw(nullptr, 0, 3);
+
+  if(sky.clouds3dActive && !sky.clouds3d.isEmpty()) {
+    cmd.setDebugMarker("Clouds");
+    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, sky.cloudsHistory[sky.cloudsCurrent], Sampler::bilinear(ClampMode::ClampToEdge));
+    cmd.setPipeline(shaders.cloudsApply);
+    cmd.draw(nullptr, 0, 3);
+    }
+  }
+
+void Renderer::bindSky(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
+  auto& scene = wview.sceneGlobals();
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, sky.transLut,     sky.sampler);
   cmd.setBinding(2, sky.multiScatLut, sky.sampler);
@@ -2935,16 +2999,6 @@ void Renderer::drawSky(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   cmd.setBinding(8, *wview.sky().cloudsNight().lay[0], Sampler::trillinear());
   cmd.setBinding(9, *wview.sky().cloudsNight().lay[1], Sampler::trillinear());
   cmd.setBinding(10, wview.sky().cloudPicture()!=nullptr ? *wview.sky().cloudPicture() : Resources::fallbackBlack(), Sampler::trillinear());
-  cmd.setPipeline(skyShader);
-  cmd.draw(nullptr, 0, 3);
-
-  if(sky.clouds3dActive && !sky.clouds3d.isEmpty()) {
-    cmd.setDebugMarker("Clouds");
-    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
-    cmd.setBinding(1, sky.cloudsHistory[sky.cloudsCurrent], Sampler::bilinear(ClampMode::ClampToEdge));
-    cmd.setPipeline(shaders.cloudsApply);
-    cmd.draw(nullptr, 0, 3);
-    }
   }
 
 static float halton(uint32_t i, uint32_t base) {

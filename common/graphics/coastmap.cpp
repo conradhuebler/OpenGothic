@@ -9,6 +9,10 @@ using namespace Tempest;
 
 // Only water this large is a sea, in m^2. The seas of Khorinis and Jharkendar have around a million, lakes a few thousand
 static constexpr double MinSeaArea = 100000;
+// So much of the rim of the water, in cm, has to end in nothing for the sea to go on beyond the level
+static constexpr float  MinOpenRim = 50000;
+// Height range of a swell modelled into the mesh of a still sea, in steps of 50 cm
+static constexpr int    SwellBand  = 20;
 static constexpr float  NoGround   = -std::numeric_limits<float>::max();
 static constexpr float  NoCeiling  = std::numeric_limits<float>::max();
 
@@ -65,20 +69,30 @@ static float waveSpeed(float depth) {
   }
 
 CoastMap::CoastMap(const zenkit::Mesh& mesh) {
-  if(!findSea(mesh))
+  // The islands of some mods stand in water that never moves. It gets no coast, but an open sea all the same
+  const bool waves = findSea(mesh, true);
+  if(!waves && !findSea(mesh, false))
     return;
   Grid g;
-  rasterize(mesh, g);
+  rasterize(mesh, g, waves);
+  atEdge = findEdge(g);
+  if(!waves)
+    return;
   dropSmallIslands(g);
   std::vector<float> time;
   travelTime(g, time);
   pack(g, time);
   }
 
-bool CoastMap::findSea(const zenkit::Mesh& mesh) {
+static bool isWater(const zenkit::Material& m, bool waves) {
+  return waves ? isSeaMaterial(m) : m.group==zenkit::MaterialGroup::WATER;
+  }
+
+bool CoastMap::findSea(const zenkit::Mesh& mesh, bool waves) {
   struct Level {
     double area = 0;
     double y    = 0;
+    double wave = 0;
     Vec2   min  = { std::numeric_limits<float>::max(),  std::numeric_limits<float>::max()};
     Vec2   max  = {-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()};
     };
@@ -87,31 +101,64 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh) {
   auto& idx = mesh.polygons.vertex_indices;
   auto& mat = mesh.polygons.material_indices;
   for(size_t i=0; i<mat.size(); ++i) {
-    if(!isSeaMaterial(mesh.materials[mat[i]]))
+    if(!isWater(mesh.materials[mat[i]], waves))
       continue;
     const auto& a = mesh.vertices[idx[i*3+0]];
     const auto& b = mesh.vertices[idx[i*3+1]];
     const auto& c = mesh.vertices[idx[i*3+2]];
-    if(std::max({a.y,b.y,c.y})-std::min({a.y,b.y,c.y})>10.f)
+    if(waves && std::max({a.y,b.y,c.y})-std::min({a.y,b.y,c.y})>10.f)
       continue;
+    // Such a sea may have its swell modelled into the mesh: level enough is all that is asked, no waterfalls
+    if(!waves) {
+      const float nx = (b.y-a.y)*(c.z-a.z) - (b.z-a.z)*(c.y-a.y);
+      const float nz = (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+      const float ny = std::abs(doubleArea(a,b,c));
+      if(ny*ny<4.f*(nx*nx+nz*nz))
+        continue;
+      }
     const double area = 0.5e-4*std::abs(doubleArea(a,b,c));
-    auto& l = levels[int(std::lround(a.y/50.f))];
+    const float y = waves ? a.y : (a.y+b.y+c.y)/3.f;
+    auto& l = levels[int(std::lround(y/50.f))];
     l.area += area;
-    l.y    += area*double(a.y);
+    l.y    += area*double(y);
+    l.wave += area*double(mesh.materials[mat[i]].wave_max_amplitude);
     for(auto* p:{&a,&b,&c}) {
       l.min = Vec2(std::min(l.min.x,p->x), std::min(l.min.y,p->z));
       l.max = Vec2(std::max(l.max.x,p->x), std::max(l.max.y,p->z));
       }
     }
 
+  // Heights of a modelled swell count as one sea
+  const int band = waves ? 0 : SwellBand;
+  Level     all;
   const Level* sea = nullptr;
-  for(auto& [id,l]:levels)
-    if(l.area>=MinSeaArea && (sea==nullptr || l.area>sea->area))
-      sea = &l;
+  Level        best;
+  for(auto& [first,unused]:levels) {
+    all = Level();
+    int last = first;
+    for(auto it=levels.find(first); it!=levels.end() && it->first<=first+band; ++it) {
+      auto& l = it->second;
+      all.area += l.area;
+      all.y    += l.y;
+      all.wave += l.wave;
+      all.min   = Vec2(std::min(all.min.x,l.min.x), std::min(all.min.y,l.min.y));
+      all.max   = Vec2(std::max(all.max.x,l.max.x), std::max(all.max.y,l.max.y));
+      last      = it->first;
+      }
+    if(all.area>=MinSeaArea && (sea==nullptr || all.area>best.area)) {
+      best   = all;
+      sea    = &best;
+      lowest = float(first)*50.f;
+      swell  = float(last-first)*50.f;
+      }
+    }
   if(sea==nullptr)
     return false;
 
-  level = float(sea->y/sea->area);
+  level     = float(sea->y/sea->area);
+  amplitude = float(sea->wave/sea->area);
+  if(waves)
+    lowest = level;
   const Vec2 size = sea->max-sea->min;
   cellSize = std::max(200.f, std::max(size.x,size.y)/1000.f);
   // A border around the water, so the land behind it is known
@@ -121,7 +168,7 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh) {
   return true;
   }
 
-void CoastMap::rasterize(const zenkit::Mesh& mesh, Grid& g) const {
+void CoastMap::rasterize(const zenkit::Mesh& mesh, Grid& g, bool waves) const {
   const size_t count = size_t(w)*size_t(h);
   g.ground .assign(count, NoGround);
   g.ceiling.assign(count, NoCeiling);
@@ -136,7 +183,7 @@ void CoastMap::rasterize(const zenkit::Mesh& mesh, Grid& g) const {
     const auto& b = mesh.vertices[idx[i*3+1]];
     const auto& c = mesh.vertices[idx[i*3+2]];
     if(m.group==zenkit::MaterialGroup::WATER) {
-      if(isSeaMaterial(m) && std::abs(a.y-level)<50.f)
+      if(isWater(m,waves) && std::abs(a.y-level)<50.f+swell)
         eachCell(*this,a,b,c,[&](size_t id, float) { g.kind[id] = Grid::Sea; });
       continue;
       }
@@ -158,6 +205,23 @@ void CoastMap::rasterize(const zenkit::Mesh& mesh, Grid& g) const {
   for(size_t i=0; i<count; ++i)
     if(g.buried[i]!=0)
       g.kind[i] = Grid::Land;
+  }
+
+// Water with nothing beside it, neither water nor land, is where the level was cut off
+bool CoastMap::findEdge(const Grid& g) const {
+  int rim = 0;
+  for(int z=1; z+1<h; ++z)
+    for(int x=1; x+1<w; ++x) {
+      const size_t i = size_t(z*w+x);
+      if(g.kind[i]!=Grid::Sea)
+        continue;
+      for(size_t n:{i-1, i+1, i-size_t(w), i+size_t(w)})
+        if(g.kind[n]==Grid::Void && g.ceiling[n]==NoCeiling) {
+          ++rim;
+          break;
+          }
+      }
+  return float(rim)*cellSize>=MinOpenRim;
   }
 
 // Waves pass rocks and posts, they do not run toward them from all sides

@@ -422,6 +422,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waterCoast",         1);
   // The waves of the sea carry the swimming hero along or hold him back, needs waterCoast
   defaults->set("ENGINE", "waveSwim",           0);
+  // A sea that ends with the level goes on to the horizon
+  defaults->set("PATCHES", "openSea",           1);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
   // Normal maps of texture packs, see docs/normal-maps.md; without maps nothing changes. Strength in percent

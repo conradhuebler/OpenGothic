@@ -31,6 +31,7 @@ layout(binding = 15) uniform sampler2D textureSm1;
 #include "lighting/shadow_sampling.glsl"
 
 #include "water/water_haze.glsl"
+#include "water/open_sea.glsl"
 #include "sky/cloud_deck.glsl"
 #include "water/moon_mirror.glsl"
 
@@ -312,6 +313,24 @@ vec3 reflection(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
   }
 #endif
 
+// Far water shows no single ray of the sky: the waves a pixel holds tilt the mirror by some degrees to all sides.
+// With an open sea the water reaches to the horizon, where single rays of the coarse sky picture came out as dark
+// patches and blocks
+vec3 roughSky(vec3 refl) {
+  const vec2  flat2 = normalize(refl.xz + vec2(1e-5, 0));
+  const vec2  side  = vec2(-flat2.y, flat2.x);
+  const float len   = length(refl.xz);
+  vec3 sum = vec3(0);
+  for(int i=0; i<12; ++i) {
+    const float a   = float(i)*2.4; // golden angle
+    const float r   = sqrt((float(i)+0.5)/12.0);
+    const vec2  xz  = flat2*len + side*(0.09*r*cos(a));
+    const vec3  dir = normalize(vec3(xz.x, max(refl.y + 0.06 + 0.07*r*sin(a), 0.01), xz.y));
+    sum += textureSkyLUT(skyLUT, vec3(0,RPlanet,0), dir, scene.sunDir);
+    }
+  return sum/12.0;
+  }
+
 void main() {
   const vec2  fragCoord = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
   const vec4  diff      = texelFetch(gbufDiffuse, ivec2(gl_FragCoord.xy), 0);
@@ -343,6 +362,11 @@ void main() {
     refl   = normalize(refl);
     }
 
+  // Open sea past the far plane has its depth held just before it (open_sea.frag): the highlight needs the real place
+  vec3 spot = start;
+  if(scene.openSea.x>0.0 && depth>=OpenSeaFarDepth && view.y<0.0)
+    spot = camPos + view*((scene.openSea.y-camPos.y)/view.y);
+
   // From below, total internal reflection depends on the incoming view ray
   const float f = underWater ? 1.0-underwaterWindow(view,normal) : fresnel(refl,normal,ior);
   if(f<=0.0001)
@@ -352,13 +376,22 @@ void main() {
   vec3 sky = waterHaze();
   if(!underWater) {
     sky = vec3(0);
-    const float visible = lightVisible(start, normal);
-    sky += textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir) * scene.GSunIntensity;
+    float visible = lightVisible(start, normal);
+    // Over kilometers of open sea the shadows of the clouds cut hard holes into the sheen of the sun
+    if(scene.openSea.x>0.0)
+      visible = mix(visible, 1.0, smoothstep(60000.0, 250000.0, length(spot.xz - camPos.xz)));
+    vec3 mirrored = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir);
+    if(scene.openSea.x>0.0) {
+      const float far = smoothstep(20000.0, 120000.0, length(spot.xz - camPos.xz));
+      if(far>0.0)
+        mirrored = mix(mirrored, roughSky(refl), far);
+      }
+    sky += mirrored * scene.GSunIntensity;
     // by night the water mirrors the sky no brighter than the player wants the night
     const float night = mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
     mirrorAir = sky*scene.exposure*night;
     if(scene.waterRipples>0.0)
-      sky += sunGlitter(start, view, normal, visible);
+      sky += sunGlitter(spot, view, normal, visible);
     else
       sky += sunBloom(refl) * scene.sunColor * min(visible, 1.0);
     sky *= scene.exposure;

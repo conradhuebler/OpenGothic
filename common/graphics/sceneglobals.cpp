@@ -234,6 +234,14 @@ void SceneGlobals::setCoast(const CoastMap* map, const Tempest::Vec3& camera) {
   uboGlobalCpu.coastCameraSea  = std::abs(uboGlobalCpu.waterLevel-map->level)<50.f ? s.sea : 0.f;
   }
 
+void SceneGlobals::setOpenSea(const CoastMap* map) {
+  if(map==nullptr || !map->reachesEdge()) {
+    uboGlobalCpu.openSea = {};
+    return;
+    }
+  uboGlobalCpu.openSea = Tempest::Vec4(1.f, map->level, map->amplitude, map->lowest);
+  }
+
 void SceneGlobals::setWaterFalls(const FallMap* map, const Tempest::Vec3& camera) {
   if(map!=nullptr) {
     map->nearest(camera, uboGlobalCpu.waterFalls);

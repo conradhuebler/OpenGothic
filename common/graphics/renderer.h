@@ -121,11 +121,15 @@ class Renderer final {
     void drawSwr          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
     void drawGBuffer      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, WorldView& view);
     void drawGWater       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
+    void drawOpenSea      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
+    void drawSeaHaze      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawShadowMap    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, WorldView& view);
     void drawShadowResolve(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
     void drawLights       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
     void prepareCharacterCapsules(uint8_t fId, const Camera& camera);
     void drawSky          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
+    void bindSky          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
+    bool isOpenSeaSeen    (const WorldView& view, const Camera& camera) const;
     void drawAmbient      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
     void drawTonemapping  (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawSMAA         (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
@@ -196,6 +200,7 @@ class Renderer final {
       float          waterRipples       = 1;
       float          waterFoam          = 1;
       bool           waterCoast         = true;
+      bool           openSea            = true;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           lowFog             = false; // ground fog or low clouds are asked for
