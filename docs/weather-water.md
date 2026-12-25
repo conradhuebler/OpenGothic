@@ -462,6 +462,12 @@ No setting of its own: part of the water, `waterRipples`, the reflections of the
   code was taken from other renderers.
 
 
+## Cloud shadows at the height of the clouds 🤖
+
+With volume clouds the shadow was cut at their base, 1500 m, while they reach higher: the shadow did not lie where
+cloud, sun and ground are in one line (seen by the user). It is now cut about three tenths up the layer. The shape
+still comes from the flat cloud field, so the rims do not match exactly. State: builds; **not tested**.
+
 ## The crescent faces the sun 🤖
 
 The lit side of the moon is turned towards the sun as seen on screen, so a thin moon in the dusk lies tilted

@@ -150,7 +150,10 @@ float cloudShadow(vec3 pos) {
   if(scene.weather.y<=0.0)
     return 1.0;
   // a low sun would throw the shadows of clouds from far beyond the land
-  const vec2  rel = (pos.xz - scene.camPos.xz)*0.01 + scene.lightDir.xz*(CloudDeckHeight/max(scene.lightDir.y, 0.15));
+  // The volumes stand on the deck height and reach up from it: the sun is cut off about three tenths of the layer
+  // (700 to 1500 m, deckThickness in clouds_march.frag) above their base, not at it. From the height of the place
+  const float top = CloudDeckHeight + (scene.cloudOpt.x>0.0 ? 0.3*mix(700.0, 1500.0, scene.cloudDeck.z) : 0.0);
+  const vec2  rel = (pos.xz - scene.camPos.xz)*0.01 + scene.lightDir.xz*((top - pos.y*0.01)/max(scene.lightDir.y, 0.15));
   vec2        q;
   const float n   = cloudBase((scene.camPos.xz*0.01 + rel)*(1.0/CloudDeckCell) + scene.cloudDeck.xy, 1.0, q);
   // Drawn as volumes (clouds_march.frag) the clouds are smaller than the field says, the noise takes their rim
