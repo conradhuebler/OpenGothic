@@ -131,6 +131,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
       {"moveLean",       P, Kind::Switch, "Lean while moving",  "Characters lean into turns, when setting off and when braking."},
       {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
+      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {

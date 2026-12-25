@@ -63,6 +63,7 @@ const QVector<Default>& Options::patches() {
     {"footIk",         true },
     {"moveLean",       true },
     {"pathShortcuts",  false},
+    {"skipUnseenWalk", false},
     {"lookAtPeople",   true },
     {"cloudShadowExact",false},
     {"cloudsCoarse",   false},
@@ -211,6 +212,7 @@ const QVector<Page>& Options::pages() {
         {"footIk",         Kind::Switch, T("Füße auf dem Boden"), T("Füße stehen auf Treppen und Hängen, statt zu schweben.")},
         {"moveLean",       Kind::Switch, T("In Kurven legen"), T("Figuren legen sich in Kurven, beim Anlaufen und beim Bremsen.")},
         {"pathShortcuts",  Kind::Switch, T("Ecken abkürzen"), T("Figuren lassen eine Ecke ihres Weges aus, wenn der gerade Weg dorthin frei ist.")},
+        {"skipUnseenWalk", Kind::Switch, T("Ungesehene Wege abkürzen"), T("Wen man nicht sieht, der wird auf seinem Weg ein Stück vorgerückt.")},
         {"lookAtPeople",   Kind::Switch, T("Blickkontakt"), T("Im Gespräch wenden sich Kopf und Schultern dem Gegenüber zu.")},
         }},
       {T("Kampf und Zielen"), {

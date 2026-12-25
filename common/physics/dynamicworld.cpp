@@ -906,6 +906,19 @@ DynamicWorld::RayLandResult DynamicWorld::ray(const Tempest::Vec3& from, const T
   return toResult(callback, to, callback.matId, callback.sector);
   }
 
+DynamicWorld::RayLandResult DynamicWorld::rayLand(const Tempest::Vec3& from, const Tempest::Vec3& to) const {
+  struct CallBack:btCollisionWorld::ClosestRayResultCallback {
+    using ClosestRayResultCallback::ClosestRayResultCallback;
+    bool needsCollision(btBroadphaseProxy* proxy0) const override {
+      auto obj=reinterpret_cast<btCollisionObject*>(proxy0->m_clientObject);
+      return obj->getUserIndex()==C_Landscape && ClosestRayResultCallback::needsCollision(proxy0);
+      }
+    };
+  CallBack callback{CollisionWorld::toMeters(from), CollisionWorld::toMeters(to)};
+  world->rayCast(from,to,callback);
+  return toResult(callback, to, zenkit::MaterialGroup::UNDEFINED, nullptr);
+  }
+
 DynamicWorld::RayQueryResult DynamicWorld::rayNpc(const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except) const {
   RayQueryResult r;
   static_cast<RayLandResult&>(r) = ray(from,to);

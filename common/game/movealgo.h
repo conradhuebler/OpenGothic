@@ -96,6 +96,8 @@ class MoveAlgo final {
 
     /// May the way point `via` be left out and `to`, the one after it, be walked to straight (see pathshortcut.cpp)
     bool    canCutCorner(const WayPoint& via, const WayPoint& to) const;
+    /// Walks a straight line in thought (see pathshortcut.cpp)
+    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end) const;
 
   private:
     enum Roll : uint8_t {
@@ -128,7 +130,6 @@ class MoveAlgo final {
     auto    go2NpcMoveSpeed (const Tempest::Vec3& dp, const Npc &tg) -> Tempest::Vec3;
     auto    go2WpMoveSpeed  (Tempest::Vec3 dp, const Tempest::Vec3& to) -> Tempest::Vec3;
 
-    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end) const;
     bool    canStepTo(const Tempest::Vec3& pos, const Tempest::Vec3& dp, bool rolling) const;
     float   freePart (const Tempest::Vec3& from, const Tempest::Vec3& dp, bool rolling, DynamicWorld::CollisionTest& out,
                       float precision = 0.1f) const;

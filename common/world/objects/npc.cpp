@@ -1834,7 +1834,9 @@ void Npc::implCutCorners() {
 
   for(int i=0; i<4; ++i) {
     auto next = wayPath.first();
-    if(next==nullptr || next==go2.wp || !mvAlgo.canCutCorner(*go2.wp,*next))
+    if(next==nullptr || next==go2.wp)
+      break;
+    if(!mvAlgo.canCutCorner(*go2.wp,*next))
       break;
     go2.wp = wayPath.pop();
     attachToPoint(go2.wp);
@@ -1951,6 +1953,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       mvAlgo.tick(dt);
       return true;
       }
+    implSkipUnseenWalk();
     implCutCorners();
     target = go2.target();
     dpos   = target - position();
