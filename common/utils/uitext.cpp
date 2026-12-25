@@ -235,6 +235,8 @@ const Entry entries[] = {
   {"So long before sunrise the torches are put away.", "So lange vor Sonnenaufgang werden die Fackeln weggesteckt.", nullptr, nullptr},
   {"Torches lit after sunset", "Fackeln an nach Sonnenuntergang", nullptr, nullptr},
   {"So long after sunset torches and lanterns are lit.", "So lange nach Sonnenuntergang werden Fackeln und Laternen angezündet.", nullptr, nullptr},
+  {"Length of dusk and dawn", "Dauer der Dämmerung", nullptr, nullptr},
+  {"How long the sky takes to get dark and light; 100 % is the game.", "Wie lange der Himmel zum Dunkel- und Hellwerden braucht; 100 % wie im Spiel.", nullptr, nullptr},
   {"Torch shadows", "Fackelschatten", nullptr, nullptr},
   {"Torches this close cast shadows; farther ones only give light.", "So nahe Fackeln werfen Schatten, fernere leuchten nur.", nullptr, nullptr},
   {"Fires only near people", "Feuer nur bei Leuten", nullptr, nullptr},

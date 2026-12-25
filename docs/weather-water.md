@@ -626,3 +626,9 @@ Ebenso ist die Skala der Nachthelligkeit halbiert: 200 % entspricht der Nacht de
 
 Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 % ist die Hälfte dessen, was anfangs
 100 % waren. **Nicht getestet.**
+
+## Längere Dämmerung, keine Sonne im Wasser vor ihrem Aufgang 🤖
+
+`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Himmel*: Dämmerung und Morgengrauen dauern so viel
+länger. Und das Wasser spiegelt die Sonne nur noch, solange sie über dem Horizont steht (orange Flecken vor dem
+Aufgang, vom Nutzer gesehen). **Nicht getestet.**

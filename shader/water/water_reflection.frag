@@ -392,9 +392,9 @@ void main() {
     const float night = mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
     mirrorAir = sky*scene.exposure*night;
     if(scene.waterRipples>0.0)
-      sky += sunGlitter(spot, view, normal, visible);
+      sky += sunGlitter(spot, view, normal, visible)*smoothstep(0.0, 0.04, scene.lightDir.y);
     else
-      sky += sunBloom(refl) * scene.sunColor * min(visible, 1.0);
+      sky += sunBloom(refl) * scene.sunColor * min(visible, 1.0)*smoothstep(-0.005, 0.03, scene.sunDir.y);
     sky *= scene.exposure;
     // The moon is a thing of its own
     sky *= night;

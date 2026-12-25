@@ -107,6 +107,9 @@ void Sky::updateLight(const gtime gameTime) {
   const int64_t midnight     = gtime(1,0,0).toInt();
   const float   shadowLength = 0.56f;
 
+  // [PATCHES] duskLength in percent: dawn and dusk take that much longer than the game lets them
+  const float dusk = float(std::clamp(Gothic::settingsGetI("PATCHES","duskLength"),100,300))*0.01f;
+
   float pulse = 0.f;
   if(rise<=now && now<meridian){
     pulse =  0.f + float(now-rise)/float(meridian-rise);
@@ -116,10 +119,10 @@ void Sky::updateLight(const gtime gameTime) {
     }
   else if(set<=now){
     // the sun leaves the horizon as slowly as it came to it, the dusk lasts
-    pulse = -std::pow(float(now-set)/float(midnight-set), 1.7f);
+    pulse = -std::pow(float(now-set)/(float(midnight-set)*dusk), 1.7f);
     }
   else if(now<rise){
-    pulse = -1.f + (float(now)/float(rise));
+    pulse = -(1.f - float(now)/float(rise))/dusk;
     }
 
   /**

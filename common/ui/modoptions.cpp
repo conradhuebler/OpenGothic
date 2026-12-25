@@ -207,6 +207,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Haze, fog and sun.", {
+      {"duskLength",      P, Kind::Range,  "Length of dusk and dawn", "How long the sky takes to get dark and light; 100 % is the game.", steps(100,300,25), " %"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
       {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
