@@ -147,7 +147,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     loadProgress(50);
 
     wdynamic = wdynamicFut.get();
-    if(openings)
+    windows = WindowGlass::fixSides(*this, windows);
+    if(openings && windows!=nullptr)
       holes = WindowGlass::findHoles(*this, *windows, world.world_mesh);
 
     wview = wviewFut.get();

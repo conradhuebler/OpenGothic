@@ -38,6 +38,8 @@ class WindowGlass final {
       };
 
     void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted, bool rooms, bool innerWindows);
+    // Which face of a wall is inside, where the names of the frames do not tell
+    static std::shared_ptr<const WindowData> fixSides(World& world, std::shared_ptr<const WindowData> data);
     // The windows that are openings ([PATCHES] realWindowsMode 1), chosen while the level loads
     static std::shared_ptr<const WindowHoles> findHoles(World& world, const WindowData& data, const zenkit::Mesh& mesh);
     void clear() { draws.clear(); paneGpu.clear(); vert.clear(); figures.clear(); }

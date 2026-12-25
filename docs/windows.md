@@ -69,6 +69,12 @@ bindless textures, the pane traces the view on from behind that wall.
 - **Fallback:** without ray query, with `realRooms=0`, or where there is no room, the computed room below is shown.
 - **Traced scene:** if nothing else needed it, it is now built for the windows.
 
+## Which face is inside
+
+The names of the frames say it (`_IN_`, `_OUT_`), but some rooms have outer frames on both faces of their wall, the
+house of Lehmar among them: of such a pair, the face that sees no open sky while the other does is the inside. A picture
+of a window painted on a wall is no window if no sky at all is seen from before it (a wall between two rooms).
+
 ## Openings (`realWindowsMode=1`)
 
 A second kind, without computing a view: while the level loads, the wall is cut out of the mesh the level is **drawn**

@@ -241,6 +241,43 @@ static bool isOccupied(const WindowData& data, const Vec3& face, const Vec3& sid
   return false;
   }
 
+// Some rooms have outer frames on both faces of their wall (the house of Lehmar): of such a pair, the one that sees no sky
+// while the other does is the inside. Without this it counts as a window seen from the street
+std::shared_ptr<const WindowData> WindowGlass::fixSides(World& world, std::shared_ptr<const WindowData> data) {
+  if(data==nullptr)
+    return data;
+  std::vector<std::pair<size_t,WindowData::Side>> turn;
+  for(size_t i=0; i<data->panes.size(); ++i) {
+    auto& p = data->panes[i];
+    if(p.glass || p.side==WindowData::Unknown || isFacadePicture(*data,p) ||
+       data->textures[p.texture].find("WINDOWSTONE")==std::string::npos)
+      continue;
+    const Vec3 into = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z))*(-1.f);
+    for(auto& q:data->panes) {
+      if(q.glass || q.side!=p.side || Vec3::dotProduct(p.normal,q.normal)>-0.9f ||
+         data->textures[q.texture].find("WINDOWSTONE")==std::string::npos)
+        continue;
+      const Vec3  d     = q.center - p.center;
+      const float depth = Vec3::dotProduct(d,into);
+      if(depth<=2.f || depth>=150.f || std::abs(d.y)>=60.f || (d - into*depth).quadLength()>=100.f*100.f)
+        continue;
+      const int own = skyRays(world,p), other = skyRays(world,q);
+      if(p.side==WindowData::Outside && own==0 && other>0)
+        turn.push_back({i, WindowData::Inside});
+      if(p.side==WindowData::Inside && own>=2 && other==0)
+        turn.push_back({i, WindowData::Outside});
+      break;
+      }
+    }
+  if(turn.empty())
+    return data;
+  auto ret = std::make_shared<WindowData>(*data);
+  for(auto& [i,side]:turn)
+    ret->panes[i].side = side;
+  Log::i("windows: ",turn.size()," panes of frames with the same name on both faces of a wall were told apart by the sky");
+  return ret;
+  }
+
 std::shared_ptr<const WindowHoles> WindowGlass::findHoles(World& world, const WindowData& data, const zenkit::Mesh& mesh) {
   const auto time = Application::tickCount();
   std::vector<FacadeWindow> windows;
