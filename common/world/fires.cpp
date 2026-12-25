@@ -233,11 +233,36 @@ void Fires::decide(float r) {
   const bool  night = time<noon-half-early || time>=noon+half;
   // the lights of a house burn for who is at home, not for somebody at the other end of the land
   static const float indoorReach = 2000.f;
+  // a pan or spit left alone is cold unless somebody stands about it; the hero who cooks there lights it
+  static const float    hearthReach = 1000.f;
+  static const uint64_t stayLit     = 3*60*1000;
+  const uint64_t now    = world.tickCount();
+  const auto     isHearth = [](std::string_view scheme) {
+    const auto name = upper(scheme);
+    for(auto i:{"BARBQ","CAULDRON","PAN","STOVE"})
+      if(name.find(i)!=std::string::npos)
+        return true;
+    return false;
+    };
+  const Npc*        pl      = world.player();
+  const Interactive* used   = pl!=nullptr ? const_cast<Npc*>(pl)->interactive() : nullptr;
+  const bool        cooking = used!=nullptr && isHearth(used->schemeName());
   for(auto& f:fires) {
     const Vec3 at    = place(f.parts[0]);
     if(f.indoor<0)
       f.indoor = world.roomAt(at).empty() ? 0 : 1;
-    const float reach = f.indoor!=0 ? std::min(r, indoorReach) : r;
+    if(f.cooks<0) {
+      f.cooks = 0;
+      world.detectMob(at, 250.f, [&f,&isHearth](Interactive& m) {
+        if(isHearth(m.schemeName()))
+          f.cooks = 1;
+        });
+      }
+    if(cooking && f.cooks!=0 && (used->position()-at).quadLength()<250.f*250.f)
+      f.cooked = now+stayLit;
+    float reach = f.indoor!=0 ? std::min(r, indoorReach) : r;
+    if(f.cooks!=0)
+      reach = std::min(reach, hearthReach);
     const float hold  = reach + std::max(300.f, reach*0.2f);
     bool        burns = r<=0;
     if(!burns) {
@@ -253,18 +278,12 @@ void Fires::decide(float r) {
     if(lamps && !night && f.indoor==0 &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
       burns = false;
+    const bool fried = f.cooked>now;
+    burns |= fried;
     bool rests = false;
     if(rest && !night && f.indoor==0 &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
-      if(f.cooks<0) {
-        f.cooks = 0;
-        world.detectMob(at, 250.f, [&f](Interactive& m) {
-          const auto name = upper(m.schemeName());
-          if(name.find("BARBQ")!=std::string::npos || name.find("CAULDRON")!=std::string::npos)
-            f.cooks = 1;
-          });
-        }
-      rests = f.cooks==0;
+      rests = f.cooks==0 && !fried;
       }
     if(f.burns==burns && f.rests==rests && !f.fresh)
       continue;
