@@ -35,6 +35,7 @@
 #include "commandline.h"
 #include "gothic.h"
 #include "game/definitions/musicdefinitions.h"
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -1252,7 +1253,21 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
   if(event.key==Event::K_F11 && Gothic::inst().worldView()!=nullptr && Gothic::inst().camera()!=nullptr) {
     auto tex = renderer.screenshoot(cmdId, Size(int(swapchain.w()),int(swapchain.h())));
     auto pm  = device.readPixels(textureCast<const Texture2d&>(tex));
-    pm.save("dbg.png");
+    // by date and time, so that the next picture does not take the place of this one
+    const std::time_t now = std::time(nullptr);
+    std::tm           tm  = {};
+#if defined(_WIN32)
+    localtime_s(&tm,&now);
+#else
+    localtime_r(&now,&tm);
+#endif
+    char stamp[64] = "screenshot";
+    std::strftime(stamp,sizeof(stamp),"screenshot_%Y-%m-%d_%H-%M-%S",&tm);
+    std::string name = std::string(stamp)+".png";
+    for(int i=2; std::filesystem::exists(name); ++i)
+      name = std::string(stamp)+"_"+std::to_string(i)+".png";
+    pm.save(name.c_str());
+    Gothic::inst().onPrint(name);
     }
   event.accept();
   }
