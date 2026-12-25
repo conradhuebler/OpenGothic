@@ -191,6 +191,8 @@ const Entry entries[] = {
   {"A strike pressed while staggered or parrying follows right after.", "Ein Schlag, gedrückt beim Taumeln oder Parieren, folgt gleich danach.", nullptr, nullptr},
   {"Extra melee reach", "Zusätzliche Hiebweite", nullptr, nullptr},
   {"The hero's blows reach this much further than in the game.", "So viel weiter als im Spiel reichen die Hiebe des Helden.", nullptr, nullptr},
+  {"Dodge by distance", "Ausweichen nur durch Abstand", nullptr, nullptr},
+  {"A blow dodges only by getting out of reach.", "Wer in Reichweite bleibt, wird trotz Rückwärtssprung getroffen.", nullptr, nullptr},
   {"Sweeping blows", "Rundumhiebe", nullptr, nullptr},
   {"Blows hit several enemies, which changes the balance.", "Hiebe treffen mehrere Gegner, was die Balance ändert.", nullptr, nullptr},
   {"Extra enemies", "Weitere Gegner", nullptr, nullptr},

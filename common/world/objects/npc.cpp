@@ -2400,7 +2400,10 @@ void Npc::takeDamage(Npc &other, const Bullet* b) {
 
   assert(b==nullptr || !b->isSpell());
   const auto& pose    = visual.pose();
-  const bool  isJumpb = pose.isJumpBack(owner.tickCount()) && fghAlgo.isInJumpBackAngle(*this,other);
+  // A backstep escapes a blow by getting out of reach, which commitDamage has measured already. Without the setting it
+  // also dodges while the blade is in the body, as in an animal wedged against a tree. A parry window stays
+  const bool  byDistance = Gothic::settingsGetI("PATCHES","dodgeByDistance")!=0;
+  const bool  isJumpb    = pose.isJumpBack(owner.tickCount(),byDistance) && fghAlgo.isInJumpBackAngle(*this,other);
   const bool  isBlock = (!other.isMonster() || other.inventory().activeWeapon()!=nullptr) &&
                          fghAlgo.isInFocusAngle(*this,other) &&
                          pose.isDefence(owner.tickCount());

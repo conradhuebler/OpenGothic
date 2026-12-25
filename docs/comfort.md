@@ -151,6 +151,11 @@ Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
   234 bis 336 cm entfernt war. Mit 30 cm traf ein zweiter Hieb bei 242 cm; bei 262 cm und mehr weiterhin nicht.
 - **Nicht geprüft:** Velaya, andere Gegner, Seitenhiebe, Zweihänder, Fäuste.
 
+## Ausweichen nur durch Abstand (`dodgeByDistance`, an)
+Ein Rückwärtssprung schützt nur, wenn er aus der Reichweite führt, für Helden wie Gegner. Vorher galt jeder Schlag von
+vorn als ausgewichen, solange die Bewegung lief, auch wenn das Tier an einem Baumstumpf klemmte. Eine Parade mit
+Parierfenster wirkt wie bisher. Status: baut; **nicht getestet**.
+
 ## Nicht geprüft oder offen
 - Freies Zielen muss noch abgestimmt werden (Conrad, 23.12.2026): Auf sehr kurze Entfernung sind Steuerung und
   Zielauswahl nicht frei.

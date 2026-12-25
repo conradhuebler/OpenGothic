@@ -723,10 +723,10 @@ bool Pose::isDefence(uint64_t tickCount) const {
   return false;
   }
 
-bool Pose::isJumpBack(uint64_t tickCount) const {
+bool Pose::isJumpBack(uint64_t tickCount, bool parryOnly) const {
   tickCount = modelTime(tickCount);
   for(auto& i:lay) {
-    if(i.bs==BS_PARADE && i.seq->data->defWindow.empty())
+    if(!parryOnly && i.bs==BS_PARADE && i.seq->data->defWindow.empty())
       return true;
     if(i.bs==BS_PARADE && i.seq->isDefWindow(tickCount-i.sAnim))
       return true;
