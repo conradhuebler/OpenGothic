@@ -214,3 +214,10 @@ Seite *Licht und Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst bren
 - Das Knistern, das an Herdstellen mit Zustand (`oCMobFire`) aus deren Vorlage kommt, liegt schon bisher nicht am Feuer
   und wird nicht mitgeschaltet.
 - Das Menü hat keine englische Übersetzung im Qt-Starter, wie die beiden Regler für die Feuerhelligkeit.
+
+## Reiter „Neu“ im Inventar 🤖
+
+Mit der erweiterten Inventaransicht (`advInventory`) gibt es neben *Alles* den Reiter **Neu**: die zuletzt erhaltenen
+Arten von Gegenständen (bis 60, ohne Gold), das Neueste zuerst. Die Reihenfolge steht im Spielstand in einem eigenen
+Eintrag (`game/recent-items`), den ältere Fassungen übergehen; ältere Spielstände beginnen mit leerem Reiter.
+**Nicht getestet.**

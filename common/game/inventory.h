@@ -127,6 +127,11 @@ class Inventory final {
 
     static void moveItem(Npc& owner, Inventory& invNpc, Interactive& mobsi);
 
+    // The kinds of item last received, the newest last: the tab of new things in the inventory of the hero
+    static constexpr uint32_t CatRecent = 1u<<30; // as a category of an iterator; no item has this main flag
+    const std::vector<uint32_t>& recentItems() const { return recent; }
+    void   setRecentItems(std::vector<uint32_t> r) const { recent = std::move(r); sorted = false; }
+
     void   setCurrentItem(size_t cls);
     void   setStateItem  (size_t cls);
 
@@ -162,6 +167,10 @@ class Inventory final {
 
     mutable std::vector<std::unique_ptr<Item>> items;
     mutable bool                               sorted=false;
+    mutable bool                               newestFirst=false;
+    mutable std::vector<uint32_t>              recent;
+    void                                       noteRecent(const Item& it);
+    size_t                                     recentRank(size_t cls) const; // 0 if not recent, else more for newer
 
     uint32_t                           indexOf(const Item* it) const;
     Item*                              readPtr(Serialize& fin);

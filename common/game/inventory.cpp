@@ -83,6 +83,11 @@ bool Inventory::Iterator::isValid() const {
 
 Inventory::Iterator::Iterator(Inventory::IteratorType t, const Inventory* owner, uint32_t category, std::string_view name)
   :type(t), owner(owner), category(category), name(name) {
+  const bool newest = category==CatRecent;
+  if(owner->newestFirst!=newest) {
+    owner->newestFirst = newest;
+    owner->sorted      = false;
+    }
   owner->sortItems();
   skipHidden();
   }
@@ -91,7 +96,11 @@ void Inventory::Iterator::skipHidden() {
   auto& it = owner->items;
   // items of another category or another name
   auto other = [&](){
-    if(category!=0 && (uint32_t(it[at]->mainFlag()) & category)==0)
+    if(category==CatRecent) {
+      if(owner->recentRank(it[at]->clsId())==0)
+        return true;
+      }
+    else if(category!=0 && (uint32_t(it[at]->mainFlag()) & category)==0)
       return true;
     if(name.empty())
       return false;
@@ -129,6 +138,7 @@ bool Inventory::isEmpty() const {
 void Inventory::implLoad(Npc* owner, World& world, Serialize &s) {
   uint32_t sz=0;
   items.clear();
+  recent.clear();
   s.read(sz);
   for(size_t i=0;i<sz;++i)
     items.emplace_back(std::make_unique<Item>(world,s,Item::T_Inventory));
@@ -267,6 +277,7 @@ Item* Inventory::addItem(std::unique_ptr<Item> &&p) {
 
   const auto cls = p->clsId();
   p->clearView();
+  noteRecent(*p);
   Item* it=findByClass(cls);
   if(it==nullptr) {
     p->clearView();
@@ -298,6 +309,7 @@ Item* Inventory::addItem(size_t itemSymbol, size_t count, World &owner) {
     try {
       std::unique_ptr<Item> ptr{new Item(owner,itemSymbol,Item::T_Inventory)};
       ptr->setCount(count);
+      noteRecent(*ptr);
       items.emplace_back(std::move(ptr));
       return items.back().get();
       }
@@ -307,6 +319,7 @@ Item* Inventory::addItem(size_t itemSymbol, size_t count, World &owner) {
       }
     } else {
     it->setCount(it->count()+count);
+    noteRecent(*it);
     return it;
     }
   }
@@ -350,6 +363,7 @@ void Inventory::transfer(Inventory &to, Inventory &from, Npc* fromNpc, size_t it
 
     from.sorted = false;
     to.sorted   = false;
+    to.noteRecent(it);
 
     if(count>it.count())
       count=it.count();
@@ -1124,9 +1138,32 @@ void Inventory::sortItems() const {
   if(sorted)
     return;
   sorted = true;
-  std::sort(items.begin(),items.end(),[](std::unique_ptr<Item>& l, std::unique_ptr<Item>& r){
+  std::sort(items.begin(),items.end(),[this](std::unique_ptr<Item>& l, std::unique_ptr<Item>& r){
+    if(newestFirst) {
+      const size_t a = recentRank(l->clsId()), b = recentRank(r->clsId());
+      if(a!=b)
+        return a>b;
+      }
     return less(*l,*r);
     });
+  }
+
+void Inventory::noteRecent(const Item& it) {
+  if(it.isGold())
+    return;
+  const auto cls = uint32_t(it.clsId());
+  recent.erase(std::remove(recent.begin(),recent.end(),cls),recent.end());
+  recent.push_back(cls);
+  if(recent.size()>60)
+    recent.erase(recent.begin());
+  sorted = false;
+  }
+
+size_t Inventory::recentRank(size_t cls) const {
+  for(size_t i=0; i<recent.size(); ++i)
+    if(recent[i]==cls)
+      return i+1;
+  return 0;
   }
 
 bool Inventory::less(const Item &il, const Item &ir) {

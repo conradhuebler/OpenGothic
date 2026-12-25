@@ -134,6 +134,8 @@ class InventoryMenu : public Tempest::Widget {
     std::vector<Category>     categories;
     std::vector<Tempest::Rect> tabs;
     size_t                    category = 0;
+    uint32_t                  otherCatMask = 0;
+    const uint32_t&           otherMask();
     uint32_t                  catMask  = 0;
     void                      buildCategories(Npc& pl);
     void                      setCategory(size_t id);

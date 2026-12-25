@@ -133,6 +133,7 @@ void InventoryMenu::buildCategories(Npc& pl) {
     // cp1252, as the fonts of the game
     categories = {
       {"Alles",           0},
+      {"Neu",             Inventory::CatRecent},
       {"Waffen",          ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_MUN},
       {"R\xFCstung",      ITM_CAT_ARMOR},
       {"Magie",           uint32_t(ITM_CAT_MAGIC)|ITM_CAT_RUNE},
@@ -145,6 +146,12 @@ void InventoryMenu::buildCategories(Npc& pl) {
   if(category>=categories.size())
     category = 0;
   catMask = categories.empty() ? 0 : categories[category].mask;
+  }
+
+// the other side of a trade, a chest or a body has nothing new: there the tab shows all
+const uint32_t& InventoryMenu::otherMask() {
+  otherCatMask = catMask==Inventory::CatRecent ? 0 : catMask;
+  return otherCatMask;
   }
 
 void InventoryMenu::setCategory(size_t id) {
@@ -310,7 +317,7 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   chest  = nullptr;
   page   = 0;
   pagePl .reset(new InvPage(pl.inventory(),catMask,search));
-  pageOth.reset(new TradePage(tr.inventory(),catMask,search));
+  pageOth.reset(new TradePage(tr.inventory(),otherMask(),search));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
@@ -329,7 +336,7 @@ bool InventoryMenu::ransack(Npc &pl, Npc &tr) {
   chest  = nullptr;
   page   = 0;
   pagePl .reset(new InvPage(pl.inventory(),catMask,search));
-  pageOth.reset(new RansackPage(tr.inventory(),catMask,search));
+  pageOth.reset(new RansackPage(tr.inventory(),otherMask(),search));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("INV_OPEN");
@@ -355,7 +362,7 @@ void InventoryMenu::open(Npc &pl, Interactive &ch) {
   chest  = &ch;
   page   = 0;
   pagePl .reset(new InvPage(pl.inventory(),catMask,search));
-  pageOth.reset(new InvPage(ch.inventory(),catMask,search));
+  pageOth.reset(new InvPage(ch.inventory(),otherMask(),search));
   adjustScroll();
   update();
   }

@@ -85,6 +85,7 @@ class GameSession final {
       void                 putToWorld(World &owner, std::string_view wayPoint) const;
 
       std::vector<uint8_t> storage;
+      std::vector<uint32_t> recent; // Inventory::recentItems
       };
 
     bool         isWorldKnown(std::string_view name) const;

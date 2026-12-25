@@ -28,6 +28,7 @@ void GameSession::HeroStorage::save(Npc& npc) {
   sr.setEntry("hero");
 
   npc.save(sr,0,"/npc/");
+  recent = npc.inventory().recentItems();
   }
 
 void GameSession::HeroStorage::putToWorld(World& owner, std::string_view wayPoint) const {
@@ -52,6 +53,7 @@ void GameSession::HeroStorage::putToWorld(World& owner, std::string_view wayPoin
     }
 
   if(auto pl = owner.player()) {
+    pl->inventory().setRecentItems(recent);
     if(auto pos = pl->currentWayPoint()) {
       pl->setPosition (pos->position() );
       pl->setDirection(pos->direction());
@@ -198,6 +200,13 @@ GameSession::GameSession(Serialize &fin) {
     }
   time.step("load/ikarus-rebind");
 
+  // an entry of its own: saves of before have none, and older builds pass it over
+  if(auto pl = wrld->player(); pl!=nullptr && fin.setEntry("game/recent-items")) {
+    std::vector<uint32_t> recent;
+    fin.read(recent);
+    pl->inventory().setRecentItems(std::move(recent));
+    }
+
   fin.setEntry("game/camera");
   cam->load(fin,wrld->player());
   Gothic::inst().setLoadingProgress(96);
@@ -261,6 +270,11 @@ void GameSession::save(Serialize &fout, std::string_view name, const Pixmap& scr
   fout.setEntry("game/quests");
   vm->saveQuests(fout);
   time.step("save/perceptions-and-quests");
+
+  if(auto pl = wrld->player()) {
+    fout.setEntry("game/recent-items");
+    fout.write(pl->inventory().recentItems());
+    }
 
   fout.setEntry("game/daedalus");
   vm->saveVar(fout);
