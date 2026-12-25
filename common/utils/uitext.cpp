@@ -249,6 +249,8 @@ const Entry entries[] = {
   {"Church windows of mods glow and throw their colors into the room; 0 for none.", "Kirchenfenster von Mods leuchten farbig in den Raum; 0 für keine.", nullptr, nullptr},
   {"Real windows", "Echte Fenster", nullptr, nullptr},
   {"Painted windows get a room behind the pane and light up at night.", "Aufgemalte Fenster bekommen Zimmer und leuchten nachts.", nullptr, nullptr},
+  {"Windows inside too", "Fenster auch innen", nullptr, nullptr},
+  {"Rooms get a window where only the facade has one. Needs ray tracing.", "Räume bekommen ein Fenster, wo nur die Fassade eines hat; braucht Raytracing.", nullptr, nullptr},
   {"Minimum brightness", "Mindesthelligkeit", nullptr, nullptr},
   {"Nights and cellars never get darker than this; 0 leaves them as they are.", "Dunkler werden Nächte und Keller nie; 0 lässt sie, wie sie sind.", nullptr, nullptr},
   {"Depth of field", "Tiefenschärfe", nullptr, nullptr},

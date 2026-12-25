@@ -7,6 +7,7 @@ Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Fenster und 
 | `stainedGlass` | 100 (percent, 0..200) | translucent window glass of the level: glow, coloured light; 0 leaves it as the level has it |
 | `realWindows` | 0 (off) | windows painted on walls and window frames of the game behave as windows |
 | `realRooms` | 1 (on), `Gothic.ini` only | with `realWindows` and ray query: where the level has a room behind the window, it shows that room |
+| `innerWindows` | 0 (off) | with `realRooms`: windows on the inner face of a wall where only the facade has one |
 
 ## What the game data has
 
@@ -66,6 +67,23 @@ bindless textures, the pane traces the view on from behind that wall.
 - **Not shown:** particles (fire, smoke), rain, ghosts and other see-through materials.
 - **Fallback:** without ray query, with `realRooms=0`, or where there is no room, the computed room below is shown.
 - **Traced scene:** if nothing else needed it, it is now built for the windows.
+
+## Windows on the inside (`innerWindows`)
+
+The level paints many windows on a facade only; the room behind that wall has none. Where the rules below all hold, a
+window is drawn on the inner face: wooden frame, lead in diamonds, and the real view out of doors as through the other
+windows of a room. The frame and lead darken the wall beneath, so they keep its light and shadows; they are not geometry
+and have no depth. Sun and moon fall through like through any window of a room, without furniture shadows.
+
+Rules, checked once per level (better none than a wrong one):
+
+- the facade window has a real room behind it, and no window of the level on the other face;
+- its outer side is out of doors, not another room, and the wall is at most 80 cm thick;
+- the wall is flat over the whole frame, and nothing solid stands within 45 cm of it;
+- no object of the level (picture, shelf, door, lamp) has its bounding box within those 45 cm;
+- the sill is 40 cm or more above the floor, the middle at most 2.5 m, the frame below the ceiling.
+
+Not detected: beams or other things painted into the wall texture itself.
 
 ## People and movable things behind a window
 

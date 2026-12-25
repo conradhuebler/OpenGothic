@@ -9,6 +9,7 @@ const int WinStained = 0;
 const int WinLeaded  = 1;
 const int WinOpening = 2;
 const int WinLattice = 3;
+const int WinInner   = 4; // a window added on the inner face of a wall, frame and lead drawn here
 
 struct WindowPane {
   vec4 center; // w: kind

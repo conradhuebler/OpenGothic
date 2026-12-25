@@ -345,6 +345,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   // Windows painted on walls and window frames behave as windows: a room or the sky behind, reflections, light at night
   defaults->set("PATCHES", "realWindows",     0);
   defaults->set("PATCHES", "realRooms",       1);
+  defaults->set("PATCHES", "innerWindows",    0);
   defaults->set("PATCHES", "smoothAnims",     1);
   defaults->set("PATCHES", "footIk",          1);
   // on the way net: leave out a way point if the walk straight to the next one passes the collision tests

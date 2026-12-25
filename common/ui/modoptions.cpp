@@ -184,6 +184,7 @@ const std::vector<Page>& ModOptions::pages() {
       }},
     {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass and relief.", {
       {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
+      under("realWindows", {"innerWindows", P, Kind::Switch, "Windows inside too", "Rooms get a window where only the facade has one. Needs ray tracing."}),
       {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow and throw their colors into the room; 0 for none.", steps(0,200,10), " %"},
       {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
       {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},

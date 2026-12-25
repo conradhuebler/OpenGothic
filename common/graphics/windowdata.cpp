@@ -303,6 +303,19 @@ struct WindowData::Builder {
     return meshes.emplace(name, std::move(ret)).first->second.get();
     }
 
+  void addObject(const zenkit::VirtualObject& vob) {
+    if(vob.visual==nullptr || vob.type==zenkit::VirtualObjectType::oCItem || !vob.show_visual)
+      return;
+    const auto type = vob.visual->type;
+    if(type==zenkit::VisualType::PARTICLE_EFFECT || type==zenkit::VisualType::AI_CAMERA)
+      return;
+    // the frames of windows are known as panes
+    if(baseName(vob.visual->name).starts_with("NW_CITY_WINDOW_"))
+      return;
+    const auto& b = vob.bbox;
+    out.objects.push_back({Vec3(b.min.x,b.min.y,b.min.z), Vec3(b.max.x,b.max.y,b.max.z)});
+    }
+
   void addVob(const zenkit::VirtualObject& vob) {
     if(vob.visual==nullptr || vob.type==zenkit::VirtualObjectType::oCItem || !vob.show_visual)
       return;
@@ -364,6 +377,7 @@ WindowData::WindowData(const zenkit::Mesh& mesh, const zenkit::World& world) : s
     for(auto& child:vob->children)
       stack.push_back(child.get());
     b.addVob(*vob);
+    b.addObject(*vob);
     }
   b.finish();
 

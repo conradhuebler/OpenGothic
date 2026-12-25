@@ -334,6 +334,40 @@ void main() {
     return;
     }
 
+  if(style==WinInner) {
+#if defined(RAY_QUERY)
+    // nothing of it is painted on the wall: wood and lead darken what is there, which keeps its light and shadows
+    const vec2 size = vec2(length(p.u.xyz), length(p.v.xyz));
+    const vec2 cm   = at*size;
+    const vec2 past = abs(cm) - size; // beyond the glass
+    float wood = 0.0;
+    if(max(past.x,past.y)>0.0) {
+      const float grain = hash(floor((past.x>past.y ? cm.x : cm.y)*1.3), 3.0);
+      wood = 0.82 + 0.08*grain;
+      if(max(past.x,past.y)<2.0)
+        wood = 0.95; // the shadow line at the glass
+      else if(max(past.x,past.y)>7.5)
+        wood = 0.55;
+      }
+    else if(size.x>28.0 && abs(cm.x)<3.5)
+      wood = 0.9;  // the post between the wings
+    if(wood>0.0) {
+      outColor = vec4(0,0,0,wood)*clamp(amp,0.0,1.0);
+      return;
+      }
+    const vec2  dia  = vec2(cm.x+cm.y, cm.x-cm.y)/13.0;
+    const vec2  lead = (0.5-abs(fract(dia)-0.5))*13.0;
+    const float g    = 0.93*smoothstep(0.4, 1.1, min(lead.x,lead.y));
+    // old glass, as on the facades; no two panes lie quite flat
+    const float tone = 0.8 + 0.2*hash(floor(dia.x)*7.0+floor(dia.y), 5.0);
+    const vec3  behind = realStreet(p, inPos, view)*vec3(0.78,0.86,0.76)*tone;
+    outColor = vec4(behind*(1.0-fresnel)*g, mix(0.88, 1.0, g))*clamp(amp,0.0,1.0);
+    return;
+#else
+    discard;
+#endif
+    }
+
   if(style==WinStained) {
     const float glass = smoothstep(0.02, 0.07, lum);
     if(kind==WinRoom) {

@@ -21,6 +21,7 @@ class WindowData final {
       Leaded   = 1, // small panes in lead
       Opening  = 2, // a black hole in a painted frame
       Lattice  = 3, // small latticed pane
+      Inner    = 4, // a window that the level does not have, on the inner face of a wall, see WindowGlass::addInner
       };
 
     enum Side : int8_t {
@@ -47,7 +48,15 @@ class WindowData final {
     std::vector<Tempest::Vec3> vertices; // triangles of the panes
     std::vector<std::string>   textures;
 
-    size_t byteSize() const { return panes.capacity()*sizeof(Pane) + vertices.capacity()*sizeof(Tempest::Vec3); }
+    // bounds of the objects placed in the level, so that nothing is put where one stands or hangs
+    struct Box {
+      Tempest::Vec3 lo, hi;
+      };
+    std::vector<Box>           objects;
+
+    size_t byteSize() const {
+      return panes.capacity()*sizeof(Pane) + vertices.capacity()*sizeof(Tempest::Vec3) + objects.capacity()*sizeof(Box);
+      }
 
   private:
     struct Builder;

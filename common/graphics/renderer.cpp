@@ -188,6 +188,7 @@ void Renderer::setupSettings() {
   settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
   settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
+  settings.innerWindows       = Gothic::settingsGetI("PATCHES","innerWindows")!=0;
   settings.lowFog             = Gothic::settingsGetI("PATCHES","groundFog")>0 || Gothic::settingsGetI("PATCHES","lowClouds")>0;
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
   settings.realFire           = std::clamp(Gothic::settingsGetI("PATCHES","realFire"),0,2);
@@ -615,7 +616,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     realFire.update(*world, wview, camera.originLwc(), settings.realFire); else
     realFire.clear(&wview);
   if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater())
-    windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows, hasRealRooms()); else
+    windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows, hasRealRooms(), settings.innerWindows); else
     windowGlass.clear();
   wview.setSunRays(settings.sunRays);
   Vec4 fadeTarget = {};

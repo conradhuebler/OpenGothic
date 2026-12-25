@@ -75,6 +75,7 @@ PATCHES = {
     "hailLayer": "Wetter: Graupel aus Aprilschauern bleibt als dünne weiße Schicht liegen, bis er schmilzt",
     "footprints": "Wetter: Figuren und Tiere hinterlassen Spuren im Graupel",
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
+    "innerWindows": "Grafik: Fenster auch innen, wo nur die Fassade eines hat (braucht Echte Fenster und Raytracing)",
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
@@ -89,7 +90,7 @@ PATCHES = {
 # Off until switched on
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
-            "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden", "cloudsCoarse",
+            "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
             "pathShortcuts", "skipUnseenWalk"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
@@ -128,7 +129,7 @@ GROUPS = {
     "Bild": ["bloom", "dof", "dofGameplay", "sharpen"],
     "Tage und Nächte": ["moonPhases"],
     "Feuer": ["realFire"],
-    "Fenster und Relief": ["realWindows", "bumpMapping", "normalMaps"],
+    "Fenster und Relief": ["realWindows", "innerWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints"],

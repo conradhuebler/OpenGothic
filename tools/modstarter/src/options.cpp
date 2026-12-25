@@ -60,6 +60,7 @@ const QVector<Default>& Options::patches() {
     {"hailLayer",      true },
     {"footprints",     true },
     {"realWindows",    false},
+    {"innerWindows",   false},
     {"smoothAnims",    true },
     {"footIk",         true },
     {"moveLean",       true },
@@ -269,6 +270,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Fenster und Relief"), {
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen Zimmer und leuchten nachts.")},
+        {"innerWindows",    Kind::Switch, T("Fenster auch innen"), T("Räume bekommen ein Fenster, wo nur die Fassade eines hat; braucht Raytracing."), "realWindows"},
         {"stainedGlass",    Kind::Range, T("Buntglas"), T("Kirchenfenster von Mods leuchten farbig in den Raum; 0 für keine."), nullptr, steps(0,200,10), T(" %")},
         {"bumpMapping", Kind::Switch, T("Relief auf Texturen"), T("Wände und Boden bekommen Tiefe aus ihren Texturen.")},
         {"normalMaps", Kind::Switch, T("Normalmaps"), T("Mehr Details im Licht; braucht ein Texturpaket mit Normalmaps.")},
