@@ -38,7 +38,6 @@ static const struct { const char* section; const char* key; int value[3]; bool s
   {"PATCHES", "heatHaze",             {0,    100,    100}, true},
   {"ENGINE",  "bumpMapping",          {0,    1,      1  }, true},
   {"PATCHES", "normalMaps",           {0,    1,      1  }},
-  {"PATCHES", "realWindows",          {0,    0,      0  }},
   {"PATCHES", "stainedGlass",         {0,    100,    100}, true},
   };
 

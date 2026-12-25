@@ -132,7 +132,6 @@ const QVector<Preset>& Options::presets() {
     {"heatHaze",          {0,    100,  100}, true},
     {"bumpMapping",       {0,    1,    1  }},
     {"normalMaps",        {0,    1,    1  }},
-    {"realWindows",       {0,    0,    0  }},
     {"stainedGlass",      {0,    100,  100}, true},
     };
   return ret;

@@ -131,7 +131,7 @@ PRESETS = {
     "drawDistance": (100, 300, 500), "clouds3d": (0, 0, 1), "sunRays": (0, 100, 100), "lowClouds": (0, 100, 100),
     "groundFog": (0, 100, 100), "giMethod": (0, 0, 4), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
     "sharpen": (0, 1, 1), "heatHaze": (0, 100, 100), "bumpMapping": (0, 1, 1), "normalMaps": (0, 1, 1),
-    "realWindows": (0, 0, 0), "stainedGlass": (0, 100, 100),
+    "stainedGlass": (0, 100, 100),
 }
 LEVELS = {"low": "Niedrig", "medium": "Mittel", "high": "Hoch"}
 # A preset only turns these off or on again, a strength other than 0 is a matter of taste and stays
