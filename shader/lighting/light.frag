@@ -44,8 +44,6 @@ bool isShadow(vec3 rayOrigin, vec3 direction, float R) {
   {
     const float dirLength    = length(direction);
     const vec3  rayDirection = -direction/dirLength;
-    if(nearCap<0)
-      return false;
     // the light usually sits inside a lamp housing or a torch: its own geometry must not shadow it
     const float rayDistance  = dirLength - max(cenPosition.w*0.0375, 40.0);
     if(rayDistance<=0)
@@ -56,11 +54,13 @@ bool isShadow(vec3 rayOrigin, vec3 direction, float R) {
     flags |= gl_RayFlagsOpaqueEXT;
 #endif
 
-    if(characterOccludes(rayOrigin, rayOrigin + rayDirection*rayDistance))
+    // a light without shadows is still stopped by the walls and the ground of the level
+    const bool walls = nearCap<0;
+    if(!walls && characterOccludes(rayOrigin, rayOrigin + rayDirection*rayDistance))
       return true;
 
     rayQueryEXT rayQuery;
-    rayQueryInitializeEXT(rayQuery, topLevelAS, flags, CM_ShadowCaster,
+    rayQueryInitializeEXT(rayQuery, topLevelAS, flags, walls ? CM_Level : CM_ShadowCaster,
                           rayOrigin, 0.0, rayDirection, rayDistance);
     rayQueryProceedShadow(rayQuery);
     if(rayQueryGetIntersectionTypeEXT(rayQuery, true) == gl_RayQueryCommittedIntersectionNoneEXT)

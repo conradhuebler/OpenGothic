@@ -73,8 +73,8 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 - **Fackeln bei Nacht** (`npcTorchRadius`, 40 m): Wer draußen und im Umkreis ist, die Hände frei hat und steht oder
   geht, trägt von Sonnenuntergang bis Sonnenaufgang eine Fackel. Sie ist nur zu sehen: Sie liegt in keinem Inventar,
   wird nicht fallen gelassen und nicht gespeichert.
-  **Fackelschatten** (`npcTorchShadowRadius`, 15 m): So nahe Fackeln werfen Schatten, fernere bis 40 m leuchten nur und
-  scheinen dabei durch Wände. **Nicht getestet.**
+  **Fackelschatten** (`npcTorchShadowRadius`, 15 m): So nahe Fackeln werfen Schatten, fernere bis 40 m leuchten nur, ohne
+  Schatten von Figuren und Gegenständen. Wände und Boden halten auch ihr Licht auf. **Nicht getestet.**
 - **Feuer nur bei Leuten** (`fireRadius`, aus): Verlassene Feuer brennen nicht. Einzelheiten unten.
 - **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.
 - **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.
@@ -246,7 +246,8 @@ Feuer und Lichter in Räumen des Levels brennen mit „Feuer nur bei Leuten“ h
 auch wenn der Radius größer eingestellt ist: Häuser ohne Bewohner bleiben dunkel. **Nicht getestet.**
 
 Der Einschalt-Radius entfällt (`npcTorches`, an/aus): Fackeln leuchten bis 200 m (höchstens 64, die nächsten zuerst),
-damit es beim Näherkommen nicht plötzlich hell wird; bis „Fackelschatten“ (15 m) mit Schatten, sonst ohne. Das ersetzt
+damit es beim Näherkommen nicht plötzlich hell wird; bis „Fackelschatten“ (15 m) mit Schatten, sonst hält nur die Spielwelt
+(Wände, Boden) das Licht auf. Das ersetzt
 die Angaben zu `npcTorchRadius` weiter oben. **Nicht getestet.**
 
 ## Reichweite von Kerzen und Lampen (`flameReach`, 200 %) 🤖

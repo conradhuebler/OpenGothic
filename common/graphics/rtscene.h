@@ -25,6 +25,7 @@ class RtScene {
       CM_Opaque      = 0x1,
       CM_Transparent = 0x2,
       CM_Water       = 0x4,
+      CM_Level       = 0x8,  // opaque geometry of the level: stops even a light without shadows
       CM_Unknown     = 0x80,
       };
 
@@ -67,7 +68,7 @@ class RtScene {
       };
 
     uint32_t aquireBucketId(const Material& mat, const StaticMesh& mesh);
-    void     addInstance(const BuildBlas& build, Tempest::AccelerationStructure& blas, Tempest::RtInstanceFlags flags);
+    void     addInstance(const BuildBlas& build, Tempest::AccelerationStructure& blas, Tempest::RtInstanceFlags flags, uint8_t mask);
 
     Build                          build;
     Tempest::AccelerationStructure blasStaticOpaque;

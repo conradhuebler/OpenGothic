@@ -39,8 +39,8 @@ void storeBin(uint lightId, uint ptr, uint num) {
 
 bool isMeshletVisible(uint ptr, const LightSource lx) {
   const vec4  sphere = pullMeshSphere(ptr);
-  if(lx.nearCap<0)
-    return false; // nothing stands in its way
+  if(lx.nearCap<0 && (pos.data[ptr+4] & RTSM_MESH_LEVEL)==0)
+    return false; // only the level stands in the way of a light without shadows
   const vec3  dv     = lx.pos - sphere.xyz;
   const float r      = lx.range + sphere.w;
   return dot(dv, dv) <= r*r;

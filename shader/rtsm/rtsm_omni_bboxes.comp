@@ -53,13 +53,9 @@ void processLight(const vec3 lpos, const float range, const uint ptr, const vec3
 
   if(tMaxQ>rangeQ)
     return;
-  // a pixel that faces away casts no shadow ray, but still gets the part of the light without a shadow
   atomicOr(inRange[ptr], 1u);
 
-  const bool activeRay = dot(normal, distance)<0;
-  if(!activeRay)
-    return;
-
+  // a pixel that faces away casts a ray as well: the level stops the part of the light without a shadow
   const uint face = rayToFace(distance);
   const vec2 rf   = rayToFace(distance, face);
   const uint fptr = ptr*6 + face;

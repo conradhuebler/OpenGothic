@@ -483,7 +483,7 @@ void main() {
     pos.data[i+1] = floatBitsToUint(spherePos.y);
     pos.data[i+2] = floatBitsToUint(spherePos.z);
     pos.data[i+3] = sphereRadius;
-    pos.data[i+4] = vertCount;
+    pos.data[i+4] = vertCount | (cluster.instanceId==0xFFFFFFFF ? RTSM_MESH_LEVEL : 0);
 #else
     vec4  aabb     = vec4(0);
     float depthMax = 1;
@@ -507,7 +507,12 @@ void main() {
     p.x = remapIndex(p.x);
     p.y = remapIndex(p.y);
     p.z = remapIndex(p.z);
+#if defined(OMNI)
+    const uint level = (cluster.instanceId==0xFFFFFFFF ? RTSM_TRI_LEVEL : 0);
+    pos.data[i] = packTri(p, (bucketFlg & ~RTSM_TRI_LEVEL) | level);
+#else
     pos.data[i] = packTri(p, bucketFlg);
+#endif
     }
   if(laneId<vertCount && isVertexEnabled(laneId)) {
     const uint v = remapIndex(laneId);

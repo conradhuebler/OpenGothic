@@ -339,3 +339,20 @@ No new allocation, the buffer stays at 64 MB; the task entries grow from 8 to 48
 
 Compared on an RTX 5070 Ti at 3440x1440 with the saved game, before and after; with the buffer forced to 900 KB and the
 dispatch row to 100 tasks, no black tiles. Frame time not measured. State: **not tested** by a person.
+
+## Lamp light through walls 🤖
+
+Torches farther than `npcTorchShadowRadius` cast no shadows and shone through walls. Now the static level mesh
+(ground, walls, the houses built into the world) stops them: with software ray traced shadows the omni pass keeps the
+meshlets of the level for such a light and drops people and objects; with ray queries the ray is traced against the
+opaque level geometry only (`CM_Level`). Doors and other objects placed in the world do not stop them.
+
+The part of every lamp that arrives without a shadow (`FillLight`, software ray tracing only) is stopped by the opaque
+level geometry too; people and objects still let it pass. For that, surfaces facing away from a lamp now trace a ray
+as well.
+
+Measured on an RTX 5070 Ti, window 3440x1384, one saved game in a Velaya square at night (one torch without shadows),
+fixed camera and time step, 7 or 8 runs each, other test runs on the same card at times: lamp shadow pass 3.7 ms
+before, 3.2 ms after (medians), whole frame 6.5 and 6.5 ms; the difference is within the scatter. Pass buffer at most
+44 of 64 MB before, 43 after. Not measured: scenes with many torches without shadows, indoor scenes, older cards, the
+ray query path. No picture yet shows a wall that stops the light in this build. State: builds; **not tested**.

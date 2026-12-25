@@ -22,6 +22,11 @@ const uint MaxPrim            = 64;
 const uint MaxInd             = (MaxPrim*3);
 
 const float NormalBias        = 0.0015;
+// omni pass: geometry of the level itself, ground and walls, in the flags of a triangle (the byte of the bucket flags,
+// of which the pass reads only BK_SOLID) and, for a whole meshlet, in the vertex count of its header. A light
+// without shadows is stopped by the level alone, and so is the part of every light without a shadow, see FillLight
+const uint  RTSM_TRI_LEVEL    = 0x80;
+const uint  RTSM_MESH_LEVEL   = 0x80000000;
 const uint  BIN_BAD_BIT       = 0x80000000;
 
 const uint  sizeof_Light      = 2 + 4*6;

@@ -17,6 +17,8 @@ layout(binding  = 6) uniform accelerationStructureEXT topLevelAS;
 const uint CM_Opaque       = 0x1;
 const uint CM_Transparent  = 0x2;
 const uint CM_Water        = 0x4;
+// only the opaque geometry of the level has this bit, see RtScene
+const uint CM_Level        = 0x8;
 
 const uint CM_ShadowCaster = CM_Opaque | CM_Transparent;
 

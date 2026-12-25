@@ -25,7 +25,8 @@ bool isClusterVisible(const Cluster cluster, const uint clusterId) {
   for(uint i=0; i<vLights.count.x; ++i) {
     const uint        id = vLights.data[i].id;
     const LightSource lx = lights[id];
-    if(lx.nearCap<0)
+    // a light without shadows is still stopped by the walls and the ground of the level
+    if(lx.nearCap<0 && cluster.instanceId!=0xFFFFFFFF)
       continue;
 
     const vec3  dvec = cluster.sphere.xyz - lx.pos;

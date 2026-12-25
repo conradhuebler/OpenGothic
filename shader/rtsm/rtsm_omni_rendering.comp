@@ -203,7 +203,7 @@ shared vec3  meshVertices[MaxVert];
 void pullMeshlet(uint ptrM) {
   const uint laneID  = gl_LocalInvocationIndex;
   const uint primCnt = pullPrimitiveCount(ptrM);
-  const uint vertCnt = pos.data[ptrM+4];
+  const uint vertCnt = pos.data[ptrM+4] & ~RTSM_MESH_LEVEL;
 
   if(laneID == 0)
     primitiveCnt = primCnt;

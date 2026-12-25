@@ -48,6 +48,7 @@ const float minOpacity = 0.49/255.0;
 
 // A fire also lights what its flame does not see: by the ground and the walls around it, and by its own size. The
 // indirect light has no point lights, so a part of each light arrives without a shadow and around the edge of a body.
+// Around a body, not through a house: the walls and the ground of the level stop this part as well.
 const float FillLight = 0.12;
 
 ivec2 fragCoord  = ivec2(gl_GlobalInvocationID.xy);
@@ -229,11 +230,12 @@ void pullPrimitives(const vec3 origin, const uint pkg) {
 #endif
   }
 
-float rasterBatch(const vec3 dir, const float tMin, const float tMax, float opacity) {
+// fillOpen: 1 while the part of the light without a shadow has not met the level, 0 behind it or if not asked for
+float rasterBatch(const vec3 dir, const float tMin, const float tMax, float opacity, inout float fillOpen) {
   //const float tMin = 0.15*tMax;
 
   const uint laneID = gl_LocalInvocationIndex;
-  if(opacity<=minOpacity)
+  if(opacity<=minOpacity && fillOpen<=0)
     return opacity;
 
   for(uint id=0; id<numLocalPrimM3; id+=3) {
@@ -249,15 +251,21 @@ float rasterBatch(const vec3 dir, const float tMin, const float tMax, float opac
     const uint flags = primitiveBucket[id/3];
     if((flags & BK_SOLID)!=0) {
       opacity = 0;
-      break;
+      if((flags & RTSM_TRI_LEVEL)!=0)
+        fillOpen = 0;
+      if(fillOpen<=0)
+        break;
+      continue;
       }
+    if(opacity<=minOpacity)
+      continue;
     const vec3  bc       = vec3(1-rt.y-rt.z, rt.y, rt.z);
     const vec2  uv       = interpolateUV(bc, meshVertices[id+0].w, meshVertices[id+1].w, meshVertices[id+2].w);
     const float lodBias  = 0;
     const uint  bucketId = flags >> 16;
     const float alpha    = sampleAlpha(bucketId, uv, lodBias);
     opacity *= (1.0-alpha);
-    if(opacity<=minOpacity)
+    if(opacity<=minOpacity && fillOpen<=0)
       break;
 #else
     opacity = 0;
@@ -277,6 +285,8 @@ bool earlyOut() {
   }
 
 shared vec4 lightOrigin;
+bool  fillRay  = false; // this pixel asks whether the level stands between it and the light
+float fillOpen = 0;
 void setupLight(uint ptr, const vec3 wpos, const vec3 normal, out float lightPower) {
   vec4 src;
   src.x = uintBitsToFloat(pos.data[ptr + 0]);
@@ -293,12 +303,14 @@ void setupLight(uint ptr, const vec3 wpos, const vec3 normal, out float lightPow
   lightOpenPower       = power.x;
   lightFillPower       = power.y;
   lightOrigin          = vec4(src.xyz, src.w*0.0375); // position and tMin
+  fillRay              = power.y>minOpacity;
+  fillOpen             = fillRay ? 1 : 0;
 
   inactiveRays = 0;
-  rayBboxses(ldir, lightPower>0);
+  rayBboxses(ldir, lightPower>0 || fillRay);
   barrier();
 
-  if(lightPower<=minOpacity)
+  if(lightPower<=minOpacity && !fillRay)
     atomicAdd(inactiveRays, 1);
   }
 
@@ -309,8 +321,8 @@ void resolveLight(uint ptr, const float lightPower) {
   clr.r = uintBitsToFloat(pos.data[ptr + 0]);
   clr.g = uintBitsToFloat(pos.data[ptr + 1]);
   clr.b = uintBitsToFloat(pos.data[ptr + 2]);
-  lightOpen += clr*lightOpenPower;
-  lightFill += clr*lightFillPower;
+  lightOpen += clr*(lightOpenPower + lightFillPower);
+  lightFill += clr*lightFillPower*(fillRay ? fillOpen : 1.0);
   if(lightPower<minOpacity)
     return;
   lightTotal += clr*lightPower;
@@ -370,7 +382,7 @@ void processAll(const uint tilePtr, const bool valid) {
     const float tMin     = lightOrigin.w;
     const float tMax     = length(distance);
     const vec3  ldir     = distance/tMax;
-    lightPower = rasterBatch(ldir, tMin, tMax, lightPower);
+    lightPower = rasterBatch(ldir, tMin, tMax, lightPower, fillOpen);
     barrier();
 
     s+=MaxChunk;
@@ -390,7 +402,7 @@ void main() {
 
   // rgb: the light, a: how bright it were without any shadow
   const vec3  lum   = vec3(0.2125, 0.7154, 0.0721);
-  const float open  = dot(lightOpen + lightFill, lum);
+  const float open  = dot(lightOpen, lum);
   if(valid)
     imageStore(outputImage, ivec2(fragCoord), vec4(lightTotal + lightFill, open));
 

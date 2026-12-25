@@ -93,7 +93,7 @@ void RtScene::addInstance(const Matrix4x4& pos, const AccelerationStructure& bla
   build.rtDesc.push_back(desc);
   }
 
-void RtScene::addInstance(const BuildBlas& ctx, Tempest::AccelerationStructure& blas, RtInstanceFlags flags) {
+void RtScene::addInstance(const BuildBlas& ctx, Tempest::AccelerationStructure& blas, RtInstanceFlags flags, uint8_t mask) {
   auto& device = Resources::device();
   blas = device.blas(ctx.geom);
 
@@ -102,6 +102,7 @@ void RtScene::addInstance(const BuildBlas& ctx, Tempest::AccelerationStructure& 
   ix.id    = uint32_t(build.rtDesc.size());
   ix.flags = ix.flags | flags;
   ix.flags = ix.flags | RtInstanceFlags::CullFlip;
+  ix.mask  = mask;
   ix.blas  = &blas;
   build.inst.push_back(ix);
 
@@ -114,8 +115,9 @@ void RtScene::buildTlas() {
   Resources::recycle(std::move(blasStaticOpaque));
   Resources::recycle(std::move(blasStaticAt));
 
-  addInstance(build.staticOpaque, blasStaticOpaque, Tempest::RtInstanceFlags::Opaque);
-  addInstance(build.staticAt, blasStaticAt, Tempest::RtInstanceFlags::NonOpaque);
+  // the level as a whole, seen by every mask; CM_Level finds the opaque part of it alone
+  addInstance(build.staticOpaque, blasStaticOpaque, Tempest::RtInstanceFlags::Opaque, 0xFF);
+  addInstance(build.staticAt, blasStaticAt, Tempest::RtInstanceFlags::NonOpaque, uint8_t(0xFF & ~CM_Level));
 
   Resources::recycle(std::move(tex));
   Resources::recycle(std::move(vbo));
