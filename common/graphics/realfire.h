@@ -11,10 +11,12 @@
 class WorldView;
 class World;
 
-// [PATCHES] realFire: flames of torches, camp fires and candles as ray-marched volumes (shader/fire/fire.frag) in place
-// of their sprites. Level 1 shapes them with noise. Level 2 also solves the flow of the hot gas on a small grid for the
-// torch of the hero and the nearest camp fires (shader/fire/fire_sim.comp). The grid moves with its flame, the air
-// stays behind, so that a carried torch trails. Far flames keep their sprites, and so do the flames of spells.
+// [PATCHES] realFire: flames of torches, camp fires, hearths and candles as ray-marched volumes (shader/fire/fire.frag,
+// the gas itself is shader/fire/flame.glsl) in place of their sprites. Level 1 bends them by a rule for wind and
+// motion. Level 2 also solves the flow of the hot gas on a small grid for the torch of the hero and the nearest camp
+// fires (shader/fire/fire_sim.comp): the flow carries the flame of the torch, which trails and curls behind a hand
+// that moves, and it stirs a fire of logs. Far flames keep their sprites, and so do the flames of spells.
+// The flames are also what the windows show of them (WindowGlass, shader/window/window_pane.frag), at any level.
 class RealFire final {
   public:
     static constexpr size_t MaxFlames = 48;
@@ -32,7 +34,10 @@ class RealFire final {
       float         intensity = 0;
       float         seed      = 0;
       int32_t       sim       = -1;// grid of the flame, -1 for none
-      float         simMix    = 0; // 0: noise, 1: grid
+      float         simMix    = 0; // 0: bent by rule, 1: bent by the flow of its grid
+      float         kind      = 0; // 0: candle, 1: torch, 2: fire of logs
+      float         flicker   = 1; // brightness of the light of the flame against its mean
+      float         pad[2]    = {};
       };
 
     // one grid of level 2
@@ -50,16 +55,25 @@ class RealFire final {
       float         cooling  = 0;   // per second
       float         speed    = 0;   // of the gas that leaves the source, cm per second
       float         age      = 0;   // seconds
+      float         pending  = 0;   // seconds since the last step
+      float         step     = 0;   // seconds that the step of this frame covers
+      bool          due      = false; // this frame steps the flow
       float         confinement = 0; // strength of the eddies given back to the flow
       float         patchy   = 0;   // how unevenly the gas cools
       float         spots    = 0;   // above this value of the noise a fire burns, 0 for the one source of a torch
+      float         maxDrift = 0;   // the farthest the flow draws the gas of the flame aside, cm
+      float         stir     = 0;   // how hard the source pushes the gas about, against its speed
       };
 
+    // level 0: the sprites stay as they are, only `seen` is filled, for the windows
     void update(World& world, WorldView& view, const Tempest::Vec3& camera, int level);
     // gives all flames back to their sprites
     void clear(WorldView* view);
 
-    std::vector<Instance>   instances; // farthest first
+    std::vector<Instance>   instances; // farthest first; drawn in place of their sprites
+    // All flames near the camera as a window shows them, whatever is drawn of them in the open: there the sprites of
+    // a far flame do, which the traced view of a window does not have. Without grids
+    std::vector<Instance>   seen;
     std::array<Sim,MaxSims> sim;
     float                   dt   = 0;  // seconds since the frame before, 0 while the game stands
     float                   time = 0;  // seconds
@@ -71,6 +85,9 @@ class RealFire final {
       Tempest::Vec3 shelterAt;
       float         exposure = -1;
       uint32_t      seen     = 0;
+      // the light that this flame throws, looked for now and then
+      int64_t       light    = -1;
+      uint32_t      lightAt  = 0;
       };
     std::unordered_map<uint64_t,State> state; // by emitter
     uint64_t lastTick = 0;
