@@ -104,7 +104,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "weatherOvercast": 25, "weatherRain": 15, "weatherStorm": 5, "weatherFog": 10, "weatherGale": 5, "weatherApril": 10,
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
-          "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
+          "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "fleeceClouds": 0, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
           "flameLightSmall": 100, "flameLightLarge": 100, "fireRadius": 0, "npcTorchRadius": 40, "npcTorchShadowRadius": 15, "heatHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,

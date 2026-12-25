@@ -294,6 +294,8 @@ const Entry entries[] = {
   {"In a gale all trees and bushes move, not only some.", "Im Sturm schwanken alle Bäume und Büsche, nicht nur manche.", nullptr, nullptr},
   {"Grass gives way", "Gras weicht aus", nullptr, nullptr},
   {"Grass and bushes bend away from characters walking through them.", "Gras und Büsche biegen sich vor Figuren zur Seite.", nullptr, nullptr},
+  {"Fleecy clouds", "Schäfchenwolken", nullptr, nullptr},
+  {"A high sheet of many small clouds on some days; 0 for none.", "Eine hohe Schicht vieler kleiner Wolken an manchen Tagen; 0 für keine.", nullptr, nullptr},
   {"Low clouds", "Tiefe Wolken", nullptr, nullptr},
   {"Clouds over the valleys and along the horizon; 0 for none.", "Wolken über Tälern und am Horizont; 0 für keine.", nullptr, nullptr},
   {"Ground fog", "Bodennebel", nullptr, nullptr},

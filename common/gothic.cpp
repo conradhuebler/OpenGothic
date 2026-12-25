@@ -451,6 +451,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "grassBend",         1);
   // percent of low clouds over the valleys and of fog on the ground, 0 for none
   defaults->set("PATCHES", "lowClouds",         100);
+  // the high sheet of small fleecy clouds, percent; off: its even dots look foreign to the game
+  defaults->set("PATCHES", "fleeceClouds",      0);
   defaults->set("PATCHES", "groundFog",         100);
   // weather started from the menu, whatever the day brings
   defaults->set("PATCHES", "weatherNowOvercast",0);

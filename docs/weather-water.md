@@ -511,3 +511,8 @@ Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahin
 - **Grenzen:** nur Bild, kein Wasser für Figuren oder Kollision. Nicht im Pathtracing-Modus, nicht von unter dem
   Meeresspiegel oder unter Wasser. Meere, die aus Objekten statt aus dem Weltmesh bestehen, werden nicht erkannt.
 - Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
+
+## Schäfchenwolken regelbar, ab Werk aus 🤖
+
+`[PATCHES] fleeceClouds` (0 bis 100 %, Voreinstellung 0), Seite *Himmel*. Die hohe Schicht kleiner Tupfen wirkte auf
+den Nutzer fremd für Gothic. **Nicht getestet.**

@@ -576,7 +576,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     auto strength = [](const char* key) { return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,200))*0.01f; };
     wview.setLowFog(w.groundFog()*strength("groundFog"), w.lowClouds()*strength("lowClouds"), w.lowDrift());
     wview.setSteam(w.steam()*strength("steam"));
-    wview.setCloudPassage(w.front(), w.stormCell(), w.fleece());
+    wview.setCloudPassage(w.front(), w.stormCell(), w.fleece()*float(std::clamp(Gothic::settingsGetI("PATCHES","fleeceClouds"),0,100))*0.01f);
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
     // nothing of the volumes is made under a clear sky
     sky.clouds3dActive = settings.clouds3d && sky.quality!=PathTrace && !settings.pathTraceEnabled &&
