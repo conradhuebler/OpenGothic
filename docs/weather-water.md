@@ -573,11 +573,15 @@ Zehen bei allem anderen, Größe nach der Höhe des Beckens.
 - **Technik:** `common/graphics/footprints.cpp` merkt sich die Spuren in einem Raster von 128 × 128 Zellen zu 50 cm mit
   je sechs Plätzen, das sich alle 64 m wiederholt; `shader/lighting/hail.glsl` liest je Bildpunkt eine Zelle. Kein
   Scrollen, keine Textur.
-- **Kosten:** Ohne Graupel wird nichts verfolgt und außer einem leeren Puffer von wenigen Byte nichts angelegt. Mit
-  Spuren 3 MB je Bild im Flug. Rechenzeit **nicht gemessen**.
-- **Nicht getestet:** nichts davon wurde im Spielfenster gesehen oder von Menschen geprüft. Geprüft ist nur, dass es
-  übersetzt, dass die Tests des Starters laufen und (mit ZenKit gelesen) dass die Skelette der Tiere des Hauptspiels die
-  benutzten Fußknochen haben. Offen: ob die Schritterkennung bei allen Gangarten trifft, Aussehen und Größe der
-  Abdrücke, Mods mit eigenen Tieren.
+- **Kosten** (RTX 5070 Ti, 3440x1384, eine Szene auf Velaya): Prozessor 0,02 bis 0,03 ms je Bild; auf der
+  Grafikkarte im Wechsel mit und ohne Nachschlagen nicht vom Rauschen zu trennen (Spiegelungs-Durchlauf), rund
+  0,02 ms im Durchlauf davor. Ohne Graupel wird nichts verfolgt und außer einem leeren Puffer von wenigen Byte nichts
+  angelegt; mit Spuren 3 MB Grafikspeicher je Bild im Flug.
+- **Geprüft von der KI im Spielfenster** (Velaya, Graupel und Tageszeit durch einen vorübergehenden Testeingriff
+  erzwungen, Standbilder): Stiefelspuren der laufenden Heldin, Pfotenabdrücke mit Zehen von Tieren. Mit ZenKit
+  gelesen: Die Skelette der Tiere des Hauptspiels haben die benutzten Fußknochen.
+- **Nicht getestet:** von Menschen; Bewegung mit TAA/FSR; Vergehen nach Zeit, Auffüllen und Schmelzen; unter Dächern
+  und am Wasser; ob Menschen und Tiere in allen Gangarten jeden Schritt setzen; Größe der Abdrücke je Tierart;
+  andere Mods; ältere Grafikkarten.
 - **Grenzen:** keine Höhe (kein Tiefschnee), keine Schleifspuren von Liegenden; wer außerhalb der 30 m geht, hinterlässt
   nichts, auch wenn man später hinkommt.

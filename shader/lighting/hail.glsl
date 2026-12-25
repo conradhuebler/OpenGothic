@@ -47,9 +47,6 @@ Tread treadAt(vec3 pos, vec3 normal, float px, uint marks) {
     return ret;
   const ivec2 c     = ivec2(floor(pos.xz/50.0)) & (PrintCells-1);
   const int   first = (c.y*PrintCells + c.x)*PrintSlots;
-  // the edge is made of grains
-  const float ragged = (wetNoise(pos.xz/2.5 + 7.0) - 0.5)*0.35;
-  const vec2  sun    = scene.lightDir.xz*inversesqrt(max(dot(scene.lightDir.xz, scene.lightDir.xz), 1e-4));
   for(int i=0; i<PrintSlots; ++i) {
     const Footprint f    = prints[first+i];
     const float     len = f.shape.x;
@@ -77,10 +74,12 @@ Tread treadAt(vec3 pos, vec3 normal, float px, uint marks) {
       e = min(length((q - vec2( 0.3, 0.0))/vec2(0.7, 0.45)),
               length((q - vec2(-0.64, 0.0))/vec2(0.36, 0.38)));
       }
-    e += ragged;
+    // the edge is made of grains
+    e += (wetNoise(pos.xz/2.5 + 7.0) - 0.5)*0.35;
     const float press = (1.0 - smoothstep(0.85, 1.15, e))*left*lod;
     if(press>ret.press) {
       ret.press = press;
+      const vec2 sun = scene.lightDir.xz*inversesqrt(max(dot(scene.lightDir.xz, scene.lightDir.xz), 1e-4));
       ret.wall  = smoothstep(-0.2, 0.6, dot(d, sun)/(len*0.5));
       }
     ret.rim = max(ret.rim, smoothstep(1.0, 1.2, e)*(1.0 - smoothstep(1.25, 1.6, e))*left*lod);

@@ -189,7 +189,7 @@ void Footprints::prepare(uint8_t fId) {
   header.cells = Cells;
   if(buf.isEmpty() || stale[fId]) {
     if(buf.isEmpty())
-      buf = device.ssbo(BufferHeap::Upload, Tempest::Uninitialized, sizeof(Header)+size);
+      buf = device.ssbo(BufferHeap::Device, Tempest::Uninitialized, sizeof(Header)+size); // read by every pixel
     stale[fId] = false;
     buf.update(prints.data(), sizeof(Header), size);
     } else {
