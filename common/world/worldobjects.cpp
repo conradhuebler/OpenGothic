@@ -508,6 +508,7 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
   const auto  nightNo = owner.time().day() + (time>=noon ? 1 : 0);
   std::vector<LightGroup::Near> lamps;
 
+  std::vector<Npc*> wanting;
   for(auto& i:npcArr) {
     Npc& npc = *i;
     if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
@@ -535,10 +536,30 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
         want = (h & 1u)!=0;
         }
       }
-    npc.setNightTorch(want);
+    if(want)
+      wanting.push_back(&npc); else
+      npc.setNightTorch(false);
+    }
+
+  // one torch is enough for people who stand together. Those who carry one already come first, so that it stays in
+  // the same hand, and two of them have to come closer than a newcomer before one is put out
+  std::sort(wanting.begin(),wanting.end(),[](Npc* a, Npc* b) {
+    if(a->isUsingNightTorch()!=b->isUsingNightTorch())
+      return a->isUsingNightTorch();
+    return a->handle().id<b->handle().id;
+    });
+  std::vector<Npc*> carrying;
+  for(auto* npc:wanting) {
+    const float group = npc->isUsingNightTorch() ? 350.f : 600.f; // cm
+    bool        lit   = false;
+    for(auto* c:carrying)
+      lit |= (c->position()-npc->position()).quadLength()<group*group;
+    npc->setNightTorch(!lit);
+    if(!npc->isUsingNightTorch())
+      continue;
+    carrying.push_back(npc);
     // near the hero the light casts shadows, farther out it only lights
-    if(npc.isUsingNightTorch())
-      npc.setTorchShadowless(npc.qDistTo(pl.position()) >= exact*exact);
+    npc->setTorchShadowless(npc->qDistTo(pl.position()) >= exact*exact);
     }
   }
 

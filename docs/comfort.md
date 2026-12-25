@@ -238,3 +238,6 @@ Ebenso bekommen getragene Fackeln keinen Linsenschein mehr; er stand als weiße 
 
 Wer draußen näher als 8 m an einem brennenden, ortsfesten Licht ist, trägt keine Fackel; zwischen 8 und 20 m
 entscheidet für jede Person und Nacht der Zufall, weiter weg trägt jeder eine. **Nicht getestet.**
+
+Der Radius ist auf 70 m angehoben (Regler bis 100 m). Von Leuten, die näher als 6 m beisammenstehen, trägt nur eine
+Person eine Fackel. **Nicht getestet.**

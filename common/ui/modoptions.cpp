@@ -164,7 +164,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
       {"npcTorchRadius",  P, Kind::Range,  "Torches at night", "People out of doors this close carry a torch at night; 0 for none.",
-                          {0,10,15,20,30,40,50,60}, " m"},
+                          {0,10,20,30,40,50,60,70,80,100}, " m"},
       under("npcTorchRadius", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",
                                {0,5,10,15,20,30,40,60}, " m"}),
       under("npcTorchRadius", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
