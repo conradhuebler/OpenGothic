@@ -181,7 +181,6 @@ const std::vector<Page>& ModOptions::pages() {
                                {0,5,10,15,20,30,40,60}, " m"}),
       under("npcTorches", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
                                {0,4,6,8,10,15,20,30}, " m"}),
-      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       }},
     {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass and relief.", {
       {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
@@ -213,6 +212,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
       {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
       under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
+      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       }},
     {"OPENGOTHIC_MODOPTIONS_WIND", 1, "Wind and wetness", "Wind, swaying plants and wet land.", {
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},

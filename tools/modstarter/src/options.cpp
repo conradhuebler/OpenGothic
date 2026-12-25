@@ -295,9 +295,9 @@ const QVector<Page>& Options::pages() {
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke des bläulichen Dunsts in der Ferne."), nullptr, steps(0,200,10), T(" %")},
         {"fogStrength",  Kind::Range,  T("Nebeldichte"), T("Dichte von Nebel und Regendunst; 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"groundFog",    Kind::Range,  T("Bodennebel"), T("Nebel in Senken am Morgen und nach Regen; 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
-        {"dayLength",    Kind::Range,  T("Tageslänge"), T("Stunden von Sonnenaufgang bis Sonnenuntergang."), nullptr, steps(8,16,1), T(" h")},
         {"sunRays",      Kind::Range,  T("Sonnenstrahlen"), T("Lichtstrahlen durch Bäume, Türen und Lücken; 0 für keine."), nullptr, steps(0,300,25), T(" %")},
         {"sunRayStep",     Kind::Range,  T("Strahlenschritt"), T("Feineinstellung: Kleinere Werte bewegen die Strahlen flüssiger."), nullptr, steps(1,20,1), T("")},
+        {"dayLength",    Kind::Range,  T("Tageslänge"), T("Stunden von Sonnenaufgang bis Sonnenuntergang."), nullptr, steps(8,16,1), T(" h")},
         }},
       {T("Wind und Nässe"), {
         {"windStrength", Kind::Range,  T("Windstärke"), T("Wie stark der Wind weht; 0 für Windstille."), nullptr, steps(0,200,10), T(" %")},
