@@ -382,3 +382,6 @@ keine Flamme, nur Rauch, schwaches Licht und leises Knistern. **Nicht getestet.*
 
 Feuer mit Pfanne, Spieß, Kessel oder Herd brennen mit „Feuer nur bei Leuten“ nur für jemanden im Umkreis von 10 m.
 Kocht oder brät der Held dort, brennt das Feuer und bleibt drei Minuten an. **Nicht getestet.**
+
+Fackeln, Laternen und die volle Flamme der Lagerfeuer kommen erst 45 Minuten nach Sonnenuntergang (`npcTorchDusk`);
+bei Sonnenuntergang ist es noch hell. **Nicht getestet.**

@@ -329,6 +329,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "campfiresRest",  1);
   // minutes before sunrise at which the torches of the night are put away
   defaults->set("PATCHES", "npcTorchDawn",   60);
+  // minutes after sunset at which they are lit
+  defaults->set("PATCHES", "npcTorchDusk",   45);
   // percent: how far candles and lamps light
   defaults->set("PATCHES", "lampReach",     100);
   // of those, the ones this close cast shadows with their torches; farther ones only give light

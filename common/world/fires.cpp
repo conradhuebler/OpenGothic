@@ -230,7 +230,9 @@ void Fires::decide(float r) {
   const auto  time  = world.time().timeInDay().toInt();
   const auto  noon  = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
   const auto  early = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
-  const bool  night = time<noon-half-early || time>=noon+half;
+  // the sky stays light long after sunset
+  const auto  late  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDusk"),0,240)).toInt();
+  const bool  night = time<noon-half-early || time>=noon+half+late;
   // the lights of a house burn for who is at home, not for somebody at the other end of the land
   static const float indoorReach = 2000.f;
   // a pan or spit left alone is cold unless somebody stands about it; the hero who cooks there lights it

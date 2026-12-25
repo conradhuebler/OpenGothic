@@ -233,6 +233,8 @@ const Entry entries[] = {
   {"No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.", "So nah an einem Licht keine Fackel; bis 2,5-mal so weit tragen manche eine; 0: Lichter egal.", nullptr, nullptr},
   {"Torches out before sunrise", "Fackeln aus vor Sonnenaufgang", nullptr, nullptr},
   {"So long before sunrise the torches are put away.", "So lange vor Sonnenaufgang werden die Fackeln weggesteckt.", nullptr, nullptr},
+  {"Torches lit after sunset", "Fackeln an nach Sonnenuntergang", nullptr, nullptr},
+  {"So long after sunset torches and lanterns are lit.", "So lange nach Sonnenuntergang werden Fackeln und Laternen angezündet.", nullptr, nullptr},
   {"Torch shadows", "Fackelschatten", nullptr, nullptr},
   {"Torches this close cast shadows; farther ones only give light.", "So nahe Fackeln werfen Schatten, fernere leuchten nur.", nullptr, nullptr},
   {"Fires only near people", "Feuer nur bei Leuten", nullptr, nullptr},

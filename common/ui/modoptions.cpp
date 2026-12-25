@@ -176,6 +176,7 @@ const std::vector<Page>& ModOptions::pages() {
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
       {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
       under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Torches out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
+      under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Torches lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),
       under("npcTorches", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",
                                {0,5,10,15,20,30,40,60}, " m"}),
       under("npcTorches", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
