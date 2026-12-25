@@ -93,6 +93,8 @@ class MoveAlgo final {
     bool    canFallByGravity() const;
 
     bool    checkLastBounce() const;
+    // the last movement ran into something: a backstep gets nowhere
+    bool    isHeldBack() const;
 
   private:
     enum Roll : uint8_t {
@@ -183,6 +185,7 @@ class MoveAlgo final {
 
     uint64_t            diveStart  = 0;
     uint64_t            lastBounce = 0;
+    uint64_t            failedAt = 0;
 
     static const float   gravity;
     static const float   eps;

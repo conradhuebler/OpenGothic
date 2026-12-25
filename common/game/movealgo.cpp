@@ -18,6 +18,9 @@ const float   MoveAlgo::eps                   = 2.f;   // 2-santimeters
 const int32_t MoveAlgo::flyOverWaterHint      = 999999;
 const float   MoveAlgo::waterPadd             = 15;
 
+// Some ticks, so that a single step that gets through does not end it
+static constexpr uint64_t HeldBackMs = 200;
+
 void MoveAlgo::VelocityEstimate::add(const Tempest::Vec3& dp, float dt) {
   if(dt <= 0.f)
     return;
@@ -768,6 +771,10 @@ bool MoveAlgo::checkLastBounce() const {
   return lastBounce<ticks;
   }
 
+bool MoveAlgo::isHeldBack() const {
+  return failedAt!=0 && npc.world().tickCount()<failedAt+HeldBackMs;
+  }
+
 void MoveAlgo::emitWaterSplash(float y) {
   auto& world = npc.world();
 
@@ -1270,6 +1277,7 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
 
   if(dp==Tempest::Vec3())
     return;
+  failedAt = npc.world().tickCount();
 
   const auto  ortho   = Tempest::Vec3::crossProduct(Tempest::Vec3::normalize(dp),Tempest::Vec3(0,1,0));
   const float stp     = speed*float(dt)/1000.f;

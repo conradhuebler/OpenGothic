@@ -2400,7 +2400,10 @@ void Npc::takeDamage(Npc &other, const Bullet* b) {
 
   assert(b==nullptr || !b->isSpell());
   const auto& pose    = visual.pose();
-  const bool  isJumpb = pose.isJumpBack(owner.tickCount()) && fghAlgo.isInJumpBackAngle(*this,other);
+  // A backstep without a parry window dodges all the while it plays. Against the hero it has to get somewhere:
+  // an animal wedged against a tree stays where the blade is. See [PATCHES] dodgeNeedsRoom
+  const bool  wedged  = other.isPlayer() && mvAlgo.isHeldBack() && Gothic::settingsGetI("PATCHES","dodgeNeedsRoom")!=0;
+  const bool  isJumpb = !wedged && pose.isJumpBack(owner.tickCount()) && fghAlgo.isInJumpBackAngle(*this,other);
   const bool  isBlock = (!other.isMonster() || other.inventory().activeWeapon()!=nullptr) &&
                          fghAlgo.isInFocusAngle(*this,other) &&
                          pose.isDefence(owner.tickCount());

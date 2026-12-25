@@ -151,6 +151,20 @@ Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
   234 bis 336 cm entfernt war. Mit 30 cm traf ein zweiter Hieb bei 242 cm; bei 262 cm und mehr weiterhin nicht.
 - **Nicht geprüft:** Velaya, andere Gegner, Seitenhiebe, Zweihänder, Fäuste.
 
+## Ausweichen braucht Platz (`dodgeNeedsRoom`, an)
+Status: 🤖 KI-geschrieben. Im Spiel nicht geprüft.
+
+- **Meldung:** Eine Riesenratte, eingeklemmt zwischen Heldin und Baumstumpf, nahm keinen Schaden (Conrad,
+  Velaya, 25.12.2026).
+- **Befund im Code:** Solange die Zurückweich-Animation läuft, zählt jeder Hieb von vorn (±90°) als ausgewichen, auch
+  wenn sich das Tier nicht bewegt. Bei den geprüften Tieren (Riesen- und Sumpfratte, Molerat, Scavenger, Wolf) ist die
+  Parade dieselbe Animation. Aus der Nähe weicht die Kampf-KI immer wieder zurück.
+- **Jetzt:** Stößt das Tier beim Zurückweichen an (letzte 200 ms), schützt die Animation nicht vor den Hieben des
+  Helden.
+- **Annahme:** Dass dies Conrads Fall erklärt, ist nicht gemessen. Im Original entscheidet die Berührung der Waffe;
+  ein Ausweichen ohne Ortswechsel ist dort nicht belegt.
+- **Nicht geprüft:** im Spiel, auch nicht, ob das Anstoßen am Baumstumpf erkannt wird.
+
 ## Nicht geprüft oder offen
 - Freies Zielen muss noch abgestimmt werden (Conrad, 23.12.2026): Auf sehr kurze Entfernung sind Steuerung und
   Zielauswahl nicht frei.

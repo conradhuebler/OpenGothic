@@ -53,6 +53,7 @@ PATCHES = {
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
+    "dodgeNeedsRoom": "Kampf: Gegner, die nicht zurückweichen können, weichen den Hieben nicht aus",
     "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
