@@ -99,6 +99,7 @@ class Shaders {
     Tempest::RenderPipeline  heatHaze;
     Tempest::RenderPipeline  waterReflectionRq;
     Tempest::RenderPipeline  waterReflection, waterReflectionSSR;
+    Tempest::RenderPipeline  openSea, seaHaze, seaHazeSep;
 
     Tempest::RenderPipeline  tonemapping, tonemappingUpscale;
     Tempest::RenderPipeline  hdrOutput;

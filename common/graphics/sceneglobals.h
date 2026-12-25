@@ -95,6 +95,9 @@ class SceneGlobals final {
     float seaState() const { return uboGlobalCpu.seaState; }
     float waterWaves() const { return uboGlobalCpu.waterWaves; }
     bool hasCoast() const { return uboGlobalCpu.coastSize.x>0; }
+    void setOpenSea(const CoastMap* map);
+    bool hasOpenSea() const { return uboGlobalCpu.openSea.x>0; }
+    float openSeaLevel() const { return uboGlobalCpu.openSea.y; }
     void setWaterLevel(float y, float waves);
     void setCameraObstructionFade(float distance, const Tempest::Vec4& target);
 
@@ -240,6 +243,7 @@ class SceneGlobals final {
       Tempest::Vec4                   waterFalls[FallMap::MaxNear] = {}; // see FallMap
       Tempest::Vec4                   shower     = {}; // see Weather::showerCell
       Tempest::Vec4                   showerFall = {}; // see Weather::showerFall
+      Tempest::Vec4                   openSea    = {}; // x: 1 to draw it, y: height of the sea, z: its wave amplitude, w: its lowest trough
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

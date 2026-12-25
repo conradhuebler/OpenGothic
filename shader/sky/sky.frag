@@ -28,6 +28,17 @@ layout(binding = 10) uniform sampler2D cloudTexture;
 #define CLOUD_TEXTURE 1
 #include "cloud_deck.glsl"
 
+#if defined(SEA_HAZE)
+// Drawn once more over the water of the sea, as much as the distance asks for, so that it meets the sky (open_sea.glsl)
+layout(binding = 11) uniform sampler2D seaFlags;
+layout(binding = 12) uniform sampler2D seaDepth;
+layout(binding = 13) uniform sampler2D clouds3dLayer;
+layout(push_constant, std430) uniform Push {
+  float hasClouds3d;
+  } push;
+#include "water/open_sea.glsl"
+#endif
+
 layout(location = 0) out vec4 outColor;
 
 vec3 inverse(vec3 pos) {
@@ -97,6 +108,12 @@ void main() {
   const vec3 view   = cloudEyeView(viewVec());
   const vec3 sunDir = scene.sunDir;
 
+#if defined(SEA_HAZE)
+  const float haze = openSeaHaze();
+  if(haze<0.004)
+    discard;
+#endif
+
   // accounted in additive fog later
   vec3  maxFog = textureLod(fogLut, vec3(uv, textureSize(fogLut,0).z-1), 0).rgb;
 #if defined(SEPARABLE)
@@ -118,5 +135,15 @@ void main() {
   // a darker night asked for by the player: the sky goes along, to two fifths
   lum *= mix(0.4, 1.0, clamp(scene.ambientScale, 0.0, 1.0));
   lum += dither(gl_FragCoord.xy, SKY_DITHER_TARGET_BITS);
+#if defined(SEA_HAZE)
+  // as the sky ends up: with the clouds drawn as volumes (clouds_apply.frag) and what the fog pass adds to it
+  if(push.hasClouds3d>0.0) {
+    vec4 c = textureLod(clouds3dLayer, uv, 0);
+    c.a = mix(c.a, 1.0, 0.55*(1.0 - smoothstep(-0.2, -0.04, sunDir.y)));
+    lum = lum*c.a + c.rgb*(scene.GSunIntensity*scene.exposure);
+    }
+  lum += maxFog*(scene.GSunIntensity*scene.exposure);
+  tr   = haze;
+#endif
   outColor = vec4(lum, tr);
   }

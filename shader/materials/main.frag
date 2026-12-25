@@ -439,6 +439,10 @@ vec4 underWaterColorDepth(vec3 normal) {
   vec4 fragPos1 = scene.viewProjectInv*vec4(fragCoord,depth2,1.0);
   fragPos1.xyz /= fragPos1.w;
 
+  // Nothing below the water at all, as at the rim of the level: as deep as the open sea beyond
+  if(depth2==1.0 && scene.openSea.x>0.0)
+    return vec4(back, 1e7);
+
   back *= waterCaustics(fragPos1.xyz, shInp.pos.y);
   // The light on the bottom came down through the water above it: deep water is darker than shallow water
   if(depth2<1.0)
@@ -548,6 +552,9 @@ float foamHoles(vec2 p, float time, float lod) {
 vec3 waterBottom(vec2 fragCoord) {
   const vec2  uv    = fragCoord*scene.screenResInv;
   const float depth = textureLod(gbufferDepth, uv, 0).r;
+  // no bottom is no shore
+  if(depth==1.0 && scene.openSea.x>0.0)
+    return shInp.pos - vec3(0, 1e5, 0);
   const vec4  pos4  = scene.viewProjectInv*vec4(uv*2.0-vec2(1.0),depth,1.0);
   return pos4.xyz/pos4.w;
   }

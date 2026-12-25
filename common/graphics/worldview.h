@@ -68,6 +68,7 @@ class WorldView {
     void setSwimmer(const Tempest::Vec4& v) { sGlobal.setSwimmer(v); }
     void setWaterCoast(bool enabled, const Tempest::Vec3& camera) { sGlobal.setCoast(enabled ? coast.get() : nullptr, camera); }
     void setSeaState(float s) { sGlobal.setSeaState(s); }
+    void setOpenSea(bool enabled) { sGlobal.setOpenSea(enabled ? coast.get() : nullptr); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setHail(float cover) { sGlobal.setHail(cover); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }

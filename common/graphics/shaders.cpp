@@ -449,6 +449,29 @@ void Shaders::compileShaders() noexcept {
     light.setBlendDest    (RenderState::BlendMode::One);
     windowLight = pipeline("window_light", light);
     }
+  {
+  // water where there was nothing: it writes its own depth
+  RenderState state;
+  state.setZTestMode    (RenderState::ZTestMode::Less);
+  state.setZWriteEnabled(true);
+
+  auto sh = shaderSource("triangle.vert.sprv");
+  auto vs = device.shader(sh.data,sh.len);
+  sh      = shaderSource("open_sea.frag.sprv");
+  auto fs = device.shader(sh.data,sh.len);
+  openSea = device.pipeline(Triangles, state, vs, fs);
+
+  state.setZTestMode    (RenderState::ZTestMode::Always);
+  state.setZWriteEnabled(false);
+  state.setBlendSource  (RenderState::BlendMode::SrcAlpha);
+  state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+  sh      = shaderSource("sea_haze.frag.sprv");
+  fs      = device.shader(sh.data,sh.len);
+  seaHaze = device.pipeline(Triangles, state, vs, fs);
+  sh         = shaderSource("sea_haze_sep.frag.sprv");
+  fs         = device.shader(sh.data,sh.len);
+  seaHazeSep = device.pipeline(Triangles, state, vs, fs);
+  }
   waterReflection    = reflectionShader("water_reflection.frag.sprv", opts.doMeshShading);
   waterReflectionSSR = reflectionShader("water_reflection_ssr.frag.sprv", opts.doMeshShading);
   if(opts.doRayQuery && device.properties().descriptors.nonUniformIndexing)

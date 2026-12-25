@@ -94,11 +94,13 @@ Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude
   float weight = 1.0;
 
   for(int i=0; i<iterations; i++) {
-    if(freq*minLength > 2.0)
-      continue;
+    // Waves a few pixels long fade out: cut off at full height they beat against the pixels in far stripes (moire)
+    const float fade = 1.0 - smoothstep(0.5, 1.6, freq*minLength);
+    if(fade<=0.0)
+      break;
 
     vec2  dir = vec2(cos(iter), sin(iter));
-    float res = wave(w, dir, weight*amplitude/wsum, pos.xz, speed, freq);
+    float res = wave(w, dir, fade*weight*amplitude/wsum, pos.xz, speed, freq);
 
     pos.xz += res * weight * dir * dragMult;
 
@@ -147,6 +149,10 @@ vec2 rippleSlopes(vec2 pos, float minLength, float strength, float turn) {
   // Wraps without a jump: every angular speed below is a multiple of 2*pi/period
   const float period = 512.0;
   const float time   = float(scene.tickCount32 % 512000u)*0.001;
+
+  const float away = smoothstep(3.0, 20.0, minLength);
+  strength *= wavePatch(pos, 1100.0, away);
+  pos       = waveBend(pos, 700.0, away);
 
   vec2 ret = vec2(0);
   for(int i=0; i<rippleCount; i++) {

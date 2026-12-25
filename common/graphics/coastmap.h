@@ -41,10 +41,14 @@ class CoastMap final {
     // The waves of shader/water/coast.glsl on the clock of the scene, without the chop and the ripples on top
     Wave   wave(float x, float z, uint32_t tickCount, float seaState) const;
     size_t byteSize() const { return texels.capacity()*sizeof(Texel); }
+    // The sea ends where the level does, not at a shore: beyond it an open sea can be drawn
+    bool   reachesEdge() const { return atEdge; }
 
     Tempest::Vec2      origin;
     float              cellSize = 200;
     float              level    = 0;
+    float              amplitude = 0; // wave_max_amplitude of the water of the sea
+    float              lowest    = 0; // lowest the water of the sea lies, below level for a modelled swell
     int                w        = 0;
     int                h        = 0;
     std::vector<Texel> texels;
@@ -53,10 +57,14 @@ class CoastMap final {
     static constexpr float MinTime  = -8.f;   // seconds
     static constexpr float MinDepth = -500.f; // cm
 
+    bool  atEdge = false;
+    float swell  = 0; // height range of a modelled swell
+
     struct Grid;
 
-    bool findSea(const zenkit::Mesh& mesh);
-    void rasterize(const zenkit::Mesh& mesh, Grid& g) const;
+    bool findSea(const zenkit::Mesh& mesh, bool waves);
+    void rasterize(const zenkit::Mesh& mesh, Grid& g, bool waves) const;
+    bool findEdge(const Grid& g) const;
     void dropSmallIslands(Grid& g) const;
     void travelTime(const Grid& g, std::vector<float>& time) const;
     void pack(const Grid& g, const std::vector<float>& time);

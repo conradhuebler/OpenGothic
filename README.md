@@ -57,7 +57,8 @@ Much of it is checked in test runs only, not in long play.
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Quality presets** *Niedrig*, *Mittel*, *Hoch* in the mod options and both starters set everything that costs speed
   at once (AI-written, scripted runs only, [docs/comfort.md](docs/comfort.md#qualitätsstufen)).
-- **Graphics:** bloom, depth of field, sharpening, sea waves running to the shore, foam.
+- **Graphics:** bloom, depth of field, sharpening, sea waves running to the shore, foam. Past the edge of an island
+  world the sea goes on to the horizon (AI-written, see [docs/weather-water.md](docs/weather-water.md#offenes-meer-)).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).
