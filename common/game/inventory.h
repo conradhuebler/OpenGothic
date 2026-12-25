@@ -126,10 +126,10 @@ class Inventory final {
     bool   putState        (Npc& owner, size_t cls, int state);
 
     static void moveItem(Npc& owner, Inventory& invNpc, Interactive& mobsi);
-    // food or drink in a hand
-    bool   holdsFood() const;
+    // something in a hand that is only held while it is used: food, a broom
+    bool   holdsUsedItem() const;
     // out of the hand and back into the pack
-    void   putFoodAway(Npc& owner);
+    void   putUsedItemAway(Npc& owner);
 
     // The kinds of item last received, the newest last: the tab of new things in the inventory of the hero
     static constexpr uint32_t CatRecent = 1u<<30; // as a category of an iterator; no item has this main flag

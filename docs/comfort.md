@@ -394,3 +394,6 @@ ging sonst mit jedem Arbeitsschritt. **Nicht getestet.**
 Menschen greifen Tiere nicht mehr an, die weiter weg sind als der Radius und weder sie noch einen anderen Menschen
 angreifen; Begleiter des Helden sind ausgenommen. Seite *Leute* (dort auch: Blicke, Wege abkürzen). 0 wie im Spiel.
 **Nicht getestet.**
+
+Das gilt jetzt für jeden Gebrauchsgegenstand in der Hand, auch den Besen (ein Priester predigte damit; vom Nutzer
+gesehen). **Nicht getestet.**
