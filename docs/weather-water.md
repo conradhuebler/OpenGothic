@@ -546,3 +546,8 @@ den Nutzer fremd für Gothic. **Nicht getestet.**
 `[PATCHES] cloudSoft` (0 bis 100 %, Voreinstellung 50, vom Nutzer nach Vergleichsbildern gewählt), Seite *Himmel*, wirkt nur mit `clouds3d=1`: weichere Ränder,
 weniger reines Weiß, mehr von der Himmelsfarbe, ferne Wolken gehen früher im Dunst auf
 (`shader/sky/clouds_march.frag`). Die flache Decke und die Wolkenschatten bleiben unverändert. **Nicht getestet.**
+
+## Regenbogen ohne Fuß 🤖
+
+Der Bogen läuft zum Horizont hin aus und wird vor Gelände nicht mehr gezeichnet (vom Nutzer bemängelt). **Nicht
+getestet.**

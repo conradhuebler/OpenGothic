@@ -175,7 +175,10 @@ void main() {
   float lit = 0.0;
   for(int i=0; i<4; ++i)
     lit += 0.25*cloudShadow(scene.camPos + view*(far*(15.0 + 25.0*float(i))));
-  const float amount = up*lit*(1.0 - exp(-drops));
+  // Where the bow comes down is not to be seen: it fades out towards the ground, and nothing of it lies before the
+  // land, however much rain is in between
+  const float footless = smoothstep(0.01, 0.16, view.y)*(z>=1.0 ? 1.0 : smoothstep(1500.0, 4000.0, reach));
+  const float amount   = up*lit*(1.0 - exp(-drops))*footless;
   const vec3  sun    = scene.sunColor/cloudSunAverage();
   outColor.rgb  = outColor.rgb*(1.0 - 0.07*bow.a*amount) + sun*scene.exposure*bow.rgb*(BowLight*amount);
   }
