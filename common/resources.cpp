@@ -483,8 +483,12 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     throw std::runtime_error("unable to open Zen-file: " + std::string(name));
   const auto budget = size_t(std::clamp(Gothic::settingsGetI("ENGINE", "worldCacheMiB"),0,1024))*1024*1024;
   const bool softwareRayTracing = Shaders::options().doSoftwareRT;
+  // openings are cut out of the raw mesh while the world is built ([PATCHES] realWindowsMode 1)
+  const bool keepMesh = Gothic::settingsGetI("PATCHES","realWindows")!=0 &&
+                        Gothic::settingsGetI("PATCHES","realWindowsMode")==1;
   auto& cache = inst->worldCache;
   if(cache && cache->source==source && cache->version==version &&
+     (!keepMesh || !cache->world.world_mesh.polygons.material_indices.empty()) &&
      cache->softwareRayTracing==softwareRayTracing && cache->cacheBytes<=budget) {
     if(SaveLoadProfile::enabled())
       Log::i("[SaveLoad] static world cache hit: ",name);
@@ -554,7 +558,8 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   data->falls     = falls.get();
   data->windows   = windows.get();
   // Discard the raw mesh after both prepared representations are ready.
-  data->world.world_mesh = zenkit::Mesh();
+  if(!keepMesh)
+    data->world.world_mesh = zenkit::Mesh();
   auto& mesh = *data->visual;
   auto bytes = [](const auto& values) { return values.capacity()*sizeof(values[0]); };
   auto& bsp = data->world.world_bsp_tree;

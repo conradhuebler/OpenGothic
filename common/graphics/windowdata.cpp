@@ -303,17 +303,46 @@ struct WindowData::Builder {
     return meshes.emplace(name, std::move(ret)).first->second.get();
     }
 
+  // the box of an object near a window. From its mesh: the boxes the world file keeps are often cubes of some metres
+  // around a lamp, a fire or a carpet
   void addObject(const zenkit::VirtualObject& vob) {
     if(vob.visual==nullptr || vob.type==zenkit::VirtualObjectType::oCItem || !vob.show_visual)
       return;
     const auto type = vob.visual->type;
-    if(type==zenkit::VisualType::PARTICLE_EFFECT || type==zenkit::VisualType::AI_CAMERA)
+    if(type==zenkit::VisualType::PARTICLE_EFFECT || type==zenkit::VisualType::AI_CAMERA || type==zenkit::VisualType::DECAL)
       return;
     // the frames of windows are known as panes
-    if(baseName(vob.visual->name).starts_with("NW_CITY_WINDOW_"))
+    const auto name = baseName(vob.visual->name);
+    if(name.starts_with("NW_CITY_WINDOW_"))
       return;
-    const auto& b = vob.bbox;
-    out.objects.push_back({Vec3(b.min.x,b.min.y,b.min.z), Vec3(b.max.x,b.max.y,b.max.z)});
+    const Vec3 at(vob.position.x, vob.position.y, vob.position.z);
+    const bool close = std::any_of(out.panes.begin(), out.panes.end(), [&at](const Pane& p) {
+      return !p.glass && (p.center-at).quadLength()<700.f*700.f;
+      });
+    if(!close)
+      return;
+
+    const auto* mesh = (type==zenkit::VisualType::MESH || type==zenkit::VisualType::MULTI_RESOLUTION_MESH) ? loadMesh(name) : nullptr;
+    if(mesh==nullptr) {
+      // models such as beds and chests: the box of the world file, if it is not one of the cubes
+      const auto& b = vob.bbox;
+      const float x = b.max.x-b.min.x, y = b.max.y-b.min.y, z = b.max.z-b.min.z;
+      if(std::max({x,y,z})<480.f)
+        out.objects.push_back({Vec3(b.min.x,b.min.y,b.min.z), Vec3(b.max.x,b.max.y,b.max.z)});
+      return;
+      }
+    const auto& rot = vob.rotation;
+    Box box = {Vec3(1e9f,1e9f,1e9f), Vec3(-1e9f,-1e9f,-1e9f)};
+    for(auto& v:mesh->positions) {
+      const Vec3 q = at + Vec3(rot.columns[0].x*v.x + rot.columns[1].x*v.y + rot.columns[2].x*v.z,
+                               rot.columns[0].y*v.x + rot.columns[1].y*v.y + rot.columns[2].y*v.z,
+                               rot.columns[0].z*v.x + rot.columns[1].z*v.y + rot.columns[2].z*v.z);
+      box.lo = Vec3(std::min(box.lo.x,q.x), std::min(box.lo.y,q.y), std::min(box.lo.z,q.z));
+      box.hi = Vec3(std::max(box.hi.x,q.x), std::max(box.hi.y,q.y), std::max(box.hi.z,q.z));
+      }
+    // what is as large as a house is not furniture; rays see it where it is solid
+    if(box.hi.x-box.lo.x<=800.f && box.hi.z-box.lo.z<=800.f)
+      out.objects.push_back(box);
     }
 
   void addVob(const zenkit::VirtualObject& vob) {
@@ -377,9 +406,17 @@ WindowData::WindowData(const zenkit::Mesh& mesh, const zenkit::World& world) : s
     for(auto& child:vob->children)
       stack.push_back(child.get());
     b.addVob(*vob);
-    b.addObject(*vob);
     }
   b.finish();
+  for(auto& vob:world.world_vobs)
+    stack.push_back(vob.get());
+  while(!stack.empty()) {
+    auto* vob = stack.back();
+    stack.pop_back();
+    for(auto& child:vob->children)
+      stack.push_back(child.get());
+    b.addObject(*vob);
+    }
 
   size_t glass = 0;
   for(auto& p:panes)

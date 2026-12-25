@@ -29,15 +29,22 @@ static bool blocked(World& world, const Vec3& from, const Vec3& to) {
   return world.physic()->ray(from,to).hasCol;
   }
 
-// in a room beyond doubt: a sector, a ceiling and walls on most sides. Sectors alone reach out under some eaves
-static bool isIndoors(World& world, const WindowData::Pane& p) {
-  const Vec3 front = p.center + p.normal*60.f;
-  if(world.roomAt(front).empty() || !blocked(world, front, front+Vec3(0,500,0)))
-    return false;
-  int walls = 0;
-  for(auto& d:{Vec3(1,0,0), Vec3(-1,0,0), Vec3(0,0,1), Vec3(0,0,-1)})
-    walls += blocked(world, front, front+d*800.f) ? 1 : 0;
-  return walls>=3;
+// How much of the open sky is seen from before a pane: rays slanting up and outwards, past the eaves. The sectors of the
+// level do not tell, in the city they cover both sides of the walls
+static int skyRays(World& world, const WindowData::Pane& p) {
+  const Vec3 n     = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
+  const Vec3 side  = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n));
+  const Vec3 front = p.center + n*60.f;
+  int ret = 0;
+  for(float up:{0.6f, 1.2f})
+    for(float turn:{-0.8f, 0.f, 0.8f})
+      ret += blocked(world, front, front + Vec3::normalize(n + side*turn + Vec3(0,up,0))*3000.f) ? 0 : 1;
+  return ret;
+  }
+
+// a picture of a window that the level paints on a wall, not a frame hung on it
+static bool isFacadePicture(const WindowData& data, const WindowData::Pane& p) {
+  return p.side==WindowData::Outside && data.textures[p.texture].find("WINDOWSTONE")==std::string::npos;
   }
 
 WindowGlass::Kind WindowGlass::classify(World& world, const WindowData::Pane& p) const {
@@ -51,7 +58,7 @@ WindowGlass::Kind WindowGlass::classify(World& world, const WindowData::Pane& p)
     // any roof will do, the halls with church windows are high
     return !world.roomAt(front).empty() || blocked(world, front, front+Vec3(0,8000,0)) ? Backlit : Ignore;
     }
-  if(p.side==WindowData::Outside && data->textures[p.texture].find("WINDOWSTONE")==std::string::npos && isIndoors(world,p))
+  if(isFacadePicture(*data,p) && skyRays(world,p)==0)
     return Ignore; // the picture of a facade on a wall between two rooms: no window, as the level has it
   if(p.side!=WindowData::Unknown)
     return p.side==WindowData::Inside ? Room : Street;
@@ -211,13 +218,9 @@ void addHalf(std::vector<FacadeWindow>& windows, FacadeWindow w) {
   }
 }
 
-// the side of the wall one looks at is out of doors, not another room
-static bool isOutdoors(World& world, const WindowData::Pane& p, const Vec3& n) {
-  const Vec3 front = p.center + n*60.f;
-  int walls = 0;
-  for(auto& d:{Vec3(1,0,0), Vec3(-1,0,0), Vec3(0,0,1), Vec3(0,0,-1)})
-    walls += blocked(world, front, front+d*600.f) ? 1 : 0;
-  return world.roomAt(front).empty() && !(walls>=3 && blocked(world, front, front+Vec3(0,800,0)));
+// the side of the wall one looks at is out of doors, not another room; outer frames are known by their names
+static bool isOutdoors(World& world, const WindowData& data, const WindowData::Pane& p) {
+  return !isFacadePicture(data,p) || skyRays(world,p)>=2;
   }
 
 // an object of the level stands or hangs in the box before the given face; x along it, y up, z away from it
@@ -246,9 +249,8 @@ std::shared_ptr<const WindowHoles> WindowGlass::findHoles(World& world, const Wi
     // facades and the frames of the street side; other panes keep the computed kind
     if(p.glass || p.style==WindowData::Stained || p.side!=WindowData::Outside)
       continue;
-    const Vec3 n = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
     Behind b;
-    if(!findRoom(world, p, Street, hasCounterFrame(data,p), b) || !isOutdoors(world, p, n))
+    if(!findRoom(world, p, Street, hasCounterFrame(data,p), b) || !isOutdoors(world, data, p))
       continue;
     addHalf(windows, facadeWindow(p, b.wall, i));
     }
@@ -363,7 +365,7 @@ void WindowGlass::addInner(World& world) {
       ++counterpart;
       continue;
       }
-    if(!isOutdoors(world, p, n)) {
+    if(!isOutdoors(world, *data, p)) {
       ++notOutdoors;
       continue;
       }
@@ -447,7 +449,7 @@ void WindowGlass::addInner(World& world) {
     state.push_back(st);
     inner.push_back(p);
     }
-  Log::i("windows: ",inner.size()," of ",windows.size()," facade windows with a room get one on the inside; left out: ",
+  Log::i("windows: ",inner.size()-filters," of ",windows.size()," facade windows with a room get one on the inside; left out: ",
          counterpart," panes with a window there, ",notOutdoors," not from out of doors, ",thick," thick walls, ",
          uneven," uneven walls, ",occupied," with something in front, ",misfit," that do not fit");
   }
