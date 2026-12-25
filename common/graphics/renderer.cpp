@@ -183,8 +183,8 @@ void Renderer::setupSettings() {
   settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
   settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
-#if !defined(__ANDROID__)
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
+#if !defined(__ANDROID__)
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
   settings.sunShafts          = settings.sunRays>0;
   settings.softShadows        = true;
