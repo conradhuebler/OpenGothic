@@ -103,7 +103,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
           "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
-          "wetnessStrength": 100,
+          "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
           "flameLightSmall": 100, "flameLightLarge": 100, "fireRadius": 0, "heatHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
@@ -130,13 +130,13 @@ GROUPS = {
 # Quality presets as in the mod options of the game, see docs/performance.md: low, medium, high
 PRESETS = {
     "drawDistance": (100, 300, 500), "clouds3d": (0, 0, 1), "sunRays": (0, 100, 100), "lowClouds": (0, 100, 100),
-    "groundFog": (0, 100, 100), "giMethod": (0, 0, 4), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
+    "groundFog": (0, 100, 100), "steam": (0, 100, 100), "giMethod": (0, 0, 4), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
     "sharpen": (0, 1, 1), "heatHaze": (0, 100, 100), "bumpMapping": (0, 1, 1), "normalMaps": (0, 1, 1),
     "stainedGlass": (0, 100, 100),
 }
 LEVELS = {"low": "Niedrig", "medium": "Mittel", "high": "Hoch"}
 # A preset only turns these off or on again, a strength other than 0 is a matter of taste and stays
-STRENGTHS = {"sunRays", "lowClouds", "groundFog", "heatHaze", "stainedGlass"}
+STRENGTHS = {"sunRays", "lowClouds", "groundFog", "steam", "heatHaze", "stainedGlass"}
 # Written only once a preset or the game has set them, the engine picks their default by the graphics card
 UNSET = {"zCloudShadowScale": 1}
 

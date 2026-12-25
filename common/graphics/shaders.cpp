@@ -392,6 +392,20 @@ void Shaders::compileShaders() noexcept {
   underwaterDown     = postEffect("triangle_uv", "underwater_down",    RenderState::ZTestMode::Always);
   underwaterDistort  = postEffect("triangle_uv", "underwater_distort", RenderState::ZTestMode::Always);
   {
+    // soft wisps over wet land, premultiplied; they test the depth themselves
+    RenderState state;
+    state.setZTestMode    (RenderState::ZTestMode::Always);
+    state.setZWriteEnabled(false);
+    state.setCullFaceMode (RenderState::CullMode::NoCull);
+    state.setBlendSource  (RenderState::BlendMode::One);
+    state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+    auto sh = shaderSource("steam.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource("steam.frag.sprv");
+    auto fs = device.shader(sh.data,sh.len);
+    steam = device.pipeline(Triangles,state,vs,fs);
+  }
+  {
     // boxes around columns of hot air; their far sides, so that the camera may stand inside
     RenderState state;
     state.setZTestMode    (RenderState::ZTestMode::Always);

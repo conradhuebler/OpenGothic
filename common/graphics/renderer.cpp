@@ -574,6 +574,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     // the strengths are the user's choice, in percent
     auto strength = [](const char* key) { return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,200))*0.01f; };
     wview.setLowFog(w.groundFog()*strength("groundFog"), w.lowClouds()*strength("lowClouds"), w.lowDrift());
+    wview.setSteam(w.steam()*strength("steam"));
     wview.setCloudPassage(w.front(), w.stormCell(), w.fleece());
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
     // nothing of the volumes is made under a clear sky
@@ -1079,6 +1080,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawFog(cmd, wview);
   drawZoneFog(cmd, wview, camera);
   drawLowFog(cmd, wview, camera);
+  drawSteam(cmd, wview, camera);
   drawHeatHaze(cmd, fId, wview);
   if(auto game = Gothic::inst().gameSession(); game!=nullptr && game->weather().bolt().w>0 && !camera.isInWater()) {
     // the bolt of a flash, on top of clouds and haze and behind the land
@@ -1564,6 +1566,21 @@ void Renderer::drawLowFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, c
   cmd.setBinding(2, textureCast<const Texture2d&>(half), Sampler::nearest());
   cmd.setPipeline(shaders.lowFogApply);
   cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::drawSteam(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  auto& scene = wview.sceneGlobals();
+  if(camera.isInWater() || sky.quality==PathTrace || scene.steam()<=0.f || !isLandWet())
+    return;
+
+  cmd.setDebugMarker("Steam");
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(2, zbuffer, Sampler::nearest());
+  cmd.setPipeline(shaders.steam);
+  // a wisp per cell of the grid around the camera, SteamGrid of shader/sky/steam.glsl to a side
+  cmd.draw(nullptr, 0, 6, 0, 80*80);
   }
 
 void Renderer::drawHeatHaze(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldView& wview) {

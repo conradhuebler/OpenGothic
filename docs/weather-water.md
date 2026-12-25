@@ -193,6 +193,36 @@ hängt nicht am Schalter für das Zufallswetter.
   Nicht im Pathtracing-Modus.
 - Vorbild ist der D3D11-Renderer für Gothic; von dessen Code wurde nichts übernommen.
 
+## Dampfendes Land 🤖
+
+`[PATCHES] steam` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen → Wind und Nässe*, Starter). Nasses Land
+dampft in warmer Sonne: dünne Schwaden steigen ein bis zwei Meter von Boden, Pfützen und Dächern auf und treiben mit
+dem Wind.
+
+- **Wann:** nur mit Nässe, Pfützen oder schmelzendem Graupel, ohne Regen und ohne Nebel. Von 12 bis 18 Uhr, am
+  stärksten etwa 13 bis 15 Uhr (um 12 erst ein Viertel). Je kürzer der Tag (`dayLength`), desto weniger; bei 9 Stunden
+  und weniger gar nicht, ab 14 voll.
+- **Sonne:** keiner unter geschlossener Wolkendecke (ab drei Vierteln Bedeckung). Unter einzelnen Wolken dampft es nur
+  dort, wo die Sonne hinkommt (dieselbe Rechnung wie die Wolkenschatten), und nicht im Schatten von Häusern, Mauern und
+  Hügeln des Weltmeshs (vier Stichproben zur Sonne hin in der Dachkarte).
+- **Wo:** ein Platz je 1,4 m eines festen Rasters, bis 55 m um die Kamera. Ob dort Wasser steht, sagt dieselbe Rechnung
+  wie bei der sichtbaren Nässe (`wetness.glsl`), also schrumpfen die dampfenden Flecken mit dem Trocknen. Höhe aus der
+  Dachkarte: nichts unter Dächern und in Höhlen, nichts auf Wasserflächen, nichts in Wüstenwelten.
+- **Trocknen:** solange es dampft, trocknet das Land bis zu 35 % schneller (mit `steam=0` nicht).
+- **Technik:** weiche, zum Betrachter gedrehte Flächen (`shader/sky/steam.vert`, `steam.frag`), kein Volumen.
+- **Grenzen:** Dächer und Zelte, die Objekte statt Weltmesh sind, gelten nicht (wie beim nassen Land): Darunter kann es
+  dampfen. Bäume und Objekte werfen für den Dampf keinen Schatten. Keine Spiegelung im Wasser. Nicht im
+  Pathtracing-Modus.
+- **Geprüft** von der KI in gesteuerten Läufen (25.12.2026, RTX 5070 Ti, Fenster 3440x1384, Velaya und Hauptspiel):
+  nach Regen um 14:00 Schwaden über Wiese, Weg und Dächern, von Bild zu Bild steigend und treibend; keine um 20:00 und
+  unter bedecktem Himmel. Trocknen: um 14:00 Nässe 0,72 mit Dampf gegen 0,79 mit `steam=0`. Kosten des Durchlaufs
+  0,10 bis 0,14 ms je Bild (ohne VSync), 0 ohne Dampf. Bilder: `~/Games/opengothic/april-shots/steam/`.
+- **Nicht geprüft:** von Menschen; das Bild in echter Bewegung (nur Einzelbilder mit festem Zeitschritt); Pfützen (in
+  den Läufen hatten sich noch keine gebildet); schmelzender Graupel; Höhlen und Innenräume; Aprilwetter mit
+  Wolkenschatten; andere Tageslängen; Wüstenwelt; Android.
+- **Aufgefallen:** an der Hafenstelle von Khorinis (`NW_CITY_HABOUR_05`) dampft nichts, die Stärke ist dort 0.
+  Vermutlich steht die Kamera in einem als Raum benannten Bereich, wo auch Regen und Bodennebel aussetzen.
+
 ## Horizont und Dämmerung 🤖
 
 - **Unter dem Horizont** setzen sich Himmel und Wolken fort wie knapp darüber (`cloudEyeView`). Die flache Spielwelt

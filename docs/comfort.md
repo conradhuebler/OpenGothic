@@ -40,10 +40,10 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 | `giMethod` | 0 | 0 | 4 |
 | `zCloudShadowScale` (SSAO) | 0 | 1 | 1 |
 | `bloom`, `sharpen`, `normalMaps`, `bumpMapping` | aus | an | an |
-| `sunRays`, `lowClouds`, `groundFog`, `heatHaze`, `stainedGlass` | aus | an | an |
+| `sunRays`, `lowClouds`, `groundFog`, `steam`, `heatHaze`, `stainedGlass` | aus | an | an |
 | `realWindows` | 0 | 0 | 0 |
 
-- Bei `sunRays`, `lowClouds`, `groundFog`, `heatHaze`, `stainedGlass` und `bumpMapping` schaltet eine Stufe nur aus
+- Bei `sunRays`, `lowClouds`, `groundFog`, `steam`, `heatHaze`, `stainedGlass` und `bumpMapping` schaltet eine Stufe nur aus
   oder wieder an. Eine selbst gewählte Stärke bleibt; nach *Niedrig* gilt wieder die Vorgabe.
 - *Hoch* ist die Spalte „Hoch (heute)“ aus [performance.md](performance.md), nicht die Vorgabe einer frischen
   Installation. Dort steht deshalb *Eigene*.

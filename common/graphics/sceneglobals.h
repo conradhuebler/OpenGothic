@@ -59,6 +59,8 @@ class SceneGlobals final {
     float lowClouds() const { return uboGlobalCpu.lowFog.y; }
     auto roofTexture() const -> const Tempest::Texture2d& { return roofMap.isEmpty() ? Resources::fallbackBlack() : roofMap; }
     void setHail(float cover) { uboGlobalCpu.hail = cover; }
+    void  setSteam(float s) { uboGlobalCpu.steam = s; }
+    float steam() const     { return uboGlobalCpu.steam; }
     void setWetness(float wet, float puddles, float strength) {
       uboGlobalCpu.wetness     = wet;
       uboGlobalCpu.puddles     = puddles;
@@ -229,7 +231,7 @@ class SceneGlobals final {
       Tempest::Vec3                   lightDir   = {0,0,1}; // of the direct light: the sun or the moon
       float                           hail       = 0;       // graupel lying on the land, see Weather::hailCover
       Tempest::Vec3                   lightColor = {};      // moonlight; the sun is added by sky_exposure.comp
-      float                           padding2   = 0;
+      float                           steam       = 0;       // of wet land in warm sunshine, see Weather::steam
       Tempest::Vec4                   grassBend[32]     = {}; // see GrassBend
       Tempest::Vec4                   grassBendPrev[32] = {};
       int32_t                         grassBendCount[4] = {};
