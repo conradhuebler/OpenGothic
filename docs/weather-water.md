@@ -468,6 +468,28 @@ With volume clouds the shadow was cut at their base, 1500 m, while they reach hi
 cloud, sun and ground are in one line (seen by the user). It is now cut about three tenths up the layer. The shape
 still comes from the flat cloud field, so the rims do not match exactly. State: builds; **not tested**.
 
+## Genaue Wolkenschatten (`cloudShadowExact`, aus) 🤖
+
+Opt-in unter *Himmel* beim Schalter *3D-Wolken*, wirkt nur mit `clouds3d=1`. Die Sonne hinter den Wolken kommt dann
+nicht mehr aus dem flachen Feld, sondern aus einer Wolkenschattenkarte (`shader/sky/cloud_shadow.comp`): 512×512
+Werte über 5,12 km um die Kamera, je Wert ein Gang zur Sonne durch dieselbe Volumendichte, die das Wolkenbild zeigt
+(`shader/sky/clouds_density.glsl`). Verfahren wie beim Wolkenbild: Schneider & Vos, SIGGRAPH 2015; Hillaire,
+SIGGRAPH 2016 (volle Angaben in `shader/sky/clouds_march.frag`).
+
+- Die Karte liegt auf dem Wolkenfeld und zieht mit dem Wind. Deshalb wird je Bild nur ein Sechzehntel neu gerechnet,
+  ohne dass der Schatten hinter der Wolke zurückbleibt. Nach Sprüngen (Schlafen, Teleport, Wetter von Hand) alles.
+- Alle Nutzer des Sonnenschattens der Wolken lesen die Karte: Land, Figuren, Wasser, offenes Meer, Regen, Dampf,
+  Sonnenstrahlen.
+- Ab etwa 2 km Abstand von der Kamera gilt wieder das flache Feld.
+- Gewitterturm und Amboss werfen wie bisher keinen Schatten.
+- Sonne tiefer als etwa 3°: die Karte rechnet mit 3°.
+
+State: builds; checked by machine only, **not tested** by a human (2026-12-25, RTX 5070 Ti, 3440×1384, Velaya). Probe:
+camera aimed at the sun, what the cloud picture lets through there next to the map value at the same place. Correlation
+0.93 to 0.99 (flat field: 0.37 to 0.90) at 100 to 120 places each, in wind, with a moving camera and at a low sun.
+Cost of the map: about 0.07 ms per frame, about 0.2 ms for a full update. Not measured: the added cost of sampling it,
+phones, night with the moon, April showers.
+
 ## The crescent faces the sun 🤖
 
 The lit side of the moon is turned towards the sun as seen on screen, so a thin moon in the dusk lies tilted

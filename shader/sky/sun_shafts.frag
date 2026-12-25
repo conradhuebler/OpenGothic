@@ -9,6 +9,7 @@ layout(binding = 0, std140) uniform UboScene {
   };
 layout(binding = 1) uniform sampler2D shafts;
 
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 layout(location = 0) out vec4 outColor;

@@ -19,6 +19,7 @@ layout(binding = 5)         uniform texture2D   directLight;
 
 layout(location = 0) out vec4 outColor;
 
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 float lambert(vec3 normal) {

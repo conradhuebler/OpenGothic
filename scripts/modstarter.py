@@ -78,6 +78,7 @@ PATCHES = {
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
     "lookAtPeople": "Figuren: sehen im Gespräch ihr Gegenüber an",
+    "cloudShadowExact": "Grafik: Schatten dort, wo die sichtbaren 3D-Wolken stehen (kostet etwas Leistung)",
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
     "cloudsSkipHidden": "Grafik: 3D-Wolken hinter dem Land seltener berechnen (schneller, Himmel leicht anders)",
 }
@@ -85,7 +86,8 @@ PATCHES = {
 # Off until switched on
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
-            "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden", "cloudsCoarse"}
+            "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden", "cloudsCoarse",
+            "cloudShadowExact"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
@@ -124,7 +126,7 @@ GROUPS = {
     "Licht und Feuer": ["moonPhases"],
     "Fenster und Relief": ["realWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
-    "Himmel": ["cloudsFromSky", "clouds3d", "cloudsCoarse", "cloudsSkipHidden"],
+    "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer"],
     "Wetter": ["weather"],
 }

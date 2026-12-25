@@ -13,6 +13,7 @@ layout(binding = 0, std140) uniform UboScene {
 layout(binding = 1) uniform sampler2D roofMap;
 
 #include "lighting/hail.glsl"
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 #include "sky/steam.glsl"
 

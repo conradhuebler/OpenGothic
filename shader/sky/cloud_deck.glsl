@@ -145,8 +145,31 @@ float cloudDaylight() {
   return mix(1.0, 0.3*exp(-2.0*scene.cloudDeck.z), scene.weather.y);
   }
 
+// The exact shadows ([PATCHES] cloudShadowExact, scene.cloudOpt.x == 2): a map of what gets through the clouds as
+// volumes (cloud_shadow.comp). It is laid out on a level plane in the clouds, a place on the ground looks up where its
+// ray towards the sun crosses that plane. The plane goes with the wind, the map does not have to for that
+const int   CloudShadowSize   = 512;
+const float CloudShadowTexel  = 10.0; // m, 5.12 km in all
+const float CloudShadowLowSun = 0.05; // sine of the lowest sun it is made for
+
+float cloudShadowHeight() {
+  return CloudDeckHeight + 0.3*mix(700.0, 1500.0, scene.cloudDeck.z);
+  }
+
+// pos: world, cm. In the plane, m, counted on the field of the clouds
+vec2 cloudShadowAt(vec3 pos) {
+  const float up = max(cloudShadowHeight() - pos.y*0.01, 0.0);
+  return pos.xz*0.01 + scene.lightDir.xz*(up/max(scene.lightDir.y, CloudShadowLowSun)) +
+         vec2(0.0, scene.cloudDeck.y*CloudDeckCell);
+  }
+
+#if defined(CLOUD_SHADOW_MAP)
+// set once for the whole frame (Renderer::draw), so it has a slot of its own
+layout(binding = 29) uniform sampler2D cloudShadowMap;
+#endif
+
 // Sun at a place on the ground (world, cm): 1 in a gap, the leak under a cloud
-float cloudShadow(vec3 pos) {
+float cloudShadowFlat(vec3 pos) {
   if(scene.weather.y<=0.0)
     return 1.0;
   // a low sun would throw the shadows of clouds from far beyond the land
@@ -161,6 +184,25 @@ float cloudShadow(vec3 pos) {
   // (measured in the game at a cover of 30, 50 and 70 %: within two hundredths of the sky)
   const float rim = scene.cloudOpt.x>0.0 ? 0.05 : 0.0;
   return 1.0 - cloudAlpha(n - rim, cloudCoverAt(rel))*(1.0 - cloudSunLeak());
+  }
+
+float cloudShadow(vec3 pos) {
+  if(scene.weather.y<=0.0)
+    return 1.0;
+#if defined(CLOUD_SHADOW_MAP)
+  if(scene.cloudOpt.x>1.5) {
+    const vec2  at   = cloudShadowAt(pos);
+    const vec2  off  = abs(at - cloudShadowAt(scene.camPos));
+    // towards the rim of the map and beyond it, the flat field
+    const float flat_ = smoothstep(1900.0, 2300.0, max(off.x, off.y));
+    if(flat_<1.0) {
+      const float seen = textureLod(cloudShadowMap, at*(1.0/(float(CloudShadowSize)*CloudShadowTexel)), 0).r;
+      const float map  = 1.0 - (1.0 - seen)*(1.0 - cloudSunLeak());
+      return flat_>0.0 ? mix(map, cloudShadowFlat(pos), flat_) : map;
+      }
+    }
+#endif
+  return cloudShadowFlat(pos);
   }
 
 // For light that is scene.lightColor, which is the sun (by night the moon) over the whole land: the sun at this very place instead

@@ -18,6 +18,7 @@ layout(binding = 1) uniform writeonly image2D result; // r: lit share of the way
 layout(binding = 2) uniform sampler2D depth;
 layout(binding = 3) uniform sampler2D textureSm1;
 
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 const int   Samples = 24;

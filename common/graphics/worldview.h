@@ -74,7 +74,7 @@ class WorldView {
     void setSteam(float s) { sGlobal.setSteam(s); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
     void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
-    void setClouds3d(bool on) { sGlobal.setClouds3d(on); }
+    void setClouds3d(bool on, bool exactShadow) { sGlobal.setClouds3d(on, exactShadow); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }
     void setCloudPassage(float front, const Tempest::Vec3& cell, float fleece) { sGlobal.setCloudPassage(front, cell, fleece); }
     void setWindStorm(float strength, float gustPhase) { sGlobal.setWindStorm(strength, gustPhase); }

@@ -97,6 +97,8 @@ class Renderer final {
     void prepareFog       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void freeUnusedImages ();
     void prepareClouds3d  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
+    void prepareCloudNoise(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+    void prepareCloudShadow(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareShadowMask(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareIrradiance(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareGi        (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
@@ -214,6 +216,7 @@ class Renderer final {
       bool           cloudsCoarse       = false; // long steps through empty air
       bool           cloudsSkipHidden   = false; // what the land hides of them is marched every 16th frame only
       float          cloudSoft          = 0;     // [PATCHES] cloudSoft: 3D clouds softer and more subdued, 0..1
+      bool           cloudShadowExact   = false; // shadows of the volumes, marched into a map (cloud_shadow.comp)
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
       bool           fsrEnabled         = false; // FSR2 or DLSS: upscaling, or their native anti-aliasing at full resolution
@@ -328,6 +331,14 @@ class Renderer final {
       float                  cloudsDrift     = 0;
       bool                   cloudNoiseReady = false;
       bool                   clouds3dActive  = false;
+      // what of the sun gets through the volumes, for the land around the camera; a part of it is marched per frame
+      Tempest::StorageImage  cloudShadow;
+      bool                   cloudShadowActive = false;
+      bool                   cloudShadowValid  = false;
+      uint8_t                cloudShadowSlice  = 0;
+      // of the last frame: a jump in one of them and the whole map is marched anew
+      Tempest::Vec3          cloudShadowCam, cloudShadowSun;
+      float                  cloudShadowCover  = 0, cloudShadowDark = 0;
       } sky;
 
     struct SSAO {

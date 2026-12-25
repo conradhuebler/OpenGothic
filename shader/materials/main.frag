@@ -129,6 +129,7 @@ vec3 flatNormal() {
 #endif
 
 #if defined(FORWARD)
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 float lambert(const vec3 normal) {
@@ -401,6 +402,7 @@ void mainGhost(vec4 t) {
 #if defined(WATER)
 #include "water/water_haze.glsl"
 #include "lighting/caustics.glsl"
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 #include "lighting/wetness.glsl"
 #include "water/rain_rings.glsl"

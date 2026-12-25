@@ -76,7 +76,8 @@ class SceneGlobals final {
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
     void setMinBrightness(float b) { uboGlobalCpu.minBrightness = b; }
     void setWindAll(bool all) { uboGlobalCpu.windAll = all ? 1.f : 0.f; }
-    void setClouds3d(bool on) { uboGlobalCpu.cloudOpt.x = on ? 1.f : 0.f; }
+    // exactShadow: their shadows come from the map of cloud_shadow.comp
+    void setClouds3d(bool on, bool exactShadow) { uboGlobalCpu.cloudOpt.x = on ? (exactShadow ? 2.f : 1.f) : 0.f; }
     void setCloudStyle(bool fromPicture, float stormSeed) {
       uboGlobalCpu.cloudOpt.y = fromPicture ? 1.f : 0.f;
       uboGlobalCpu.cloudOpt.z = stormSeed;
@@ -223,7 +224,7 @@ class SceneGlobals final {
       float                           wetness = 0;     // of the land under the open sky
       float                           puddles = 0;     // how full they are
       float                           wetStrength = 0; // of the wet look, 0 for none
-      Tempest::Vec4                   cloudOpt  = {};  // x: clouds as volumes, y: deck shaped by a cloud picture, z: number of the storm cloud, w: front
+      Tempest::Vec4                   cloudOpt  = {};  // x: clouds as volumes (2: with their exact shadows), y: deck shaped by a cloud picture, z: number of the storm cloud, w: front
       Tempest::Vec4                   cloudStorm = {}; // xy: the storm cloud, meters from the camera, z: how much of it is left to see, w: fleecy clouds
       Tempest::Vec4                   roofMap    = {}; // origin (xz), cells per cm, 1 if there is a map
       Tempest::Vec4                   roofHeight = {}; // height of code 0, span of the codes, 1/size in cells

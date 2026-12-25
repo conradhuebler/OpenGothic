@@ -69,7 +69,8 @@ struct SceneDesc {
   float wetness;         // how wet the land under the open sky is, 0..1
   float puddles;         // how full the puddles are, 0..1
   float wetStrength;     // of the wet look, 0 for none
-  vec4  cloudOpt;        // x: 1 while the clouds of the weather are drawn as volumes (clouds_march.frag), else 0;
+  vec4  cloudOpt;        // x: 1 while the clouds of the weather are drawn as volumes (clouds_march.frag), 2 while their
+                         // shadows come from the map of those volumes as well (cloud_shadow.comp), else 0;
                          // y: 1 while the flat deck is shaped by a cloud picture of the game; z: number drawn for the storm cloud;
                          // w: 1 while the cover grows, -1 while it goes (the front, see cloudCoverAt)
   vec4  cloudStorm;      // xy: where the storm cloud stands, meters from the camera (x, z); z: how much of it is left to see, 1..0;
