@@ -22,7 +22,7 @@ layout(location = 2) in flat vec4 wisp; // opacity, seed, age 0..1
 
 layout(location = 0) out vec4 outColor;
 
-const float Opacity = 0.42;
+const float Opacity = 0.24;
 
 void main() {
   const float time = float(scene.tickCount32 % 1048576u)*0.001;

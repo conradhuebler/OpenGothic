@@ -209,6 +209,8 @@ dem Wind.
   wie bei der sichtbaren Nässe (`wetness.glsl`), also schrumpfen die dampfenden Flecken mit dem Trocknen. Höhe aus der
   Dachkarte: nichts unter Dächern und in Höhlen, nichts auf Wasserflächen, nichts in Wüstenwelten.
 - **Trocknen:** solange es dampft, trocknet das Land bis zu 35 % schneller (mit `steam=0` nicht).
+- **Dunkler Untergrund:** seit dem Hinweis des Nutzers dampft es nur über dunklen Flächen (Farbe des Bildpunkts am
+  Boden), und die Schwaden sind gut halb so dicht wie zuvor. **Nicht getestet.**
 - **Technik:** weiche, zum Betrachter gedrehte Flächen (`shader/sky/steam.vert`, `steam.frag`), kein Volumen.
 - **Grenzen:** Dächer und Zelte, die Objekte statt Weltmesh sind, gelten nicht (wie beim nassen Land): Darunter kann es
   dampfen. Bäume und Objekte werfen für den Dampf keinen Schatten. Keine Spiegelung im Wasser. Nicht im

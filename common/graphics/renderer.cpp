@@ -1598,6 +1598,7 @@ void Renderer::drawSteam(Encoder<CommandBuffer>& cmd, const WorldView& wview, co
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(2, zbuffer, Sampler::nearest());
+  cmd.setBinding(3, gbufDiffuse, Sampler::nearest());
   cmd.setPipeline(shaders.steam);
   // a wisp per cell of the grid around the camera, SteamGrid of shader/sky/steam.glsl to a side
   cmd.draw(nullptr, 0, 6, 0, 80*80);

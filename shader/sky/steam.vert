@@ -11,6 +11,7 @@ layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
   };
 layout(binding = 1) uniform sampler2D roofMap;
+layout(binding = 3) uniform sampler2D gbufDiffuse;
 
 #include "lighting/hail.glsl"
 #define CLOUD_SHADOW_MAP
@@ -87,6 +88,17 @@ void main() {
   if(hailDryLand(ground)<0.5)
     return;
 
+  // dark ground takes up the sun and steams, light ground hardly: by the colour of what is seen there. Half of it
+  // where the ground is not in the picture
+  float dark = 0.5;
+  const vec4 seenAt = scene.viewProject*vec4(ground, 1.0);
+  if(seenAt.w>0.0 && all(lessThan(abs(seenAt.xy), vec2(seenAt.w)))) {
+    const vec3 albedo = textureLod(gbufDiffuse, seenAt.xy/seenAt.w*0.5 + 0.5, 0.0).rgb;
+    dark = 1.0 - smoothstep(0.22, 0.40, dot(albedo, vec3(0.2125, 0.7154, 0.0721)));
+    }
+  if(dark<=0.05)
+    return;
+
   // how much water there is to give off steam: puddles most, then the soaked ground, and melting graupel
   const Wetness w     = wetnessAt(ground, vec3(0,1,0), away, 0.0, 0u);
   float         water = max(w.wet*0.8, w.puddle);
@@ -120,6 +132,6 @@ void main() {
   uv          = c;
   toPoint     = pos - scene.camPos;
   wisp        = vec4(fade*sun*min(scene.steam, 1.0)*(1.0 + 0.5*max(scene.steam-1.0, 0.0))*
-                     (0.6 + 0.4*smoothstep(0.1, 0.8, water)), rand(born, 10u)*64.0, age, 0.0);
+                     (0.6 + 0.4*smoothstep(0.1, 0.8, water))*dark, rand(born, 10u)*64.0, age, 0.0);
   gl_Position = scene.viewProject*vec4(pos, 1.0);
   }
