@@ -614,3 +614,6 @@ Dieselben Spuren entstehen auch ohne Wetter auf dem Schnee der Welt, mit demselb
 - **Nicht getestet:** von Menschen; Bewegung mit TAA/FSR; Regen oder Graupel auf Schnee; die Eishöhle aus der Nähe;
   Aussehen der Pfotenabdrücke im Schnee; Mods.
 
+
+Die genauen Wolkenschatten sind jetzt voreingestellt (`cloudShadowExact=1`): Der Nutzer hat im Spiel gesehen, dass
+Wolke und Schatten damit passen (25.12.2026). Nacht, Gewitter und Kosten auf der GTX 1660 sind nicht geprüft.

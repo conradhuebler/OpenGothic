@@ -90,7 +90,7 @@ PATCHES = {
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "cloudShadowExact", "pathShortcuts", "skipUnseenWalk"}
+            "pathShortcuts", "skipUnseenWalk"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}

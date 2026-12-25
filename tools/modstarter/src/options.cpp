@@ -66,7 +66,7 @@ const QVector<Default>& Options::patches() {
     {"pathShortcuts",  false},
     {"skipUnseenWalk", false},
     {"lookAtPeople",   true },
-    {"cloudShadowExact",false},
+    {"cloudShadowExact",true },
     {"cloudsCoarse",   false},
     {"cloudsSkipHidden",false},
     };
