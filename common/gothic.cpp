@@ -323,6 +323,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "fireRadius",      0);
   // people out of doors carry a torch at night
   defaults->set("PATCHES", "npcTorches",     1);
+  // percent: how far candles and lamps light
+  defaults->set("PATCHES", "flameReach",     200);
   // of those, the ones this close cast shadows with their torches; farther ones only give light
   defaults->set("PATCHES", "npcTorchShadowRadius", 15);
   // meters from a burning lamp or fire within which nobody carries a torch; 0 for never mind the lights

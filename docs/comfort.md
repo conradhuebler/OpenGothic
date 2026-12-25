@@ -248,3 +248,8 @@ auch wenn der Radius größer eingestellt ist: Häuser ohne Bewohner bleiben dun
 Der Einschalt-Radius entfällt (`npcTorches`, an/aus): Fackeln leuchten bis 200 m (höchstens 64, die nächsten zuerst),
 damit es beim Näherkommen nicht plötzlich hell wird; bis „Fackelschatten“ (15 m) mit Schatten, sonst ohne. Das ersetzt
 die Angaben zu `npcTorchRadius` weiter oben. **Nicht getestet.**
+
+## Reichweite von Kerzen und Lampen (`flameReach`, 200 %) 🤖
+
+Ihr Licht endete als harter Kreis (Lampe 4,2 m). Die Helligkeit in der Nähe bleibt, der Rand liegt doppelt so weit.
+**Nicht getestet.**

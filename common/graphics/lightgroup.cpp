@@ -461,7 +461,8 @@ LightGroup::LightSsbo LightGroup::mkShadowed(const LightSource& l, size_t id) co
     }
   // the shader has color*Fd_Lambert*0.25 * range^2/distance^2, see lightFalloff; here the same with strength^2
   const float strength = f.strength*l.flameSize();
-  const float reach    = clampRange(strength*f.reach);
+  // the inverse square under the longer reach is the same, only the edge of the circle moves out
+  const float reach    = clampRange(strength*f.reach*(small ? reachSmall : 1.f));
   // an animated range of the world stays as a breathing of the flame
   const float breath   = l.range()>0 ? l.currentRange()/l.range() : 1.f;
   const float t        = float(tickCount%(1u<<22))*0.001f;
@@ -485,10 +486,12 @@ void LightGroup::setupSettings() {
     return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,400))/100.f;
     };
   const float small = percent("flameLightSmall"), large = percent("flameLightLarge");
-  if(small==flameSmall && large==flameLarge)
+  const float reach = std::max(percent("flameReach"), 0.5f);
+  if(small==flameSmall && large==flameLarge && reach==reachSmall)
     return;
   std::lock_guard<std::mutex> guard(sync);
   flameSmall = small;
+  reachSmall = reach;
   flameLarge = large;
   for(size_t i=0; i<lightSourceDesc.size(); ++i) {
     if(lightSourceDesc[i].flame()==LightSource::Flame::None)
