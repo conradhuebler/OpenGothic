@@ -263,3 +263,6 @@ Fackeln werden 60 Minuten vor Sonnenaufgang weggesteckt (`npcTorchDawn`), angez�
 Ein erster Hieb auf einen Freund bleibt ohne Wirkung; ein weiterer innerhalb von 6 s auf denselben zählt, und so lange
 die Hiebe weitergehen auch die folgenden (nötig etwa, um Rukhar in Velaya niederzuschlagen). Begleiter werden immer
 geschont. Pfeile bleiben wie zuvor. **Nicht getestet.**
+
+Beim ersten, wirkungslosen Hieb steht kurz „Freund verschont - noch ein Hieb trifft“ auf dem Bildschirm (mit
+Gamepad-Rückmeldung). Dass der zweite Hieb zählt, hat der Nutzer im Spiel gesehen; die Meldung ist **nicht getestet**.

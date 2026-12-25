@@ -1,3 +1,4 @@
+#include "utils/uitext.h"
 #include "graphics/worldview.h"
 #include "npc.h"
 #include "utils/feedback.h"
@@ -2393,6 +2394,11 @@ bool Npc::meansIt(Npc& other) {
   const uint64_t now   = owner.tickCount();
   const bool     again = sparedNpc==other.handle().id && now>sparedAt+300 && now<sparedAt+6000;
   // a blow of the same swing, told twice, is still the first
+  if(sparedNpc!=other.handle().id || now>sparedAt+6000) {
+    // say what happened, or the blow looks like a miss
+    Gothic::inst().onPrint(UiText::tr("Friend spared - strike again to hit"));
+    Feedback::gameplay(Feedback::Effect::Reject);
+    }
   if(sparedNpc!=other.handle().id || now>sparedAt+300) {
     sparedNpc = other.handle().id;
     sparedAt  = now;

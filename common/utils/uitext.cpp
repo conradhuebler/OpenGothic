@@ -184,6 +184,7 @@ const Entry entries[] = {
   {"Aim scatter", "Streuung", nullptr, nullptr},
   {"Size of the circle arrows may hit around the crosshair, smaller with talent.", "Wie weit Pfeile danebengehen können, mit Talent weniger.", nullptr, nullptr},
   {"Bow and crossbow with a camera over the shoulder and a crosshair.", "Bogen und Armbrust mit Schulterkamera und Fadenkreuz.", nullptr, nullptr},
+  {"Friend spared - strike again to hit", "Freund verschont - noch ein Hieb trifft", nullptr, nullptr},
   {"Spare friends", "Freunde schonen", nullptr, nullptr},
   {"A first blow does not hurt friends; a second one at the same friend counts.", "Ein erster Hieb verletzt Freunde nicht, ein zweiter auf denselben Freund zählt.", nullptr, nullptr},
   {"Remember attacks", "Schläge merken", nullptr, nullptr},
