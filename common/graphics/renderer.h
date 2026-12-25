@@ -213,6 +213,7 @@ class Renderer final {
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
       bool           cloudsCoarse       = false; // long steps through empty air
       bool           cloudsSkipHidden   = false; // what the land hides of them is marched every 16th frame only
+      float          cloudSoft          = 0;     // [PATCHES] cloudSoft: 3D clouds softer and more subdued, 0..1
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
       bool           fsrEnabled         = false; // FSR2 or DLSS: upscaling, or their native anti-aliasing at full resolution

@@ -28,6 +28,7 @@ layout(std140, push_constant) uniform Push {
   float frame;
   float refresh; // 0..15: the tiles hidden behind the land that are marched in this frame; <0: march everything
   float coarse;  // >0: every other step through empty air is left out
+  float soft;    // [PATCHES] cloudSoft, 0..1: softer rims, less white, more of the color of the sky; 0: as before
   };
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -136,8 +137,12 @@ float cloudLumps(vec3 pn, float size, float small, const bool detail) {
 // A cloud is the part of the noise that rises above a level; the level is low in the middle of the cloud and goes
 // up towards its rim and its top (cover: 1 inside, 0 outside). So the rim is made of the lumps of the noise on all
 // sides, and not of a wall over an outline (Schneider & Vos, see above)
+float cloudCrisp() {
+  return mix(CloudCrisp, 2.0, soft);
+  }
+
 float cloudCut(float lumps, float cover) {
-  return clamp(remap(lumps, 1.0 - cover)*CloudCrisp, 0.0, 1.0);
+  return clamp(remap(lumps, 1.0 - cover)*cloudCrisp(), 0.0, 1.0);
   }
 
 // detail: with the fine noise that eats into the rim; the light towards the sun does without. fine: see cloudBase
@@ -178,7 +183,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
         const float in3 = remap(cloudLumps(pn, 111.0, 300.0, detail), 1.0 - c);
         // the base is level under the middle of a heap and drawn up between the heaps
         const float base = min(220.0, 0.4*top)*(1.0 - smoothstep(0.0, 0.9, in3));
-        d          = clamp(in3*CloudCrisp, 0.0, 1.0)*clamp((up - base)/min(90.0, 0.25*top), 0.0, 1.0);
+        d          = clamp(in3*cloudCrisp(), 0.0, 1.0)*clamp((up - base)/min(90.0, 0.25*top), 0.0, 1.0);
         ret.height = y;
         // deep in the field and deep in the lumps: the creases of the underside are darker than its heaps
         ret.depth  = 0.3*smoothstep(thr, thr+0.30, n) + 0.7*smoothstep(0.05, 0.85, in3);
@@ -243,7 +248,7 @@ CloudSample cloudDensity(vec3 p, vec3 cam, const bool detail, float fine, const 
       }
     }
 
-  ret.sigma = d*CloudSigma*mix(1.0, 1.8, scene.cloudDeck.z);
+  ret.sigma = d*CloudSigma*mix(1.0, 0.8, soft)*mix(1.0, 1.8, scene.cloudDeck.z);
   return ret;
   }
 
@@ -508,7 +513,7 @@ void main() {
     return;
 
   // rain and fog hide the far clouds behind a veil as bright as the light under the deck
-  const float sight = mix(60000.0, 14000.0, max(scene.weather.x, scene.weather.z));
+  const float sight = mix(60000.0, 14000.0, max(scene.weather.x, scene.weather.z))*mix(1.0, 0.55, soft);
   const vec3  haze  = grey*mix(1.0, dim*0.5, scene.weather.y);
   const float clear = weight>0.0 ? exp(-(tMean/weight)/sight) : 0.0;
   light = light*clear + haze*((1.0-clear)*(1.0-trans));
@@ -522,6 +527,23 @@ void main() {
   if(trans<0.999) {
     const vec3 around = textureSkyLUT(skyLUT, plPos, view, sun);
     light = cloudAtDusk(light/(1.0-trans), around, view, 1.0-trans, 0.03*scene.weather.w)*(1.0-trans);
+    if(soft>0.0) {
+      // The softer look: thin parts turn into a veil, white tops are held down towards the brightness of the sky
+      // behind, and the cloud takes its color. Lightning stays as bright as it is
+      const vec3  Lum   = vec3(0.2125, 0.7154, 0.0721);
+      const float cover = 1.0 - trans;
+      vec3        color = light/cover;
+      const float skyL  = max(dot(around, Lum), 1e-6);
+      const float lum   = max(dot(color, Lum), 1e-6);
+      const float over  = lum/(skyL*2.5 + 0.03*scene.weather.w);
+      color *= mix(1.0, 1.0/sqrt(1.0 + over*over), soft);
+      const vec3  tint  = around*(dot(color, Lum)/skyL);
+      color  = mix(color, tint,   0.35*soft);
+      color  = mix(color, around, 0.12*soft);
+      const float seen  = cover*mix(1.0, mix(0.65, 1.0, cover), soft);
+      light  = color*seen;
+      trans  = 1.0 - seen;
+      }
     }
 
   outColor = vec4(light, trans);

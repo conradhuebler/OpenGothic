@@ -516,3 +516,9 @@ Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahin
 
 `[PATCHES] fleeceClouds` (0 bis 100 %, Voreinstellung 0), Seite *Himmel*. Die hohe Schicht kleiner Tupfen wirkte auf
 den Nutzer fremd für Gothic. **Nicht getestet.**
+
+## Weiche 3D-Wolken 🤖
+
+`[PATCHES] cloudSoft` (0 bis 100 %, Voreinstellung 0), Seite *Himmel*, wirkt nur mit `clouds3d=1`: weichere Ränder,
+weniger reines Weiß, mehr von der Himmelsfarbe, ferne Wolken gehen früher im Dunst auf
+(`shader/sky/clouds_march.frag`). Die flache Decke und die Wolkenschatten bleiben unverändert. **Nicht getestet.**

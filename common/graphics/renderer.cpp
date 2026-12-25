@@ -172,6 +172,7 @@ void Renderer::setupSettings() {
   // off by default: wisps thinner than two steps come out a little weaker
   settings.cloudsCoarse       = Gothic::settingsGetI("PATCHES","cloudsCoarse")!=0;
   settings.cloudsFromSky      = Gothic::settingsGetI("PATCHES","cloudsFromSky")!=0;
+  settings.cloudSoft          = float(std::clamp(Gothic::settingsGetI("PATCHES","cloudSoft"),0,100))*0.01f;
   const float ripples = Gothic::settingsGetF("ENGINE","waterRipples");
   settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
   const float foam = Gothic::settingsGetF("ENGINE","waterFoam");
@@ -3068,6 +3069,7 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     float frame;
     float refresh;
     float coarse;
+    float soft;
     } march;
   const uint32_t phase = sky.cloudsFrame%16 + 1;
   march.size   = Vec2(float(target.w()), float(target.h()));
@@ -3083,6 +3085,7 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   const bool skip = settings.cloudsSkipHidden && sky.cloudsValid && !resized;
   march.refresh = skip ? float(sky.cloudsFrame%16) : -1.f;
   march.coarse  = settings.cloudsCoarse ? 1.f : 0.f;
+  march.soft    = settings.cloudSoft;
   sky.cloudsFrame++;
 
   auto& skyTiles = usesImage2d(sky.cloudsSkyTiles, TextureFormat::R32U, tileCount(zbuffer.size(), 16));

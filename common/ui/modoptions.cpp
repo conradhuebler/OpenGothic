@@ -190,6 +190,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth, at the cost of speed."},
       under("clouds3d", {"cloudsCoarse", P, Kind::Switch, "Coarse cloud steps", "Long steps through empty air: faster, thin wisps come out weaker."}),
       under("clouds3d", {"cloudsSkipHidden", P, Kind::Switch, "Skip hidden clouds", "Clouds behind land are marched less often: faster, the sky differs a little."}),
+      under("clouds3d", {"cloudSoft", P, Kind::Range, "Soft clouds", "3D clouds with soft rims, less white and closer to the color of the sky; 0 for none.", steps(0,100,10), " %"}),
       {"fleeceClouds",    P, Kind::Range,  "Fleecy clouds",     "A high sheet of many small clouds on some days; 0 for none.", steps(0,100,10), " %"},
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
