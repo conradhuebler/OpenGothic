@@ -1,3 +1,4 @@
+#include "graphics/worldview.h"
 #include "worldobjects.h"
 
 #include "game/serialize.h"
@@ -501,6 +502,12 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
   const auto  noon   = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
   const bool  night  = time<noon-half || time>=noon+half; // as the sun in sky.cpp
 
+  // [PATCHES] npcTorchLightDistance, meters: nobody needs a torch this close to a burning light that stays in its
+  // place; up to two and a half times as far it is a toss of the coin, the same for a person the whole night
+  const float lit    = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchLightDistance"),0,100))*100.f;
+  const auto  nightNo = owner.time().day() + (time>=noon ? 1 : 0);
+  std::vector<LightGroup::Near> lamps;
+
   for(auto& i:npcArr) {
     Npc& npc = *i;
     if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
@@ -510,8 +517,24 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
                        (bs==BS_STAND || bs==BS_WALK || bs==BS_RUN || bs==BS_SNEAK);
     // the torch is put out a little farther than it is lit, so that it does not come and go at the edge
     const float r    = npc.isUsingNightTorch() ? radius*1.2f : radius;
-    const bool  want = night && free && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
+    bool        want = night && free && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
                        npc.qDistTo(pl.position()) < r*r;
+    if(want && lit>0 && owner.view()!=nullptr) {
+      // a little farther to put it out than to light it, as above
+      const float keep = npc.isUsingNightTorch() ? 0.85f : 1.f;
+      lamps.clear();
+      owner.view()->lights().lightsNear(npc.position(), lit*2.5f, lamps);
+      float nearest = lit*lit*6.25f;
+      for(auto& l:lamps)
+        if(l.lit && !l.carried)
+          nearest = std::min(nearest, (l.pos-npc.position()).quadLength());
+      if(nearest<lit*lit*keep*keep)
+        want = false;
+      else if(nearest<lit*lit*6.25f) {
+        const uint32_t h = (npc.handle().id*2654435761u + uint32_t(nightNo)*40503u) >> 13;
+        want = (h & 1u)!=0;
+        }
+      }
     npc.setNightTorch(want);
     // near the hero the light casts shadows, farther out it only lights
     if(npc.isUsingNightTorch())

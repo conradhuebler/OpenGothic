@@ -325,6 +325,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "npcTorchRadius", 40);
   // of those, the ones this close cast shadows with their torches; farther ones only give light
   defaults->set("PATCHES", "npcTorchShadowRadius", 15);
+  // meters from a burning lamp or fire within which nobody carries a torch; 0 for never mind the lights
+  defaults->set("PATCHES", "npcTorchLightDistance", 8);
   // Hot air wavers over fires, candles, lava and the flames of spells, in percent; 0 for none
   defaults->set("PATCHES", "heatHaze",        100);
   // Glow and coloured light of glass windows, in percent; 0 leaves them as the level has them

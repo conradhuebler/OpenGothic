@@ -167,6 +167,8 @@ const std::vector<Page>& ModOptions::pages() {
                           {0,10,15,20,30,40,50,60}, " m"},
       under("npcTorchRadius", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",
                                {0,5,10,15,20,30,40,60}, " m"}),
+      under("npcTorchRadius", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
+                               {0,4,6,8,10,15,20,30}, " m"}),
       {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing; Default follows GI in the graphics menu.", {-1,0,1,2,3,4}, "",
        "Default|Off|Method 1|Method 2|Method 3|Method 4"},
       {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},

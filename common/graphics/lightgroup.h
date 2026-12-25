@@ -31,6 +31,7 @@ class LightGroup final {
         void     setEnabled(bool e);
         void     setDim(float d);
         void     setShadowless(bool s);
+        void     setCarried();
 
         void     setRange (float r);
         void     setColor (const Tempest::Vec3& c);
@@ -79,6 +80,7 @@ class LightGroup final {
       uint32_t      id  = 0; // in lightsSsbo
       bool          lit   = false;
       bool          flame = false; // a candle, torch or fire burns there
+      bool          carried = false;
       };
     void   lightsNear(const Tempest::Vec3& at, float maxDist, std::vector<Near>& out) const;
 

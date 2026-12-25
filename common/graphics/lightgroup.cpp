@@ -108,6 +108,11 @@ void LightGroup::Light::setEnabled(bool e) {
   owner->markAsDurty(id);
   }
 
+void LightGroup::Light::setCarried() {
+  if(owner!=nullptr)
+    owner->lightSourceDesc[id].setCarried();
+  }
+
 void LightGroup::Light::setShadowless(bool s) {
   if(owner==nullptr)
     return;
@@ -292,7 +297,7 @@ void LightGroup::lightsNear(const Vec3& at, float maxDist, std::vector<Near>& ou
       continue;
     // a freed slot has a range of 0 as a lamp that is out, and no preset
     const bool flame = l.flame()!=LightSource::Flame::None && l.flame()!=LightSource::Flame::Baked;
-    out.push_back({l.position(), uint32_t(i), lightSourceData[i].range>0, flame});
+    out.push_back({l.position(), uint32_t(i), lightSourceData[i].range>0, flame, l.isCarried()});
     }
   }
 

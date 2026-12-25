@@ -233,3 +233,8 @@ Fackeln in der Hand oder am Boden wurden als Feuer der Welt geführt und blieben
 Nutzer in Velaya gefunden). Jetzt gehören sie nicht mehr dazu (`Vob::Carried`). **Nicht getestet.**
 
 Ebenso bekommen getragene Fackeln keinen Linsenschein mehr; er stand als weiße Kugel daneben. **Nicht getestet.**
+
+## Keine Fackel am Licht (`npcTorchLightDistance`, 8 m) 🤖
+
+Wer draußen näher als 8 m an einem brennenden, ortsfesten Licht ist, trägt keine Fackel; zwischen 8 und 20 m
+entscheidet für jede Person und Nacht der Zufall, weiter weg trägt jeder eine. **Nicht getestet.**

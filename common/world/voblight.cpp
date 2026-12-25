@@ -41,7 +41,9 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     }
 
   // the glow of a lens flare hangs as a white ball next to a carried torch, the original draws a corona there
-  if((flags & Flags::Carried)==Flags::None)
+  if((flags & Flags::Carried)!=Flags::None)
+    light.setCarried();
+  else
     glow  = LensFlare::mkGlow(world, vob.lensflare_fx, transform());
   hasGlow = !glow.isEmpty();
 

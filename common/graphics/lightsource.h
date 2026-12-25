@@ -52,6 +52,9 @@ class LightSource final {
     // lit without shadows: cheap, the light goes through walls
     void                 setShadowless(bool s) { noShadow = s; }
     bool                 isShadowless() const  { return noShadow; }
+    // of something that is carried about, a torch in a hand
+    void                 setCarried() { carried = true; }
+    bool                 isCarried() const { return carried; }
 
     void                 update(uint64_t time);
     bool                 isDynamic() const;
@@ -92,6 +95,7 @@ class LightSource final {
     bool               enable = true;
     float              dimming = 1;
     bool               noShadow = false;
+    bool               carried  = false;
     Flame              flameKind = Flame::None;
     float              flameSz   = 1;
     Tempest::Vec3      heatOff;
