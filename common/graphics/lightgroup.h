@@ -119,7 +119,7 @@ class LightGroup final {
 
     uint64_t                         tickCount  = 0;
     float                            flameSmall = 1;
-    float                            reachSmall = 1; // [PATCHES] flameReach: how far candles and lamps light
+    float                            reachSmall = 1; // [PATCHES] lampReach: how far candles and lamps light
     float                            flameLarge = 1;
 
     std::vector<zenkit::LightPreset> presets;

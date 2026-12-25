@@ -253,3 +253,5 @@ die Angaben zu `npcTorchRadius` weiter oben. **Nicht getestet.**
 
 Ihr Licht endete als harter Kreis (Lampe 4,2 m). Die Helligkeit in der Nähe bleibt, der Rand liegt doppelt so weit.
 **Nicht getestet.**
+
+Die Skala heißt jetzt `lampReach`: 100 % ist die oben genannte doppelte Reichweite (50 bis 200 %).

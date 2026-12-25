@@ -486,7 +486,8 @@ void LightGroup::setupSettings() {
     return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,400))/100.f;
     };
   const float small = percent("flameLightSmall"), large = percent("flameLightLarge");
-  const float reach = std::max(percent("flameReach"), 0.5f);
+  // 100 % is twice the reach of before, chosen by the user
+  const float reach = 2.f*std::max(percent("lampReach"), 0.25f);
   if(small==flameSmall && large==flameLarge && reach==reachSmall)
     return;
   std::lock_guard<std::mutex> guard(sync);

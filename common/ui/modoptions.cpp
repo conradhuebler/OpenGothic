@@ -160,7 +160,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
       {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
-      {"flameReach",      P, Kind::Range,  "Reach of candles and lamps", "How far candles, oil lamps and lanterns light; farther costs some speed.", steps(100,400,25), " %"},
+      {"lampReach",      P, Kind::Range,  "Reach of candles and lamps", "How far candles, oil lamps and lanterns light; farther costs some speed.", steps(50,200,10), " %"},
       {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
