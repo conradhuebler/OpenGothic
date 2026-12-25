@@ -3096,6 +3096,10 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
     case AI_Synchronize:
       break; // AiQueue::pop completes the ticket after all preceding commands.
     case AI_WaitTillEnd:
+      if(act.i1==1 && act.target!=nullptr && act.target->aiOutputBarrier>owner.tickCount()) {
+        queue.pushFront(std::move(act));
+        break;
+        }
       if(act.target!=nullptr && act.target!=this && !act.target->isDown() &&
          !act.target->aiQueue.isSynchronized(uint32_t(act.i0))) {
         // a scene must not wait for ever for a character that is stuck (a blocked path, a missing animation): his queue does not
@@ -5408,6 +5412,15 @@ bool Npc::isAiQueueEmpty() const {
   return aiQueue.size()==0 &&
          go2.empty() &&
          waitTime<owner.tickCount();
+  }
+
+void Npc::aiWaitForTalk() {
+  auto other = currentOther;
+  if(!isPlayer() || other==nullptr || other==this || !other->haveOutput())
+    return;
+  auto a = AiQueue::aiWaitTillEnd(*other,other->aiQueue.synchronize());
+  a.i1 = 1; // and until the last line is heard, the queue moves on as it starts
+  aiPush(std::move(a));
   }
 
 void Npc::aiWaitTillEnd(Npc& other) {

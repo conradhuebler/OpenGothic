@@ -52,6 +52,8 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 - Untertitel auch für Sätze ohne Dialogfenster, wenn die Heldin spricht oder angesprochen wird (Brücke; nicht getestet).
 
+- Stadttor: Die Heldin geht erst zurück, wenn die Wache ausgesprochen hat (nicht getestet).
+
 ## Offen oder gemeldet
 
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto

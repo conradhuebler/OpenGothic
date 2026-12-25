@@ -3854,6 +3854,8 @@ void GameScript::ai_gotowp(std::shared_ptr<zenkit::INpc> npcRef, std::string_vie
 
   auto to = world().findWayPoint(npc->position(), waypoint);
   if(to!=nullptr) {
+    // the guard of the city of Velaya sends her away while he still has the last word
+    npc->aiWaitForTalk();
     npc->aiPush(AiQueue::aiGoToPoint(*to));
     return;
     }

@@ -295,6 +295,8 @@ class Npc final {
 
     void      aiPush(AiQueue::AiAction&& a);
     void      aiWaitTillEnd(Npc& other);
+    // the hero who is sent somewhere by a script walks off when his partner of the talk has finished what was queued
+    void      aiWaitForTalk();
     void      resumeAiRoutine();
 
     bool      canSwitchWeapon() const;
