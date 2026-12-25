@@ -75,7 +75,7 @@ static std::vector<Flare> loadFlares() {
 
 LensFlare::LensFlare(Vob* parent, World& world, const zenkit::VLensFlare& vob, Flags flags)
   :Vob(parent,world,vob,flags) {
-  if(vob.show_visual)
+  if(vob.show_visual && (flags & Flags::Carried)==Flags::None)
     glow = mkGlow(world, vob.fx, transform());
   }
 

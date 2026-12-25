@@ -231,3 +231,5 @@ Gegenstand mehr, wandert er nach zwei Sekunden zurück ins Gepäck (nicht beim H
 
 Fackeln in der Hand oder am Boden wurden als Feuer der Welt geführt und blieben bei eingeschaltetem Radius dunkel (vom
 Nutzer in Velaya gefunden). Jetzt gehören sie nicht mehr dazu (`Vob::Carried`). **Nicht getestet.**
+
+Ebenso bekommen getragene Fackeln keinen Linsenschein mehr; er stand als weiße Kugel daneben. **Nicht getestet.**
