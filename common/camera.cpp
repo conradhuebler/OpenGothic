@@ -382,7 +382,9 @@ Matrix4x4 Camera::viewShadowVsmLwc(const Tempest::Vec3& ldir) const {
 
 Matrix4x4 Camera::mkViewShadowVsm(const Vec3& cameraPos, const Vec3& ldir) const {
   float smWidth    = 1024; // ~4 pixels per santimeter
-  float smDepth    = 10*5120;
+  // Half of this lies to either side of the camera, along the light. With a low sun that is along the ground: what is
+  // farther got no shadow at all, and the far land stood in full sun at dusk. Must match rtsm_common.glsl
+  float smDepth    = (deepSunShadow ? 8 : 1)*10*5120;
 
   float smWidthInv = 1.f/smWidth;
   float zScale     = 1.f/smDepth;

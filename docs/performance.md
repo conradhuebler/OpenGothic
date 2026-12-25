@@ -313,3 +313,11 @@ Sonnenstrahlen und Dunst (je rund 0,1 ms), Spiegelungen am Strand (0,23 ms). Ebe
 - T. Akenine-Möller, „Fast 3D Triangle-Box Overlap Testing“, Journal of Graphics Tools 6(1), 29–33, 2001,
   doi:10.1080/10867651.2001.10487535 (bibliografische Angaben bei Crossref geprüft).
 - [AMD RDNA Performance Guide](https://gpuopen.com/learn/rdna-performance-guide/): statische Zuweisungen.
+
+## Reach of the traced sun shadows 🤖
+
+With software ray traced shadows the sun was only traced within 256 m of the player along the light. With a low sun
+that is along the ground: the far land stood in full sun at dusk and got its shadows only when the player came near
+(seen by the user in Velaya). The reach is now 2 km (`Camera::mkViewShadowVsm`, `RTSM_SUN_DEPTH`); virtual shadow
+maps are unchanged. More land marked means more geometry in the shadow pass, whose buffer has a fixed size; its use
+has not been measured. State: builds; **not tested**.

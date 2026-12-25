@@ -947,6 +947,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   if(requiresLightsTree())
     prepareLightsBvh(cmd, wview);
 
+  camera.setDeepSunShadow(settings.shadowMethod==ShadowMethod::SoftwareRayTracing);
   camera.setCoarseFarShadow(!farStatic.depth.isEmpty());
   // with traced shadows the maps serve the rays in the haze only: no edge to flicker, the rays move with the sun
   camera.setFineSunSteps(settings.shadowResolution==0 && shadowMapSize()>0 ?
@@ -1624,6 +1625,8 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
     uint32_t           isSun = 0;
     float              moonPhase = 0.5f;
     float              dayMoon   = 0;
+    float              toSunX    = 1; // on screen, from the moon towards the sun
+    float              toSunY    = 0;
     } push;
   push.pos     = Vec2(dx.x,dx.y)/dx.z;
   push.size.x  = 2.f/float(zbuffer.w());
@@ -1643,6 +1646,22 @@ void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const 
   push.moonPhase      = wview.sky().moonPhase();
   push.dayMoon        = !isSun && Gothic::settingsGetI("PATCHES","moonPhases")!=0 ? 1.f : 0.f;
   push.sunDir         = d;
+  if(!isSun) {
+    // the lit side of the moon faces the sun: a step from the moon along the sky towards it, as seen on screen
+    const Vec3 toSun = sun.dir() - d*Vec3::dotProduct(sun.dir(),d);
+    push.toSunX = push.moonPhase<0.5f ? 1.f : -1.f; // new and full moon have no side to speak of
+    if(toSun.length()>0.01f) {
+      auto  nx = d + Vec3::normalize(toSun)*0.01f;
+      float nw = 0;
+      m.project(nx.x, nx.y, nx.z, nw);
+      const Vec2 step = Vec2((nx.x/nx.z - dx.x/dx.z)*float(zbuffer.w()), (nx.y/nx.z - dx.y/dx.z)*float(zbuffer.h()));
+      const float len = std::sqrt(step.x*step.x + step.y*step.y);
+      if(nx.z>0 && len>0) {
+        push.toSunX = step.x/len;
+        push.toSunY = step.y/len;
+        }
+      }
+    }
   push.viewProjectInv = scene.viewProjectLwcInv();
 
   // HACK

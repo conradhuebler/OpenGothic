@@ -203,7 +203,7 @@ float rasterBatch(const vec3 ray, float opacity) {
       }
 
     const vec2  uv       = interpolateUV(bc, meshVertexUV[id+0], meshVertexUV[id+1], meshVertexUV[id+2]);
-    const float lodBias  = log2((depth - ray.z)*128);
+    const float lodBias  = log2((depth - ray.z)*(RTSM_SUN_DEPTH/400.0));
     const uint  bucketId = flags >> 16;
     const float alpha    = sampleAlpha(bucketId, uv, lodBias);
     opacity *= (1.0-alpha);

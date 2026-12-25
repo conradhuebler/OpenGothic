@@ -9,6 +9,7 @@ const uint NULL               = 0;
 
 const int  RTSM_PAGE_TBL_SIZE = 32;  // small for testing, 64 can be better
 const int  RTSM_PAGE_MIPS     = 16;
+const float RTSM_SUN_DEPTH    = 8*10*5120.0; // depth range of viewVirtualShadow along the light, see camera.cpp
 
 const int  RTSM_LARGE_TILE    = 128;
 const int  RTSM_SMALL_TILE    = 32;

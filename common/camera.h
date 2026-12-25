@@ -119,6 +119,8 @@ class Camera final {
     // The far cascade moves in steps of 1/8 of its width, so a cache of its static part stays valid between steps
     void               setCoarseFarShadow(bool coarse) { coarseFarShadow = coarse; }
     // Shadow maps that draw no visible edge, only the rays in the haze, may follow the sun in fine steps
+    // The traced sun shadows reach as far along the light as the sun is low: see mkViewShadowVsm
+    void               setDeepSunShadow(bool deep) { deepSunShadow = deep; }
     void               setFineSunSteps(int hundredths) { fineSunSteps = hundredths; }
 
     ListenerPos        listenerPosition() const;
@@ -199,6 +201,7 @@ class Camera final {
     HeldShadow            heldShadow[2];
     bool                  coarseFarShadow = false;
     int                   fineSunSteps    = 0;
+    bool                  deepSunShadow   = false;
 
     static const float    minLength;
 
