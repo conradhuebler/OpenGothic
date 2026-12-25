@@ -484,7 +484,11 @@ SIGGRAPH 2016 (volle Angaben in `shader/sky/clouds_march.frag`).
 - Gewitterturm und Amboss werfen wie bisher keinen Schatten.
 - Sonne tiefer als etwa 3°: die Karte rechnet mit 3°.
 
-State: builds; **not tested**.
+State: builds; checked by machine only, **not tested** by a human (2026-12-25, RTX 5070 Ti, 3440×1384, Velaya). Probe:
+camera aimed at the sun, what the cloud picture lets through there next to the map value at the same place. Correlation
+0.93 to 0.99 (flat field: 0.37 to 0.90) at 100 to 120 places each, in wind, with a moving camera and at a low sun.
+Cost of the map: about 0.07 ms per frame, about 0.2 ms for a full update. Not measured: the added cost of sampling it,
+phones, night with the moon, April showers.
 
 ## The crescent faces the sun 🤖
 
