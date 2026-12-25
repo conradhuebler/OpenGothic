@@ -545,7 +545,8 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; **nic
   ringförmig von allen Seiten. Jetzt kommt die Dünung je Welt aus einer Richtung: vom offenen Wasser zum größten
   zusammenhängenden Land der Welt (`CoastMap::findSwell`, Schwerpunkt des Landes gegen Schwerpunkt des uferfernen
   Wassers). Liegt das Meer rundum (Abstand der Schwerpunkte unter 8 % der Kartendiagonale), bleibt die bisherige feste
-  Windrichtung. Velaya und Khorinis: von West-Nordwest; Jharkendar ähnlich; Dracheninsel: von Süden.
+  Windrichtung. Laufrichtung in Weltkoordinaten (x, z): Velaya und Khorinis (0,89; −0,46), Jharkendar (0,91; −0,40),
+  Dracheninsel (−0,15; 0,99). Das Minental hat stehendes Meer und damit weiterhin keine Küstenwellen.
 - **Ankunftszeit statt Uferabstand:** Für jede Zelle der Küstenkarte wird gelöst, wann eine gerade Wellenfront, die
   an der Luvseite der Karte startet, dort ankommt (Eikonalgleichung wie bisher, Zhao 2005, jetzt von der See her;
   `CoastMap::arrival`). Land lässt nichts durch. Die Front biegt daher um Inseln und Landspitzen, schließt sich

@@ -297,9 +297,7 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   // the foam a crest leaves is drawn out the way the crest went
   ret.lay = dot(pos, vec2(-wdir.y,wdir.x))/250.0;
 
-  // As windSwell bends its crests in the distance
   const float time = seaTime();
-  const vec2  bent = waveBend(pos, 6000.0, smoothstep(10.0, 100.0, minLength));
   // Caps smaller than a pixel: what is left is how white the sea is on average
   const float seen = 1.0 - smoothstep(250.0, 800.0, foamLength);
   ret.veil = 0.4*share*(1.0-seen);
@@ -316,8 +314,10 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
       const float speed  = swellSpeed(i);
       const float period = 2.0*M_PI/speed;
       const float count  = round(seaPeriod/period);
-      // whole numbers when a crest passes
-      const float x      = (time*speed - dot(dir,bent)*(2.0*M_PI/swellLength[i]))/(2.0*M_PI) + jag;
+      // Whole numbers when a crest passes. These are the crests of windSwell, but straight: it bends them by how
+      // far away they are seen, and foam that moved with every step of the camera would be worse than foam that
+      // lies a little off its crest in the distance
+      const float x      = (time*speed - dot(dir,pos)*(2.0*M_PI/swellLength[i]))/(2.0*M_PI) + jag;
       const float id     = floor(x);
       const float phase  = x-id;
       const vec2  cell   = vec2(dot(pos, vec2(-dir.y,dir.x))/1600.0, dot(pos,dir)/4500.0) + vec2(float(i)*31.7);

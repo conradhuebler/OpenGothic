@@ -131,8 +131,8 @@ float foamThickness(float cover, float lay, vec2 at, float minLength, vec3 pos) 
   // Thick in the middle of a patch, thin where it is about to open. The froth piles up between the places where
   // the bubbles burst, in ridges and clumps, and is heaped unevenly beyond that
   const float ridge = 1.0 - 0.6*hole0 - 0.3*hole1 - 0.1*hole2;
-  const float heap  = clamp(0.20 + 0.16*dome + 0.30*smoothstep(0.1, 0.9, dense) + 0.30*ridge + (0.5*n3 + 0.3*n4)*FOAM_LOD(9.1) +
-                            0.35*n2*FOAM_LOD(3.7) + 0.35*n1*FOAM_LOD(1.3), 0.12, 1.0);
+  const float heap  = clamp(0.12 + 0.14*dome + 0.26*smoothstep(0.1, 0.9, dense) + 0.30*ridge + (0.5*n3 + 0.3*n4)*FOAM_LOD(9.1) +
+                            0.40*n2*FOAM_LOD(3.7) + 0.45*n1*FOAM_LOD(1.3) + 0.40*n0*FOAM_LOD(0.45), 0.10, 1.0);
   // Where a pixel holds froth and small holes alike, the rim of the foam is a veil
   // and where it holds whole meshes of the net, what is left of the foam is their average
   const float thick = smoothstep(mix(-0.35, 0.0, FOAM_LOD(0.5)), mix(0.6, 0.3, lodF), dense - holes - 0.12*(1.0 - dome)) * heap;
@@ -169,11 +169,11 @@ vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos) {
   const vec3  up   = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*n.y);
   const vec3  sun  = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(pos));
   // Thin foam has less to scatter with, and the hollows between the heaps get less light
-  const vec3  albedo = vec3(0.93,0.96,0.97) * (0.62 + 0.42*smoothstep(0.0, 0.75, thick));
+  const vec3  albedo = vec3(0.93,0.96,0.97) * (0.58 + 0.47*smoothstep(0.05, 0.9, thick));
   // Wet bubbles glint
   const vec3  view  = normalize(pos - scene.camPos);
   const float glint = pow(max(dot(reflect(view, n), scene.lightDir), 0.0), 48.0) * 0.5 * fine * smoothstep(0.1, 0.5, thick);
-  return vec4(((up + sun)*albedo + scene.lightColor*(glint*cloudSunLocal(pos))) * scene.exposure, 1.0 - exp(-6.0*thick));
+  return vec4(((up + sun)*albedo + scene.lightColor*(glint*cloudSunLocal(pos))) * scene.exposure, 1.0 - exp(-5.0*thick));
   }
 
 // Under foam that has just been made, the water is full of small bubbles and looks milky green. water: its colour
