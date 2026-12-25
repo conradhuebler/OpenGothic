@@ -1,0 +1,21 @@
+#version 450
+
+// Random values for the noise of fire.frag and fire_sim.comp, made once: a block that repeats in all directions
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(binding = 0, rgba8) uniform writeonly image3D result;
+
+void main() {
+  const uvec3 q = gl_GlobalInvocationID;
+  if(any(greaterThanEqual(ivec3(q), imageSize(result))))
+    return;
+  uint h = q.x*73856093u ^ q.y*19349663u ^ q.z*83492791u;
+  vec4 ret;
+  for(int i=0; i<4; ++i) {
+    h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
+    ret[i] = float(h & 0xFFFFu)*(1.0/65535.0);
+    h += 0x9e3779b9u;
+    }
+  imageStore(result, ivec3(q), ret);
+  }

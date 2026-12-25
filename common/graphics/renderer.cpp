@@ -190,6 +190,7 @@ void Renderer::setupSettings() {
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
   settings.lowFog             = Gothic::settingsGetI("PATCHES","groundFog")>0 || Gothic::settingsGetI("PATCHES","lowClouds")>0;
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
+  settings.realFire           = std::clamp(Gothic::settingsGetI("PATCHES","realFire"),0,2);
 #if !defined(__ANDROID__)
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
   settings.sunShafts          = settings.sunRays>0;
@@ -608,6 +609,10 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
     heatHaze.clear();
+  if(auto world = Gothic::inst().world(); world!=nullptr && settings.realFire>0 && !camera.isInWater() &&
+     !settings.pathTraceEnabled && Resources::device().properties().hasSamplerFormat(zBufferFormat))
+    realFire.update(*world, wview, camera.originLwc(), settings.realFire); else
+    realFire.clear(&wview);
   if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater())
     windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows, hasRealRooms()); else
     windowGlass.clear();
@@ -1096,6 +1101,8 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
     hud(cmd);
     }
+
+  drawFire(cmd, fId, wview);
 
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}});
   drawReflections(cmd, wview, camera.isInWater());
@@ -1635,6 +1642,131 @@ void Renderer::drawHeatHaze(Encoder<CommandBuffer>& cmd, uint8_t fId, const Worl
   cmd.setBinding(2, scene,   Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(3, zbuffer, Sampler::nearest (ClampMode::ClampToEdge));
   cmd.setPipeline(shaders.heatHaze);
+  cmd.draw(nullptr, 0, 36, 0, src.size());
+  }
+
+void Renderer::stepFire(Encoder<CommandBuffer>& cmd, size_t id) {
+  const auto& s = realFire.sim[id];
+  auto&       g = fire.grid[id];
+
+  const uint32_t w = RealFire::GridX, h = RealFire::GridY, d = RealFire::GridZ;
+  for(int i=0; i<2; ++i) {
+    usesImage3d(g.velocity[i], TextureFormat::RGBA16F, w, h, d);
+    usesImage3d(g.heat[i],     TextureFormat::RGBA16F, w, h, d);
+    usesImage3d(g.pressure[i], TextureFormat::R32F,    w, h, d);
+    }
+  usesImage3d(g.aux, TextureFormat::RGBA16F, w, h, d);
+
+  struct Push {
+    Vec4     shiftDt;
+    Vec4     windCell;
+    Vec4     source;
+    Vec4     gas;
+    Vec4     shape;
+    } push;
+  const Vec3 shift = s.shift*(1.f/s.cell);
+  push.shiftDt  = Vec4(shift.x, shift.y, shift.z, realFire.dt);
+  push.windCell = Vec4(s.wind.x, s.wind.y, s.wind.z, s.cell);
+  push.source   = Vec4(s.source.x, s.source.y, s.source.z, s.radius);
+  push.gas      = Vec4(s.buoyancy, s.cooling, s.speed, realFire.time + float(id)*17.3f);
+  push.shape    = Vec4(s.reset ? 1.f : 0.f, s.confinement, s.patchy, s.spots);
+
+  const auto    smp = Sampler::bilinear(ClampMode::ClampToEdge);
+  const uint8_t a   = g.now, b = uint8_t(1-g.now);
+
+  cmd.setBinding(0, g.velocity[a], smp);
+  cmd.setBinding(1, g.heat[a],     smp);
+  cmd.setBinding(2, fire.noise,    Sampler::bilinear());
+  cmd.setBinding(3, g.velocity[b]);
+  cmd.setBinding(4, g.heat[b]);
+  cmd.setPushData(push);
+  cmd.setPipeline(shaders.fireAdvect);
+  cmd.dispatchThreads(w, h, d);
+
+  cmd.setBinding(0, g.velocity[b], smp);
+  cmd.setBinding(1, g.aux);
+  cmd.setPushData(push);
+  cmd.setPipeline(shaders.fireCurl);
+  cmd.dispatchThreads(w, h, d);
+
+  cmd.setBinding(0, g.velocity[b], smp);
+  cmd.setBinding(1, g.aux,         smp);
+  cmd.setBinding(2, g.heat[b],     smp);
+  cmd.setBinding(3, g.velocity[a]);
+  cmd.setPushData(push);
+  cmd.setPipeline(shaders.fireForce);
+  cmd.dispatchThreads(w, h, d);
+
+  cmd.setBinding(0, g.velocity[a], smp);
+  cmd.setBinding(1, g.aux);
+  cmd.setPushData(push);
+  cmd.setPipeline(shaders.fireDiverge);
+  cmd.dispatchThreads(w, h, d);
+
+  // the pressure of the step before is a good start; an even number of rounds ends where it began
+  const int rounds = 16;
+  for(int i=0; i<rounds; ++i) {
+    push.shape.x = (s.reset && i==0) ? 1.f : 0.f;
+    cmd.setBinding(0, g.aux,             smp);
+    cmd.setBinding(1, g.pressure[i%2],   smp);
+    cmd.setBinding(2, g.pressure[1-i%2]);
+    cmd.setPushData(push);
+    cmd.setPipeline(shaders.fireJacobi);
+    cmd.dispatchThreads(w, h, d);
+    }
+
+  cmd.setBinding(0, g.velocity[a], smp);
+  cmd.setBinding(1, g.pressure[0], smp);
+  cmd.setBinding(2, g.velocity[b]);
+  cmd.setPushData(push);
+  cmd.setPipeline(shaders.fireProject);
+  cmd.dispatchThreads(w, h, d);
+  g.now = b;
+  }
+
+void Renderer::drawFire(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldView& wview) {
+  auto& src = realFire.instances;
+  if(src.empty())
+    return;
+
+  cmd.setFramebuffer({});
+  auto& noise = usesImage3d(fire.noise, TextureFormat::RGBA8, 64, 64, 64);
+  if(!fire.noiseReady) {
+    cmd.setDebugMarker("Fire noise");
+    cmd.setBinding(0, noise);
+    cmd.setPipeline(shaders.fireNoise);
+    cmd.dispatchThreads(64, 64, 64);
+    fire.noiseReady = true;
+    }
+
+  if(settings.realFire>=2) {
+    cmd.setDebugMarker("Fire flow");
+    for(size_t i=0; i<RealFire::MaxSims; ++i) {
+      // the three textures of the march are bound whether in use or not
+      usesImage3d(fire.grid[i].heat[fire.grid[i].now], TextureFormat::RGBA16F,
+                  RealFire::GridX, RealFire::GridY, RealFire::GridZ);
+      if(realFire.sim[i].active && (realFire.dt>0 || realFire.sim[i].reset))
+        stepFire(cmd, i);
+      }
+    }
+
+  auto& ssbo = fire.instances[fId];
+  if(ssbo.isEmpty())
+    ssbo = Resources::device().ssbo(BufferHeap::Upload, Tempest::Uninitialized, RealFire::MaxFlames*sizeof(RealFire::Instance));
+  ssbo.update(src.data(), 0, src.size()*sizeof(src[0]));
+
+  cmd.setDebugMarker("Fire");
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}});
+  cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, ssbo);
+  cmd.setBinding(2, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(3, noise,   Sampler::bilinear());
+  for(size_t i=0; i<RealFire::MaxSims; ++i) {
+    auto& g = fire.grid[i];
+    // without a grid the noise stands in, no flame reads it
+    cmd.setBinding(4+i, g.heat[g.now].isEmpty() ? noise : g.heat[g.now], Sampler::bilinear(ClampMode::ClampToEdge));
+    }
+  cmd.setPipeline(shaders.fire);
   cmd.draw(nullptr, 0, 36, 0, src.size());
   }
 
@@ -3055,6 +3187,24 @@ void Renderer::freeUnusedImages() {
     }
   if(settings.heatHaze<=0 && !heat.scene.isEmpty())
     Resources::recycle(std::move(heat.scene));
+  if(settings.realFire<1 && !fire.noise.isEmpty()) {
+    Resources::recycle(std::move(fire.noise));
+    fire.noiseReady = false;
+    }
+  if(settings.realFire<2) {
+    for(auto& g:fire.grid) {
+      for(int i=0; i<2; ++i) {
+        if(!g.velocity[i].isEmpty())
+          Resources::recycle(std::move(g.velocity[i]));
+        if(!g.heat[i].isEmpty())
+          Resources::recycle(std::move(g.heat[i]));
+        if(!g.pressure[i].isEmpty())
+          Resources::recycle(std::move(g.pressure[i]));
+        }
+      if(!g.aux.isEmpty())
+        Resources::recycle(std::move(g.aux));
+      }
+    }
   if((!settings.cloudShadowExact || !settings.clouds3d) && !sky.cloudShadow.isEmpty())
     Resources::recycle(std::move(sky.cloudShadow));
   if(!settings.lowFog && !sky.lowFog.isEmpty())

@@ -16,6 +16,7 @@
 #include "grassbend.h"
 #include "footprints.h"
 #include "heathaze.h"
+#include "realfire.h"
 #include "windowglass.h"
 #include "shaders.h"
 #include "fsr2.h"
@@ -147,6 +148,8 @@ class Renderer final {
     void drawLowFog (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawSteam  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawHeatHaze(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview);
+    void drawFire    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview);
+    void stepFire    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, size_t sim);
     void drawTaa          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawFsr2         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview, const Camera& camera, Tempest::Size display);
     void drawDof          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Camera& camera);
@@ -184,6 +187,7 @@ class Renderer final {
     GrassBend                 grassBend;
     Footprints                footprints;
     HeatHaze                  heatHaze;
+    RealFire                  realFire;
     WindowGlass               windowGlass;
     WindowGlass::FigureLayer  windowFigures;
 
@@ -210,6 +214,7 @@ class Renderer final {
       bool           lowFog             = false; // ground fog or low clouds are asked for
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
+      int            realFire           = 0;     // [PATCHES] realFire: 0 sprites, 1 volumes, 2 volumes with simulated flow
       float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none
       bool           realWindows        = false; // [PATCHES] realWindows: painted windows behave as windows
       bool           realRooms          = true;  // [PATCHES] realRooms: they show the room of the level behind, with ray query
@@ -357,6 +362,16 @@ class Renderer final {
       Tempest::Attachment       scene; // the picture without hot air
       Tempest::StorageBuffer    sources[Resources::MaxFramesInFlight];
       } heat;
+
+    struct Fire {
+      Tempest::StorageBuffer     instances[Resources::MaxFramesInFlight];
+      Tempest::StorageImage      noise;
+      bool                       noiseReady = false;
+      struct Grid {
+        Tempest::StorageImage    velocity[2], heat[2], pressure[2], aux;
+        uint8_t                  now = 0; // which of the pairs holds the flow
+        } grid[RealFire::MaxSims];
+      } fire;
 
     struct Smaa {
       Tempest::Attachment       color, edges, weights;

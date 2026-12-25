@@ -1,0 +1,167 @@
+#version 450
+
+#extension GL_GOOGLE_include_directive : enable
+
+// Flow of the hot gas of one flame on a small grid, one step per frame and one pass per variant:
+//   ADVECT  velocity and heat move along the flow (semi-Lagrangian, J. Stam, "Stable Fluids", SIGGRAPH 1999,
+//           doi:10.1145/311535.311548); the foot of the flame feeds gas and heat
+//   CURL    rotation of the flow
+//   FORCE   hot gas rises, and vorticity confinement gives back the eddies that the grid smooths away (R. Fedkiw,
+//           J. Stam, H. W. Jensen, "Visual Simulation of Smoke", SIGGRAPH 2001, doi:10.1145/383259.383260)
+//   DIVERGE, JACOBI, PROJECT  make the flow free of sources, as Stam does, with an open border
+// Velocities are cm per second against the ground. The grid moves with its flame: `shift` is how far, so that the gas
+// stays behind a flame that is carried, and the air that is not in the grid moves with the wind.
+
+#include "fire/fire.glsl"
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(push_constant, std140) uniform Push {
+  vec4 shiftDt;  // xyz: cells the grid has moved, w: seconds of the step
+  vec4 windCell; // xyz: wind, cm per second, w: cm per cell
+  vec4 source;   // xyz: foot of the flame in cells, w: radius of the source in cells
+  vec4 gas;      // x: buoyancy, y: cooling per second, z: speed of the gas at the source, w: time
+  vec4 shape;    // x: 1 to start anew, y: strength of the eddies given back, z: how patchy the gas cools,
+                 // w: a fire burns in separate spots above this value of the noise, 0 for one source that flickers
+  } push;
+
+#if defined(ADVECT)
+layout(binding = 0) uniform sampler3D velocityIn;
+layout(binding = 1) uniform sampler3D heatIn;
+layout(binding = 2) uniform sampler3D noise;
+layout(binding = 3, rgba16f) uniform writeonly image3D velocityOut;
+layout(binding = 4, rgba16f) uniform writeonly image3D heatOut;
+#elif defined(CURL)
+layout(binding = 0) uniform sampler3D velocityIn;
+layout(binding = 1, rgba16f) uniform writeonly image3D auxOut;
+#elif defined(FORCE)
+layout(binding = 0) uniform sampler3D velocityIn;
+layout(binding = 1) uniform sampler3D auxIn;
+layout(binding = 2) uniform sampler3D heatIn;
+layout(binding = 3, rgba16f) uniform writeonly image3D velocityOut;
+#elif defined(DIVERGE)
+layout(binding = 0) uniform sampler3D velocityIn;
+layout(binding = 1, rgba16f) uniform writeonly image3D auxOut;
+#elif defined(JACOBI)
+layout(binding = 0) uniform sampler3D auxIn;
+layout(binding = 1) uniform sampler3D pressureIn;
+layout(binding = 2, r32f) uniform writeonly image3D pressureOut;
+#elif defined(PROJECT)
+layout(binding = 0) uniform sampler3D velocityIn;
+layout(binding = 1) uniform sampler3D pressureIn;
+layout(binding = 2, rgba16f) uniform writeonly image3D velocityOut;
+#endif
+
+ivec3 inside(ivec3 p) {
+  return clamp(p, ivec3(0), FireGrid - 1);
+  }
+
+void main() {
+  const ivec3 at = ivec3(gl_GlobalInvocationID);
+  if(any(greaterThanEqual(at, FireGrid)))
+    return;
+  const float dt   = push.shiftDt.w;
+  const float cell = push.windCell.w;
+
+#if defined(ADVECT)
+  vec3  vel  = push.windCell.xyz;
+  float heat = 0.0;
+  if(push.shape.x==0.0) {
+    const vec3 pos  = vec3(at) + 0.5 + push.shiftDt.xyz; // where this cell was before the box moved
+    const vec3 here = all(greaterThan(pos, vec3(0.0))) && all(lessThan(pos, vec3(FireGrid))) ?
+                      textureLod(velocityIn, pos/vec3(FireGrid), 0.0).xyz : push.windCell.xyz;
+    const vec3 back = pos - here*(dt/cell);
+    if(all(greaterThan(back, vec3(0.0))) && all(lessThan(back, vec3(FireGrid)))) {
+      vel  = textureLod(velocityIn, back/vec3(FireGrid), 0.0).xyz;
+      heat = textureLod(heatIn,     back/vec3(FireGrid), 0.0).r;
+      }
+    }
+  // cooled unevenly, by the cold air that the flame draws in: that tears it into tongues
+  const vec3  cq    = vec3(at)*0.27 + vec3(0.0, -push.gas.w*9.0, -push.gas.w*1.3);
+  const float patchy = max((textureLod(noise, cq/64.0, 0.0).a - 0.5)*push.shape.z + 1.0, 0.0);
+  heat *= exp(-0.35*push.gas.y*dt);
+  heat  = max(heat - 0.65*push.gas.y*dt*patchy, 0.0);
+
+  // the source flickers, and so the flame never rises the same way twice
+  const vec3  d = (vec3(at) + 0.5 - push.source.xyz)*vec3(1.0, 1.7, 1.0);
+  const float m = 1.0 - smoothstep(0.55, 1.05, length(d)/push.source.w);
+  if(m>0.0) {
+    const vec3 q = vec3(at)*0.19 + vec3(0.0, -push.gas.w*5.0, push.gas.w*0.7);
+    const vec4 n = textureLod(noise, q/64.0, 0.0);
+    const vec4 k = textureLod(noise, (q*2.3 + 17.0)/64.0, 0.0);
+    float burn;
+    if(push.shape.w>0.0) {
+      // the places where wood burns wander slowly, each sends up a tongue of its own
+      const vec3  sq = vec3(at)*vec3(0.23, 0.05, 0.23) + vec3(0.0, push.gas.w*1.1, 0.0);
+      const float sp = textureLod(noise, sq/64.0, 0.0).r + 0.35*(k.r - 0.5);
+      burn   = smoothstep(push.shape.w, push.shape.w + 0.19, sp);
+      vel.y *= 1.0 - 0.5*m*(1.0 - burn);
+      } else {
+      burn = clamp(4.0*n.r - 1.5 + 0.5*k.r, 0.0, 1.0);
+      }
+    heat  = max(heat, m*burn*1.1);
+    vel.y = mix(vel.y, push.gas.z, m*0.5);
+    vel.xz += (vec2(n.g, n.b) - 0.5)*(2.6*push.gas.z*m*min(dt*30.0, 1.0));
+    }
+  imageStore(velocityOut, at, vec4(vel, 0.0));
+  imageStore(heatOut,     at, vec4(heat));
+
+#elif defined(CURL)
+  const vec3 xm = texelFetch(velocityIn, inside(at - ivec3(1,0,0)), 0).xyz;
+  const vec3 xp = texelFetch(velocityIn, inside(at + ivec3(1,0,0)), 0).xyz;
+  const vec3 ym = texelFetch(velocityIn, inside(at - ivec3(0,1,0)), 0).xyz;
+  const vec3 yp = texelFetch(velocityIn, inside(at + ivec3(0,1,0)), 0).xyz;
+  const vec3 zm = texelFetch(velocityIn, inside(at - ivec3(0,0,1)), 0).xyz;
+  const vec3 zp = texelFetch(velocityIn, inside(at + ivec3(0,0,1)), 0).xyz;
+  const vec3 w  = vec3((yp.z - ym.z) - (zp.y - zm.y),
+                       (zp.x - zm.x) - (xp.z - xm.z),
+                       (xp.y - xm.y) - (yp.x - ym.x))*(0.5/cell);
+  imageStore(auxOut, at, vec4(w, length(w)));
+
+#elif defined(FORCE)
+  vec3        vel  = texelFetch(velocityIn, at, 0).xyz;
+  const float heat = texelFetch(heatIn, at, 0).r;
+  const vec3  w    = texelFetch(auxIn, at, 0).xyz;
+  const vec3  grad = vec3(texelFetch(auxIn, inside(at + ivec3(1,0,0)), 0).w - texelFetch(auxIn, inside(at - ivec3(1,0,0)), 0).w,
+                          texelFetch(auxIn, inside(at + ivec3(0,1,0)), 0).w - texelFetch(auxIn, inside(at - ivec3(0,1,0)), 0).w,
+                          texelFetch(auxIn, inside(at + ivec3(0,0,1)), 0).w - texelFetch(auxIn, inside(at - ivec3(0,0,1)), 0).w);
+  const float len = length(grad);
+  if(len>1e-4)
+    vel += cross(grad/len, w)*(push.shape.y*cell*dt);
+  vel.y += push.gas.x*heat*dt;
+  // gas that has cooled goes with the air again
+  vel = mix(vel, push.windCell.xyz, clamp(dt*2.0*(1.0 - heat), 0.0, 1.0));
+  imageStore(velocityOut, at, vec4(clamp(vel, vec3(-600.0), vec3(600.0)), 0.0));
+
+#elif defined(DIVERGE)
+  const float div = texelFetch(velocityIn, inside(at + ivec3(1,0,0)), 0).x - texelFetch(velocityIn, inside(at - ivec3(1,0,0)), 0).x +
+                    texelFetch(velocityIn, inside(at + ivec3(0,1,0)), 0).y - texelFetch(velocityIn, inside(at - ivec3(0,1,0)), 0).y +
+                    texelFetch(velocityIn, inside(at + ivec3(0,0,1)), 0).z - texelFetch(velocityIn, inside(at - ivec3(0,0,1)), 0).z;
+  imageStore(auxOut, at, vec4(0.5*div));
+
+#elif defined(JACOBI)
+  float sum = 0.0;
+  if(push.shape.x==0.0) {
+    // outside the grid the pressure is that of the free air
+    for(int a=0; a<3; ++a)
+      for(int s=-1; s<=1; s+=2) {
+        ivec3 p = at;
+        p[a] += s;
+        if(p[a]>=0 && p[a]<FireGrid[a])
+          sum += texelFetch(pressureIn, p, 0).r;
+        }
+    }
+  imageStore(pressureOut, at, vec4((sum - texelFetch(auxIn, at, 0).r)/6.0));
+
+#elif defined(PROJECT)
+  float p[6];
+  for(int i=0; i<6; ++i) {
+    ivec3 q = at;
+    q[i/2] += (i%2)*2 - 1;
+    p[i] = (q[i/2]>=0 && q[i/2]<FireGrid[i/2]) ? texelFetch(pressureIn, q, 0).r : 0.0;
+    }
+  vec3 vel = texelFetch(velocityIn, at, 0).xyz;
+  vel -= 0.5*vec3(p[1] - p[0], p[3] - p[2], p[5] - p[4]);
+  imageStore(velocityOut, at, vec4(vel, 0.0));
+#endif
+  }

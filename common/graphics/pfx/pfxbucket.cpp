@@ -52,6 +52,7 @@ PfxBucket::PfxBucket(const ParticleFx &decl, PfxObjects& parent, const SceneGlob
     blockSize=1;
   if(!decl.isDecal())
     classify(decl.dbgName);
+  classifyFlame(decl.dbgName);
 
   for(size_t i=0; i<Resources::MaxFramesInFlight; ++i) {
     auto& item = this->item[i];
@@ -101,6 +102,7 @@ size_t PfxBucket::allocBlock() {
       block[i].allocated = true;
       block[i].timeTotal = 0;
       block[i].wind      = 0;
+      block[i].share     = 1;
       return i;
       }
     }
@@ -137,6 +139,7 @@ PfxBucket::Block& PfxBucket::getBlock(ImplEmitter &e) {
     e.block = allocBlock();
     auto& p = block[e.block];
     p.pos   = e.pos;
+    p.share = e.share;
     }
   return block[e.block];
   }
@@ -149,7 +152,8 @@ size_t PfxBucket::allocEmitter() {
   for(size_t i=0; i<impl.size(); ++i) {
     auto& b = impl[i];
     if(b.st==S_Free) {
-      b.st = S_Inactive;
+      b.st    = S_Inactive;
+      b.share = 1;
       return i;
       }
     }
@@ -511,6 +515,74 @@ void PfxBucket::hotEmitters(const Vec3& camera, float maxDist, std::vector<PfxOb
     }
   }
 
+// The flames of torches, camp fires and candles of the game, by the names of their effects. Spells, burning people,
+// coal and coloured fire keep their sprites
+void PfxBucket::classifyFlame(std::string_view name) {
+  std::string n(name);
+  for(auto& c:n)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  if(n.ends_with(".PFX"))
+    n.resize(n.size()-4);
+  auto set = [this](PfxObjects::FlameKind k, float radius, float height) {
+    flameKind   = k;
+    flameRadius = radius;
+    flameHeight = height;
+    };
+  if(decl.isDecal()) {
+    // the animated flame of candles
+    if(n.starts_with("FIRE_COMPLETE") && decl.visSizeStart.y>0 && decl.visSizeStart.y<60.f)
+      set(PfxObjects::FlameKind::Candle, 0.2f*decl.visSizeStart.x, 0.6f*decl.visSizeStart.y);
+    return;
+    }
+  if(n=="TORCH" || n=="FIRE_MEDIUM")
+    set(PfxObjects::FlameKind::Torch, 11.f, 52.f);
+  else if(n=="FIRE")
+    set(PfxObjects::FlameKind::Fire, 34.f, 120.f);
+  else if(n=="FIRE_HOT")
+    set(PfxObjects::FlameKind::Fire, 40.f, 135.f);
+  }
+
+void PfxBucket::flames(const Vec3& camera, float maxDist, std::vector<PfxObjects::Flame>& out) {
+  if(flameKind==PfxObjects::FlameKind::None)
+    return;
+  for(size_t i=0; i<impl.size(); ++i) {
+    auto& e = impl[i];
+    if(e.st==S_Free || e.block==size_t(-1) || (e.pos-camera).quadLength()>maxDist*maxDist)
+      continue;
+    const float full = decl.isDecal() ? (block[e.block].count>0 ? 1.f : 0.f)
+                                      : std::min(1.f, float(block[e.block].count)/(0.4f*float(blockSize)));
+    if(full<=0)
+      continue;
+    PfxObjects::Flame f;
+    f.pos    = e.pos + e.direction[1]*decl.shpOffsetVec.y;
+    f.radius = flameRadius;
+    f.height = flameHeight;
+    f.full   = full;
+    f.kind   = flameKind;
+    f.bucket = this;
+    f.index  = i;
+    f.id     = (uint64_t(reinterpret_cast<uintptr_t>(this))<<12) ^ uint64_t(i);
+    out.push_back(f);
+    }
+  }
+
+void PfxBucket::setFlameShare(size_t emitter, float share) {
+  auto& e = impl[emitter];
+  if(e.share==share)
+    return;
+  e.share = share;
+  if(e.block!=size_t(-1))
+    block[e.block].share = share;
+  if(decl.isDecal())
+    for(size_t i=0; i<Resources::MaxFramesInFlight; ++i)
+      forceUpdate[i] = true; // uploaded only when told to
+  }
+
+void PfxBucket::resetFlameShares() {
+  for(size_t i=0; i<impl.size(); ++i)
+    setFlameShare(i, 1.f);
+  }
+
 void PfxBucket::tickWind(Block& p, ImplEmitter& emitter, float storm, float gustPhase) {
   if(emitter.windExposure<0 || (emitter.windAt-emitter.pos).quadLength()>100.f*100.f) {
     auto* world = Gothic::inst().world();
@@ -653,7 +725,7 @@ void PfxBucket::buildSsbo() {
       ParState& ps = particles[pId+p.offset];
       auto&     px = pfxCpu   [pId+p.offset];
 
-      if(ps.life==0) {
+      if(ps.life==0 || p.share<=0) {
         px.size = Vec3();
         continue;
         }
@@ -662,7 +734,7 @@ void PfxBucket::buildSsbo() {
       const Vec3  cl    = colorS*(1.f-a)        + colorE*a;
       //const float clA   = visAlphaStart*(1.f-a) + visAlphaEnd*a;
       //NOTE: particles even with harsh transition, appear to have some fade in/out anyway in bvanilla game
-      const float clA   = (std::min(a, 0.1f)/0.1f)*visAlphaStart*(1.f-a) + (std::min(1.f-a, 0.1f)/0.1f)*visAlphaEnd*a;
+      const float clA   = ((std::min(a, 0.1f)/0.1f)*visAlphaStart*(1.f-a) + (std::min(1.f-a, 0.1f)/0.1f)*visAlphaEnd*a)*p.share;
 
       const float scale = 1.f*(1.f-a) + a*visSizeEndScale;
       const float szX   = visSizeStart.x*scale;

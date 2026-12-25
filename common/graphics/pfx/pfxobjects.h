@@ -38,6 +38,30 @@ class PfxObjects final {
       };
     void       hotEmitters(const Tempest::Vec3& camera, float maxDist, std::vector<Hot>& out) const;
 
+
+    // Flames that RealFire can draw itself: torches, camp fires and candles that burn within maxDist. Their sprites
+    // stay as they are until setFlameShare says otherwise
+    enum class FlameKind : uint8_t {
+      None,
+      Candle,
+      Torch,
+      Fire,
+      };
+    struct Flame {
+      Tempest::Vec3 pos;                 // of the emitter
+      float         radius = 0;          // cm, of the flame
+      float         height = 0;          // cm
+      float         full   = 0;          // 0..1: a flame that starts or dies has few particles
+      FlameKind     kind   = FlameKind::None;
+      PfxBucket*    bucket = nullptr;    // until the next preFrameUpdate
+      size_t        index  = 0;
+      uint64_t      id     = 0;          // stays with the emitter
+      };
+    void       flames(const Tempest::Vec3& camera, float maxDist, std::vector<Flame>& out);
+    // part of the sprites of a flame that is left, 0..1
+    void       setFlameShare(const Flame& f, float share);
+    void       resetFlameShares();
+
     void       preFrameUpdate(uint8_t fId);
 
     void       drawGBuffer    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId);

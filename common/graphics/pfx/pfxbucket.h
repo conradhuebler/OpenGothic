@@ -43,6 +43,8 @@ class PfxBucket {
       float         windExposure = -1;
       Tempest::Vec3 windAt       = {};
       std::unique_ptr<PfxEmitter> next;
+      // part of the sprites that is drawn, the rest of the flame is RealFire's
+      float         share = 1;
       };
 
     struct PfxState {
@@ -74,6 +76,11 @@ class PfxBucket {
     // see PfxObjects::hotEmitters
     void                        hotEmitters(const Tempest::Vec3& camera, float maxDist, std::vector<PfxObjects::Hot>& out) const;
 
+    // see PfxObjects::flames
+    void                        flames(const Tempest::Vec3& camera, float maxDist, std::vector<PfxObjects::Flame>& out);
+    void                        setFlameShare(size_t emitter, float share);
+    void                        resetFlameShares();
+
   private:
     enum UboLinkpackage : uint8_t {
       L_Scene    = 0,
@@ -102,6 +109,7 @@ class PfxBucket {
 
       Tempest::Vec3 pos       = {};
       float         wind      = 0; // cm per ms the air moves along +z
+      float         share     = 1; // of ImplEmitter
       };
 
     struct Trail final {
@@ -150,6 +158,7 @@ class PfxBucket {
     void                        tickTrail(ParState& ps, ImplEmitter& emitter, uint64_t dt);
 
     void                        classify(std::string_view name);
+    void                        classifyFlame(std::string_view name);
     void                        tickWind(Block& p, ImplEmitter& emitter, float storm, float gustPhase);
     void                        implTickCommon(uint64_t dt, const Tempest::Vec3& viewPos);
     void                        implTickDecals(uint64_t dt, const Tempest::Vec3& viewPos);
@@ -172,6 +181,10 @@ class PfxBucket {
     float                       windShare  = 0;
     // Hot air over its flames (HeatHaze), by the size of the flame: 0 for none, also for smoke and sparks
     float                       heatPower  = 0;
+    // Flame that RealFire can draw: what it is and its size
+    PfxObjects::FlameKind       flameKind   = PfxObjects::FlameKind::None;
+    float                       flameRadius = 0;
+    float                       flameHeight = 0;
     uint64_t                    maxTrlTime = 0;
     size_t                      blockSize = 0;
 

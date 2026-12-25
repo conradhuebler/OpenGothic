@@ -55,6 +55,23 @@ void PfxObjects::hotEmitters(const Vec3& camera, float maxDist, std::vector<Hot>
     i.hotEmitters(camera, maxDist, out);
   }
 
+void PfxObjects::flames(const Vec3& camera, float maxDist, std::vector<Flame>& out) {
+  std::lock_guard<std::recursive_mutex> guard(sync);
+  for(auto& i:bucket)
+    i.flames(camera, maxDist, out);
+  }
+
+void PfxObjects::setFlameShare(const Flame& f, float share) {
+  std::lock_guard<std::recursive_mutex> guard(sync);
+  f.bucket->setFlameShare(f.index, share);
+  }
+
+void PfxObjects::resetFlameShares() {
+  std::lock_guard<std::recursive_mutex> guard(sync);
+  for(auto& i:bucket)
+    i.resetFlameShares();
+  }
+
 float PfxObjects::range() {
   return viewRage*Gothic::settingsDistanceFactor();
   }

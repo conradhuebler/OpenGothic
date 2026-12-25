@@ -262,7 +262,7 @@ phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the
 ## Moonlight 🤖
 
 With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
-*Mod-Optionen → Licht und Feuer*, starter; percent, 0 to 200, default 100).
+*Mod-Optionen → Tage und Nächte*, starter; percent, 0 to 200, default 100).
 
 - It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
   direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
@@ -319,7 +319,7 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 ## Heat haze and wind on flames 🤖
 
 Hot air rises over fires and what lies behind it wavers; outdoors the wind of the weather bends flames, smoke, sparks
-and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Licht und Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
+and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
 The wind on flames has no switch of its own: it follows the weather (`weather`, `windStrength`).
 
 - **Where:** over the flames of particle effects (camp fires, hearths, forges, torches, coal, and the flames of
