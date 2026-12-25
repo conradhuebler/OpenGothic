@@ -402,3 +402,6 @@ gesehen). **Nicht getestet.**
 
 Sprinten liegt auf der linken Umschalttaste, das Gehen dafür auf der rechten; abschaltbar unter *Bewegung*. **Nicht
 getestet.**
+
+Fackeln bei Nacht im Spiel gesehen (vom Nutzer, 26.12.2026): Fellan lief nachts mit Fackel von der Stadt zu Sekobs
+Hof und war unterwegs weithin zu verfolgen. Die übrigen Fackelregeln sind damit nicht geprüft.
