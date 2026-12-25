@@ -600,6 +600,9 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     grassBend.update(*world, camera.originLwc(), world->tickCount()); else
     grassBend.clear();
   wview.setGrassBend(grassBend.point, grassBend.count);
+  if(auto world = Gothic::inst().world(); world!=nullptr && isHailLying() && Gothic::settingsGetI("PATCHES","footprints")!=0)
+    footprints.update(*world, camera.originLwc(), world->tickCount(), Gothic::inst().gameSession()->weather().hailFall()); else
+    footprints.clear();
   if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
     heatHaze.clear();
@@ -1014,6 +1017,8 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   buildHiZ(cmd);
 
   wview.visibilityPass(cmd, 1);
+  if(isLandWet())
+    footprints.prepare(fId);
   drawGBuffer(cmd, fId, wview);
   drawWetSurface(cmd, wview);
 
@@ -2688,6 +2693,7 @@ void Renderer::drawWetSurface(Encoder<CommandBuffer>& cmd, const WorldView& wvie
   cmd.setBinding(1, gbufNormal, Sampler::nearest());
   cmd.setBinding(2, zbuffer,    Sampler::nearest());
   cmd.setBinding(3, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(4, footprints.buffer());
   cmd.setPipeline(shaders.wetSurface);
   cmd.draw(nullptr, 0, 3);
   if(isHailLying()) {
@@ -2729,6 +2735,7 @@ void Renderer::drawWetReflection(Encoder<CommandBuffer>& cmd, const WorldView& w
   else {
     cmd.setBinding(7, Resources::fallbackTexture(), Sampler::nearest());
     }
+  cmd.setBinding(8, footprints.buffer());
   cmd.setPushData(push);
   cmd.setPipeline(settings.zEnvMappingEnabled ? shaders.wetReflectionSSR : shaders.wetReflection);
   cmd.draw(nullptr, 0, 3);

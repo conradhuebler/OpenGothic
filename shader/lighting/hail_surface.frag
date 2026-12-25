@@ -20,6 +20,7 @@ layout(binding = 3) uniform sampler2D  roofMap;
 // the colours of the g-buffer go this far towards white; alpha stays zero, it holds flags there
 layout(location = 0) out vec4 outColor;
 
+#define HAIL_PRINT_BINDING 4
 #include "lighting/hail.glsl"
 
 void main() {

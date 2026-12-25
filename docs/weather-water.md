@@ -145,7 +145,7 @@ Aprilschauer bleibt als dünne weiße Schicht liegen.
 - **Nicht geprüft:** von Menschen; das Glitzern (in keinem Bild schien die Sonne nah auf Körner); Schwimmen oder
   Flimmern in Bewegung (nur Standbilder); TAA/FSR; Höhlen; Nachrechnen nach Laden und Schlafen; Schalter aus (nur als
   Zeitmessung); Wüstenwelten; Velaya und andere Mods; ältere Grafikkarten; Android; Pfadtracing (dort keine Schicht).
-- **Grenzen:** Die Schicht hat keine Höhe und keine Trittspuren. Gegenstände, die Figuren tragen, können weiß werden.
+- **Grenzen:** Die Schicht hat keine Höhe (Trittspuren siehe *Spuren im Graupel*). Gegenstände, die Figuren tragen, können weiß werden.
   Was Objekt statt Weltmesh ist (Zelte), gilt nicht als Dach. Sie schmilzt überall gleich schnell, auch im Schatten.
 
 ## Nasse Pflanzen 🤖
@@ -556,3 +556,28 @@ getestet.**
 
 Am Rand überdachter Flächen lag die Schicht mit scharfer Kante. Jetzt wird die Dachkarte im Umkreis von gut einem Meter
 befragt (mit verrauschten Orten), und zum Dach hin löst sich die Schicht in Flecken auf. **Nicht getestet.**
+
+## Spuren im Graupel 🤖
+
+`[PATCHES] footprints` (an; Menü *Mod-Optionen → Wind und Nässe*, Starter). Menschen und Tiere, die durch liegenden
+Graupel gehen, hinterlassen Spuren: Der Grund kommt durch, ist dunkler als sonst (am stärksten unter der Kante auf der
+Sonnenseite), darum ein schmaler Saum aus hochgedrückten Körnern. Stiefel bei Menschen, Orks und Skeletten, Pfoten mit
+Zehen bei allem anderen, Größe nach der Höhe des Beckens.
+
+- **Wo die Schritte herkommen:** aus den Fußknochen (bei Vierbeinern auch den Vorderpfoten): Ein Fuß, der nach dem
+  Schwung wieder langsamer ist als der Körper, ist aufgesetzt. Nur im Umkreis von 30 m um die Kamera, nicht in der Luft,
+  beim Fallen oder Schwimmen. Was keine Fußknochen hat (Sumpfhai, Sumpfdrohne) oder fliegt, und Fleischwanzen, hinterlassen nichts.
+- **Unter Dächern und im Wasser** gibt es keine Schicht und damit keine sichtbare Spur.
+- **Vergehen:** nach zweieinhalb bis dreieinhalb Minuten, früher, wenn neuer Graupel sie füllt (ein Drittel einer vollen
+  Decke genügt), und mit der schmelzenden Schicht. Sie werden nicht gespeichert.
+- **Technik:** `common/graphics/footprints.cpp` merkt sich die Spuren in einem Raster von 128 × 128 Zellen zu 50 cm mit
+  je sechs Plätzen, das sich alle 64 m wiederholt; `shader/lighting/hail.glsl` liest je Bildpunkt eine Zelle. Kein
+  Scrollen, keine Textur.
+- **Kosten:** Ohne Graupel wird nichts verfolgt und außer einem leeren Puffer von wenigen Byte nichts angelegt. Mit
+  Spuren 3 MB je Bild im Flug. Rechenzeit **nicht gemessen**.
+- **Nicht getestet:** nichts davon wurde im Spielfenster gesehen oder von Menschen geprüft. Geprüft ist nur, dass es
+  übersetzt, dass die Tests des Starters laufen und (mit ZenKit gelesen) dass die Skelette der Tiere des Hauptspiels die
+  benutzten Fußknochen haben. Offen: ob die Schritterkennung bei allen Gangarten trifft, Aussehen und Größe der
+  Abdrücke, Mods mit eigenen Tieren.
+- **Grenzen:** keine Höhe (kein Tiefschnee), keine Schleifspuren von Liegenden; wer außerhalb der 30 m geht, hinterlässt
+  nichts, auch wenn man später hinkommt.

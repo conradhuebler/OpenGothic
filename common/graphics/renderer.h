@@ -14,6 +14,7 @@
 
 #include "worldview.h"
 #include "grassbend.h"
+#include "footprints.h"
 #include "heathaze.h"
 #include "windowglass.h"
 #include "shaders.h"
@@ -181,6 +182,7 @@ class Renderer final {
     void togglePathtrace();
 
     GrassBend                 grassBend;
+    Footprints                footprints;
     HeatHaze                  heatHaze;
     WindowGlass               windowGlass;
     WindowGlass::FigureLayer  windowFigures;

@@ -58,6 +58,7 @@ const QVector<Default>& Options::patches() {
     {"grassBend",      true },
     {"wetness",        true },
     {"hailLayer",      true },
+    {"footprints",     true },
     {"realWindows",    false},
     {"smoothAnims",    true },
     {"footIk",         true },
@@ -293,6 +294,7 @@ const QVector<Page>& Options::pages() {
         {"wetness",         Kind::Switch, T("Nasses Land"), T("Regen macht das Land dunkel und glänzend, mit Pfützen.")},
         {"wetnessStrength", Kind::Range,  T("Stärke der Nässe"), T("Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen."), "wetness", steps(0,200,10), T(" %")},
         {"hailLayer",       Kind::Switch, T("Liegender Graupel"), T("Graupel bleibt als dünne weiße Schicht liegen, bis er schmilzt.")},
+        {"footprints",      Kind::Switch, T("Spuren im Graupel"), T("Figuren und Tiere hinterlassen ihre Spuren im liegenden Graupel."), "hailLayer"},
         {"steam",           Kind::Range,  T("Dampfendes Land"), T("Nasses Land dampft nachmittags in warmer Sonne; 0 für keinen Dampf."), nullptr, steps(0,200,10), T(" %")},
         }},
       {T("Wetterhäufigkeit"), {

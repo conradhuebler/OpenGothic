@@ -307,6 +307,7 @@ void Weather::soak(float sec, float rain, float hail, float clouds, float wind, 
   // two in the sun, and rain takes it away sooner. What melts wets the ground and fills the puddles
   if(hail>0.05f) {
     hailNow = std::min(hailNow + sec*hail/45.f, 1.f);
+    hailFallen += sec*hail/45.f;
     }
   else if(hailNow>0.f) {
     const float melt = std::min(sec*(1.f + 1.5f*sun + rain)/300.f, hailNow);

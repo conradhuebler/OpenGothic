@@ -73,6 +73,7 @@ PATCHES = {
     "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
     "wetness": "Grafik: Regen macht das Land nass, mit Pfützen (nicht unter Dächern)",
     "hailLayer": "Wetter: Graupel aus Aprilschauern bleibt als dünne weiße Schicht liegen, bis er schmilzt",
+    "footprints": "Wetter: Figuren und Tiere hinterlassen Spuren im Graupel",
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
@@ -127,7 +128,7 @@ GROUPS = {
     "Fenster und Relief": ["realWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
-    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer"],
+    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints"],
     "Wetter": ["weather"],
 }
 

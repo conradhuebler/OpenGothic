@@ -318,6 +318,8 @@ const Entry entries[] = {
   {"How dark and glossy wet land gets and how large the puddles grow.", "Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen.", nullptr, nullptr},
   {"Lying hail", "Liegender Graupel", nullptr, nullptr},
   {"Graupel stays as a thin white layer until it melts.", "Graupel bleibt als dünne weiße Schicht liegen, bis er schmilzt.", nullptr, nullptr},
+  {"Prints in the hail", "Spuren im Graupel", nullptr, nullptr},
+  {"Characters and animals leave their footprints in lying graupel.", "Figuren und Tiere hinterlassen ihre Spuren im liegenden Graupel.", nullptr, nullptr},
   {"Steaming land", "Dampfendes Land", nullptr, nullptr},
   {"Wet land steams in warm sunshine after noon; 0 for none.", "Nasses Land dampft nachmittags in warmer Sonne; 0 für keinen Dampf.", nullptr, nullptr},
   {"Fog density", "Nebeldichte", nullptr, nullptr},
