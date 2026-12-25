@@ -61,6 +61,10 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 - Taste `M` bricht das Intro ab (Funktion der Mod).
 - Sterbelaut von Velaya klang männlich (gemeldet, Stand nicht vermerkt).
+- Der „Irre“ (`VEL_21_IRRER`) sprach die Heldin beim ersten Mal unsichtbar an, beim nächsten Mal war er zu sehen
+  (gemeldet 25.12.). **Nicht nachgestellt:** Am Wegpunkt `NW_CITY_TO_FOREST_11` wird er gezeichnet. Seine Gespräche sind
+  die der Mod (`DIA_VEL_IRRER_QUATSCHEN`, sechs Orte nacheinander). Vermutung: Die Dialogkamera stand hinter Stamm oder
+  Laub. Gebraucht wird ein Bildschirmfoto oder ein Spielstand kurz davor.
 - Ältere Mod: Ein Teil der Bäume hat keine Windbewegung in den Daten; dafür gibt es eine zuschaltbare Option.
 
 ## Feuer, Rauch und Hitze 🤖
