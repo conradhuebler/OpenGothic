@@ -204,3 +204,112 @@ das Bild ändert:
 - [NVIDIA Vulkan Dos and Don'ts](https://developer.nvidia.com/blog/vulkan-dos-donts/): Barrieren.
 - [ROCm, Atomic operations: histogram](https://rocm.docs.amd.com/projects/HIP/en/latest/tutorial/programming-patterns/atomic_operations_histogram.html):
   viele Atomics auf wenigen Adressen werden nacheinander ausgeführt (nur die Suchzusammenfassung gelesen).
+
+## Zweite Runde (Zweig `kernels2`) 🤖
+
+Gemessen am 25.12.2026 auf derselben RTX 5070 Ti (Treiber 620.85.02, Ryzen 9 9950X3D), alt und neu abwechselnd, je drei
+Läufe, 1920x1080 und 3440x1440 (Fenster 3440x1384). Auf älteren Grafikkarten ist nichts davon gemessen.
+
+### Ergebnis
+
+Die zweite Runde bringt wenig: ohne neue Einstellung bleibt die GPU-Zeit gleich, nur die CPU spart rund 0,2 ms je Bild.
+Mit dem neuen Schalter `cloudsCoarse` (grobe Wolkenschritte) sinkt die GPU-Zeit um 0,1 ms (1920) bis 0,16 ms (3440).
+
+| Änderung | Gewinn | Bild |
+|---|---|---|
+| Lampenschatten entfallen, wenn keine Lichtkugel den Sichtkegel berührt | 0,15 ms GPU (3440) und 0,11 ms (1920) im Wald, sonst 0 | gleich |
+| Sichtweite der Partikel einmal je Schritt statt je Quelle aus der Ini lesen | CPU: Aufzeichnen 0,19 bis 0,21 ms weniger | gleich |
+| Bilder abgeschalteter Effekte freigeben | rund 130 MB Grafikspeicher nach dem Abschalten im Spiel | gleich |
+| `[PATCHES] cloudsCoarse=1` (Vorgabe 0) | Wolkenmarsch 0,32 → 0,23 ms (1920), 0,55 → 0,40 ms (3440) | **ändert sich** |
+| Hitzeflimmern auf Android abschaltbar | nicht gemessen (kein Gerät) | Vorgabe unverändert |
+
+Summe je Bild in ms, Mittel über die Szenen (mit RT sieben, ohne RT vier):
+
+| | 1920, RT | 3440, RT | 1920, ohne RT | 3440, ohne RT |
+|---|---|---|---|---|
+| GPU vorher | 2,33 | 4,00 | 2,00 | 3,50 |
+| GPU nachher, `cloudsCoarse=0` | 2,34 | 4,03 | 2,00 | 3,54 |
+| GPU nachher, `cloudsCoarse=1` | 2,25 | 3,87 | 1,92 | 3,38 |
+| CPU Hauptthread vorher | 2,48 | 3,39 | 2,07 | 2,99 |
+| CPU Hauptthread nachher | 2,41 | 3,23 | 2,04 | 2,82 |
+
+- Die „nachher“-Läufe enthielten noch die zwei unten verworfenen Schattenänderungen. Beide messen null.
+- Die Unterschiede von +0,01 bis +0,04 ms bei `cloudsCoarse=0` liegen in der Streuung (siehe unten).
+- Die Szenen: Stadt bei Nacht, Regennacht, Stadt am Mittag, Hafen, Odyssee-Strand, Wald, Velaya. Ohne RT: Stadt,
+  Regennacht, Wald, Velaya.
+
+### Wie gemessen wurde
+
+Anders als in der ersten Runde, nach der Durchsicht vom 25.12.:
+
+- Eine eingefrorene Kopie der `Gothic.ini` für alle Läufe, bei den Ergebnissen abgelegt.
+- Fester Zeitschritt von 16 ms. Die Spiellogik läuft damit in **jedem** Bild; CPU-Zeiten gelten je Logikschritt.
+- 1200 Bilder Vorlauf (Regen 2000), dann 3000 Bilder, also 48 s Spielzeit statt 1,5 bis 3 s.
+- Rohdaten, Ini, Logs, Skripte, Bilder und Differenzbilder: `~/Games/opengothic/kernels2-shots/`.
+- Ein Analyseskript lief einmal während der Messung. Die betroffenen Läufe wurden gelöscht und wiederholt.
+
+Streuung: Die Regennacht und die Stadt bei Nacht haben zwei Zustände, in jeder Programmfassung: Der Sonnenschatten
+(RTSM) braucht 0,56 oder 0,95 ms (3440, Regen). Ihre Summen streuen dadurch um bis zu 0,8 ms.
+
+### Die Änderungen
+
+- **Lampenschatten:** Die CPU macht denselben Sichtkegeltest wie `rtsm_cull_lights.comp`, mit 1 % Sicherheit. Fällt er
+  für alle Lichter aus, entfällt der ganze Durchgang und die Beleuchtung nimmt das schwarze Ersatzbild. In Städten ist
+  immer eine Lampe im Sichtkegel; dort ändert sich nichts.
+- **Halbe Auflösung für Lampenschatten** wurde nicht gebaut: Der Raster-Durchgang rechnet auch die Beleuchtung je Pixel
+  (Normalmap, Abfall mit der Entfernung). In halber Auflösung wäre das sichtbar.
+- **Partikel:** `PfxObjects::range()` suchte `drawDistance` je Quelle und Bild als Text in den Ini-Dateien.
+- **Bildspeicher:** Figuren hinter Fenstern (4 Bilder), Hitzeflimmern, Bodennebel und Sonnenstrahlen geben ihre Bilder
+  zurück, wenn der Schalter aus ist. Was nur gerade nicht im Bild ist, bleibt, damit nicht ständig neu angelegt wird.
+  AMD rät, Zuweisungen möglichst statisch zu halten; hier passiert es nur beim Umschalten. Gemessen mit
+  `realWindows=realRooms=1`, Effekte im laufenden Spiel abgeschaltet, zwei Wiederholungen: 1465–1483 MB gegen
+  1334–1352 MB Prozessspeicher.
+
+### `[PATCHES] cloudsCoarse` (aus)
+
+Nach zwei leeren Proben geht der Marsch in doppelten Schritten weiter. Trifft er eine Wolke, holt er die ausgelassene
+Probe nach. Das Verfahren stammt aus Schneider und Vos (Folien 77 bis 80). Anders als dort bleiben die Proben auf den
+Plätzen des feinen Marschs, es werden nur welche ausgelassen.
+
+- Gewinn je Szene bei 3440: 0,09 ms (Regennacht) bis 0,29 ms (Velaya); im Wald ohne freien Himmel 0.
+- Bild: Schleier, die dünner als zwei Schritte sind, werden schwächer. In Velaya und am Odyssee-Strand weichen 2,3 bis
+  3,6 % der Pixel ab (höchstens 45 von 255 bei 1920 in Velaya). Ohne Schalter liegt alles in der Streuung von Lauf zu
+  Lauf.
+- Geprüft an Standbildern und an Bildern aus einer gestellten Drehung. Niemand hat es in Bewegung angesehen.
+
+### Bildvergleich
+
+Jede Szene, beide Größen, mit und ohne RT, Bild 1400 (Regen 2200) bei festem Zeitschritt, vorher gegen nachher; dazu vier
+Szenen mit drehender Kamera. Dasselbe Programm zweimal ergibt selbst Abweichungen (Wolken in Velaya und am Strand, bis
+2 % der Pixel). Wo nachher stärker abwich, wurden je drei Läufe alt und neu gegeneinander gehalten: Alt gegen neu
+streut wie alt gegen alt.
+
+### Verworfen
+
+- **Lampenschatten, Dreiecke früher aussortieren** (hinter dem fernsten Pixel oder neben allen Strahlen einer Gruppe):
+  Mittel über drei Szenen ohne Lampensprung 0,209 gegen 0,210 ms.
+- **Sonnenschatten, Kantentest je Dreieck** in Binning und Raster (ein Teil des Trennachsentests, Akenine-Möller 2001,
+  doi:10.1080/10867651.2001.10487535): 0,522 gegen 0,523 ms (3440), 0,338 gegen 0,331 ms (1920).
+- Beide Patches liegen unter `kernels2-shots/dropped/`.
+
+### Offen
+
+Nicht angefasst, mit den Anteilen aus einem ersten Profil bei 3440 (anderes Messverfahren, nur zur Rangfolge):
+Sonnenschatten-Raster und -Binning (bis 0,54 und 0,24 ms), Lampenschatten-Raster und Weichzeichner (0,34 und 0,18 ms),
+Bodennebel in der Regennacht (0,35 ms), SSAO (0,2 bis 0,27 ms), Nässe-Spiegelung (0,2 ms), Fensterlicht (0,19 ms),
+Sonnenstrahlen und Dunst (je rund 0,1 ms), Spiegelungen am Strand (0,23 ms). Ebenso Gruppengrößen, Subgroup-Befehle,
+16 Bit, die übrige CPU-Arbeit und der Speicher der Normalmaps.
+
+### Nicht geprüft
+
+- Vulkan-Validierung: auf diesem Rechner sind keine Validierungsschichten installiert.
+- Android, Windows, andere Grafikkarten. „Ohne RT“ ist nur ein anderer Codepfad auf derselben Karte.
+- Niemand hat die Änderungen gespielt.
+
+### Quellen
+
+- A. Schneider, N. Vos, [The Real-time Volumetric Cloudscapes of Horizon: Zero Dawn](https://www.advances.realtimerendering.com/s2015/The%20Real-time%20Volumetric%20Cloudscapes%20of%20Horizon%20-%20Zero%20Dawn%20-%20ARTR.pdf),
+  SIGGRAPH 2015.
+- T. Akenine-Möller, „Fast 3D Triangle-Box Overlap Testing“, Journal of Graphics Tools 6(1), 29–33, 2001,
+  doi:10.1080/10867651.2001.10487535 (bibliografische Angaben bei Crossref geprüft).
+- [AMD RDNA Performance Guide](https://gpuopen.com/learn/rdna-performance-guide/): statische Zuweisungen.

@@ -37,7 +37,7 @@ On top of upstream OpenGothic:
 On top of the features above, for playing on Linux. Details and limits in [docs/mods.md](docs/mods.md) (German).
 Much of it is checked in test runs only, not in long play.
 
-- Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` (AI-written,
+- Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` and `cloudsCoarse`, lamp shadows skipped with no lamp in view (AI-written,
   measured in scripted runs only, [docs/performance.md](docs/performance.md#kernel-optimierungen-zweig-kernels-)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
