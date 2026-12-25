@@ -78,6 +78,9 @@ void DialogMenu::overhear(Npc& speaker, std::string_view msg) {
   heardText = game->messageByName(msg);
   heardIsPl = speaker.isPlayer();
   heardName = heardIsPl ? std::string() : std::string(speaker.displayName());
+  // a mod writes the name into a line meant for outside of the dialog window (the three goblins of Velaya): once is enough
+  if(!heardName.empty() && std::string_view(heardText).starts_with(heardName+":"))
+    heardName.clear();
   heardTime = game->messageTime(msg);
   update();
   }

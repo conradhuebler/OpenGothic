@@ -54,6 +54,12 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 - Stadttor: Die Heldin geht erst zurück, wenn die Wache ausgesprochen hat (nicht getestet).
 
+- 🤖 **Vierergespräch mit den drei Goblin-Bossen im Dämonenturm:** Über den Untertiteln ihrer Sätze untereinander
+  stand der Name doppelt, weil der Mod ihn schon in den Satz schreibt. Die Engine setzt ihn dann nicht mehr darüber.
+  Gemeldet war nur, dass das Gespräch „nicht ordentlich läuft“. In einem Testlauf ab einem Spielstand davor lief es
+  bis zum Ende durch (Reihenfolge der Sätze, Kamerawechsel, Auswahl). **Offen:** was genau störte; Ton und das
+  Aussehen der Untertitel sind nicht geprüft.
+
 ## Offen oder gemeldet
 
 - Jägerhütte am See beim Großbauern, Sitzen und Schlafen 🤖 (Bildschirmfotos vom 25.12., 22:42 und 22:43):
