@@ -635,3 +635,6 @@ Aufgang, vom Nutzer gesehen). **Nicht getestet.**
 
 Regen, Wolken, Wind und Gewitter klingen jetzt zweieinhalbmal so langsam ab, wie sie aufziehen (vom Nutzer nach einem
 Gewitter gewünscht). **Nicht getestet.**
+
+Wind- und Regengeräusch werden über etwa drei Sekunden ein- und ausgeblendet; die Dämpfung der Weltgeräusche hinter
+Wänden gleitet statt zu springen. **Nicht getestet.**

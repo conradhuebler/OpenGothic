@@ -587,7 +587,9 @@ void WorldSound::tickSlot(Effect& slot) {
 
     if((pos-head).quadLength()<slot.maxDist*slot.maxDist)
       occ = dyn->soundOclusion(head, pos);
-    slot.setOcclusion(std::max(0.f,1.f-occ));
+    // a step behind a wall or out of its shadow is heard as a swell, not as a switch
+    const float want = std::max(0.f,1.f-occ);
+    slot.setOcclusion(slot.occ + std::clamp(want-slot.occ, -0.15f, 0.15f));
     }
   }
 
