@@ -49,8 +49,10 @@ Much of it is checked in test runs only, not in long play.
   build-modstarter/opengothic-modstarter
   ```
 
-  Build the game first (see [Build Instructions](#build-instructions)). `tools/modstarter/packaging/build-appimage.sh`
-  makes an AppImage, so far only for systems about as new as the one it was built on.
+  Build the game first (see [Build Instructions](#build-instructions)).
+- **Linux AppImage** of this fork with the game and the mod starter in one file, built by
+  `packaging/appimage/in-container.sh` (AI-written, not yet tested by a human, see
+  [docs/appimage.md](docs/appimage.md), German).
 - **Spine mods:** `-overlay <folder>` puts a mod folder on top of the game; more of what mods ask of Ikarus and LeGo.
 - **Archolos 2.0** (the release as a game of its own) loads from its untouched folder.
 - **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,

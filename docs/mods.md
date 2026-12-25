@@ -23,8 +23,8 @@ Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
   Beide nutzen dieselbe Konfiguration (`~/.config/opengothic/modstarter.json`). Jede Mod bekommt einen eigenen
   Arbeitsordner für Spielstände und `Gothic.ini`; vor jedem Start werden die Spielstände gesichert. `freeze` kopiert
   den aktuellen Build beiseite, damit während des Spielens weitergebaut werden kann.
-- Ein AppImage baut `tools/modstarter/packaging/build-appimage.sh`. Es läuft bisher nur auf Systemen, die etwa so
-  neu sind wie der Baurechner, und enthält noch nicht die Lizenztexte für Qt.
+- Ein AppImage mit Spiel und Modstarter für andere Linux-Rechner: [docs/appimage.md](appimage.md) (KI-erstellt,
+  noch nicht von einem Menschen getestet).
 
 ## Mod-Unterstützung
 

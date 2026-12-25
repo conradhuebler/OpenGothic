@@ -1,0 +1,9 @@
+#!/bin/sh
+# Entry of the AppImage: the mod starter, or with "engine" as first argument OpenGothic itself.
+# The engine writes Gothic.ini and savegames into the current folder, which stays the one of the caller.
+here=$(dirname "$(readlink -f "$0")")
+if [ "${1:-}" = engine ]; then
+  shift
+  exec "$here/usr/bin/Gothic2Notr" "$@"
+fi
+exec "$here/usr/bin/opengothic-modstarter" "$@"

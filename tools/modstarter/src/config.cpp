@@ -61,6 +61,14 @@ bool Config::load() {
   return true;
   }
 
+// The folder of an AppImage is another one at each start, nothing inside of it may be written down
+static bool isInPackage(const QString& file) {
+  const auto package = QFileInfo(qEnvironmentVariable("APPDIR")).canonicalFilePath();
+  if(package.isEmpty() || !QCoreApplication::applicationDirPath().startsWith(package+"/"))
+    return false;
+  return QFileInfo(file).canonicalFilePath().startsWith(package+"/");
+  }
+
 bool Config::save() {
   // what could not be read may still be of use
   if(broken) {
@@ -69,6 +77,10 @@ bool Config::save() {
       return false;
     broken = false;
     }
+
+  // chosen by hand, the engine of the package stays "the one that comes with the starter"
+  if(isInPackage(binary))
+    binary.clear();
 
   auto obj = other;
   if(!binary.isEmpty())

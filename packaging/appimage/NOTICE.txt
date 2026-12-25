@@ -1,0 +1,19 @@
+OpenGothic, fork build @VERSION@
+
+This is a build of the fork https://github.com/conradhuebler/OpenGothic of OpenGothic
+(https://github.com/Try/OpenGothic). It is not an official OpenGothic release; problems with it belong to the fork.
+It contains no files of Gothic or of any mod.
+
+OpenGothic (MIT license, OpenGothic/LICENSE) is linked statically with the libraries whose notices lie in the
+folders next to this file. Among them OpenAL Soft is under the GNU LGPL 2; the sources of the whole program and the
+script which builds this package are in the repository above at the commit named in the version, so it can be rebuilt
+with a changed OpenAL Soft.
+
+The mod starter uses Qt 6 (https://www.qt.io) under the GNU LGPL 3 (system/LGPL-3, system/GPL-3). Qt and the other
+libraries in usr/lib are unchanged libraries of the build system, linked dynamically, and can be replaced: unpack
+the package with --appimage-extract and exchange the files in squashfs-root/usr/lib. system/packages.txt names them
+with their versions; their sources are available from the distribution (apt-get source <name>, or
+https://launchpad.net/ubuntu/+source/<name>).
+
+The package starts with the AppImage runtime of https://github.com/AppImage/type2-runtime (MIT license; it contains
+libfuse under the GNU LGPL 2.1).

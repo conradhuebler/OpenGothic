@@ -27,6 +27,7 @@ class WindowTest : public QObject {
     void engineMissing();
     void backupComesBack();
     void brokenConfigIsKept();
+    void packagePathIsNotKept();
     void rtf();
     void windowWaitsForGame();
 
@@ -208,6 +209,25 @@ void WindowTest::windowWaitsForGame() {
   win.close();
   QVERIFY(!win.isVisible());
   QTRY_VERIFY(start->isEnabled());
+  }
+
+void WindowTest::packagePathIsNotKept() {
+  // as if the starter ran out of a mounted AppImage
+  QDir package(QCoreApplication::applicationDirPath());
+  QVERIFY(package.cdUp());
+  const auto before = qgetenv("APPDIR");
+  qputenv("APPDIR",package.path().toUtf8());
+
+  Config cfg;
+  QVERIFY(cfg.load());
+  cfg.binary = QCoreApplication::applicationFilePath();
+  QVERIFY(cfg.save());
+  QVERIFY(!config().contains("binary"));
+  // an engine from elsewhere stays chosen
+  cfg.binary = path("engine");
+  QVERIFY(cfg.save());
+  QCOMPARE(config()["binary"].toString(),path("engine"));
+  qputenv("APPDIR",before);
   }
 
 void WindowTest::rtf() {

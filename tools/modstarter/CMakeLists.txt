@@ -4,7 +4,7 @@
 #   cmake --build build-modstarter --parallel
 #   ctest --test-dir build-modstarter
 #
-# packaging/build-appimage.sh makes an AppImage.
+# ../../packaging/appimage/build.sh makes an AppImage with the engine and the starter.
 cmake_minimum_required(VERSION 3.21)
 project(opengothic-modstarter VERSION 1.0 LANGUAGES CXX)
 
@@ -12,7 +12,7 @@ set(CMAKE_CXX_STANDARD          17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS        OFF)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Svg LinguistTools)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Svg LinguistTools)
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE de I18N_TRANSLATED_LANGUAGES en)
 
 qt_add_library(modstarter STATIC

@@ -1,0 +1,70 @@
+# AppImage of this fork: OpenGothic and the mod starter in one file, see packaging/appimage/.
+# A tag fork-v* builds it and attaches it to a draft release of the repository the tag was pushed to.
+name: AppImage
+
+on:
+  push:
+    tags: ['fork-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VK_SDK: '1.4.357.0'
+
+jobs:
+  appimage:
+    # the oldest system the package runs on is the one it is built on
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-vulkan
+        with:
+          os: Linux
+          vk-sdk: ${{ env.VK_SDK }}
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y $(sed 's/#.*//' packaging/appimage/packages.txt)
+
+      - name: Build
+        run: |
+          export CPATH="$VULKAN_SDK/include"
+          # the libraries of the Vulkan SDK must not end up in the package
+          unset LD_LIBRARY_PATH LIBRARY_PATH
+          version="$(git rev-parse --short=8 HEAD)"
+          [ "$GITHUB_REF_TYPE" != tag ] || version="$GITHUB_REF_NAME-$version"
+          OG_VERSION="$version" packaging/appimage/build.sh --output "$PWD/out"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: appimage
+          path: out/*.AppImage
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: appimage
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: appimage
+          path: out
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: true
+          files: out/*.AppImage
+          body: |
+            Fork build of OpenGothic (not an official release) with the mod starter. No game data included.
+            Needs Linux x86_64 with glibc 2.38 or newer and a Vulkan driver. See docs/appimage.md.
