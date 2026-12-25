@@ -221,3 +221,8 @@ Mit der erweiterten Inventaransicht (`advInventory`) gibt es neben *Alles* den R
 Arten von Gegenständen (bis 60, ohne Gold), das Neueste zuerst. Die Reihenfolge steht im Spielstand in einem eigenen
 Eintrag (`game/recent-items`), den ältere Fassungen übergehen; ältere Spielstände beginnen mit leerem Reiter.
 **Nicht getestet.**
+
+## Essen bleibt nicht in der Hand 🤖
+
+Wird eine Figur beim Essen oder Trinken unterbrochen, blieb der Gegenstand in ihrer Hand. Läuft keine Bewegung mit dem
+Gegenstand mehr, wandert er nach zwei Sekunden zurück ins Gepäck (nicht beim Helden). Kein Schalter. **Nicht getestet.**

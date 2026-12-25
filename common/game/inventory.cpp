@@ -804,6 +804,31 @@ void Inventory::putToSlot(Npc& owner, size_t cls, std::string_view slot) {
   owner.setSlotItem(std::move(vitm),slot);
   }
 
+static bool isFood(const Item* it) {
+  return it!=nullptr && (uint32_t(it->mainFlag()) & (ITM_CAT_FOOD | ITM_CAT_POTION))!=0;
+  }
+
+bool Inventory::holdsFood() const {
+  for(auto& i:mdlSlots)
+    if(isFood(i.item))
+      return true;
+  return isFood(stateSlot.item);
+  }
+
+void Inventory::putFoodAway(Npc& owner) {
+  for(size_t i=0;i<mdlSlots.size();) {
+    if(!isFood(mdlSlots[i].item)) {
+      ++i;
+      continue;
+      }
+    owner.clearSlotItem(mdlSlots[i].slot);
+    mdlSlots[i] = mdlSlots.back();
+    mdlSlots.pop_back();
+    }
+  if(isFood(stateSlot.item))
+    implPutState(owner,0,stateSlot.slot);
+  }
+
 bool Inventory::clearSlot(Npc& owner, std::string_view slot, bool remove) {
   uint32_t count = 0;
   const bool all = slot.empty();

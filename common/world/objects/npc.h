@@ -355,6 +355,7 @@ class Npc final {
     auto      interactive() const -> Interactive* { return currentInteract; }
     bool      setInteraction(Interactive* id, bool quick=false);
     void      quitInteraction();
+    void      tickFoodInHand(uint64_t dt);
     float     modelTimeScale() const;
     void      processDefInvTorch();
 
@@ -684,6 +685,7 @@ class Npc final {
     Inventory                      invent;
     bool                           invTorch = false;
     bool                           nightTorch = false;
+    uint64_t                       foodIdle = 0; // ms food has been in the hand without being eaten
 
     // last hit
     Npc*                           lastHit          = nullptr;

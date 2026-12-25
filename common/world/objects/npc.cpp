@@ -2798,7 +2798,21 @@ float Npc::modelTimeScale() const {
   return scale;
   }
 
+// An interrupted meal never comes to the event of its animation that takes the food out of the hand
+void Npc::tickFoodInHand(uint64_t dt) {
+  if(isPlayer() || !invent.holdsFood() || visual.pose().hasState(BS_ITEMINTERACT)) {
+    foodIdle = 0;
+    return;
+    }
+  foodIdle += dt;
+  if(foodIdle<2000)
+    return;
+  foodIdle = 0;
+  invent.putFoodAway(*this);
+  }
+
 void Npc::tick(uint64_t dt) {
+  tickFoodInHand(dt);
   visual.pose().setTimeScale(modelTimeScale(),owner.tickCount());
   static bool dbg = false;
   static int  kId = 432;
