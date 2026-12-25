@@ -273,3 +273,8 @@ Gamepad-Rückmeldung). Dass der zweite Hieb zählt, hat der Nutzer im Spiel gese
   14° ganz: eine kleine Delle stellt sie nicht mehr schief.
 - Wer den Helden per Skript weggeschickt hat (Torwache), spricht ihn 20 s lang nicht wieder an, solange er sich
   entfernt; kommt er zurück, sofort wieder. **Beides nicht getestet.**
+
+## Laternen bei Nacht (`lampsAtNight`, an) 🤖
+
+Lampen und Laternen im Freien brennen wie die Fackeln von Sonnenuntergang bis kurz vor Sonnenaufgang (mit „Feuer nur
+bei Leuten“ zusätzlich nur bei Leuten). **Nicht getestet.**
