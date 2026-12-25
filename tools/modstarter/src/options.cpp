@@ -217,7 +217,7 @@ const QVector<Page>& Options::pages() {
       {T("Kampf und Zielen"), {
         {"freeAimAll",     Kind::Switch, T("Freies Zielen"), T("Bogen und Armbrust mit Schulterkamera und Fadenkreuz.")},
         {"aimSpread",      Kind::Range,  T("Streuung"), T("Wie weit Pfeile danebengehen können, mit Talent weniger."), nullptr, steps(0,300,10), T(" %")},
-        {"noFriendlyFire", Kind::Switch, T("Freunde schonen"), T("Der Held verletzt keine Freunde, außer sie greifen an.")},
+        {"noFriendlyFire", Kind::Switch, T("Freunde schonen"), T("Ein erster Hieb verletzt Freunde nicht, ein zweiter auf denselben Freund zählt.")},
         {"attackBuffer",   Kind::Switch, T("Schläge merken"), T("Ein Schlag, gedrückt beim Taumeln oder Parieren, folgt gleich danach.")},
         {"meleeReach",     Kind::Range,  T("Zusätzliche Hiebweite"), T("So viel weiter als im Spiel reichen die Hiebe des Helden."), nullptr, steps(0,80,10), T(" cm")},
         {"dodgeByDistance", Kind::Switch, T("Ausweichen nur durch Abstand"), T("Wer in Reichweite bleibt, wird trotz Rückwärtssprung getroffen.")},

@@ -135,7 +135,7 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
       under("freeAimAll", {"aimSpread", P, Kind::Range, "Aim scatter", "Size of the circle arrows may hit around the crosshair, smaller with talent.", steps(0,300,10), " %"}),
-      {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "The hero does not hurt friends unless they attack."},
+      {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "A first blow does not hurt friends; a second one at the same friend counts."},
       {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
       {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further than in the game.", steps(0,80,10), " cm"},
       {"dodgeByDistance", P, Kind::Switch, "Dodge by distance",  "A blow dodges only by getting out of reach."},

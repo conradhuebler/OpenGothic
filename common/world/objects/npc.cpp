@@ -2384,6 +2384,22 @@ bool Npc::setGoToLadder() {
   return false;
   }
 
+// [PATCHES] noFriendlyFire spares what is hit by accident. A second blow at the same friend is none, as some quests ask
+// for one to be knocked down; it counts for as long as the blows go on. Companions are always spared
+bool Npc::meansIt(Npc& other) {
+  const int  AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(other.handle().aivar[AIV_PARTYMEMBER]!=0)
+    return false;
+  const uint64_t now   = owner.tickCount();
+  const bool     again = sparedNpc==other.handle().id && now>sparedAt+300 && now<sparedAt+6000;
+  // a blow of the same swing, told twice, is still the first
+  if(sparedNpc!=other.handle().id || now>sparedAt+300) {
+    sparedNpc = other.handle().id;
+    sparedAt  = now;
+    }
+  return again;
+  }
+
 void Npc::commitDamage() {
   if(currentTarget==nullptr)
     return;
@@ -2394,7 +2410,7 @@ void Npc::commitDamage() {
     return;
   if(!fghAlgo.isInFocusAngle(*this,*currentTarget))
     return;
-  if(isPlayer() && owner.script().isFriendlyFire(*this,*currentTarget))
+  if(isPlayer() && owner.script().isFriendlyFire(*this,*currentTarget) && !meansIt(*currentTarget))
     return;
   // Union 1H/2H Splash by Hedin (Spine 571) ships no source. Assumed: a blow of the hero with a sword or an axe
   // also hits the nearest enemies in front of him, as many and as far as its menu offers.

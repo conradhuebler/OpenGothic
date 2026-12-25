@@ -257,3 +257,9 @@ Ihr Licht endete als harter Kreis (Lampe 4,2 m). Die Helligkeit in der Nähe ble
 Die Skala heißt jetzt `lampReach`: 100 % ist die oben genannte doppelte Reichweite (50 bis 200 %).
 
 Fackeln werden 60 Minuten vor Sonnenaufgang weggesteckt (`npcTorchDawn`), angezündet bei Sonnenuntergang.
+
+## Freunde schonen: der zweite Hieb zählt 🤖
+
+Ein erster Hieb auf einen Freund bleibt ohne Wirkung; ein weiterer innerhalb von 6 s auf denselben zählt, und so lange
+die Hiebe weitergehen auch die folgenden (nötig etwa, um Rukhar in Velaya niederzuschlagen). Begleiter werden immer
+geschont. Pfeile bleiben wie zuvor. **Nicht getestet.**
