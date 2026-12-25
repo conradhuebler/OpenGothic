@@ -468,6 +468,24 @@ With volume clouds the shadow was cut at their base, 1500 m, while they reach hi
 cloud, sun and ground are in one line (seen by the user). It is now cut about three tenths up the layer. The shape
 still comes from the flat cloud field, so the rims do not match exactly. State: builds; **not tested**.
 
+## Genaue Wolkenschatten (`cloudShadowExact`, aus) 🤖
+
+Opt-in unter *Himmel* beim Schalter *3D-Wolken*, wirkt nur mit `clouds3d=1`. Die Sonne hinter den Wolken kommt dann
+nicht mehr aus dem flachen Feld, sondern aus einer Wolkenschattenkarte (`shader/sky/cloud_shadow.comp`): 512×512
+Werte über 5,12 km um die Kamera, je Wert ein Gang zur Sonne durch dieselbe Volumendichte, die das Wolkenbild zeigt
+(`shader/sky/clouds_density.glsl`). Verfahren wie beim Wolkenbild: Schneider & Vos, SIGGRAPH 2015; Hillaire,
+SIGGRAPH 2016 (volle Angaben in `shader/sky/clouds_march.frag`).
+
+- Die Karte liegt auf dem Wolkenfeld und zieht mit dem Wind. Deshalb wird je Bild nur ein Sechzehntel neu gerechnet,
+  ohne dass der Schatten hinter der Wolke zurückbleibt. Nach Sprüngen (Schlafen, Teleport, Wetter von Hand) alles.
+- Alle Nutzer des Sonnenschattens der Wolken lesen die Karte: Land, Figuren, Wasser, offenes Meer, Regen, Dampf,
+  Sonnenstrahlen.
+- Ab etwa 2 km Abstand von der Kamera gilt wieder das flache Feld.
+- Gewitterturm und Amboss werfen wie bisher keinen Schatten.
+- Sonne tiefer als etwa 3°: die Karte rechnet mit 3°.
+
+State: builds; **not tested**.
+
 ## The crescent faces the sun 🤖
 
 The lit side of the moon is turned towards the sun as seen on screen, so a thin moon in the dusk lies tilted

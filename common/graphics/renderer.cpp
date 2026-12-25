@@ -167,6 +167,7 @@ void Renderer::setupSettings() {
                                       ? std::clamp(fadeDistance,50.f,500.f) : 0.f;
   settings.zFogRadial         = Gothic::settingsGetI("RENDERER_D3D","zFogRadial")!=0;
   settings.clouds3d           = Gothic::settingsGetI("PATCHES","clouds3d")!=0;
+  settings.cloudShadowExact   = Gothic::settingsGetI("PATCHES","cloudShadowExact")!=0;
   // off by default: the sky differs slightly, and what the view uncovers settles over some frames
   settings.cloudsSkipHidden   = Gothic::settingsGetI("PATCHES","cloudsSkipHidden")!=0;
   // off by default: wisps thinner than two steps come out a little weaker
@@ -582,10 +583,13 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     sky.clouds3dActive = settings.clouds3d && sky.quality!=PathTrace && !settings.pathTraceEnabled &&
                          !shaders.cloudsMarch.isEmpty() &&
                          (w.clouds()>0 || w.deck().w>0);
+    sky.cloudShadowActive = sky.clouds3dActive && settings.cloudShadowExact && w.clouds()>0 &&
+                            !shaders.cloudShadow.isEmpty();
     } else {
-    sky.clouds3dActive = false;
+    sky.clouds3dActive    = false;
+    sky.cloudShadowActive = false;
     }
-  wview.setClouds3d(sky.clouds3dActive);
+  wview.setClouds3d(sky.clouds3dActive, sky.cloudShadowActive);
   {
   auto game = Gothic::inst().gameSession();
   wview.setCloudStyle(settings.cloudsFromSky && wview.sky().cloudPicture()!=nullptr, game!=nullptr ? game->weather().stormSeed() : 0.f);
@@ -823,6 +827,9 @@ void Renderer::prepareSky(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldVi
     cmd.draw(nullptr, 0, 3);
     }
 
+  // before the first of the passes that ask for the sun at a place
+  prepareCloudShadow(cmd, wview);
+
   auto sz = Vec2(float(sky.viewLut.w()), float(sky.viewLut.h()));
   cmd.setFramebuffer({{sky.viewLut, Tempest::Discard, Tempest::Preserve}});
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
@@ -985,6 +992,11 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   prepareUniforms(wview, camera);
   wview.preFrameUpdate(camera, tickCount, fId);
   wview.prepareGlobals(cmd,fId);
+
+  // a slot of its own for all shaders that ask for the sun at a place (cloud_deck.glsl), for the whole frame
+  if(sky.cloudShadowActive)
+    cmd.setBinding(29, usesImage2d(sky.cloudShadow, TextureFormat::RGBA8, 512, 512), Sampler::bilinear()); else
+    cmd.setBinding(29, Resources::fallbackBlack(), Sampler::bilinear());
 
   if(settings.pathTraceEnabled) {
     drawPathtrace(cmd, wview, fId);
@@ -3021,6 +3033,8 @@ void Renderer::freeUnusedImages() {
     }
   if(settings.heatHaze<=0 && !heat.scene.isEmpty())
     Resources::recycle(std::move(heat.scene));
+  if((!settings.cloudShadowExact || !settings.clouds3d) && !sky.cloudShadow.isEmpty())
+    Resources::recycle(std::move(sky.cloudShadow));
   if(!settings.lowFog && !sky.lowFog.isEmpty())
     Resources::recycle(std::move(sky.lowFog));
   if(settings.sunRays<=0) {
@@ -3031,6 +3045,61 @@ void Renderer::freeUnusedImages() {
     if(!sky.sunShafts.isEmpty())
       Resources::recycle(std::move(sky.sunShafts));
     }
+  }
+
+void Renderer::prepareCloudNoise(Encoder<CommandBuffer>& cmd) {
+  if(sky.cloudNoiseReady)
+    return;
+  auto& noise = usesImage3d(sky.cloudNoise, TextureFormat::RGBA8, 128, 128, 128);
+  cmd.setDebugMarker("Clouds noise");
+  cmd.setFramebuffer({});
+  cmd.setBinding(0, noise);
+  cmd.setPipeline(shaders.cloudsNoise);
+  cmd.dispatchThreads(128, 128, 128);
+  sky.cloudNoiseReady = true;
+  }
+
+// [PATCHES] cloudShadowExact: the map of the shadows of the clouds, a sixteenth of it per frame (cloud_shadow.comp)
+void Renderer::prepareCloudShadow(Encoder<CommandBuffer>& cmd, WorldView& wview) {
+  if(!sky.cloudShadowActive) {
+    sky.cloudShadowValid = false;
+    return;
+    }
+  auto& scene = wview.sceneGlobals();
+  prepareCloudNoise(cmd);
+
+  const Vec3 sun   = wview.mainLight().dir();
+  const Vec3 cam   = scene.originLwc;
+  float      cover = 0, dark = 0;
+  if(auto game = Gothic::inst().gameSession()) {
+    cover = game->weather().clouds();
+    dark  = game->weather().deck().z;
+    }
+  // half a degree of the sun, 100 m of the camera in one frame: sleep, a teleport, the weather set by hand
+  const bool full = !sky.cloudShadowValid ||
+                    Vec3::dotProduct(sun, sky.cloudShadowSun)<0.99996f ||
+                    (cam-sky.cloudShadowCam).length()>10000.f ||
+                    std::abs(cover-sky.cloudShadowCover)>0.03f || std::abs(dark-sky.cloudShadowDark)>0.05f;
+  sky.cloudShadowValid = true;
+  sky.cloudShadowSun   = sun;
+  sky.cloudShadowCam   = cam;
+  sky.cloudShadowCover = cover;
+  sky.cloudShadowDark  = dark;
+
+  static constexpr uint32_t Slices = 16;
+  const uint32_t size  = uint32_t(sky.cloudShadow.w());
+  const uint32_t rows  = full ? size : size/Slices;
+  const uint32_t first = full ? 0u   : sky.cloudShadowSlice*rows;
+  sky.cloudShadowSlice = uint8_t((sky.cloudShadowSlice+1)%Slices);
+
+  cmd.setDebugMarker("Cloud shadow");
+  cmd.setFramebuffer({});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, sky.cloudShadow);
+  cmd.setBinding(2, sky.cloudNoise, Sampler::bilinear());
+  cmd.setPushData(&first, sizeof(first));
+  cmd.setPipeline(shaders.cloudShadow);
+  cmd.dispatchThreads(size, rows);
   }
 
 void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
@@ -3048,16 +3117,7 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     return;
     }
   auto& scene = wview.sceneGlobals();
-
-  if(!sky.cloudNoiseReady) {
-    auto& noise = usesImage3d(sky.cloudNoise, TextureFormat::RGBA8, 128, 128, 128);
-    cmd.setDebugMarker("Clouds noise");
-    cmd.setFramebuffer({});
-    cmd.setBinding(0, noise);
-    cmd.setPipeline(shaders.cloudsNoise);
-    cmd.dispatchThreads(128, 128, 128);
-    sky.cloudNoiseReady = true;
-    }
+  prepareCloudNoise(cmd);
 
   // a third of the screen: clouds are soft, and only the sky shows them, so nothing has to be fitted to edges
   auto& target = usesAttachment(sky.clouds3d, TextureFormat::RGBA16F, uint32_t(zbuffer.w()+2)/3, uint32_t(zbuffer.h()+2)/3);

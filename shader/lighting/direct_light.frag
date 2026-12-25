@@ -32,6 +32,7 @@ layout(binding = 4) uniform sampler2D textureSm0;
 layout(binding = 5) uniform sampler2D textureSm1;
 #endif
 
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 bool planetOcclusion(float viewPos, vec3 sunDir) {

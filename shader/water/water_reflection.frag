@@ -32,6 +32,7 @@ layout(binding = 15) uniform sampler2D textureSm1;
 
 #include "water/water_haze.glsl"
 #include "water/open_sea.glsl"
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 #include "water/moon_mirror.glsl"
 

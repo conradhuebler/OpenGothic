@@ -19,6 +19,7 @@ layout(binding = 3, std430) readonly buffer CoastBuf { uvec2 coastMap[]; };
 #include "water/gerstner_wave.glsl"
 #include "water/water_haze.glsl"
 #include "water/open_sea.glsl"
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 // as the water of the level writes them (materials/main.frag)

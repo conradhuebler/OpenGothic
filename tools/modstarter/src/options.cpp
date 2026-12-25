@@ -63,6 +63,7 @@ const QVector<Default>& Options::patches() {
     {"footIk",         true },
     {"moveLean",       true },
     {"lookAtPeople",   true },
+    {"cloudShadowExact",false},
     {"cloudsCoarse",   false},
     {"cloudsSkipHidden",false},
     };
@@ -262,6 +263,7 @@ const QVector<Page>& Options::pages() {
       {T("Himmel"), {
         {"cloudsFromSky",   Kind::Switch, T("Spielwolken"), T("Die Wolken bekommen ihre Form aus den Himmelsbildern des Spiels.")},
         {"clouds3d",        Kind::Switch, T("3D-Wolken"), T("Wolken mit Höhe und Tiefe, was Leistung kostet.")},
+        {"cloudShadowExact",Kind::Switch, T("Genaue Wolkenschatten"), T("Schatten liegen dort, wo die sichtbaren 3D-Wolken stehen; kostet etwas Leistung."), "clouds3d"},
         {"cloudsCoarse",    Kind::Switch, T("Wolken grob berechnen"), T("Große Schritte durch leere Luft: schneller, dünne Schleier schwächer."), "clouds3d"},
         {"cloudsSkipHidden",Kind::Switch, T("Verdeckte Wolken sparen"), T("Wolken hinter dem Land seltener berechnen: schneller, Himmel leicht anders."), "clouds3d"},
         {"lowClouds",    Kind::Range,  T("Tiefe Wolken"), T("Wolken über Tälern und am Horizont; 0 für keine."), nullptr, steps(0,200,10), T(" %")},

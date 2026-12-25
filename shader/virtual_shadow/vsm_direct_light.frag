@@ -26,6 +26,7 @@ layout(binding = 8, r32ui)  uniform readonly uimage2D dbg;
 
 layout(location = 0) out vec4 outColor;
 
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 
 uint hash(uvec3 src) {

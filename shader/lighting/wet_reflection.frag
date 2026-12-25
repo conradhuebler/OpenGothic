@@ -28,6 +28,7 @@ layout(location = 0) out vec4 outColor;
 
 #include "lighting/hail.glsl"
 #include "water/rain_rings.glsl"
+#define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 #include "water/moon_mirror.glsl"
 

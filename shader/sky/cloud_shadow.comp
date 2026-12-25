@@ -1,0 +1,60 @@
+#version 450
+#extension GL_GOOGLE_include_directive    : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#include "sky_common.glsl"
+#include "scene.glsl"
+
+// [PATCHES] cloudShadowExact: how much of the sun gets through the clouds as volumes, for a square of 5 km around
+// the camera. A cloud shadow map: from each texel a march towards the sun through the very density the picture of the
+// clouds is marched through (clouds_density.glsl), the extinction summed up after Beer-Lambert, as for the light
+// inside a cloud (Schneider & Vos, "The Real-time Volumetric Cloudscapes of Horizon: Zero Dawn", SIGGRAPH 2015;
+// Hillaire, "Physically Based Sky, Atmosphere and Cloud Rendering in Frostbite", SIGGRAPH 2016).
+// The texels stand still on the field of the clouds and go with the wind (cloudShadowAt in cloud_deck.glsl), so what
+// is in them stays right for a while: only a sixteenth of the rows is marched in each frame.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant, std430) uniform Push {
+  uint firstRow;
+  };
+layout(binding = 0, std140) uniform UboScene {
+  SceneDesc scene;
+  };
+layout(binding = 1, rgba8) uniform writeonly image2D result; // r: share of the sun that gets through
+layout(binding = 2)        uniform sampler3D cloudNoise3d;
+
+#include "cloud_deck.glsl"
+#include "clouds_density.glsl"
+
+void main() {
+  const ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(0, int(firstRow));
+  if(at.x>=CloudShadowSize || at.y>=CloudShadowSize)
+    return;
+
+  // the texel of the field this one stands for: the one in the square around the camera (the image wraps around)
+  const ivec2 start = ivec2(floor(cloudShadowAt(scene.camPos)/CloudShadowTexel)) - CloudShadowSize/2;
+  const ivec2 texel = start + ((at - start) & (CloudShadowSize-1));
+  const float drift = scene.cloudDeck.y*CloudDeckCell;
+  const vec2  plane = (vec2(texel) + 0.5)*CloudShadowTexel - vec2(0.0, drift);
+
+  const vec3  cam  = vec3(scene.camPos.x, max(scene.camPos.y, 0.0), scene.camPos.z)*0.01;
+  const float ly   = max(scene.lightDir.y, CloudShadowLowSun);
+  const vec2  lean = scene.lightDir.xz/ly; // way sideways per way up
+  // the clouds of the deck lie in here; the lower end also takes the curve of the planet far away
+  const float low  = CloudDeckHeight - 120.0;
+  const float high = CloudDeckHeight + deckThickness()*0.8*showerHeight();
+  // a low sun looks far through the layer
+  const float way  = (high-low)/ly;
+  const int   n    = clamp(int(way/40.0), 24, 96);
+  const float dy   = (high-low)/float(n);
+
+  float tau = 0.0;
+  [[dont_unroll]]
+  for(int i=0; i<n && tau<8.0; ++i) {
+    const float y = low + (float(i)+0.5)*dy;
+    const vec2  p = plane + lean*(y - cloudShadowHeight());
+    const vec3  s = vec3(p.x, y, p.y);
+    tau += cloudDensity(s, cam, true, exp(-length(s-cam)/9000.0), PartDeck).sigma*(dy/ly);
+    }
+  imageStore(result, at, vec4(exp(-tau)));
+  }

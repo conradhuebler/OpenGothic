@@ -14,6 +14,7 @@ layout(binding = 1) uniform sampler2D depth;
 
 layout(location = 0) out vec4 outColor;
 
+#define CLOUD_SHADOW_MAP
 #include "cloud_deck.glsl"
 
 // Rain as streaks on cylinders around the camera, near ones wide and few, far ones thin and many. The idea of drawing
