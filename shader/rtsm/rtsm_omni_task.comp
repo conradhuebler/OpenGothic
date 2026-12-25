@@ -12,7 +12,6 @@
 layout(local_size_x = 512) in;
 
 const uint NumThreads = gl_WorkGroupSize.x*gl_WorkGroupSize.y*gl_WorkGroupSize.z;
-const uint sizeof_Task = 2;
 
 layout(push_constant, std430) uniform UboPush {
   uint maxGroupsX;
@@ -33,6 +32,7 @@ uint firstLight = gl_WorkGroupID.x*NumThreads;
 
 shared uint numTasks;
 shared uint wPtr;
+shared uint total, numX, numY;
 
 uvec2 pullTileData(ivec2 at) {
   return texelFetch(lightTiles, at, 0).xy;
@@ -48,10 +48,10 @@ void processTile(ivec2 at, bool count) {
     return;
     }
 
-  const uint ptr = wPtr + atomicAdd(numTasks, nLights)*sizeof_Task;
+  const uint ptr = wPtr + atomicAdd(numTasks, nLights)*sizeof_OmniTask;
   for(uint i=0; i<nLights; ++i) {
-    pos.data[ptr + i*sizeof_Task + 0] = packUint2x16(at);
-    pos.data[ptr + i*sizeof_Task + 1] = lptr + i*sizeof_Light;
+    pos.data[ptr + i*sizeof_OmniTask + 0] = packUint2x16(at);
+    pos.data[ptr + i*sizeof_OmniTask + 1] = lptr + i*sizeof_Light;
     }
   }
 
@@ -86,8 +86,12 @@ void main() {
   processTiles(true);
   barrier();
 
+  // one dispatch holds maxGroupsX along X: more tasks go into rows, and the last row is filled up with empty ones
   if(laneID==0) {
-    wPtr     = allocScratch(numTasks*sizeof_Task);
+    total    = numTasks;
+    numX     = max(1, min(total, push.maxGroupsX));
+    numY     = max(1, (total+numX-1)/numX);
+    wPtr     = total==0 ? NULL : allocScratch(numX*numY*sizeof_OmniTask);
     numTasks = 0;
     }
   barrier();
@@ -100,6 +104,8 @@ void main() {
   processTiles(false);
   barrier();
 
-  // The primitive pass indexes tasks only along X.
-  drawTasks = uvec4(min(numTasks, push.maxGroupsX), 1, 1, wPtr);
+  for(uint i=total+laneID; i<numX*numY; i+=NumThreads)
+    pos.data[wPtr + i*sizeof_OmniTask + 1] = NULL;
+
+  drawTasks = uvec4(numX, numY, 1, wPtr);
   }

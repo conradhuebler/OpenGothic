@@ -45,6 +45,7 @@ shared uint numPrimitives;
 shared uint primitives[1536];
 
 shared uint primListPtr;
+uint fallbackPtr;
 
 ivec2 fragCoord = ivec2(gl_GlobalInvocationID.xy);
 
@@ -164,13 +165,11 @@ void processLight(const LightSource src, const uint tilePtr, const uint inPrimit
   barrier();
 
   if(laneID==0)
-    primListPtr = allocScratch(numPrimitives+5+5);
+    primListPtr = numPrimitives==0 ? NULL : allocScratch(numPrimitives+sizeof_OmniLight);
   barrier();
 
-  if(primListPtr==NULL) {
-    // OOM
-    return;
-    }
+  if(primListPtr==NULL)
+    return; // nothing in the way, or out of memory
 
   if(numPrimitives<primitives.length()) {
     for(uint i=laneID; i<numPrimitives; i+=NumThreads)
@@ -184,20 +183,24 @@ void processLight(const LightSource src, const uint tilePtr, const uint inPrimit
 
 void insertToList(const LightSource src, ivec2 at) {
   const uint laneID = gl_LocalInvocationIndex;
-  if(laneID!=0 || primListPtr==NULL)
+  if(laneID!=0)
     return;
 
-  const uint prevPtr = imageAtomicExchange(primTiles, at, primListPtr);
+  // without a list of its own the light goes into the room of its task: lit, without a shadow
+  const uint listPtr = primListPtr!=NULL ? primListPtr : fallbackPtr;
+  const uint num     = primListPtr!=NULL ? numPrimitives : 0;
 
-  uint ptr = primListPtr;
+  const uint prevPtr = imageAtomicExchange(primTiles, at, listPtr);
+
+  uint ptr = listPtr;
   pos.data[ptr + 0] = floatBitsToUint(src.pos.x);
   pos.data[ptr + 1] = floatBitsToUint(src.pos.y);
   pos.data[ptr + 2] = floatBitsToUint(src.pos.z);
   pos.data[ptr + 3] = floatBitsToUint(src.range);
-  pos.data[ptr + 4] = numPrimitives;
+  pos.data[ptr + 4] = num;
 
   ptr += 5;
-  ptr += numPrimitives;
+  ptr += num;
   pos.data[ptr + 0] = floatBitsToUint(src.color.r);
   pos.data[ptr + 1] = floatBitsToUint(src.color.g);
   pos.data[ptr + 2] = floatBitsToUint(src.color.b);
@@ -207,10 +210,13 @@ void insertToList(const LightSource src, ivec2 at) {
 
 void main() {
   const uint  laneID  = gl_LocalInvocationIndex;
-  const uint  taskPtr = drawTasks.w + gl_WorkGroupID.x*2;
+  const uint  taskPtr = drawTasks.w + (gl_WorkGroupID.y*gl_NumWorkGroups.x + gl_WorkGroupID.x)*sizeof_OmniTask;
 
   const ivec2 tile    = ivec2(unpackUInt2x16(pos.data[taskPtr + 0]));
   const uint  lptr    = pos.data[taskPtr + 1];
+  if(lptr==NULL)
+    return; // fills up the last row of the dispatch
+  fallbackPtr = taskPtr + 2;
   const uint  lId     = pos.data[lptr];
   const uvec2 lTile   = texelFetch(lightBins, ivec2(lId,0), 0).xy;
 
@@ -220,7 +226,8 @@ void main() {
   LightSource src = lights[lId];
   src.pos -= push.originLwc;
 
-  processLight(src, lTile.x, lTile.y);
+  // no face, no ray; such a light may have no meshlets this frame, lightBins would be old
+  processLight(src, lTile.x, planeBits==0 ? 0 : lTile.y);
   barrier();
 
   insertToList(src, ivec2(tile));

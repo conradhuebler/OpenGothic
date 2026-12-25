@@ -25,6 +25,12 @@ const float NormalBias        = 0.0015;
 const uint  BIN_BAD_BIT       = 0x80000000;
 
 const uint  sizeof_Light      = 2 + 4*6;
+// second word of a light of a tile, before rtsm_omni_compact: some pixel of the tile is within its range
+const uint  LIGHT_IN_RANGE    = 1;
+// one tile-light pair of the omni pass: tile and light (2), and behind it a light without occluders (10), for when the
+// list of its triangles finds no memory: the tile is then lit without a shadow instead of staying black
+const uint  sizeof_OmniLight  = 5 + 5; // header and colour of a list in rtsm_omni_primitive, without its triangles
+const uint  sizeof_OmniTask   = 2 + sizeof_OmniLight;
 
 struct RtsmHeader {
   uint visCount;

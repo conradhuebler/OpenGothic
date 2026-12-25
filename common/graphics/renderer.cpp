@@ -2327,6 +2327,21 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     cmd.dispatchThreads(lightsTotal);
   }
 
+  // tasks: one per tile and light. Before the geometry, so that they and the room for a light without a shadow are
+  // in the buffer however full it gets
+  {
+    const auto maxGroupsX = uint32_t(Resources::device().properties().compute.maxGroups.x);
+    cmd.setBinding(0, lightTiles);
+    cmd.setBinding(1, sceneUbo);
+    cmd.setBinding(4, posList);
+    cmd.setBinding(5, lightsSsbo);
+    cmd.setBinding(7, primTilesOmni);
+    cmd.setBinding(8, drawTasks);
+    cmd.setPipeline(shaders.rtsmTaskOmni);
+    cmd.setPushData(maxGroupsX);
+    cmd.dispatch(1);
+  }
+
   // meshlet culling
   {
     struct Push { float znear; uint32_t meshletCount; } push = {};
@@ -2389,7 +2404,6 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
 
   // in tile primitives
   {
-    const auto maxGroupsX = uint32_t(Resources::device().properties().compute.maxGroups.x);
     struct Push { Vec3 originLwc; float znear; } push = {};
     push.originLwc = scene.originLwc;
     push.znear     = scene.znear;
@@ -2403,10 +2417,6 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     cmd.setBinding(7, primTilesOmni);
     cmd.setBinding(8, drawTasks);
     cmd.setBinding(9, dbg64);
-
-    cmd.setPipeline(shaders.rtsmTaskOmni);
-    cmd.setPushData(maxGroupsX);
-    cmd.dispatch(1);
 
     cmd.setPipeline(shaders.rtsmPrimOmni);
     cmd.setPushData(push);
