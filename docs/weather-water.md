@@ -620,3 +620,6 @@ Wolke und Schatten damit passen (25.12.2026). Nacht, Gewitter und Kosten auf der
 
 Die Skala des Mondlichts ist halbiert (Wunsch des Nutzers): 100 % ist jetzt halb so hell wie zuvor, 200 % entspricht
 den früheren 100 %. **Nicht getestet.**
+
+Ebenso ist die Skala der Nachthelligkeit halbiert: 200 % entspricht der Nacht des Spiels (früher 100 %). 0 % bleibt 0.
+**Nicht getestet.**
