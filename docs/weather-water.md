@@ -556,3 +556,6 @@ getestet.**
 
 Am Rand überdachter Flächen lag die Schicht mit scharfer Kante. Jetzt wird die Dachkarte im Umkreis von gut einem Meter
 befragt (mit verrauschten Orten), und zum Dach hin löst sich die Schicht in Flecken auf. **Nicht getestet.**
+
+Figuren und was sie tragen (Bogen, Waffen, angehängte Teile) nehmen keinen Graupel mehr an: ausgenommen ist alles über
+ihren Füßen im Umkreis von 80 cm, für die 12 nächsten Figuren und nur mit `grassBend`. **Nicht getestet.**
