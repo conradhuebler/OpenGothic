@@ -180,6 +180,7 @@ class Npc final {
     bool       toggleTorch();
     void       setTorch(bool use);
     // the hero was told by script to walk off by the one he talks to: who is not to address him again on the way
+    bool       leavesInPeace(Npc& animal); // [PATCHES] npcPeaceRadius
     void       noteSentAway();
     bool       hasSentAway(const Npc& pl);
     bool       isUsingTorch() const;

@@ -120,8 +120,6 @@ const std::vector<Page>& ModOptions::pages() {
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
-      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
-      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, and companions keep up."},
@@ -132,7 +130,13 @@ const std::vector<Page>& ModOptions::pages() {
       {"smoothAnims",    P, Kind::Switch, "Smooth animations",  "Animations blend into each other instead of jumping."},
       {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
       {"moveLean",       P, Kind::Switch, "Lean while moving",  "Characters lean into turns, when setting off and when braking."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_PEOPLE", 0, "People", "How the people of the world behave.", {
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
+      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
+      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
+      {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
+                          {0,5,8,10,15,20,30,50}, " m"},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},

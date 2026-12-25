@@ -388,3 +388,9 @@ bei Sonnenuntergang ist es noch hell. **Nicht getestet.**
 
 Wer arbeitet (Feld, Werkbank), bekommt erst wieder eine Fackel, wenn er 40 s lang die Hände frei hatte: sie kam und
 ging sonst mit jedem Arbeitsschritt. **Nicht getestet.**
+
+## Friedensradius (`npcPeaceRadius`, 10 m) 🤖
+
+Menschen greifen Tiere nicht mehr an, die weiter weg sind als der Radius und weder sie noch einen anderen Menschen
+angreifen; Begleiter des Helden sind ausgenommen. Seite *Leute* (dort auch: Blicke, Wege abkürzen). 0 wie im Spiel.
+**Nicht getestet.**

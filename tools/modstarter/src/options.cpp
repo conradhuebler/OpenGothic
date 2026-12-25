@@ -120,6 +120,7 @@ const QVector<Default>& Options::values() {
     {"flameLightLarge",      100     },
     {"fireRadius",           0       },
     {"npcTorches",           1       },
+    {"npcPeaceRadius",       10      },
     {"npcTorchDawn",         60      },
     {"npcTorchDusk",         45      },
     {"npcTorchShadowRadius", 15      },
@@ -210,6 +211,7 @@ const QVector<Page>& Options::pages() {
         {"pickLockHelper", Kind::Switch, T("Schlossknack-Hilfe"), T("Zeigt die bisher richtigen Drehungen am Schloss.")},
         {"pathShortcuts",  Kind::Switch, T("Ecken abkürzen"), T("Figuren lassen eine Ecke ihres Weges aus, wenn der gerade Weg dorthin frei ist.")},
         {"skipUnseenWalk", Kind::Switch, T("Ungesehene Wege abkürzen"), T("Wen man nicht sieht, der wird auf seinem Weg ein Stück vorgerückt.")},
+        {"npcPeaceRadius",  Kind::Range,  T("Friedensradius"), T("Leute lassen fernere Tiere in Ruhe, die niemanden angreifen; 0 wie im Spiel."), nullptr, {0,5,8,10,15,20,30,50}, T(" m")},
         }},
       }},
     {"play", T("Spiel"), T("Bewegung, Figuren und Kampf."), {

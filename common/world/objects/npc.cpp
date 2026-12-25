@@ -2635,6 +2635,21 @@ void Npc::takeFallDamage(const Vec3& fallSpeed, float fallHeight) {
   changeHitpoints(-dmg.value,false);
   }
 
+// [PATCHES] npcPeaceRadius, meters: people do not go hunting. An animal farther off than this that troubles nobody of
+// them is left alone; one that goes for them, for the hero or a companion is fought as ever
+bool Npc::leavesInPeace(Npc& animal) {
+  const float radius = float(std::clamp(Gothic::settingsGetI("PATCHES","npcPeaceRadius"),0,100))*100.f;
+  if(radius<=0 || isPlayer() || !isHuman() || !animal.isMonster())
+    return false;
+  const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(handle().aivar[AIV_PARTYMEMBER]!=0)
+    return false;
+  const Npc* prey = animal.currentTarget;
+  if(prey!=nullptr && (prey==this || prey->isPlayer() || prey->isHuman()))
+    return false;
+  return qDistTo(animal)>radius*radius;
+  }
+
 Npc *Npc::updateNearestEnemy() {
   if(aiPolicy!=NpcProcessPolicy::AiNormal)
     return nullptr;
@@ -2643,7 +2658,7 @@ Npc *Npc::updateNearestEnemy() {
   float dist = std::numeric_limits<float>::max();
   if(nearestEnemy!=nullptr &&
      (!nearestEnemy->isDown() && canSenseNpc(*nearestEnemy,true)!=SensesBit::SENSE_NONE) &&
-     owner.script().dmaEnemyCandidate(*this,*nearestEnemy)) {
+     owner.script().dmaEnemyCandidate(*this,*nearestEnemy) && !leavesInPeace(*nearestEnemy)) {
     ret  = nearestEnemy;
     dist = qDistTo(*ret);
     }
@@ -2653,7 +2668,7 @@ Npc *Npc::updateNearestEnemy() {
       return;
 
     float d = qDistTo(n);
-    if(d<dist && canSenseNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n)) {
+    if(d<dist && canSenseNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n) && !leavesInPeace(n)) {
       ret  = &n;
       dist = d;
       }

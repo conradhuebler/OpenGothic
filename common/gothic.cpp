@@ -323,6 +323,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "fireRadius",      0);
   // people out of doors carry a torch at night
   defaults->set("PATCHES", "npcTorches",     1);
+  // meters: people leave animals alone that are farther off and trouble nobody; 0 as in the game
+  defaults->set("PATCHES", "npcPeaceRadius", 10);
   // lamps and lanterns out of doors are lit from sunset to shortly before sunrise
   defaults->set("PATCHES", "lampsAtNight",   1);
   // camp fires without a kettle or a spit only glow and smoke by day
