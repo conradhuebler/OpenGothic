@@ -2182,7 +2182,9 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
   const auto  maxMeshlets  = drawCmd.maxMeshlets();
   const auto  lightsTotal  = uint32_t(wview.lights().size());
 
-  if(lightsTotal==0)
+  // with no light in view the pass would only clear the picture of the lamp light
+  rtsm.omniLit = lightsTotal!=0 && wview.lights().isAnyInView(scene.frustrum[SceneGlobals::V_Main]);
+  if(!rtsm.omniLit)
     return;
 
   // alloc resources, for omni-lights
@@ -2748,7 +2750,7 @@ void Renderer::drawShadowResolve(Encoder<CommandBuffer>& cmd, const WorldView& w
     cmd.setBinding(11,scene.rtScene.rtDesc);
     }
   else if(shadow.directLightPso==&shaders.rtsmDirectLight) {
-    const bool hasPointLights = wview.lights().size() != 0 && !rtsm.outputImageClr.isEmpty();
+    const bool hasPointLights = rtsm.omniLit && !rtsm.outputImageClr.isEmpty();
     cmd.setBinding(4, rtsm.outputImage);
     cmd.setBinding(5, hasPointLights ? textureCast<Texture2d&>(rtsm.outputImageClr) : Resources::fallbackBlack());
     }
@@ -2832,7 +2834,7 @@ void Renderer::drawLights(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   if(!light || wview.lights().size()==0)
     return;
 
-  if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing && !rtsm.outputImageClr.isEmpty())
+  if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing && (!rtsm.omniLit || !rtsm.outputImageClr.isEmpty()))
     return;
 
   auto& scene   = wview.sceneGlobals();
