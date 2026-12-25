@@ -59,9 +59,27 @@ void WindowGlass::look(World& world, size_t i) {
   s.height = down.hasCol ? std::max(from.y-down.v.y, 0.f) : 400.f;
   }
 
+// A frame on the other side of the wall belongs to the same window: the frames of the game say which side is inside
+static bool hasCounterFrame(const WindowData& data, const WindowData::Pane& p) {
+  if(p.side==WindowData::Unknown)
+    return false;
+  const Vec3 into = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z))*(-1.f);
+  for(auto& q:data.panes) {
+    if(q.glass || q.side==WindowData::Unknown || q.side==p.side || Vec3::dotProduct(p.normal,q.normal)>-0.9f)
+      continue;
+    const Vec3  d     = q.center - p.center;
+    const float depth = Vec3::dotProduct(d,into);
+    // the two frames of a window are not quite in line
+    if(depth>2.f && depth<150.f && std::abs(d.y)<60.f && (d - into*depth).quadLength()<100.f*100.f)
+      return true;
+    }
+  return false;
+  }
+
 // Whether the level has a room behind the wall of a painted window, or, for a window seen from a room, the open.
-// Rays of the physics see faces from their front only
-bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, Behind& out) {
+// Rays of the physics see faces from their front only. The sectors of the level do not end exactly at the walls of a
+// house, so where the window has a frame on both sides (paired) they are not asked
+bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, bool paired, Behind& out) {
   Vec3 n(p.normal.x, 0, p.normal.z);
   if(n.length()<0.8f)
     return false;
@@ -74,7 +92,7 @@ bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, B
   float wall = -1;
   for(float d:{70.f, 130.f, 200.f, 300.f}) {
     const Vec3 q = p.center + into*d;
-    if(world.roomAt(q).empty()==room)
+    if(!paired && world.roomAt(q).empty()==room)
       continue;
     const auto hit = phys.ray(q, p.center);
     if(!hit.hasCol)
@@ -89,7 +107,7 @@ bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, B
     return false;
 
   const Vec3 s = p.center + into*(wall+40.f);
-  if(world.roomAt(s).empty()==room)
+  if(!paired && world.roomAt(s).empty()==room)
     return false;
   out.wall = wall;
   out.out  = s;
@@ -146,7 +164,7 @@ void WindowGlass::findRooms(World& world) {
     const Kind kind = Kind(s.kind);
     Behind     b;
     b.pane  = uint32_t(i);
-    b.found = findRoom(world, p, kind, b);
+    b.found = findRoom(world, p, kind, hasCounterFrame(*data,p), b);
     (kind==Street ? street : inner)++;
     if(!b.found)
       continue;
