@@ -25,6 +25,8 @@ layout(push_constant, std430) uniform UboPush {
   uint  isSun;
   float moonPhase; // 0 new, 0.25 first quarter, 0.5 full
   float dayMoon;   // the moon that has risen is seen by day, too
+  float toSunX;    // on screen, from the moon towards the sun
+  float toSunY;
   } push;
 
 layout(location = 0) in  vec2 uv;
@@ -71,7 +73,7 @@ void main() {
     const vec2  p     = (uv*2.0 - 1.0)/0.43;
     const float r2    = dot(p,p);
     const vec3  n     = vec3(p, sqrt(max(1.0 - r2, 0.0)));
-    const float day   = smoothstep(-0.06, 0.12, dot(n, vec3(sin(a), 0.0, -cos(a))));
+    const float day   = smoothstep(-0.06, 0.12, dot(n, vec3(vec2(push.toSunX,push.toSunY)*abs(sin(a)), -cos(a))));
     const float disc  = 1.0 - smoothstep(1.0, 1.15, r2);
     // the dark side keeps a trace of the light of the land
     lum *= mix(0.03, 1.0, day)*disc;

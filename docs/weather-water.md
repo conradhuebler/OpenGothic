@@ -431,3 +431,8 @@ No setting of its own: part of the water, `waterRipples`, the reflections of the
 - **Source:** the highlight is the GGX distribution already named in `water_reflection.frag` (Walter et al. 2007). No
   code was taken from other renderers.
 
+
+## The crescent faces the sun 🤖
+
+The lit side of the moon is turned towards the sun as seen on screen, so a thin moon in the dusk lies tilted
+(`sun.frag`, `Renderer::drawSunMoon`). State: builds; **not tested**.
