@@ -34,11 +34,13 @@ Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Fenster und 
 
 No holes are cut into the world: behind every one of these windows there is a solid wall.
 
-Matched textures, chosen by eye: `NW_CITY_RICH_WINDOW_01`, `NW_CITY_FACHWERKBASEMENT_WINDOW_01`,
+Matched textures, chosen by eye: `NW_CITY_RICH_WINDOW_01`,
 `OW_OLDCAMP_WINDOW_01..03`, `OW_OLDCAMP_WINDOWINSIDE_01`, `NW_MONASTERY_WINDOW_01`, `_10`, `_11`,
 `NW_SHIP_WALLWINDOWS_01` (walls only), and `OBJ_CITY_WINDOWSTONE_01` on the window frames. Only the glass part of a
 texture changes, painted frames and lead stay. Left alone on purpose: shutters and boards (`NW_CITY_WINDOW_01..03`,
-`_SMALL_02`, `_STONEWALL_WINDOW_01`), the stone disc and column (`NW_MONASTERY_WINDOW_06`, `_09`), the cloth of the
+`_SMALL_02`, `_STONEWALL_WINDOW_01`), the bare hole in the stone base of the city houses
+(`NW_CITY_FACHWERKBASEMENT_WINDOW_01`, about 30 cm, no glass; it was matched at first and looked like a lamp in the
+wall), the stone disc and column (`NW_MONASTERY_WINDOW_06`, `_09`), the cloth of the
 frames (`OBJ_CITY_WINDOWOODIN_01`), pictures (`BILD_KIRCHE`) and furniture that uses a wall texture.
 
 ## The room and the street behind a window (`realRooms`)
@@ -48,9 +50,11 @@ bindless textures, the pane traces the view on from behind that wall.
 
 - **Which windows:** decided for the whole level when it is first looked at. A painted pane, not the stained ones, shows
   the real room if rays find the far face of a wall up to 1.2 m behind it, a sector (`World::roomAt`) there, a floor and a
-  ceiling that hold the window and a depth of 1 m or more. The other half of the same window follows. In the world of
-  Khorinis, 114 of 456 panes seen from outside have a real room, and 147 of 333 panes seen from a room show the real
-  outside (a window is often two panes; log line `windows:`).
+  ceiling that hold the window and a depth of 1 m or more. The other half of the same window follows. The sectors of a
+  level do not end exactly at the walls: Coragon's tavern has a sector that reaches out under the eaves and misses the
+  back of the room. So where a window frame of the game has its counterpart on the other side of the wall (`_IN_` and
+  `_OUT_`), the sectors are not asked. In the world of Khorinis, 140 of 433 panes seen from outside have a real room,
+  and 203 of 329 panes seen from a room show the real outside (a window is often two panes; log line `windows:`).
 - **Seen from the street:** the walls, floor, beams and furniture of that room, lit by up to four of its lamps with ray
   traced shadows, and a small flame where a candle or torch burns. By day it is dim, as the room is when one stands in
   it. At night a room with a burning lamp gets a warm fill, which is faked: the engine has no bounced light.
@@ -137,6 +141,14 @@ What is faked:
   pass grows by at most 0.02 ms, frame time unchanged within noise (vsync limited, about 60 fps). The search for the
   objects takes about 0.25 ms of CPU time per frame. The layer takes 16 bytes per rendered pixel (76 MB at 3440x1384),
   allocated when first needed and kept.
+
+## Checked for the hole in the wall and the frame pairs (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, Velaya, Khorinis)
+
+- Coragon's tavern from the street and from the room, 12:00 and 23:00. The bare hole stays dark. Before the frame pairs
+  were used, the inside windows of the front and right wall showed a flat sky and ground, and the side and back windows
+  showed a made up room from the street; both now show the level.
+- Panes: 817 to 790 (the 27 holes). The frame pairs add 94 panes with a real room or the real outside and take none
+  away; a sample of them was looked at.
 
 ## Not checked or open
 
