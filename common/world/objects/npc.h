@@ -355,6 +355,7 @@ class Npc final {
     auto      interactive() const -> Interactive* { return currentInteract; }
     bool      setInteraction(Interactive* id, bool quick=false);
     void      quitInteraction();
+    float     modelTimeScale() const;
     void      processDefInvTorch();
 
     auto      detectedMob() const -> Interactive*;

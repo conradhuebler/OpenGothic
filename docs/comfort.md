@@ -173,9 +173,11 @@ Parierfenster wirkt wie bisher. Status: baut; **nicht getestet**.
 - Die Funktionen sind eigene Nachbauten, nicht die Union-Plugins.
 
 ## Streuung beim freien Zielen (`aimSpread`, 100 %)
-Ohne die Mod Gothic Free Aim landet der Pfeil irgendwo im gezeichneten Kreis ums Fadenkreuz. Der Öffnungswinkel ist
-umgekehrt proportional zum Talent: 1,5° bei 100 %, 15° bei 10 %,
-höchstens 20° (Wert nach Conrads Erfahrung mit dem Bogen angehoben, vorher 0,3° bei 100 %). Ersetzt für diesen Fall die Streuformel aus GFA.
+Ohne die Mod Gothic Free Aim landet der Pfeil irgendwo im gezeichneten Kreis ums Fadenkreuz. Der halbe Öffnungswinkel
+folgt dem Talent: 15° bei 10 %, 10° bei 30 %, 5° bei 60 %, 1,5° bei 100 %, dazwischen linear, höchstens 20°. Die
+Werte stammen aus Conrads Erfahrung mit dem Bogen und aus dem Spiel (vorher zu leicht: 5° schon bei 30 %). Auch das
+Spannen und Nachladen folgt dem Talent: 75 % des Animationstempos ohne Talent, 110 % bei 100 %. Ersetzt für diesen
+Fall die Streuformel aus GFA.
 Status: baut; **nicht getestet**.
 
 ## Feuer nur bei Leuten (`fireRadius`, aus)

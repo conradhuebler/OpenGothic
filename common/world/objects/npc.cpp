@@ -2781,9 +2781,25 @@ void Npc::tickAnimationTags() {
   tickTimedEvt(ev);
   }
 
-void Npc::tick(uint64_t dt) {
+// Spells slow and hurry a model. With the free aiming of this port an archer also draws and loads as the talent
+// allows: three quarters of the pace of the animation without any, a tenth over it for a master
+float Npc::modelTimeScale() const {
+  float scale = 1.f;
   if(auto* effects = owner.globalFx())
-    visual.pose().setTimeScale(effects->modelTimeScale(*this),owner.tickCount());
+    scale = effects->modelTimeScale(*this);
+  const auto ws = weaponState();
+  if(isPlayer() && (ws==WeaponState::Bow || ws==WeaponState::CBow) && owner.freeAimSpread()>0.f) {
+    const auto bs = bodyStateMasked();
+    if(bs==BS_AIMNEAR || bs==BS_AIMFAR || bs==BS_HIT) {
+      const auto talent = ws==WeaponState::CBow ? TALENT_CROSSBOW : TALENT_BOW;
+      scale *= 0.75f + 0.35f*float(std::clamp<int>(hnpc->hitchance[talent],0,100))/100.f;
+      }
+    }
+  return scale;
+  }
+
+void Npc::tick(uint64_t dt) {
+  visual.pose().setTimeScale(modelTimeScale(),owner.tickCount());
   static bool dbg = false;
   static int  kId = 432;
   if(dbg && !isPlayer() && hnpc->id!=kId)
@@ -5896,8 +5912,7 @@ void Npc::updateTransform() {
   }
 
 void Npc::updateAnimation(uint64_t dt, bool force) {
-  if(auto* effects = owner.globalFx())
-    visual.pose().setTimeScale(effects->modelTimeScale(*this),owner.tickCount());
+  visual.pose().setTimeScale(modelTimeScale(),owner.tickCount());
   const auto camera = Gothic::inst().camera();
   if(isPlayer() && camera!=nullptr && camera->isFree())
     dt = 0;
