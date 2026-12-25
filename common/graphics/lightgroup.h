@@ -84,10 +84,6 @@ class LightGroup final {
       };
     void   lightsNear(const Tempest::Vec3& at, float maxDist, std::vector<Near>& out) const;
 
-    // Brightness of the light of a flame against its mean at this moment, 1 for a light that is none (RealFire: the
-    // flame that is drawn rises and sinks with its light)
-    float  flameFlicker(uint32_t id) const;
-
   private:
     using Vertex = Resources::VertexL;
 

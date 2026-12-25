@@ -58,14 +58,11 @@ class WindowGlass final {
       Tempest::Vec3                 originLwc;
       };
     void drawLight(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const LightInput& in);
-    // flames, fireNoise: RealFire::seen and the noise of the flames, for the rooms and streets behind panes
     // the panes themselves, on top of the walls and in place of the translucent glass of the level; before the other
     // translucent things, so that flames, smoke and rays of light stay in front
     void drawPanes(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene,
                    const Tempest::Attachment& skyLut, const Tempest::StorageImage& irradiance,
-                   const FigureLayer& figureLayer,
-                   const Tempest::StorageBuffer* flames, const Tempest::StorageImage* fireNoise,
-                   Tempest::Attachment& color, Tempest::ZBuffer& depth);
+                   const FigureLayer& figureLayer, Tempest::Attachment& color, Tempest::ZBuffer& depth);
 
   private:
     // as shader/window/window.glsl reads it

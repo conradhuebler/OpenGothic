@@ -56,19 +56,9 @@ bindless textures, the pane traces the view on from behind that wall.
   `_OUT_`), the sectors are not asked. In the world of Khorinis, 140 of 433 panes seen from outside have a real room,
   and 203 of 329 panes seen from a room show the real outside (a window is often two panes; log line `windows:`).
 - **Seen from the street:** the walls, floor, beams and furniture of that room, lit by up to four of its lamps with ray
-  traced shadows, and the flames of its candles, torches and fires (see below). By day it is dim, as the room is when
-  one stands in it. At night a room with a burning lamp gets a warm fill, which is faked: the engine has no bounced light.
-- **Seen from the room:** the street, the houses opposite and the sky, lit by sun or moon with a shadow ray, and the
-  flames out there: a torch that was dropped, a camp fire.
-- **Flames behind a pane** 🤖: flames are particles and not part of the traced scene, so a window showed only their
-  light (from the room nothing, from the street a dot of 6 cm). Now the pane walks its ray through the flames between
-  the wall and what the ray hits, as `realFire` does (`flamesBehind` in `shader/window/window_pane.frag`, the flame
-  itself is `shader/fire/flame.glsl`): shape and size by kind (candle, torch, fire of logs), moving and flickering,
-  hidden by the lead and the frame, by the level and by figures in front. This does not depend on `realFire`: also
-  with the original sprites the windows show computed flames, since sprites cannot be traced. Up to 48 flames within
-  45 m of the camera, at most 32 steps each; beyond that distance a lamp of the room keeps the small dot. The flow of
-  `realFire=2` is not shown through a window. Not checked: the cost in a town with many candles behind many panes,
-  flames of spells (they are not shown), mods with other candle pictures.
+  traced shadows, and a small flame where a candle or torch burns. By day it is dim, as the room is when one stands in
+  it. At night a room with a burning lamp gets a warm fill, which is faked: the engine has no bounced light.
+- **Seen from the room:** the street, the houses opposite and the sky, lit by sun or moon with a shadow ray.
 - **Nothing outside the room is shown:** the ray ends where it leaves the measured box of the room. A gap in the box is
   filled with plaster.
 - **People and movable things** are not part of the traced scene (it holds the level and the static objects only); they

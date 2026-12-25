@@ -13,32 +13,24 @@ struct FireInstance {
   float seed;
   int   sim;       // grid of the flame, -1 for none
   float simMix;    // 0: noise, 1: grid
-  float kind;      // 0: candle, 1: torch, 2: fire of logs
-  float flicker;   // brightness of the light of the flame against its mean, about 1
-  float pad0, pad1;
   };
 
-const ivec3 FireGrid      = ivec3(40, 56, 40); // as RealFire::GridX, GridY, GridZ
-const int   FireMaxFlames = 48;                // as RealFire::MaxFlames
-const float FireFarthest  = 4500.0;            // cm from the camera, as RealFire has it for fires of logs
+const ivec3 FireGrid = ivec3(40, 56, 40); // as RealFire::GridX, GridY, GridZ
 
 // box around what the ray march of a flame looks at
 void fireBox(const FireInstance f, out vec3 lo, out vec3 hi) {
-  const bool  candle = f.kind<0.5;
-  const float bent   = min(length(f.lean.xz)/max(f.height, 1.0), 1.4);
-  const float r0     = (candle ? 1.3 : 2.3)*f.radius;                  // at the foot
-  const float r1     = (candle ? 1.6 : 2.7)*f.radius*(1.0 + 0.5*bent); // where the tips whip
-  const float top    = (candle ? 1.25 : 1.45)*(f.height + max(f.lean.y, 0.0));
-  vec3 tip = f.lean*1.75;
+  const float r    = 1.8*f.radius;
+  const vec3  tip  = f.lean;
+  lo = f.pos + vec3(min(tip.x, 0.0) - r, -0.15*f.height,                    min(tip.z, 0.0) - r);
+  hi = f.pos + vec3(max(tip.x, 0.0) + r, 1.4*f.height + max(tip.y, 0.0),    max(tip.z, 0.0) + r);
   if(f.sim>=0 && f.simMix>0.0) {
-    // the flow may carry the gas anywhere in its grid, but hardly farther than this
-    const float w = 1.4*f.height;
-    lo = max(f.boxMin,                         f.pos + vec3(-w, -0.08*f.height, -w));
-    hi = min(f.boxMin + vec3(FireGrid)*f.cell, f.pos + vec3( w,  top,            w));
-    return;
+    // the part of the grid a flame gets into: the rest only takes time
+    const float w    = 2.6*f.radius;
+    const vec3  from = f.pos + vec3(min(tip.x, 0.0) - w, -0.3*f.height, min(tip.z, 0.0) - w);
+    const vec3  to   = f.pos + vec3(max(tip.x, 0.0) + w,  2.0*f.height, max(tip.z, 0.0) + w);
+    lo = min(lo, max(f.boxMin, from));
+    hi = max(hi, min(f.boxMin + vec3(FireGrid)*f.cell, to));
     }
-  lo = f.pos + vec3(min(tip.x - r1, -r0), -0.08*f.height, min(tip.z - r1, -r0));
-  hi = f.pos + vec3(max(tip.x + r1,  r0),  top,           max(tip.z + r1,  r0));
   }
 
 #endif
