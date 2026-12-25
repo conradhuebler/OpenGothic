@@ -332,6 +332,7 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
   if(pl==nullptr)
     return;
   tickNightTorches(*pl);
+  tickDrawCheck();
 
   for(auto& ptr:npcNear) {
     Npc& i = *ptr;
@@ -494,6 +495,25 @@ static const struct { std::string_view mod, npc; } noTorch[] = {
   // Velaya: Brahim waves from the mountain of the thieves' island (the game has a Brahim of the same name in town)
   {"VEL_BENGAR_GHOST_01", "VLK_437_BRAHIM"},
   };
+
+// once a second, for the people near the hero that the camera looks at
+void WorldObjects::tickDrawCheck() {
+  const uint64_t now = owner.tickCount();
+  if(now<drawCheckTime)
+    return;
+  drawCheckTime = now+1000;
+
+  auto camera = Gothic::inst().camera();
+  if(camera==nullptr)
+    return;
+  Frustrum view;
+  view.make(camera->viewProj(),1,1);
+  if(view.width<=0)
+    return;
+  for(auto* npc:npcNear)
+    if(!npc->isPlayer() && view.testPoint(npc->centerPosition(),0.f))
+      npc->logDrawTrouble();
+  }
 
 // [PATCHES] npcTorches: people out of doors carry a torch at night;
 // within npcTorchShadowRadius its light casts shadows
