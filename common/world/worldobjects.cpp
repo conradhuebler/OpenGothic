@@ -328,6 +328,7 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
 
   if(pl==nullptr)
     return;
+  tickNightTorches(*pl);
 
   for(auto& ptr:npcNear) {
     Npc& i = *ptr;
@@ -483,6 +484,39 @@ void WorldObjects::tickNear(uint64_t /*dt*/) {
 
 void WorldObjects::triggerEvent(const TriggerEvent &e) {
   triggerEvents.push_back(e);
+  }
+
+// [PATCHES] npcTorchRadius, meters: people out of doors this close to the hero carry a torch at night;
+// within npcTorchShadowRadius its light casts shadows
+void WorldObjects::tickNightTorches(const Npc& pl) {
+  const uint64_t now = owner.tickCount();
+  if(now<nightTorchTime)
+    return;
+  nightTorchTime = now+1000;
+
+  const float radius = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchRadius"),0,100))*100.f;
+  const float exact  = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchShadowRadius"),0,100))*100.f;
+  const int   hours  = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
+  const auto  time   = owner.time().timeInDay().toInt();
+  const auto  noon   = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
+  const bool  night  = time<noon-half || time>=noon+half; // as the sun in sky.cpp
+
+  for(auto& i:npcArr) {
+    Npc& npc = *i;
+    if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
+      continue;
+    const auto bs    = npc.bodyStateMasked();
+    const bool free  = npc.weaponState()==WeaponState::NoWeapon && npc.interactive()==nullptr &&
+                       (bs==BS_STAND || bs==BS_WALK || bs==BS_RUN || bs==BS_SNEAK);
+    // the torch is put out a little farther than it is lit, so that it does not come and go at the edge
+    const float r    = npc.isUsingNightTorch() ? radius*1.2f : radius;
+    const bool  want = night && free && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
+                       npc.qDistTo(pl.position()) < r*r;
+    npc.setNightTorch(want);
+    // near the hero the light casts shadows, farther out it only lights
+    if(npc.isUsingNightTorch())
+      npc.setTorchShadowless(npc.qDistTo(pl.position()) >= exact*exact);
+    }
   }
 
 void WorldObjects::tickTriggers(uint64_t /*dt*/) {

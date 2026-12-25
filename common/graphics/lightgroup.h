@@ -30,6 +30,7 @@ class LightGroup final {
 
         void     setEnabled(bool e);
         void     setDim(float d);
+        void     setShadowless(bool s);
 
         void     setRange (float r);
         void     setColor (const Tempest::Vec3& c);
@@ -111,6 +112,7 @@ class LightGroup final {
     const zenkit::LightPreset& findPreset(std::string_view preset) const;
 
     LightSsbo                  mkSsbo(const LightSource& l, size_t id) const;
+    LightSsbo                  mkShadowed(const LightSource& l, size_t id) const;
     void                       setupSettings();
 
     uint64_t                         tickCount  = 0;

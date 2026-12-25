@@ -75,6 +75,11 @@ Vob::~Vob() {
 void Vob::setVobVisual(bool, bool) {
   }
 
+void Vob::setShadowless(bool s) {
+  for(auto& i:child)
+    i->setShadowless(s);
+  }
+
 void Vob::setFire(bool, float) {
   }
 

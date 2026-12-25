@@ -20,6 +20,7 @@ class ObjVisual {
 
     void setVisual(const zenkit::IItem& visual, World& world, bool staticDraw);
     void setVisual(const zenkit::VirtualObject& visual, World& world, bool staticDraw);
+    void setShadowless(bool s) { if(type==M_Bundle) bundle.setShadowless(s); }
     void setObjMatrix(const Tempest::Matrix4x4& obj);
     /// A script of a mod shows or hides the visual and switches the collision of the vob (zCVob.showVisual, cdDyn).
     /// collide: 1 on, 0 off, -1 unchanged

@@ -108,6 +108,18 @@ void LightGroup::Light::setEnabled(bool e) {
   owner->markAsDurty(id);
   }
 
+void LightGroup::Light::setShadowless(bool s) {
+  if(owner==nullptr)
+    return;
+  auto& data = owner->lightSourceDesc[id];
+  if(data.isShadowless()==s)
+    return;
+  data.setShadowless(s);
+
+  owner->lightSourceData[id] = owner->mkSsbo(data,id);
+  owner->markAsDurty(id);
+  }
+
 void LightGroup::Light::setDim(float d) {
   if(owner==nullptr)
     return;
@@ -415,6 +427,13 @@ const zenkit::LightPreset& LightGroup::findPreset(std::string_view preset) const
   }
 
 LightGroup::LightSsbo LightGroup::mkSsbo(const LightSource& l, size_t id) const {
+  LightSsbo ssbo = mkShadowed(l,id);
+  if(l.isShadowless())
+    ssbo.nearCap = -ssbo.nearCap;
+  return ssbo;
+  }
+
+LightGroup::LightSsbo LightGroup::mkShadowed(const LightSource& l, size_t id) const {
   LightSsbo ssbo;
   ssbo.pos   = l.position();
   ssbo.color = l.currentColor()*l.dim();

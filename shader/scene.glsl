@@ -100,7 +100,7 @@ struct LightSource {
   vec3  pos;
   float range;
   vec3  color;
-  float nearCap; // see lightFalloff
+  float nearCap; // see lightFalloff; negative: the light casts no shadows
   };
 
 struct MorphDesc {

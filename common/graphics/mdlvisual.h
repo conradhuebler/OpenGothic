@@ -82,6 +82,7 @@ class MdlVisual final {
 
     void                           setTorch(bool t, World& owner);
     bool                           isUsingTorch() const;
+    void                           setTorchShadowless(bool s);
     const std::shared_ptr<zenkit::IItem>& torchItem() const { return torch.item; }
 
     const Pose&                    pose() const { return *skInst; }

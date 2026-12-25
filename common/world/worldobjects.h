@@ -221,7 +221,9 @@ class WorldObjects final {
     void             passivePerceptionProcess(PerceptionMsg& msg, Npc& npc, Npc& pl);
 
     void             tickNear(uint64_t dt);
+    void           tickNightTorches(const Npc& pl);
     void             tickRespawns();
     void             tickTriggers(uint64_t dt);
     static bool      isTargetedBy(Npc& npc,Npc& by);
+    uint64_t                           nightTorchTime = 0;
   };

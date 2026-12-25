@@ -180,6 +180,10 @@ class Npc final {
     bool       toggleTorch();
     void       setTorch(bool use);
     bool       isUsingTorch() const;
+    // [PATCHES] npcTorchRadius: a torch for the night, only to be seen: none in the pack, none dropped or saved
+    void       setNightTorch(bool use);
+    void       setTorchShadowless(bool s) { visual.setTorchShadowless(s); }
+    bool       isUsingNightTorch() const { return nightTorch && isUsingTorch(); }
 
     void       setVisualBody (int32_t headTexNr, int32_t teethTexNr,
                               int32_t bodyVer, int32_t bodyColor,
@@ -678,6 +682,7 @@ class Npc final {
     // inventory
     Inventory                      invent;
     bool                           invTorch = false;
+    bool                           nightTorch = false;
 
     // last hit
     Npc*                           lastHit          = nullptr;

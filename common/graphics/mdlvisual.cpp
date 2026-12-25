@@ -597,6 +597,11 @@ void MdlVisual::setTorch(bool t, World& owner) {
   torch.view->setObjMatrix(p);
   }
 
+void MdlVisual::setTorchShadowless(bool s) {
+  if(torch.view!=nullptr)
+    torch.view->setShadowless(s);
+  }
+
 bool MdlVisual::isUsingTorch() const {
   return torch.view!=nullptr;
   }

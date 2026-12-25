@@ -70,6 +70,11 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
   zusätzlich. Der Logbuch-Regler vergrößert jetzt auch das Fenster; vorher wuchs nur die Schrift und brach öfter um.
 - **Nicht skaliert:** Ansichten, die Mods über Ikarus/LeGo selbst zeichnen. Sie richten sich nach dem Bildschirm.
 - **Inventar:** Reiter, Suche, Größe und Spalten einstellbar, ausgewählter Gegenstand dreht sich groß im Vordergrund.
+- **Fackeln bei Nacht** (`npcTorchRadius`, 40 m): Wer draußen und im Umkreis ist, die Hände frei hat und steht oder
+  geht, trägt von Sonnenuntergang bis Sonnenaufgang eine Fackel. Sie ist nur zu sehen: Sie liegt in keinem Inventar,
+  wird nicht fallen gelassen und nicht gespeichert.
+  **Fackelschatten** (`npcTorchShadowRadius`, 15 m): So nahe Fackeln werfen Schatten, fernere bis 40 m leuchten nur und
+  scheinen dabei durch Wände. **Nicht getestet.**
 - **Feuer nur bei Leuten** (`fireRadius`, aus): Verlassene Feuer brennen nicht. Einzelheiten unten.
 - **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.
 - **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.

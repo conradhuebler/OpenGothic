@@ -253,7 +253,7 @@ void Npc::save(Serialize &fout, size_t id, std::string_view directory) {
   fghAlgo.save(fout);
   fout.write(lastEventTime,angleY,runAng);
   fout.write(invTorch);
-  fout.write(isUsingTorch());
+  fout.write(isUsingTorch() && !nightTorch);
 
   Vec3 phyPos = physic.position();
   fout.write(phyPos);
@@ -439,6 +439,8 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
   updateTransform();
   if(isUsingTorch)
     visual.setTorch(true,owner);
+  else
+    delOverlay(string_frm(visual.visualSkeletonScheme(), humansTorchOverlay)); // of a torch of the night
   if(isDead())
     physic.setEnable(false);
   }
@@ -962,7 +964,22 @@ void Npc::delOverlay(const Skeleton *sk) {
   visual.delOverlay(sk);
   }
 
+void Npc::setNightTorch(bool use) {
+  if(use) {
+    if(isUsingTorch())
+      return;
+    setTorch(true);
+    nightTorch = isUsingTorch();
+    }
+  else if(nightTorch) {
+    setTorch(false);
+    }
+  }
+
 bool Npc::toggleTorch() {
+  if(isUsingNightTorch())
+    setTorch(false); // the one of the pack takes its place
+  nightTorch = false;
   string_frm overlay(visual.visualSkeletonScheme(), humansTorchOverlay);
   if(isUsingTorch()) {
     visual.setTorch(false,owner);
@@ -975,6 +992,7 @@ bool Npc::toggleTorch() {
   }
 
 void Npc::setTorch(bool use) {
+  nightTorch = false;
   if(isUsingTorch()==use)
     return;
 
@@ -1006,6 +1024,10 @@ void Npc::dropTorch(bool burnout) {
   string_frm overlay(visual.visualSkeletonScheme(), humansTorchOverlay);
   visual.setTorch(false,owner);
   delOverlay(overlay);
+  if(nightTorch) {
+    nightTorch = false;
+    return;
+    }
 
   size_t torchId = 0;
   if(burnout)

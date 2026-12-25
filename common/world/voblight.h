@@ -10,6 +10,7 @@ class VobLight : public Vob {
     ~VobLight() override;
 
     void  setFire(bool burns, float level) override;
+    void  setShadowless(bool s) override { light.setShadowless(s); Vob::setShadowless(s); }
 
     // the object the light is attached to in the world; says what kind of flame the light belongs to
     void  setHost(const zenkit::VirtualObject& host, bool dynamicSibling);
