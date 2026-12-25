@@ -26,11 +26,14 @@ const float FireFarthest  = 4500.0;            // cm from the camera, as RealFir
 void fireBox(const FireInstance f, out vec3 lo, out vec3 hi) {
   const bool  candle = f.kind<0.5;
   const float bent   = min(length(f.lean.xz)/max(f.height, 1.0), 1.4);
-  const float r0     = (candle ? 1.3 : 2.3)*f.radius;                  // at the foot
-  const float r1     = (candle ? 1.6 : 2.7)*f.radius*(1.0 + 0.5*bent); // where the tips whip
+  const bool  grid   = f.sim>=0 && f.simMix>0.0;
+  // the flow of level 2 stirs a fire of logs by this much at most; a torch it carries anywhere in its grid
+  const float stir   = (grid && f.kind>1.5) ? 0.9*f.radius : 0.0;
+  const float r0     = (candle ? 1.3 : 2.3)*f.radius + stir;                  // at the foot
+  const float r1     = (candle ? 1.6 : 2.7)*f.radius*(1.0 + 0.5*bent) + stir; // where the tips whip
   const float top    = (candle ? 1.25 : 1.45)*(f.height + max(f.lean.y, 0.0));
   vec3 tip = f.lean*1.75;
-  if(f.sim>=0 && f.simMix>0.0) {
+  if(grid && f.kind<1.5) {
     // the flow may carry the gas anywhere in its grid, but hardly farther than this
     const float w = 1.4*f.height;
     lo = max(f.boxMin,                         f.pos + vec3(-w, -0.08*f.height, -w));

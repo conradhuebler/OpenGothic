@@ -51,7 +51,8 @@ void main() {
   const vec3  mx  = max(a, b);
   float       t0  = max(max(mn.x, mn.y), max(mn.z, 5.0));
   float       t1  = min(min(mx.x, mx.y), mx.z);
-  if(t1<=t0)
+  // written so that a number that is none ends here too
+  if(!(t1>t0))
     discard;
 
   // up to what stands in the way: the linear depth grows with the distance along the ray
@@ -60,7 +61,8 @@ void main() {
   const float zRef = linearDepth(ref.z/ref.w, scene.clipInfo);
   if(zs<1.0)
     t1 = min(t1, linearDepth(zs, scene.clipInfo)*1000.0/max(zRef, 1.0));
-  if(t1<=t0)
+  // written so that a number that is none ends here too
+  if(!(t1>t0))
     discard;
 
   // as many steps as the flame has pixels to show for, and none shorter than a third of its finest wisps
@@ -68,7 +70,8 @@ void main() {
   const float finest = f.kind<0.5 ? 0.25*f.radius : 0.12*f.radius;
   // the box of a grid is mostly air, which costs little
   const bool  grid   = f.sim>=0 && f.simMix>0.0;
-  const int   steps  = int(clamp(min(pixels*(grid ? 0.5 : 0.4), (t1 - t0)/finest), 12.0, grid ? 96.0 : 72.0));
+  const float wanted = min(pixels*(grid ? 0.5 : 0.4), (t1 - t0)/finest);
+  const int   steps  = wanted>12.0 ? int(min(wanted, grid ? 96.0 : 72.0)) : 12;
   // the pattern changes with every frame, so that what smooths the picture over time also smooths the steps
   const float jitter = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) +
                              0.61803399*float(scene.tickCount32 % 16u));
