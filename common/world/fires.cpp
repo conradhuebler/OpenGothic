@@ -183,6 +183,9 @@ void Fires::resolveGuilds() {
 bool Fires::isPerson(const Npc& npc) const {
   if(npc.isDead())
     return false;
+  // ghosts carry the guild of the living they were (NPC_FLAG_GHOST of the scripts)
+  if((uint32_t(const_cast<Npc&>(npc).handle().flags) & 4u)!=0)
+    return false;
   const uint32_t g = npc.guild();
   return npc.isPlayer() || g<sepHuman || std::find(fireGuilds.begin(), fireGuilds.end(), int(g))!=fireGuilds.end();
   }

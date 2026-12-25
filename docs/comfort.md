@@ -372,3 +372,5 @@ Seite *Feuer* im Spielmenü, beide Modstarter; `[PATCHES] realFire` in `Gothic.i
 längere Zeit, Ausgehen der Feuer bei `fireRadius`, Speichern und Laden mit eingeschalteter Option, Regen und Sturm,
 Wasser, DLSS/FSR, GTX 1660, Gothic 1, Android, andere Mods. Vulkan-Validierung stand nicht zur Verfügung.
 
+
+Geister (`NPC_FLAG_GHOST`) zählen bei „Feuer nur bei Leuten“ nicht mehr als Bewohner. **Nicht getestet.**
