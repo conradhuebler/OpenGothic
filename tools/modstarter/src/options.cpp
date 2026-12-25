@@ -98,7 +98,7 @@ const QVector<Default>& Options::values() {
     {"sunRayStep",             2     },
     {"fogStrength",          100     },
     {"fleeceClouds",         0       },
-    {"cloudSoft",            0       },
+    {"cloudSoft",            50      },
     {"lowClouds",            100     },
     {"groundFog",            100     },
     {"drawDistance",         300     },

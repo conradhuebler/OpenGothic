@@ -466,7 +466,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   // sky); 0 for the computed clouds of before
   defaults->set("PATCHES", "cloudsFromSky",     1);
   // percent: the 3D clouds with softer rims, less white, more of the color of the sky; 0 as before
-  defaults->set("PATCHES", "cloudSoft",         0);
+  defaults->set("PATCHES", "cloudSoft",         50);
   defaults->set("PATCHES", "weatherNowFog",     0);
   // Rain leaves the land wet: dark and glossy, with puddles that fill and dry; nothing of it under a roof
   defaults->set("PATCHES", "wetness",           1);
