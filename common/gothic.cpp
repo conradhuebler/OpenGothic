@@ -334,6 +334,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "realRooms",       1);
   defaults->set("PATCHES", "smoothAnims",     1);
   defaults->set("PATCHES", "footIk",          1);
+  // on the way net: leave out a way point if the walk straight to the next one passes the collision tests
+  defaults->set("PATCHES", "pathShortcuts",   0);
   defaults->set("PATCHES", "moveLean",        1);
   defaults->set("PATCHES", "lookAtPeople",    1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none

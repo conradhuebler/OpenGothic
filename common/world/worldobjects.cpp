@@ -1,5 +1,7 @@
 #include "worldobjects.h"
 
+#include "world/triggers/touchdamage.h"
+
 #include "game/serialize.h"
 #include "world/objects/itemtorchburning.h"
 #include "world/objects/item.h"
@@ -686,6 +688,13 @@ void WorldObjects::detectNpc(const float x, const float y, const float z,
     if(qDist<maxDist)
       f(*i);
     }
+  }
+
+bool WorldObjects::isHazard(const Vec3& at) const {
+  for(auto i:triggers)
+    if(auto t = dynamic_cast<const TouchDamage*>(i); t!=nullptr && t->covers(at,100.f))
+      return true;
+  return false;
   }
 
 void WorldObjects::detectMob(const Vec3& p, const float r, const std::function<void(Interactive&)>& f) {

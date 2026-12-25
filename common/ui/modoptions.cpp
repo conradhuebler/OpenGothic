@@ -130,6 +130,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"smoothAnims",    P, Kind::Switch, "Smooth animations",  "Animations blend into each other instead of jumping."},
       {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
       {"moveLean",       P, Kind::Switch, "Lean while moving",  "Characters lean into turns, when setting off and when braking."},
+      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {

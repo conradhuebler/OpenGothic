@@ -172,6 +172,8 @@ const Entry entries[] = {
    "So viel Mal schneller als normal.", nullptr, nullptr},
   {"Movement", "Bewegung", nullptr, nullptr},
   {"Sprinting, swimming and how people move.", "Rennen, Schwimmen und wie sich Figuren bewegen.", nullptr, nullptr},
+  {"Cut corners", "Ecken abkürzen", nullptr, nullptr},
+  {"People skip a corner of their way if the straight walk is free.", "Leute laufen gerade, wo der Weg frei ist, statt jede Ecke mitzunehmen.", nullptr, nullptr},
   {"Sprint", "Sprinten", nullptr, nullptr},
   {"Hold the right shift key to run faster, and companions keep up.", "Rechte Umschalttaste halten: schneller laufen, Begleiter halten mit.", nullptr, nullptr},
   {"Strength to sprint", "Nötige Stärke", nullptr, nullptr},

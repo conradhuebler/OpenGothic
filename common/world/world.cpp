@@ -1411,6 +1411,10 @@ void World::detectItem(const Tempest::Vec3& p, const float r, const std::functio
   wobj.detectItem(p.x,p.y,p.z,r,f);
   }
 
+bool World::isHazard(const Tempest::Vec3& at) const {
+  return wobj.isHazard(at);
+  }
+
 void World::detectMob(const Tempest::Vec3& p, const float r, const std::function<void(Interactive&)>& f) {
   wobj.detectMob(p,r,f);
   }

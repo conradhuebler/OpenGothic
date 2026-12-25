@@ -374,6 +374,9 @@ class Npc final {
     void      multSpeed(float s);
 
     bool      testMove(const Tempest::Vec3& pos);
+    /// could the body step from `from` to `pos`; the character stays where it is
+    bool      testMove(const Tempest::Vec3& pos, const Tempest::Vec3& from);
+    float     bodyRadius() const { return physic.bodyRadius(); }
     /// no room for a step forward (Npc_IsWayBlocked)
     bool      isWayBlocked();
     bool      tryMove(const Tempest::Vec3& dp);
@@ -578,6 +581,7 @@ class Npc final {
     bool      implTurnTo (const WayPoint* wp, AnimationSolver::TurnType anim, uint64_t dt);
     bool      implTurnTo (float dx, float dz, AnimationSolver::TurnType anim, uint64_t dt);
     bool      implWhirlTo(const Npc& oth, uint64_t dt);
+    void      implCutCorners();
     bool      implGoTo   (uint64_t dt);
     bool      implGoTo   (uint64_t dt, float destDist);
     bool      implAttack (uint64_t dt);
@@ -716,6 +720,7 @@ class Npc final {
     uint64_t                       jumpUntil = 0;     // the jump of a cutscene lasts until then (ms of the world)     // where a jump of a cutscene started (AI_ForceFall)
     uint64_t                       goStuckTime=0;     // how long a walking character has not moved (the scenes of the mods)
     Tempest::Vec3                  goStuckPos = {};
+    uint64_t                       cutCornerTime = 0; // next test of a shortcut on the way net
     const WayPoint*                goBestWp   = nullptr; // the way point of a walk, the nearest he has been to it and for how long not nearer
     float                          goBestDist = 0;
     uint64_t                       goBestTime = 0;
