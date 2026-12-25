@@ -123,6 +123,7 @@ class DynamicWorld final {
 
         // for the hero rolling along walls and edges, see MoveAlgo::rollAlong
         bool  isFree   (const Tempest::Vec3& pos, CollisionTest& out);
+        bool  isFree   (const Tempest::Vec3& pos) { CollisionTest out; return isFree(pos,out); }
         float stepSize() const;
         float bodyRadius() const;
         bool  rollNormal(const Tempest::Vec3& pos, float soft, float low, Tempest::Vec3& nearest, Tempest::Vec3& smooth) const;
@@ -278,6 +279,8 @@ class DynamicWorld final {
     RayCamResult   cameraRay    (const Tempest::Vec3& from, const Tempest::Vec3& to) const;
 
     RayLandResult  ray          (const Tempest::Vec3& from, const Tempest::Vec3& to) const;
+    /// only the mesh of the world, from either side
+    RayLandResult  rayLand      (const Tempest::Vec3& from, const Tempest::Vec3& to) const;
     RayLandResult  sweep        (const Tempest::Vec3& from, const Tempest::Vec3& to, float R) const;
     float          ceilingDepth (const Tempest::Vec3& center, const Tempest::Vec3& halfSize) const;
     RayQueryResult rayNpc       (const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except) const;

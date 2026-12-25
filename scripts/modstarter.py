@@ -78,6 +78,8 @@ PATCHES = {
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
+    "pathShortcuts": "Figuren: kürzen Ecken ihres Weges ab, wenn der gerade Weg frei ist",
+    "skipUnseenWalk": "Figuren: ungesehene Wege abkürzen (wen man nicht sieht, der wird vorgerückt)",
     "lookAtPeople": "Figuren: sehen im Gespräch ihr Gegenüber an",
     "cloudShadowExact": "Grafik: Schatten dort, wo die sichtbaren 3D-Wolken stehen (kostet etwas Leistung)",
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
@@ -88,7 +90,7 @@ PATCHES = {
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "cloudShadowExact"}
+            "cloudShadowExact", "pathShortcuts", "skipUnseenWalk"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
@@ -121,7 +123,8 @@ GROUPS = {
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
     "Komfort": ["autosave", "speedFreak", "pickLockHelper"],
     "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
-                             "moveLean", "lookAtPeople"],
+                             "moveLean", "pathShortcuts", "skipUnseenWalk",
+                             "lookAtPeople"],
     "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],
     "Bild": ["bloom", "dof", "dofGameplay", "sharpen"],
     "Licht und Feuer": ["moonPhases"],

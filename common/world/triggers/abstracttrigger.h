@@ -53,6 +53,8 @@ class AbstractTrigger : public Vob {
     std::string_view             name() const;
     bool                         isEnabled() const;
     bool                         hasDelayedEvents() const;
+    /// is the point, taken with this margin, inside the box of the trigger
+    bool                         covers(const Tempest::Vec3& at, float margin) const;
 
     void                         processDelayedEvents();
     void                         processEvent(const TriggerEvent& evt);

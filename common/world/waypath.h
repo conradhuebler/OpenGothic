@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 class WayPoint;
@@ -18,6 +19,9 @@ class WayPath final {
 
     const WayPoint* pop();
     const WayPoint* first() const;
+    size_t          size()  const { return dat.size(); }
+    /// the point that pop() returns after `i` others, without taking any
+    const WayPoint* peek(size_t i) const { return i<dat.size() ? dat[dat.size()-1-i] : nullptr; }
     const WayPoint* last()  const;
 
   private:

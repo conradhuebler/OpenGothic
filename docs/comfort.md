@@ -278,3 +278,57 @@ Gamepad-Rückmeldung). Dass der zweite Hieb zählt, hat der Nutzer im Spiel gese
 
 Lampen und Laternen im Freien brennen wie die Fackeln von Sonnenuntergang bis kurz vor Sonnenaufgang (mit „Feuer nur
 bei Leuten“ zusätzlich nur bei Leuten). **Nicht getestet.**
+
+## Ecken abkürzen (`pathShortcuts`, aus) 🤖
+
+Seite *Bewegung*. Figuren, die auf dem Wegnetz laufen, lassen den nächsten Wegpunkt aus, wenn der gerade Weg zum
+übernächsten frei ist. Vorher wird dieser Weg in Schritten von 30 cm gegen die Kollisionsgeometrie durchgespielt:
+
+- Boden unter jedem Schritt (auch links und rechts vom Körper), keine Stufe über 40 cm, nichts Rutschsteiles.
+- Körper und Strahlen in Kniehöhe und Hüfthöhe treffen weder Wand noch Zaun noch Gegenstand, auch keine andere Figur.
+- Nicht tiefer ins Wasser als das Wegnetz selbst, durch keine Schadenszone (`oCTouchDamage`).
+- Nie an Leitern oder Türen vorbei, nicht durch Feuerstellen, Betten, Bänke. Eine Ecke bleibt auch, wenn die beiden
+  ersetzten Kanten selbst nicht einfach begehbar sind (Sprung, Klettern).
+
+Geprüft wird beim Erreichen eines Wegpunkts und danach höchstens zweimal je Sekunde. Höchstens 20 m je Abkürzung.
+Ausgenommen sind der Held, seine Begleiter, Figuren mit einem Kampfziel und Figuren fern vom Helden. Der aktuelle
+Wegpunkt einer Figur (`Npc_GetNextWP`, `Npc_IsOnFP`) ist dann der fernere, auf den sie zuläuft. Das Ziel selbst wird
+nie ausgelassen. Spielstände ändern sich nicht.
+
+**Kürzeste Wege** (immer, ohne Schalter): Die Wegsuche liefert jetzt den nach Länge kürzesten Weg
+(Dijkstra, *Numerische Mathematik* 1 (1959) 269, [doi:10.1007/BF01386390](https://doi.org/10.1007/BF01386390)). Vorher
+brach sie ab, sobald alle Startpunkte erreicht waren, und zog so manchmal einen Weg mit weniger, aber längeren Kanten vor.
+
+🤖 Skriptlauf in Velaya (40 Figuren, je 160 Wege ohne und mit Schalter): angekommen 151 von 160 in beiden Läufen
+(dieselben 9 Wege scheitern beide Male), kein Sturz, kein Wasser. Mit Schalter 446 Abkürzungen, die 151 Wege im Mittel
+11 % schneller (31,7 auf 28,1 s). Eine Prüfung kostet im Mittel 0,09 ms, höchstens 2 ms.
+
+Kürzeste Wege, gemessen an je 20 000 Wegpunktpaaren unter 100 m Luftlinie: 1,6 bis 2,8 % der Wege sind jetzt anders,
+diese im Mittel 3 bis 4 % kürzer (im Extremfall war der alte Weg 91 % länger). Die Suche kostet 12 statt 5 µs, über die
+ganze Welt 58 statt 24 µs.
+
+**Nicht von einem Menschen getestet.** Nicht abgedeckt: Lava ohne Schadenszone, Auslöser, die eine Figur auf dem
+ausgelassenen Stück berührt hätte.
+
+## Ungesehene Wege abkürzen (`skipUnseenWalk`, aus) 🤖
+
+Seite *Bewegung*. Läuft eine Figur im Tagesablauf oder auf Befehl eines Skripts einen längeren Weg und kann der Spieler
+sie nicht sehen, wird sie auf diesem Weg vorgerückt, so weit er ungesehen bleibt. Ankommen sieht man sie zu Fuß. Gedacht
+für Szenen, die auf jemanden warten, etwa Rukhar in Velayas Quest „Der Spanner am Wasserfall“.
+
+- **Ungesehen** heißt: seit 3 s außerhalb des Bildes oder hinter dem Gelände, und mindestens 15 m von Held und Kamera.
+  Nur das Weltmesh verdeckt; Zäune, Bäume und als Objekte gebaute Häuser nicht, im Zweifel gilt die Figur als sichtbar.
+- Vorgerückt wird nur um mindestens 10 m, nie in den sichtbaren Teil, nie an Türen oder Leitern vorbei, nicht über
+  Sprünge oder tiefes Wasser. Die letzten 3 m bis zum Ziel werden immer gelaufen.
+- **Ausgenommen:** Held, Begleiter, Figuren im Kampf oder Gespräch, Zustände mit `FOLLOW`, `GUIDE`, `ESCORT`, `FLEE`,
+  `ATTACK` im Namen, AI_GotoNpc (Folgen).
+- Der aktuelle Wegpunkt wandert mit. Spielstände ändern sich nicht.
+
+🤖 Skriptlauf in Velaya (25 Figuren, 75 Wege von 40 bis 120 m nahe beim Helden, der sich alle 7 s dreht): alle kamen
+mit und ohne Schalter an; im Mittel 52 s ohne, 8 s mit. Keiner der 96 großen Sprünge lag nach einer zweiten, dichteren
+Prüfung (gleiche Verdeckungsregel: nur Weltmesh) im Bild. Eine Prüfung kostete im Mittel 0,7 ms, einmal 97 ms (Ursache
+nicht geklärt). Danach wurde eine Grenze von 3 ms je Prüfung eingebaut, die nicht nachgemessen ist.
+
+**Nicht von einem Menschen getestet.** Nicht geprüft: die Quest selbst, Spiegelungen und Schatten einer vorgerückten
+Figur, durchscheinende Teile des Weltmeshs (sie gelten als Deckung), Auslöser auf dem übersprungenen Stück, Skripte, die
+die Gehzeit erwarten.

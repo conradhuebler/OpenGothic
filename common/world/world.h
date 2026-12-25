@@ -87,6 +87,10 @@ class World final {
     void                 detectNpcNear(std::function<void(Npc&)> f);
     void                 detectNpc (const Tempest::Vec3& p, const float r, const std::function<void(Npc&)>& f);
     void                 detectItem(const Tempest::Vec3& p, const float r, const std::function<void(Item&)>& f);
+    /// does a zone that hurts cover the place
+    bool                 isHazard  (const Tempest::Vec3& at) const;
+    /// is there a door on or next to the straight way
+    bool                 isDoorNear(const Tempest::Vec3& a, const Tempest::Vec3& b);
     void                 detectMob (const Tempest::Vec3& p, const float r, const std::function<void(Interactive&)>& f);
 
     WayPath              wayTo(const Npc& pos,const WayPoint& end) const;
