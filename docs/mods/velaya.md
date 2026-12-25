@@ -48,7 +48,7 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   Zeilen werden nacheinander gesprochen, beide kehren auf ihren Posten zurück. **Nicht geprüft:** der Ton (Testläufe
   ohne Audio), die späteren Brückengespräche und andere Mods.
 
-- Die Boote im Hafen schaukelten rund 40-mal zu schnell (nicht getestet).
+- Die Boote im Hafen schaukelten rund 40-mal zu schnell; jetzt angemessen (vom Nutzer im Spiel gesehen, 25.12.2026).
 
 - Untertitel auch für Sätze ohne Dialogfenster, wenn die Heldin spricht oder angesprochen wird (Brücke; nicht getestet).
 
