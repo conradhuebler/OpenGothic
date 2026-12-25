@@ -3,16 +3,18 @@
 
 #include "common.glsl"
 
-// Waves of a sea with a coast. CoastMap (common/graphics/coastmap.h) knows for the water of a level how long a wave takes
-// to the shore; a crest is where that time and the clock add up to a whole number of periods, so crests run to the shore
-// and lie along it, and stand closer together where shallow water slows them down.
+// Waves of a sea with a coast. CoastMap (common/graphics/coastmap.h) knows for the water of a level when a wave that
+// comes in from the open sea gets to each place; a crest is where the clock is a whole number of periods past that
+// time. So the swell runs from the open water to the land, bends around islands and headlands, turns to the shore
+// and stands closer together where shallow water slows it down.
 
 struct Coast {
-  float travelTime; // to the shore in seconds, below zero on land
+  float travelTime; // to the nearest shore in seconds, below zero on land
   float depth;      // cm
-  vec2  dir;        // to the shore, shorter where shores compete
+  vec2  dir;        // where the waves run, shorter where they meet from two sides
   float open;       // sheltered to open sea
   float sea;        // 0 for any other water
+  float arrival;    // when a wave from the open sea gets here, seconds
   };
 
 struct SeaWave {
@@ -21,6 +23,15 @@ struct SeaWave {
   float foam;  // on the breaking crest
   float trail; // left behind it
   float shore; // how much the shore rules these waves rather than the wind
+  float wash;  // foam a crest pushes up a beach, on the thin water that runs back after it
+  };
+
+// Foam of waves that break on open water
+struct Whitecap {
+  float cover; // 0 to 1, as breakerFoam gives it
+  float veil;  // share of the water that is white where the caps are too small to be seen one by one
+  float thin;  // how much of a cap a pixel holds where it looks along the water, 0 to 1
+  float lay;   // changes across the crests and not along them, see foamThickness
   };
 
 // Everything below repeats after this time without a jump
@@ -29,29 +40,36 @@ const uint  seaPeriodMs    = 512000u;
 const int   coastWaveCount = 96;     // in seaPeriod: a wave every 5.3 s
 const vec2  seaWind        = vec2(-0.825336, -0.564642); // where the ripples move, see rippleSlopes
 
+// Where the swell of this sea runs: from the open water to the land of the level (CoastMap::swellDir)
+vec2 seaSwellDir() {
+  return scene.seaSwell.xy;
+  }
+
 float seaTime() {
   return float(scene.tickCount32 % seaPeriodMs)*0.001;
   }
 
 Coast noCoast() {
-  return Coast(0.0, 0.0, vec2(0), 0.0, 0.0);
+  return Coast(0.0, 0.0, vec2(0), 0.0, 0.0, 0.0);
   }
 
 #if defined(COAST_MAP)
-Coast unpackCoast(uvec2 t) {
-  const vec4 v = unpackSnorm4x8(t.y);
-  const vec4 u = unpackUnorm4x8(t.y);
+Coast unpackCoast(CoastTexel t) {
+  const vec4 v = unpackSnorm4x8(t.dirOpenSea);
+  const vec4 u = unpackUnorm4x8(t.dirOpenSea);
   Coast c;
-  c.travelTime = float(t.x & 0xFFFFu)*0.001 - 8.0;
-  c.depth      = float(t.x >> 16)*0.1 - 500.0;
+  c.travelTime = float(t.timeDepth & 0xFFFFu)*0.001 - 8.0;
+  c.depth      = float(t.timeDepth >> 16)*0.1 - 500.0;
   c.dir        = v.xy;
   c.open       = u.z;
   c.sea        = u.w;
+  c.arrival    = t.arrival;
   return c;
   }
 
 Coast mixCoast(Coast a, Coast b, float k) {
-  return Coast(mix(a.travelTime,b.travelTime,k), mix(a.depth,b.depth,k), mix(a.dir,b.dir,k), mix(a.open,b.open,k), mix(a.sea,b.sea,k));
+  return Coast(mix(a.travelTime,b.travelTime,k), mix(a.depth,b.depth,k), mix(a.dir,b.dir,k), mix(a.open,b.open,k), mix(a.sea,b.sea,k),
+               mix(a.arrival,b.arrival,k));
   }
 
 Coast coastAt(vec3 pos) {
@@ -70,7 +88,7 @@ Coast coastAt(vec3 pos) {
 
 // The same at the camera, for passes without the map
 Coast coastAtCamera() {
-  return Coast(scene.coastCamera.x, scene.coastCamera.y, scene.coastCamera.zw, scene.coastCameraOpen, scene.coastCameraSea);
+  return Coast(scene.coastCamera.x, scene.coastCamera.y, scene.coastCamera.zw, scene.coastCameraOpen, scene.coastCameraSea, scene.seaSwell.z);
   }
 
 // Hashed on integers: a float hash of world coordinates rounds differently in each corner and tears the noise
@@ -109,12 +127,29 @@ float wavePatch(vec2 pos, float size, float far) {
   return mix(1.0, 0.3 + 1.4*valueNoise(pos/size + vec2(29.0, 3.0)), far);
   }
 
-// Swell of the open sea, runs with the wind at the speed deep water gives each length (w*w = g*k)
+// The swells of the open sea: lengths in cm, heights in cm on a calm day, and how far each is turned off the
+// direction they share
+const vec3 swellLength = vec3(3900.0, 2600.0, 1700.0);
+const vec3 swellHeight = vec3(22.0, 12.0, 8.0);
+const vec3 swellTurn   = vec3(-0.12, 0.28, -0.42);
+
+vec2 swellDir(int i) {
+  const vec2  d = seaSwellDir();
+  const float s = sin(swellTurn[i]), c = cos(swellTurn[i]);
+  return vec2(d.x*c - d.y*s, d.x*s + d.y*c);
+  }
+
+// Radians per second, a whole number of turns in seaPeriod
+float swellSpeed(int i) {
+  const float k = 2.0*M_PI/swellLength[i];
+  return round(sqrt(981.0*k)*seaPeriod/(2.0*M_PI)) * (2.0*M_PI/seaPeriod);
+  }
+
+// Swell of the open sea, runs to the land at the speed deep water gives each length (w*w = g*k)
 void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
   const float time   = seaTime();
-  const vec3  len    = vec3(3900.0, 2600.0, 1700.0);
-  const vec3  height = vec3(22.0, 12.0, 8.0);
-  const vec3  turn   = vec3(-0.12, 0.28, -0.42);
+  const vec3  len    = swellLength;
+  const vec3  height = swellHeight;
   // only the picture: the heights the swimmer and the mesh go by are asked for with a minLength of 0
   const float away   = smoothstep(10.0, 100.0, minLength);
   const vec2  bent   = waveBend(pos, 6000.0, away);
@@ -122,19 +157,14 @@ void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
   for(int i=0; i<3; ++i) {
     const float k     = 2.0*M_PI/len[i];
     const float fade  = 1.0 - smoothstep(0.6, 2.0, k*minLength);
-    const float s     = sin(turn[i]), c = cos(turn[i]);
-    const vec2  dir   = vec2(seaWind.x*c - seaWind.y*s, seaWind.x*s + seaWind.y*c);
-    const float speed = round(sqrt(981.0*k)*seaPeriod/(2.0*M_PI)) * (2.0*M_PI/seaPeriod);
+    const vec2  dir   = swellDir(i);
+    const float speed = swellSpeed(i);
     const float x     = dot(dir,bent)*k - time*speed;
     // Long crests that come and go
     const float a     = height[i]*strength*fade;
     w.height += a*cos(x);
     w.slope  -= dir*(a*k*sin(x));
     }
-  // Whitecaps where the swells pile up in a rough sea
-  const float cap = smoothstep(1.35, 2.0, scene.seaState)*min(strength, 1.0);
-  w.foam  = 0.8*cap*smoothstep(28.0, 40.0, w.height/max(strength,0.01))*(1.0-smoothstep(100.0, 300.0, minLength));
-  w.trail = 0.5*w.foam;
   }
 
 float breaking(float height, float limit) {
@@ -150,7 +180,7 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   // Neighboring parts of a crest do not arrive at the same moment
   const float bend   = 0.45*valueNoise(pos*0.00025) + 0.12*valueNoise(pos*0.0009 + vec2(17.0));
   const float period = seaPeriod/float(coastWaveCount);
-  const float x      = seaTime()/period + c.travelTime/period + bend;
+  const float x      = (seaTime() - c.arrival)/period + bend;
   // 0 on the crest, up to 1 on the way out to the next one
   const float phase  = fract(x);
   const int   id     = int(floor(x + 0.5));
@@ -177,7 +207,7 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const float dcrest = -sharp*sin(a)*exp(sharp*(cos(a)-1.0))/(1.0 - low);
 
   w.height += (height*crest - level)*fade;
-  // Travel time falls along dir
+  // The phase falls along dir, the way the waves run
   w.slope  -= normalize(c.dir + vec2(1e-5))*(height*fade*dcrest*k);
 
   // White water starts on the front of the breaking crest and stays behind it as a carpet that tears.
@@ -190,10 +220,12 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   w.foam  = (smoothstep(0.93, 0.985, phaseF)*breaking(green*set, limit)*set +
              (1.0-smoothstep(0.0, 0.05, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*carpet) * wet;
   w.trail = exp(-3.5*phaseF)*breaking(green*carpet, limit)*carpet*wet;
+  // Whether it broke or not, a wave that runs out on a beach leaves a seam of foam that thins as the water runs back
+  w.wash  = exp(-1.6*phaseF)*(0.5 + 0.5*carpet)*min(strength, 1.0);
   }
 
 SeaWave seaWave(Coast c, vec2 pos, float minLength) {
-  SeaWave w = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0);
+  SeaWave w = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0, 0.0);
   if(c.sea<=0.0)
     return w;
   w.shore = coastWeight(c);
@@ -201,14 +233,128 @@ SeaWave seaWave(Coast c, vec2 pos, float minLength) {
   if(w.shore<1.0)
     windSwell(w, pos, minLength, strength*(1.0-w.shore)*smoothstep(0.0, 300.0, c.depth));
   if(w.shore>0.0) {
-    SeaWave s = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0);
+    SeaWave s = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0, 0.0);
     coastWaves(s, c, pos, minLength, max(strength, 0.15*c.sea*scene.seaState));
     w.height += s.height*w.shore;
     w.slope  += s.slope *w.shore;
     w.foam    = max(w.foam,  s.foam *w.shore);
     w.trail   = max(w.trail, s.trail*w.shore);
+    w.wash    = s.wash*w.shore;
     }
   return w;
+  }
+
+// Wind over the sea in m/s, as far as the weather and the state of the sea tell it: too little for whitecaps on a
+// calm day, 20 in a gale
+float seaWindSpeed() {
+  return 2.0 + 8.5*max(scene.seaState - 1.0, 0.0) + 10.0*clamp(scene.windStorm, 0.0, 1.0);
+  }
+
+// Share of the sea that whitecaps cover at a wind speed (m/s, 10 m above the water): Monahan & O'Muircheartaigh,
+// "Optimal Power-Law Description of Oceanic Whitecap Coverage Dependence on Wind Speed", J. Phys. Oceanogr. 10
+// (1980), 2094-2099, doi:10.1175/1520-0485(1980)010<2094:OPLDOO>2.0.CO;2
+float whitecapShare(float wind) {
+  return 3.84e-6*pow(wind, 3.41);
+  }
+
+// Where one crest breaks on its way over the open sea: it starts at a point, widens to some meters within a second
+// and stops after a few. at: the place in cells of 16 m along the crest (x) and 45 m the way it runs (y), each with
+// one such stretch at most; chance: that a cell has one; ragged: noise for the rim.
+// 1 in the middle of the stretch, falling to 0 at its sides
+float breakingSpot(vec2 at, int crest, float chance, float ragged) {
+  const ivec2 cell = ivec2(floor(at));
+  const vec2  f    = at-vec2(cell);
+  uint        seed = uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(crest)*83492791u;
+  const uint  h    = wangHash(seed);
+  const vec4  r    = vec4(h & 0xFFu, (h>>8) & 0xFFu, (h>>16) & 0xFFu, h>>24)/255.0;
+  if(r.x>=chance)
+    return 0.0;
+  const float len   = mix(0.35, 0.85, r.y);
+  const float width = mix(0.30, 0.80, r.z);
+  const float t     = (f.y - (1.0-len)*r.w)/len;
+  if(t<=0.0 || t>=1.0)
+    return 0.0;
+  const float mid   = 0.5 + (1.0-width)*(fract(r.w*7.0 + r.y*3.0) - 0.5);
+  const float reach = 0.5*width*pow(sin(M_PI*t), 0.5);
+  const float d     = abs(f.x-mid)/max(reach, 1e-3) + ragged;
+  return 1.0 - smoothstep(0.35, 1.0, d);
+  }
+
+// Whitecaps: in wind the crests of the open sea break here and there. A crest that passes through a patch of the
+// water breaks for as long as it is in it and leaves the foam behind, which stays where it is and thins out within
+// seconds. Which patches, differs from crest to crest. In a gale the wind draws the foam out into long streaks.
+// minLength: the longer side of a pixel on the water, foamLength: see foamLength()
+Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float shore) {
+  Whitecap ret = Whitecap(0.0, 0.0, 0.0, 1.0);
+  const float wind  = seaWindSpeed();
+  // None in sheltered water, and in the shallows the surf does the breaking
+  const float where = c.sea*c.open*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
+  // The paper counts what is white at a glance; the patches here also hold foam that has thinned to a net
+  const float share = min(4.0*whitecapShare(wind), 0.6)*where;
+  if(share<0.0005)
+    return ret;
+  const vec2  wdir  = seaSwellDir();
+  // the foam a crest leaves is drawn out the way the crest went
+  ret.lay = dot(pos, vec2(-wdir.y,wdir.x))/250.0;
+
+  // As windSwell bends its crests in the distance
+  const float time = seaTime();
+  const vec2  bent = waveBend(pos, 6000.0, smoothstep(10.0, 100.0, minLength));
+  // Caps smaller than a pixel: what is left is how white the sea is on average
+  const float seen = 1.0 - smoothstep(250.0, 800.0, foamLength);
+  ret.veil = 0.4*share*(1.0-seen);
+  // Seen flat across the water a pixel is far longer than a cap: it shows as a faint dash
+  ret.thin = clamp(700.0/max(minLength, 1.0), 0.2, 1.0);
+  if(seen>0.0) {
+    // The rim of the foam is no straight line, neither along the crest nor at its sides
+    const float jag   = 0.07*(valueNoise(pos*0.004) - 0.5) + 0.03*(valueNoise(pos*0.013 + vec2(5.0)) - 0.5);
+    const float ragged = 0.5*(valueNoise(pos*0.0045 + vec2(31.0)) - 0.5) + 0.25*(valueNoise(pos*0.012 + vec2(57.0)) - 0.5);
+    float cover = 0.0;
+    // on the longest swell and on the shortest
+    for(int i=0; i<3; i+=2) {
+      const vec2  dir    = swellDir(i);
+      const float speed  = swellSpeed(i);
+      const float period = 2.0*M_PI/speed;
+      const float count  = round(seaPeriod/period);
+      // whole numbers when a crest passes
+      const float x      = (time*speed - dot(dir,bent)*(2.0*M_PI/swellLength[i]))/(2.0*M_PI) + jag;
+      const float id     = floor(x);
+      const float phase  = x-id;
+      const vec2  cell   = vec2(dot(pos, vec2(-dir.y,dir.x))/1600.0, dot(pos,dir)/4500.0) + vec2(float(i)*31.7);
+      for(int n=0; n<3; ++n) {
+        const float crest = mod(id-float(n), count);
+        const float age   = (phase+float(n))*period;
+        // closed white where the crest has just broken; behind it the foam opens into a net within seconds,
+        // tears into shreds and is gone after ten
+        const float life  = smoothstep(0.0, 0.12, age)*mix(0.62, 1.0, exp(-max(age-0.6, 0.0)/2.5))*(1.0 - 0.45*smoothstep(3.0, 10.0, age))*(1.0 - smoothstep(8.5, 10.0, age));
+        cover = max(cover, life*breakingSpot(cell, int(crest) + i*977, share, ragged));
+        }
+      }
+    ret.cover = cover*seen;
+    }
+
+  // Streaks along the wind from a strong breeze on
+  const float streak = clamp((wind-12.0)/8.0, 0.0, 1.0)*where;
+  if(streak>0.0) {
+    const float lod = 1.0 - smoothstep(120.0, 400.0, foamLength);
+    if(lod>0.0) {
+      // not ruled with a ruler: they wander sideways and break off
+      const vec2  w = pos + vec2(-wdir.y,wdir.x)*(700.0*(valueNoise(pos*0.0011 + vec2(3.0)) - 0.5));
+      const vec2  q = vec2(dot(w, vec2(-wdir.y,wdir.x))/230.0, dot(w,wdir)/1900.0);
+      const float n = 0.6*valueNoise(q) + 0.4*valueNoise(q*vec2(2.3,2.9) + vec2(19.0));
+      ret.cover = max(ret.cover, 0.6*streak*lod*smoothstep(0.64 - 0.10*streak, 0.80, n));
+      }
+    ret.veil += 0.06*streak*(1.0-lod);
+    }
+  return ret;
+  }
+
+// The size of a pixel on the water that the foam goes by, from its two sides (cm). Seen flat across the water a
+// pixel is many times longer than wide. By the long side alone all foam would be an even veil from a few steps away,
+// by the short one it would flicker
+float foamLength(vec3 dx, vec3 dy) {
+  const float a = length(dx), b = length(dy);
+  return max(sqrt(a*b), max(a,b)/6.0);
   }
 
 // How much foam the breaking waves make, 0 to 1: most on the crest, less in what it leaves behind.

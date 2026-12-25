@@ -6,18 +6,20 @@
 #include <cstdint>
 #include <vector>
 
-// Where the sea of a level meets its land: how long a wave takes to the shore, how deep the water is and which way
-// the shore lies. Built once per level from the world mesh, read by shader/water/coast.glsl.
+// Where the sea of a level meets its land: when a wave from the open sea gets to each place and which way it runs
+// there, how far the shore is, how deep the water and how sheltered. Built once per level from the world mesh,
+// read by shader/water/coast.glsl.
 class CoastMap final {
   public:
     // Matched in shader/water/coast.glsl
     struct Texel final {
       uint16_t travelTime = 0; // to the shore, ms above MinTime; land counts below zero
       uint16_t depth      = 0; // mm above MinDepth
-      int8_t   dirX       = 0; // to the shore, shorter where shores compete
+      int8_t   dirX       = 0; // where the waves run, shorter where they meet from two sides
       int8_t   dirZ       = 0;
       uint8_t  open       = 0; // sheltered to open sea
       uint8_t  sea        = 0;
+      float    arrival    = 0; // seconds a wave from the open sea needs to get here
       };
 
     struct Sample final {
@@ -26,6 +28,7 @@ class CoastMap final {
       Tempest::Vec2 dir;
       float         open       = 0;
       float         sea        = 0;
+      float         arrival    = 0;
       };
 
     struct Wave final {
@@ -49,6 +52,8 @@ class CoastMap final {
     float              level    = 0;
     float              amplitude = 0; // wave_max_amplitude of the water of the sea
     float              lowest    = 0; // lowest the water of the sea lies, below level for a modelled swell
+    // Where the swell of the open sea runs: from the open water to the land of the level
+    Tempest::Vec2      swellDir  = {-0.825336f, -0.564642f};
     int                w        = 0;
     int                h        = 0;
     std::vector<Texel> texels;
@@ -67,6 +72,9 @@ class CoastMap final {
     bool findEdge(const Grid& g) const;
     void dropSmallIslands(Grid& g) const;
     void travelTime(const Grid& g, std::vector<float>& time) const;
-    void pack(const Grid& g, const std::vector<float>& time);
+    void findSwell(const Grid& g, const std::vector<float>& time);
+    void exposure(const Grid& g, std::vector<float>& exposed, std::vector<float>& lit) const;
+    void arrival(const Grid& g, const std::vector<float>& time, const std::vector<float>& lit, std::vector<float>& arrive) const;
+    void pack(const Grid& g, const std::vector<float>& time, const std::vector<float>& exposed, const std::vector<float>& arrive);
     void blur(std::vector<float>& v, int radius) const;
   };

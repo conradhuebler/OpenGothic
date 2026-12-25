@@ -232,6 +232,10 @@ void SceneGlobals::setCoast(const CoastMap* map, const Tempest::Vec3& camera) {
   uboGlobalCpu.coastCamera     = Tempest::Vec4(s.travelTime, s.depth, s.dir.x, s.dir.y);
   uboGlobalCpu.coastCameraOpen = s.open;
   uboGlobalCpu.coastCameraSea  = std::abs(uboGlobalCpu.waterLevel-map->level)<50.f ? s.sea : 0.f;
+  // The ripples go with the swell, in the nearest of the eight directions they can take (seaRipples in gerstner_wave.glsl)
+  static const Tempest::Vec2 wind = {-0.825336f, -0.564642f};
+  const float turn = std::atan2(wind.x*map->swellDir.y - wind.y*map->swellDir.x, Tempest::Vec2::dotProduct(wind,map->swellDir));
+  uboGlobalCpu.seaSwell = Tempest::Vec4(map->swellDir.x, map->swellDir.y, s.arrival, std::round(turn/float(M_PI*0.25))*float(M_PI*0.25));
   }
 
 void SceneGlobals::setOpenSea(const CoastMap* map) {

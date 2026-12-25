@@ -247,6 +247,7 @@ class SceneGlobals final {
       Tempest::Vec4                   shower     = {}; // see Weather::showerCell
       Tempest::Vec4                   showerFall = {}; // see Weather::showerFall
       Tempest::Vec4                   openSea    = {}; // x: 1 to draw it, y: height of the sea, z: its wave amplitude, w: its lowest trough
+      Tempest::Vec4                   seaSwell   = {-0.825336f, -0.564642f, 0.f, 0.f}; // xy: where the swell runs, z: arrival of a wave at the camera, w: turn of the ripples
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

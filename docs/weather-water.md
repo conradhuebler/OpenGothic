@@ -46,7 +46,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   nachgerechnet. Von Hand gestartetes Wetter geht dabei nicht ein.
 - Zwei Vollbilddurchläufe (`shader/lighting/wet_surface.frag`, `wet_reflection.frag`); bei trockenem Land läuft
   keiner.
-- **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
+- **Meer** (`waterCoast=1`): Dünung läuft vom offenen Meer zum Festland und bricht an der Küste, Schaumkronen bei
+  Wind (Abschnitt „Dünung vom offenen Meer“), Schaum mit Löchern, Höhe nach Wetter
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 Below 100 % the setting works with its cube (50 % is an eighth of the full haze), above it linearly; not tested.
 
@@ -534,6 +535,51 @@ Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahin
   Android.
 - **Grenzen:** nur Bild, kein Wasser für Figuren oder Kollision. Nicht im Pathtracing-Modus, nicht von unter dem
   Meeresspiegel oder unter Wasser. Meere, die aus Objekten statt aus dem Weltmesh bestehen, werden nicht erkannt.
+- Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
+
+## Dünung vom offenen Meer, Schaumkronen und Schaum 🤖
+
+Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; **nicht getestet** von Menschen.
+
+- **Dünung zum Festland:** Die Küstenwellen liefen bisher auf das jeweils nächste Ufer zu, um eine kleine Insel also
+  ringförmig von allen Seiten. Jetzt kommt die Dünung je Welt aus einer Richtung: vom offenen Wasser zum größten
+  zusammenhängenden Land der Welt (`CoastMap::findSwell`, Schwerpunkt des Landes gegen Schwerpunkt des uferfernen
+  Wassers). Liegt das Meer rundum (Abstand der Schwerpunkte unter 8 % der Kartendiagonale), bleibt die bisherige feste
+  Windrichtung. Velaya und Khorinis: von West-Nordwest; Jharkendar ähnlich; Dracheninsel: von Süden.
+- **Ankunftszeit statt Uferabstand:** Für jede Zelle der Küstenkarte wird gelöst, wann eine gerade Wellenfront, die
+  an der Luvseite der Karte startet, dort ankommt (Eikonalgleichung wie bisher, Zhao 2005, jetzt von der See her;
+  `CoastMap::arrival`). Land lässt nichts durch. Die Front biegt daher um Inseln und Landspitzen, schließt sich
+  dahinter wieder und dreht im Flachen zum Ufer, weil sie dort langsamer läuft. Ein Wellenkamm liegt dort, wo Uhr
+  minus Ankunftszeit ein Vielfaches der Periode ist. Brechen, Schaumfront und Höhe hängen wie bisher an der Tiefe.
+- **Windschatten:** Hinter Land ist die See ruhiger (`CoastMap::exposure`): Schatten gegen die Dünungsrichtung und
+  je 15° und 30° daneben, der sich über 1,5 km offenes Wasser wieder füllt; im Schatten bleibt ein Drittel der
+  Wellenhöhe. Vor dem Kartenrand läuft der Schatten aus, damit zum angefügten offenen Meer keine Naht entsteht.
+- **Seen, Flüsse, Teiche:** unverändert. Wasser auf Meereshöhe, das keine Welle von außen erreicht (Becken hinter
+  einer Barre), behält die alten Wellen zum nächsten Ufer.
+- **Kräuselwellen und lange Dünung** laufen mit der neuen Richtung (die Kräuselwellen in der nächsten von acht festen
+  Richtungen). Der Schub beim Schwimmen (`waveSwim`) folgt denselben Wellen (`CoastMap::wave`).
+- **Schaumkronen** (`whitecaps` in `shader/water/coast.glsl`): Windgetrieben. Die Windstärke wird aus Seegang und
+  Wetterwind geschätzt (2 m/s an einem ruhigen Tag bis etwa 20 m/s im Sturm; eigene Annahme, nicht gemessen). Der
+  Anteil weißer Fläche folgt W = 3,84·10⁻⁶·U^3,41 (U Wind in m/s; Monahan & O'Muircheartaigh 1980,
+  doi:10.1175/1520-0485(1980)010<2094:OPLDOO>2.0.CO;2, Titel und Formel an Crossref und der Zusammenfassung geprüft),
+  hier mit dem Faktor 4, weil auch der zerfallende Schaum mitzählt. An einem ruhigen Tag ab Werk gibt es keine; mit
+  `seaStrength=200` einzelne; im Sturm viele. Ein Kamm bricht auf einigen Metern Breite für einige Sekunden; der
+  Schaum bleibt auf dem Wasser liegen, öffnet sich zum Netz, zerreißt und ist nach etwa zehn Sekunden weg. Ab starkem
+  Wind kommen Schaumstreifen in Windrichtung dazu. Die Zeiten für Brechen und Zerfall sind nach Augenmaß gewählt,
+  ohne Quelle. Im geschützten Wasser und im Flachen gibt es keine; dort bricht die Brandung.
+- **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
+  Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
+  Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.
+- **Schaum als Stoff:** frischer Schaum ist geschlossen und dick; älterer öffnet sich in ein Netz mit Maschen von ein
+  bis drei Metern, darunter Löcher geplatzter Blasen in drei Größen; zwischen den Löchern häuft er sich zu Wülsten.
+  Aus der Dicke entsteht eine Neigung, an der das Licht hängt, dazu kleine Glanzpunkte; dünner Schaum ist grauer und
+  durchscheinend. Unter frischem Schaum ist das Wasser milchig grün (untergemischte Luft). Spiegelung bleibt unter
+  Schaum aus wie bisher. Schräg gesehene Flächen behalten ihre Struktur länger (bisher wurde Schaum schon wenige
+  Schritte entfernt zum gleichmäßigen Schleier).
+- **Am Strand:** Auf der letzten Handbreit Wasser liegt nach jedem Kamm ein Schaumsaum, der dünner wird, während das
+  Wasser zurückläuft. Schaum, der auf trockenem Sand liegen bleibt, gibt es nicht: gezeichnet wird nur auf Wasser.
+- **Speicher:** Die Küstenkarte hat 12 statt 8 Byte je Zelle (Velaya, Khorinis: 4,4 MB statt 2,9 MB). Aufbau der
+  Karte beim Laden: etwa 80 ms statt 50 ms (ein Kern, Velaya).
 - Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
 
 ## Schäfchenwolken regelbar, ab Werk aus 🤖

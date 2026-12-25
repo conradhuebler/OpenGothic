@@ -13,7 +13,7 @@ layout(binding = 0, std140) uniform UboScene {
   };
 layout(binding = 1) uniform sampler2D sceneDepth; // of the land, without water
 layout(binding = 2) uniform texture2D irradiance;
-layout(binding = 3, std430) readonly buffer CoastBuf { uvec2 coastMap[]; };
+layout(binding = 3, std430) readonly buffer CoastBuf { CoastTexel coastMap[]; };
 
 #define COAST_MAP
 #include "water/gerstner_wave.glsl"
@@ -21,6 +21,7 @@ layout(binding = 3, std430) readonly buffer CoastBuf { uvec2 coastMap[]; };
 #include "water/open_sea.glsl"
 #define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
+#include "water/foam.glsl"
 
 // as the water of the level writes them (materials/main.frag)
 layout(location = 0) out vec4 outColor;
@@ -29,7 +30,7 @@ layout(location = 2) out uint outNormal;
 
 // The open sea for the coast map: deep, far from any shore. Inside the map what it says, as for the water of the level
 Coast openCoast(vec3 pos) {
-  const Coast open = Coast(50.0, 2000.0, vec2(0), 1.0, 1.0);
+  const Coast open = Coast(50.0, 2000.0, vec2(0), 1.0, 1.0, 0.0);
   if(scene.coastSize.x<2)
     return noCoast();
   const Coast c = coastAt(pos);
@@ -69,20 +70,26 @@ void main() {
   const float f     = fresnel(reflect(view, refrNormal), refrNormal, IorWater);
   vec3        color = waterHaze()*(1.0-f);
 
-  // Whitecaps from afar, as foamThickness and foamColor make them where bubbles are smaller than a pixel
+  // Foam as on the water of the level: the whitecaps of the wind, and the surf where the coast map reaches out here
   float foam = 0.0;
   if(scene.waterFoam>0.0) {
-    const float crest = smoothstep(0.4, 0.8, (wx.offset.y-sea.height)/chop) * smoothstep(12.0, 40.0, chop) * coast.sea*coast.open;
-    const float cover = clamp(max(crest*scene.waterFoam, breakerFoam(sea)), 0.0, 1.0);
-    const float thick = 0.11*smoothstep(-0.1, 0.9, cover*1.3 - 0.5);
-    if(cover>0.01) {
-      const float lit = clamp((dot(wx.normal, scene.lightDir) + 0.4)/1.4, 0.0, 1.0);
-      const vec3  sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
-      const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*wx.normal.y);
-      const vec3  sun = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(pos));
-      foam  = 1.0 - exp(-8.0*thick);
-      color = mix(color, (up + sun)*vec3(0.93,0.96,0.97)*scene.exposure, foam);
+    const float    foamLen = foamLength(lx, ly);
+    const Whitecap cap     = whitecaps(coast, pos.xz, minLength, foamLen, sea.shore);
+    float          cover   = breakerFoam(sea)*(0.45 + 0.55*coast.open);
+    float          lay     = coast.travelTime*2.5;
+    float          thin    = 1.0;
+    if(cap.cover*scene.waterFoam>cover) {
+      cover = min(cap.cover*scene.waterFoam, 1.0);
+      lay   = cap.lay;
+      thin  = cap.thin;
       }
+    const float veil = cap.veil*min(scene.waterFoam, 1.0);
+    // not only where there is foam: both take derivatives across the screen
+    const float thick = foamThickness(cover, lay, pos.xz - wx.offset.xz, foamLen, pos);
+    const vec4  fcol  = foamColor(thick, wx.normal, foamLen, pos);
+    foam  = max(fcol.a*thin, veil);
+    color = foamAerated(color, cover*thin, fcol);
+    color = mix(color, fcol.rgb, foam);
     }
 
   outColor   = vec4(color, 1.0);
