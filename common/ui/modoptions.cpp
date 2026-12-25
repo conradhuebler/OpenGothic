@@ -213,6 +213,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
       under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
       {"hailLayer",       P, Kind::Switch, "Lying hail",        "Graupel stays as a thin white layer until it melts."},
+      under("hailLayer", {"footprints", P, Kind::Switch, "Prints in the hail", "Characters and animals leave their footprints in lying graupel."}),
       {"steam",           P, Kind::Range,  "Steaming land",     "Wet land steams in warm sunshine after noon; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_WEATHER", 1, "Weather chances", "How often which weather comes.", {

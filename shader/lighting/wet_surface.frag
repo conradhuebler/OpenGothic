@@ -20,7 +20,8 @@ layout(binding = 3) uniform sampler2D  roofMap;
 // multiplied into the colours of the g-buffer
 layout(location = 0) out vec4 outColor;
 
-#include "lighting/wetness.glsl"
+#define HAIL_PRINT_BINDING 4
+#include "lighting/hail.glsl"
 
 // Water in the pores of a rough surface sends more of the light back into it, where it is absorbed: Lekner and Dorf,
 // "Why some things are darker when wet", Applied Optics 27(7), 1278-1280, 1988, doi:10.1364/AO.27.001278.
@@ -38,8 +39,20 @@ void main() {
   const vec4  pos4 = scene.viewProjectLwcInv*vec4(ndc, z, 1.0);
   const vec3  rel  = pos4.xyz/pos4.w;
 
-  const Wetness w = wetnessAt(rel + push.originLwc, normal, length(rel), 0.0, code);
-  if(w.wet<=0.002)
+  // derivatives before any branch
+  const float px  = min(length(dFdx(rel)), length(dFdy(rel)));
+  const vec3  pos = rel + push.originLwc;
+
+  // A footprint in graupel is pressed into the ground: darker, most under the wall on the side of the sun
+  float print = 1.0;
+  if(scene.hail>0.0 && z<1.0) {
+    const Tread t = treadAt(pos, normal, px, code);
+    if(t.press>0.0)
+      print = 1.0 - t.press*(0.18 + 0.2*t.wall)*smoothstep(0.02, 0.25, hailLayerAt(pos, normal, px, code));
+    }
+
+  const Wetness w = wetnessAt(pos, normal, length(rel), 0.0, code);
+  if(w.wet<=0.002 && print>=1.0)
     discard;
 
   // The colours of the g-buffer are sRGB: 0.75 there is half the light
@@ -48,5 +61,5 @@ void main() {
   const float soaked   = isPlant(code, normal) ? 0.67 : 0.75;
   const float dark     = pow(mix(1.0, soaked, w.wet), strength)*mix(1.0, 0.92, w.puddle);
   // alpha holds the flags of the g-buffer
-  outColor = vec4(vec3(dark), 1.0);
+  outColor = vec4(vec3(dark*print), 1.0);
   }

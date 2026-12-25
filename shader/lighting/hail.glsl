@@ -17,8 +17,80 @@ float hailDryLand(vec3 pos) {
   return 1.0 - smoothstep(pos.y-40.0, pos.y-20.0, water);
   }
 
-// Share of the pixel that is white, 0..1. px: size of the pixel on the surface, cm. marks: see common.glsl
-float hailAt(vec3 pos, vec3 normal, float px, uint marks) {
+// Footprints of characters and animals, see common/graphics/footprints.h: a grid fixed to the world that wraps
+// around, so each place reads one cell of it
+#ifdef HAIL_PRINT_BINDING
+const int PrintCells = 128;
+const int PrintSlots = 6;
+struct Footprint {
+  vec4 place; // x, z, y (cm), yaw
+  vec4 shape; // len length (cm), 0 for a free slot; time and fallen graupel when trodden; 1 for a paw
+  };
+layout(binding = HAIL_PRINT_BINDING, std430) readonly buffer UboPrints {
+  vec4      printNow; // time (s), graupel fallen so far, cells of the grid: 0 while there are no prints
+  Footprint prints[];
+  };
+
+struct Tread {
+  float press; // inside a print, 0..1
+  float rim;   // grains pushed up around it
+  float wall;  // of the print on the side of the sun, whose shadow lies in it
+  };
+
+Tread treadAt(vec3 pos, vec3 normal, float px, uint marks) {
+  Tread ret = Tread(0.0, 0.0, 0.0);
+  if(printNow.z<=0.0 || (marks & (SurfaceBody|SurfaceCutout))!=0u || normal.y<0.45)
+    return ret;
+  // too small to be seen from afar
+  const float lod = 1.0 - smoothstep(4.0, 9.0, px);
+  if(lod<=0.0)
+    return ret;
+  const ivec2 c     = ivec2(floor(pos.xz/50.0)) & (PrintCells-1);
+  const int   first = (c.y*PrintCells + c.x)*PrintSlots;
+  for(int i=0; i<PrintSlots; ++i) {
+    const Footprint f    = prints[first+i];
+    const float     len = f.shape.x;
+    if(len<=0.0)
+      break;
+    const vec2 d = pos.xz - f.place.xy;
+    if(dot(d, d)>len*len*2.5 || abs(pos.y - f.place.z)>35.0)
+      continue;
+    // fades with time, and fresh grains fill it
+    const float left = (1.0 - smoothstep(150.0, 210.0, printNow.x - f.shape.y))*
+                       (1.0 - smoothstep(0.03, 0.35, printNow.y - f.shape.z));
+    if(left<=0.0)
+      continue;
+    const vec2 ahead = vec2(cos(f.place.w), sin(f.place.w));
+    const vec2 q     = vec2(dot(d, ahead), dot(d, vec2(-ahead.y, ahead.x)))/len;
+    float e;
+    if(f.shape.w>0.5) {
+      // the pad of a paw and three toes ahead of it
+      e = length((q - vec2(-0.2, 0.0))/vec2(0.6, 0.7));
+      e = min(e, length((q - vec2(0.68,  0.0 ))/0.3));
+      e = min(e, length((q - vec2(0.45,  0.57))/0.3));
+      e = min(e, length((q - vec2(0.45, -0.57))/0.3));
+      } else {
+      // sole and heel
+      e = min(length((q - vec2( 0.3, 0.0))/vec2(0.7, 0.45)),
+              length((q - vec2(-0.64, 0.0))/vec2(0.36, 0.38)));
+      }
+    // the edge is made of grains
+    e += (wetNoise(pos.xz/2.5 + 7.0) - 0.5)*0.35;
+    const float press = (1.0 - smoothstep(0.85, 1.15, e))*left*lod;
+    if(press>ret.press) {
+      ret.press = press;
+      const vec2 sun = scene.lightDir.xz*inversesqrt(max(dot(scene.lightDir.xz, scene.lightDir.xz), 1e-4));
+      ret.wall  = smoothstep(-0.2, 0.6, dot(d, sun)/(len*0.5));
+      }
+    ret.rim = max(ret.rim, smoothstep(1.0, 1.2, e)*(1.0 - smoothstep(1.25, 1.6, e))*left*lod);
+    }
+  ret.rim *= 1.0 - ret.press;
+  return ret;
+  }
+#endif
+
+// The layer as it fell, without what was trodden into it
+float hailLayerAt(vec3 pos, vec3 normal, float px, uint marks) {
   if(scene.hail<=0.0 || (marks & SurfaceBody)!=0u)
     return 0.0;
   // What a character carries is drawn like a thing of the world, and the patches, which stay with the world, ran over
@@ -72,6 +144,19 @@ float hailAt(vec3 pos, vec3 normal, float px, uint marks) {
   const float near  = clamp(cover*1.05 - 0.1 + grain*2.4*min(1.0, 1.3-cover), 0.0, 1.0);
   // a thin layer: the ground still shows through where it is closed
   return mix(near*0.85, cover*0.72, smoothstep(0.8, 2.5, px))*slope*smoothstep(0.0, 0.5, open);
+  }
+
+// Share of the pixel that is white, 0..1. px: size of the pixel on the surface, cm. marks: see common.glsl
+float hailAt(vec3 pos, vec3 normal, float px, uint marks) {
+  const float cover = hailLayerAt(pos, normal, px, marks);
+#ifdef HAIL_PRINT_BINDING
+  if(cover>0.0) {
+    // trodden down, the ground shows
+    const Tread t = treadAt(pos, normal, px, marks);
+    return min(cover*(1.0 + 0.3*t.rim), 1.0)*(1.0 - 0.9*t.press);
+    }
+#endif
+  return cover;
   }
 
 #endif

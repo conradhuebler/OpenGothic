@@ -434,6 +434,8 @@ class Npc final {
     auto      mapWeaponBone() const -> Tempest::Vec3;
     auto      mapHeadBone() const -> Tempest::Vec3;
     auto      mapBone(std::string_view bone) const -> Tempest::Vec3;
+    auto      mapBoneAt(size_t id) const -> Tempest::Vec3 { return visual.mapBone(id); }
+    auto      visualSkeleton() const -> const Skeleton* { return visual.visualSkeleton(); }
     void      shadowCapsules(std::vector<Tempest::Vec4>& out) const { visual.shadowCapsules(out); }
 
     bool      turnTo  (float dx, float dz, bool noAnim, uint64_t dt);
