@@ -17,6 +17,7 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
   light    = world.addLight(vob);
   preset   = vob.preset;
   range    = vob.range;
+  warm     = int(vob.color.r)*10 > int(vob.color.b)*13; // more red than blue
   isStatic = vob.is_static;
   flare    = vob.lensflare_fx;
   for(auto& c:preset)
@@ -125,6 +126,10 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
     role = Fires::Flame;
   else if(firePreset || warmFlicker || f==Flame::Torch)
     role = Fires::Extra;
+  // The levels light deserted caves with warm lamps that have no flame: they go out with the fires. Cold and coloured
+  // light of crystals and magic stays. Small ones are only there for a glow
+  if(role==Fires::NoFire && (warm || warmFlicker) && range>=250.f)
+    role = Fires::Lone;
   if(f==Flame::None && isStatic)
     f = Flame::Baked;
   if(isStatic && dynamicSibling && byVisual) {

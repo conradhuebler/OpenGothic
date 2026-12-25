@@ -183,6 +183,8 @@ Seite *Licht und Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst bren
 - **Wer nicht zählt:** Tiere, Monster, Skelette (auch Goblin-Skelette), Zombies und untote Orks.
 - **Ruhe:** Angezündet wird bei `fireRadius`, gelöscht erst 3 m (ab 15 m Radius: 20 %) weiter draußen. Solange der Held
   höchstens 6 m entfernt ist, geht ein brennendes Feuer nicht aus. Licht und Ton blenden in 1,5 s ein und aus.
+- **Warme Lampen ohne Flamme** (etwa in verlassenen Höhlen, mehr rot als blau, ab 2,5 m Reichweite) gehen mit aus;
+  kühle und bunte Lichter von Kristallen oder Magie bleiben. Nicht getestet.
 - **Unberührt:** Skript- und Trigger-Effekte, per Skript eingefügte Objekte, Zauber, Fackeln in der Hand oder am Boden.
   Holz, Glut und das Feuergestell bleiben sichtbar. Spielstände ändern sich nicht.
 - **Kosten:** Zweimal je Sekunde eine Prüfung; gemessen 0,15 ms im Mittel, höchstens 0,35 ms (731 Feuer, 439 Personen,

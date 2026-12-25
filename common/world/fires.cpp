@@ -64,7 +64,7 @@ void Fires::del(Vob& vob) {
     if(std::erase_if(f.parts, is)==0)
       continue;
     // a fire is where its first flame is; what is left without one burns as it did before
-    auto flame = std::find_if(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.role==Flame; });
+    auto flame = std::find_if(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.role==Flame || p.role==Lone; });
     if(flame!=f.parts.end()) {
       std::iter_swap(f.parts.begin(), flame);
       continue;
@@ -123,11 +123,19 @@ void Fires::assign() {
     pending.insert(pending.end(), loose.begin(), loose.end());
     loose.clear();
     }
+  // warm lights first: what has no flame close by makes a fire of its own, which sounds and glows can join
+  std::stable_partition(pending.begin(), pending.end(), [](const Part& p) { return p.role==Lone; });
   for(auto& p:pending) {
     if(auto* f = find(place(p), extraJoin)) {
       f->parts.push_back(p);
       apply(p, *f);
-      } else {
+      }
+    else if(p.role==Lone) {
+      Fire nf;
+      nf.parts.push_back(p);
+      fires.push_back(std::move(nf));
+      }
+    else {
       loose.push_back(p);
       }
     }

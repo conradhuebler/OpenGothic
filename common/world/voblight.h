@@ -19,6 +19,7 @@ class VobLight : public Vob {
 
     LightGroup::Light light;
     std::string       preset, flare;
+    bool                      warm = false;
     bool              warmFlicker = false;
     float             range    = 0;
     bool              isStatic = false;

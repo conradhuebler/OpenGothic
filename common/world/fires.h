@@ -21,6 +21,7 @@ class Fires final {
       NoFire,
       Flame, // makes a fire: flames and smoke, the light of a flame
       Extra, // belongs to a flame close by, if there is one: sound, glow, a light without a visible flame
+      Lone,  // a warm light without a flame: of a flame close by, else a fire of its own
       };
     static Role visualRole(std::string_view visual);
     static Role soundRole (std::string_view sound);
