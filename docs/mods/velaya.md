@@ -80,3 +80,8 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 `ITAR_MISSIONFLAG` markiert Körper, die die Mod nicht entfernen will (vom Nutzer an toten Orks und Paladinen gefunden);
 laut Beschreibung soll der Held sie nicht nehmen können. Rüstungen mit Missionsflag sind jetzt nicht mehr plünderbar
 (`Item::isLootable`). Bereits genommene bleiben im Inventar. **Nicht getestet.**
+
+## Ausnahmen für Fackeln
+
+Brahim (`VLK_437_BRAHIM`) winkt vom Berg der Diebesinsel und trägt keine Fackel (Liste `noTorch` in
+`worldobjects.cpp`, je Mod erweiterbar). **Nicht getestet.**

@@ -487,6 +487,12 @@ void WorldObjects::triggerEvent(const TriggerEvent &e) {
   triggerEvents.push_back(e);
   }
 
+// Characters a mod stages so that a torch would spoil it. By the symbol of the mod that tells it, and of the character
+static const struct { std::string_view mod, npc; } noTorch[] = {
+  // Velaya: Brahim waves from the mountain of the thieves' island (the game has a Brahim of the same name in town)
+  {"VEL_BENGAR_GHOST_01", "VLK_437_BRAHIM"},
+  };
+
 // [PATCHES] npcTorches: people out of doors carry a torch at night;
 // within npcTorchShadowRadius its light casts shadows
 void WorldObjects::tickNightTorches(const Npc& pl) {
@@ -512,6 +518,11 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
   const auto  nightNo = owner.time().day() + (time>=noon ? 1 : 0);
   std::vector<LightGroup::Near> lamps;
 
+  std::vector<size_t> barred;
+  for(auto& e:noTorch)
+    if(owner.script().findSymbolIndex(e.mod)!=size_t(-1))
+      barred.push_back(owner.script().findSymbolIndex(e.npc));
+
   std::vector<Npc*> wanting;
   for(auto& i:npcArr) {
     Npc& npc = *i;
@@ -524,6 +535,8 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     const float r    = npc.isUsingNightTorch() ? radius*1.2f : radius;
     bool        want = night && free && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
                        npc.qDistTo(pl.position()) < r*r;
+    if(want && std::find(barred.begin(),barred.end(),size_t(npc.handle().symbol_index()))!=barred.end())
+      want = false;
     if(want && lit>0 && owner.view()!=nullptr) {
       // a little farther to put it out than to light it, as above
       const float keep = npc.isUsingNightTorch() ? 0.85f : 1.f;
