@@ -323,6 +323,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "fireRadius",      0);
   // people out of doors carry a torch at night
   defaults->set("PATCHES", "npcTorches",     1);
+  // sprint with the left shift key, walk with the right one
+  defaults->set("PATCHES", "sprintLeftShift", 1);
   // meters: people leave animals alone that are farther off and trouble nobody; 0 as in the game
   defaults->set("PATCHES", "npcPeaceRadius", 10);
   // lamps and lanterns out of doors are lit from sunset to shortly before sunrise

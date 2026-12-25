@@ -122,7 +122,8 @@ const std::vector<Page>& ModOptions::pages() {
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
-      {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, and companions keep up."},
+      {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},
+      under("sprint", {"sprintLeftShift", P, Kind::Switch, "Sprint on left shift", "Sprinting on the left shift key, walking on the right one."}),
       under("sprint", {"sprintStrength", P, Kind::Range, "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)}),
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
       {"diveAngle",      P, Kind::Range,  "Angle to dive",      "The hero dives when you look down steeper than this.", steps(20,85,5), " degrees"},

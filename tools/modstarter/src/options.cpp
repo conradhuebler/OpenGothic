@@ -120,6 +120,7 @@ const QVector<Default>& Options::values() {
     {"flameLightLarge",      100     },
     {"fireRadius",           0       },
     {"npcTorches",           1       },
+    {"sprintLeftShift",      1       },
     {"npcPeaceRadius",       10      },
     {"npcTorchDawn",         60      },
     {"npcTorchDusk",         45      },
@@ -217,6 +218,7 @@ const QVector<Page>& Options::pages() {
     {"play", T("Spiel"), T("Bewegung, Figuren und Kampf."), {
       {T("Bewegung"), {
         {"sprint",         Kind::Switch, T("Sprinten"), T("Rechte Umschalttaste halten: schneller laufen, Begleiter halten mit.")},
+        {"sprintLeftShift", Kind::Switch, T("Sprinten auf links Umschalt"), T("Sprinten auf der linken Umschalttaste, Gehen auf der rechten."), "sprint"},
         {"sprintStrength", Kind::Range,  T("Nötige Stärke"), T("So viel Stärke braucht der Held zum Sprinten."), "sprint", steps(0,200,10)},
         {"smoothCollision",Kind::Switch,T("An Kanten abrollen"), T("Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.")},
         {"diveAngle", Kind::Range,  T("Winkel zum Tauchen"), T("Der Held taucht, wenn der Blick steiler nach unten geht."), nullptr, steps(20,85,5), T("°")},

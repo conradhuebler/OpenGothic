@@ -431,3 +431,8 @@ gesehen). **Nicht getestet.**
 **Bekannte Grenzen:** Ohne zeitliche Glättung (TAA) ist an dünnen Rändern aus der Nähe ein feines Raster der
 Schrittversetzung zu sehen. Die Strömung rechnet höchstens 60-mal je Sekunde. Flammen haben keinen eigenen Rauch; Rauch
 und Funken sind weiter die Partikel des Spiels.
+
+## Sprinten auf links Umschalt (`sprintLeftShift`, an) 🤖
+
+Sprinten liegt auf der linken Umschalttaste, das Gehen dafür auf der rechten; abschaltbar unter *Bewegung*. **Nicht
+getestet.**
