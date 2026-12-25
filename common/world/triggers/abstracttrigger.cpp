@@ -151,6 +151,13 @@ void AbstractTrigger::onTrigger(const TriggerEvent&) {
   world.triggerEvent(e);
   }
 
+bool AbstractTrigger::covers(const Tempest::Vec3& at, float margin) const {
+  if(bboxSize==Tempest::Vec3())
+    return false;
+  const auto d = at - (position()+bboxOrigin);
+  return std::abs(d.x)<=bboxSize.x+margin && std::abs(d.y)<=bboxSize.y+margin && std::abs(d.z)<=bboxSize.z+margin;
+  }
+
 void AbstractTrigger::onUntrigger(const TriggerEvent&) {
   }
 

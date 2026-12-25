@@ -1816,6 +1816,34 @@ bool Npc::implWhirlTo(const Npc &oth, uint64_t dt) {
   return implTurnTo(oth,AnimationSolver::TurnType::Whirl,dt);
   }
 
+/// [PATCHES] pathShortcuts: a character that walks the way net, and only that, may leave out the way point ahead. Its
+/// current way point (Npc_GetNextWP and others) is then the farther one, the one it walks to. Not for the hero and his
+/// companions, not in a fight, not far from the hero
+void Npc::implCutCorners() {
+  if(go2.flag!=GT_Way || go2.wp==nullptr || isPlayer() || currentTarget!=nullptr || aiPolicy!=NpcProcessPolicy::AiNormal)
+    return;
+  if(owner.tickCount()<cutCornerTime || wayPath.first()==nullptr)
+    return;
+  cutCornerTime = owner.tickCount()+500;
+  if(Gothic::settingsGetI("PATCHES","pathShortcuts")==0)
+    return;
+  if(isInAir() || isSlide() || isSwim() || isDive() || isDown() || interactive()!=nullptr)
+    return;
+  const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(hnpc->aivar[AIV_PARTYMEMBER]!=0)
+    return;
+
+  for(int i=0; i<4; ++i) {
+    auto next = wayPath.first();
+    if(next==nullptr || next==go2.wp)
+      break;
+    if(!mvAlgo.canCutCorner(*go2.wp,*next))
+      break;
+    go2.wp = wayPath.pop();
+    attachToPoint(go2.wp);
+    }
+  }
+
 bool Npc::implGoTo(uint64_t dt) {
   float dist = 0;
   if(go2.npc) {
@@ -1906,6 +1934,8 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       go2.wp = go2.wp->hasLadderConn(wayPath.first()) ? wayPath.first() : wayPath.pop();
       if(go2.wp!=nullptr) {
         attachToPoint(go2.wp);
+        cutCornerTime = 0;
+        implCutCorners();
         if(setGoToLadder()) {
           mvAlgo.tick(dt);
           return true;
@@ -1924,6 +1954,10 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       mvAlgo.tick(dt);
       return true;
       }
+    implSkipUnseenWalk();
+    implCutCorners();
+    target = go2.target();
+    dpos   = target - position();
     if(mvAlgo.checkLastBounce() && implTurnTo(dpos.x,dpos.z,AnimationSolver::TurnType::Std,dt)) {
       mvAlgo.tick(dt);
       return true;
@@ -5297,6 +5331,11 @@ void Npc::multSpeed(float s) {
 bool Npc::testMove(const Vec3& pos) {
   DynamicWorld::CollisionTest out;
   return physic.testMove(pos,out);
+  }
+
+bool Npc::testMove(const Vec3& pos, const Vec3& from) {
+  DynamicWorld::CollisionTest out;
+  return physic.testMove(pos,from,out);
   }
 
 bool Npc::isWayBlocked() {

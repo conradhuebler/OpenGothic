@@ -1,4 +1,7 @@
 #include "world.h"
+
+#include "world/segment.h"
+#include "world/objects/interactive.h"
 #include "worlddata.h"
 #include "utils/saveloadprofile.h"
 #include "world/objects/vob.h"
@@ -475,6 +478,10 @@ float World::windExposure(const Tempest::Vec3& at) {
     if(roof->heightAt(at.x+i.x, at.z+i.z) < at.y+d)
       open += 0.2f;
   return open;
+  }
+
+bool World::snowNear(const Tempest::Vec3& at, float reach) const {
+  return roof!=nullptr && roof->snowNear(at,reach);
   }
 
 auto World::lavaPlaces() const -> const std::vector<Tempest::Vec3>& {
@@ -1409,6 +1416,20 @@ void World::detectNpc(const Tempest::Vec3& p, const float r, const std::function
 
 void World::detectItem(const Tempest::Vec3& p, const float r, const std::function<void(Item&)>& f) {
   wobj.detectItem(p.x,p.y,p.z,r,f);
+  }
+
+bool World::isDoorNear(const Tempest::Vec3& a, const Tempest::Vec3& b) {
+  bool ret = false;
+  detectMob(a,(b-a).length()+600.f,[&](Interactive& mob) {
+    auto box = mob.bBox();
+    if(mob.isDoor() && std::max(box[0].y,box[1].y)>std::min(a.y,b.y)-50.f && std::min(box[0].y,box[1].y)<std::max(a.y,b.y)+200.f)
+      ret |= passesBox(a,b,box,100);
+    });
+  return ret;
+  }
+
+bool World::isHazard(const Tempest::Vec3& at) const {
+  return wobj.isHazard(at);
   }
 
 void World::detectMob(const Tempest::Vec3& p, const float r, const std::function<void(Interactive&)>& f) {

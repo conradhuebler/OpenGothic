@@ -94,6 +94,11 @@ class MoveAlgo final {
 
     bool    checkLastBounce() const;
 
+    /// May the way point `via` be left out and `to`, the one after it, be walked to straight (see pathshortcut.cpp)
+    bool    canCutCorner(const WayPoint& via, const WayPoint& to) const;
+    /// Walks a straight line in thought (see pathshortcut.cpp)
+    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end) const;
+
   private:
     enum Roll : uint8_t {
       R_None,

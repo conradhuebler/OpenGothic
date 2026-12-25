@@ -10,9 +10,15 @@
 using namespace Tempest;
 
 static const float LavaCell = 350; // cm between two places of rising air
+static const float SnowCell = 2000; // cm
+
+static uint64_t snowKey(int x, int z) {
+  return (uint64_t(uint32_t(x))<<32) | uint32_t(z);
+  }
 
 RoofMap::RoofMap(const zenkit::Mesh& mesh) {
   buildLava(mesh);
+  buildSnow(mesh);
   auto& idx = mesh.polygons.vertex_indices;
   auto& mat = mesh.polygons.material_indices;
 
@@ -242,4 +248,33 @@ void RoofMap::buildLava(const zenkit::Mesh& mesh) {
   lava.reserve(cells.size());
   for(auto& i:cells)
     lava.push_back(i.second.sum/i.second.n);
+  }
+
+void RoofMap::buildSnow(const zenkit::Mesh& mesh) {
+  auto& idx = mesh.polygons.vertex_indices;
+  auto& mat = mesh.polygons.material_indices;
+  for(size_t i=0; i<mat.size(); ++i) {
+    if(mesh.materials[mat[i]].group!=zenkit::MaterialGroup::SNOW)
+      continue;
+    const auto& a = mesh.vertices[idx[i*3+0]];
+    const auto& b = mesh.vertices[idx[i*3+1]];
+    const auto& c = mesh.vertices[idx[i*3+2]];
+    const int x0 = int(std::floor(std::min({a.x,b.x,c.x})/SnowCell)), x1 = int(std::floor(std::max({a.x,b.x,c.x})/SnowCell));
+    const int z0 = int(std::floor(std::min({a.z,b.z,c.z})/SnowCell)), z1 = int(std::floor(std::max({a.z,b.z,c.z})/SnowCell));
+    for(int z=z0; z<=z1; ++z)
+      for(int x=x0; x<=x1; ++x)
+        snow.insert(snowKey(x,z));
+    }
+  }
+
+bool RoofMap::snowNear(const Vec3& pos, float reach) const {
+  if(snow.empty())
+    return false;
+  const int x0 = int(std::floor((pos.x-reach)/SnowCell)), x1 = int(std::floor((pos.x+reach)/SnowCell));
+  const int z0 = int(std::floor((pos.z-reach)/SnowCell)), z1 = int(std::floor((pos.z+reach)/SnowCell));
+  for(int z=z0; z<=z1; ++z)
+    for(int x=x0; x<=x1; ++x)
+      if(snow.count(snowKey(x,z))>0)
+        return true;
+  return false;
   }

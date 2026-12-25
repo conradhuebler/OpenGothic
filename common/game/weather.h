@@ -81,6 +81,8 @@ class Weather final {
     // Graupel lying as a thin white layer on the open ground, 0..1: it gathers while it falls and melts into wetness
     // and puddles afterwards, sooner in sun. Worked out like the wetness, so nothing of it is saved
     float hailCover() const { return hailLayer ? hailNow : 0.f; }
+    // graupel fallen so far, in layers of full cover: fresh grains fill the footprints
+    float hailFall () const { return hailFallen; }
     // How strongly wet land steams, 0..1: in warm sunshine only, early in the afternoon of a long day. Where, and
     // only while water is left there, is up to the shader (shader/sky/steam.vert)
     float steam() const { return steamNow*outdoor; }
@@ -151,6 +153,7 @@ class Weather final {
     float    soakedNow   = 0; // water taken up by the ground, puddles stand only when it is full
     float    wetStrength = 1;
     float    hailNow     = 0;
+    float    hailFallen  = 0; // only ever grows
     float    steamNow    = 0;
     float    steamDry    = 1; // [PATCHES] steam, as far as it also dries the ground
     bool     hailLayer   = true;

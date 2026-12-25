@@ -330,6 +330,10 @@ uint surfaceBits() {
 #if MESH_TYPE==T_SKINING || MESH_TYPE==T_MORPH
   ret |= SurfaceBody;
 #endif
+#if defined(MAT_VARYINGS) && (MESH_TYPE!=T_PFX)
+  if((bucket[bucketId].flags&BK_SNOW)!=0u)
+    ret |= SurfaceSnow;
+#endif
   return ret;
   }
 

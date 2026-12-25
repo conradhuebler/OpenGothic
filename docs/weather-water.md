@@ -145,7 +145,7 @@ Aprilschauer bleibt als dünne weiße Schicht liegen.
 - **Nicht geprüft:** von Menschen; das Glitzern (in keinem Bild schien die Sonne nah auf Körner); Schwimmen oder
   Flimmern in Bewegung (nur Standbilder); TAA/FSR; Höhlen; Nachrechnen nach Laden und Schlafen; Schalter aus (nur als
   Zeitmessung); Wüstenwelten; Velaya und andere Mods; ältere Grafikkarten; Android; Pfadtracing (dort keine Schicht).
-- **Grenzen:** Die Schicht hat keine Höhe und keine Trittspuren. Gegenstände, die Figuren tragen, können weiß werden.
+- **Grenzen:** Die Schicht hat keine Höhe (Trittspuren siehe *Spuren im Graupel*). Gegenstände, die Figuren tragen, können weiß werden.
   Was Objekt statt Weltmesh ist (Zelte), gilt nicht als Dach. Sie schmilzt überall gleich schnell, auch im Schatten.
 
 ## Nasse Pflanzen 🤖
@@ -262,7 +262,7 @@ phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the
 ## Moonlight 🤖
 
 With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
-*Mod-Optionen → Licht und Feuer*, starter; percent, 0 to 200, default 100).
+*Mod-Optionen → Tage und Nächte*, starter; percent, 0 to 200, default 100).
 
 - It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
   direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
@@ -319,7 +319,7 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 ## Heat haze and wind on flames 🤖
 
 Hot air rises over fires and what lies behind it wavers; outdoors the wind of the weather bends flames, smoke, sparks
-and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Licht und Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
+and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
 The wind on flames has no switch of its own: it follows the weather (`weather`, `windStrength`).
 
 - **Where:** over the flames of particle effects (camp fires, hearths, forges, torches, coal, and the flames of
@@ -561,3 +561,56 @@ Figuren und was sie tragen (Bogen, Waffen, angehängte Teile) nehmen keinen Grau
 ihren Füßen im Umkreis von 80 cm, für die 12 nächsten Figuren und nur mit `grassBend`. **Nicht getestet.**
 
 Funken und Glut treiben nur noch mit einem Viertel dessen, was der Wind den Flammen gibt. **Nicht getestet.**
+
+## Spuren im Graupel 🤖
+
+`[PATCHES] footprints` (an; Menü *Mod-Optionen → Wind und Nässe*, Starter). Menschen und Tiere, die durch liegenden
+Graupel gehen, hinterlassen Spuren: Der Grund kommt durch, ist dunkler als sonst (am stärksten unter der Kante auf der
+Sonnenseite), darum ein schmaler Saum aus hochgedrückten Körnern. Stiefel bei Menschen, Orks und Skeletten, Pfoten mit
+Zehen bei allem anderen, Größe nach der Höhe des Beckens.
+
+- **Wo die Schritte herkommen:** aus den Fußknochen (bei Vierbeinern auch den Vorderpfoten): Ein Fuß, der nach dem
+  Schwung wieder langsamer ist als der Körper, ist aufgesetzt. Nur im Umkreis von 30 m um die Kamera, nicht in der Luft,
+  beim Fallen oder Schwimmen. Was keine Fußknochen hat (Sumpfhai, Sumpfdrohne) oder fliegt, und Fleischwanzen, hinterlassen nichts.
+- **Unter Dächern und im Wasser** gibt es keine Schicht und damit keine sichtbare Spur.
+- **Vergehen:** nach zweieinhalb bis dreieinhalb Minuten, früher, wenn neuer Graupel sie füllt (ein Drittel einer vollen
+  Decke genügt), und mit der schmelzenden Schicht. Sie werden nicht gespeichert.
+- **Technik:** `common/graphics/footprints.cpp` merkt sich die Spuren in einem Raster von 128 × 128 Zellen zu 50 cm mit
+  je sechs Plätzen, das sich alle 64 m wiederholt; `shader/lighting/hail.glsl` liest je Bildpunkt eine Zelle. Kein
+  Scrollen, keine Textur.
+- **Kosten** (RTX 5070 Ti, 3440x1384, eine Szene auf Velaya): Prozessor 0,02 bis 0,03 ms je Bild; auf der
+  Grafikkarte im Wechsel mit und ohne Nachschlagen nicht vom Rauschen zu trennen (Spiegelungs-Durchlauf), rund
+  0,02 ms im Durchlauf davor. Ohne Graupel wird nichts verfolgt und außer einem leeren Puffer von wenigen Byte nichts
+  angelegt; mit Spuren 3 MB Grafikspeicher je Bild im Flug.
+- **Geprüft von der KI im Spielfenster** (Velaya, Graupel und Tageszeit durch einen vorübergehenden Testeingriff
+  erzwungen, Standbilder): Stiefelspuren der laufenden Heldin, Pfotenabdrücke mit Zehen von Tieren. Mit ZenKit
+  gelesen: Die Skelette der Tiere des Hauptspiels haben die benutzten Fußknochen.
+- **Nicht getestet:** von Menschen; Bewegung mit TAA/FSR; Vergehen nach Zeit, Auffüllen und Schmelzen; unter Dächern
+  und am Wasser; ob Menschen und Tiere in allen Gangarten jeden Schritt setzen; Größe der Abdrücke je Tierart;
+  andere Mods; ältere Grafikkarten.
+- **Grenzen:** keine Höhe (kein Tiefschnee), keine Schleifspuren von Liegenden; wer außerhalb der 30 m geht, hinterlässt
+  nichts, auch wenn man später hinkommt.
+
+### Spuren im Schnee der Welt 🤖
+
+Dieselben Spuren entstehen auch ohne Wetter auf dem Schnee der Welt, mit demselben Schalter `footprints`.
+
+- **Was als Schnee gilt:** Flächen der Materialgruppe `SNOW` (im Spiel auch für Schrittgeräusch und Staub). Im
+  Hauptspiel nur die Eisregion im Minental (`OLDWORLD.ZEN`): `OW_ICEDRAGON_SNOW_03`, `OW_ICEDRAGON_GROUND_01`,
+  `OW_ICEDRAGON_TRANS_11`, `OW_ICEDRAGON_ICECAVE_01` (vereister Höhlenboden). Ebenso in der Odyssee
+  (`MODOLDWORLD.ZEN`) und in den geprüften Mods, die das Minental mitbringen. Kein Schnee in der Neuen Welt,
+  Jharkendar, auf der Dracheninsel und in Velaya. Nicht dabei: die gefrorenen Seen (`..._LAKE_01`), verschneiter Fels
+  (`..._MOUNTAIN_*`) und der Übergang `..._TRANS_01` (Gruppe `EARTH`). Gelesen mit ZenKit aus den Welten; Archolos ist
+  nicht geprüft.
+- **Bild:** eingedrückt: blau abgeschattet, stärker an der Kante zur Sonne, mit feinem Schattenrand. Etwas größer als
+  im Graupel und sichtbar für 6 bis 8 Minuten. Keine Höhe.
+- **Technik:** Das Material markiert die Fläche in den untersten Bits der G-Buffer-Normale (`SurfaceSnow`). Verfolgt
+  wird nur, wenn im Umkreis von 60 m Schnee liegt (Raster aus 20-m-Zellen, `RoofMap::snowNear`) oder Graupel. Beim
+  Verlassen sind die Spuren vergessen.
+- **Kosten:** der zusätzliche Durchlauf, solange Spuren im Schnee liegen, rund 0,04 ms je Bild (RTX 5070 Ti,
+  3440x1384, trockenes Wetter).
+- **Geprüft von der KI im Spielfenster** (Hauptspiel, Eisregion, Held per vorübergehendem Testeingriff dorthin
+  gesetzt und laufen gelassen, Standbilder): Stiefelspuren im Wechsel, keine Spuren auf dem gefrorenen Wasser.
+- **Nicht getestet:** von Menschen; Bewegung mit TAA/FSR; Regen oder Graupel auf Schnee; die Eishöhle aus der Nähe;
+  Aussehen der Pfotenabdrücke im Schnee; Mods.
+

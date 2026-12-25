@@ -335,6 +335,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "npcTorchLightDistance", 8);
   // Hot air wavers over fires, candles, lava and the flames of spells, in percent; 0 for none
   defaults->set("PATCHES", "heatHaze",        100);
+  defaults->set("PATCHES", "realFire",        0);
   // Glow and coloured light of glass windows, in percent; 0 leaves them as the level has them
   defaults->set("PATCHES", "stainedGlass",    100);
   // Windows painted on walls and window frames behave as windows: a room or the sky behind, reflections, light at night
@@ -342,6 +343,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "realRooms",       1);
   defaults->set("PATCHES", "smoothAnims",     1);
   defaults->set("PATCHES", "footIk",          1);
+  // on the way net: leave out a way point if the walk straight to the next one passes the collision tests
+  defaults->set("PATCHES", "pathShortcuts",   0);
+  // a character on a long way that nobody sees is moved ahead on it
+  defaults->set("PATCHES", "skipUnseenWalk",  0);
   defaults->set("PATCHES", "moveLean",        1);
   defaults->set("PATCHES", "lookAtPeople",    1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
@@ -483,6 +488,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "wetnessStrength",   100);
   // graupel of April showers stays lying as a thin white layer until it melts
   defaults->set("PATCHES", "hailLayer",         1);
+  // Characters and animals leave their footprints in it
+  defaults->set("PATCHES", "footprints",        1);
   // percent of the steam that rises from wet land in warm sunshine, early in the afternoon; 0 for none
   defaults->set("PATCHES", "steam",             100);
   defaults->set("PATCHES", "fogStrength",       100);

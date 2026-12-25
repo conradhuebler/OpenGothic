@@ -73,10 +73,13 @@ PATCHES = {
     "waveSwim": "Schwimmen: mit den Wellen schneller, gegen sie langsamer (braucht die Meereswellen)",
     "wetness": "Grafik: Regen macht das Land nass, mit Pfützen (nicht unter Dächern)",
     "hailLayer": "Wetter: Graupel aus Aprilschauern bleibt als dünne weiße Schicht liegen, bis er schmilzt",
+    "footprints": "Wetter: Figuren und Tiere hinterlassen Spuren im Graupel",
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
     "footIk": "Figuren: Füße stehen auf Treppen und Hängen",
     "moveLean": "Figuren: legen sich in Kurven, beim Anlaufen und Bremsen",
+    "pathShortcuts": "Figuren: kürzen Ecken ihres Weges ab, wenn der gerade Weg frei ist",
+    "skipUnseenWalk": "Figuren: ungesehene Wege abkürzen (wen man nicht sieht, der wird vorgerückt)",
     "lookAtPeople": "Figuren: sehen im Gespräch ihr Gegenüber an",
     "cloudShadowExact": "Grafik: Schatten dort, wo die sichtbaren 3D-Wolken stehen (kostet etwas Leistung)",
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
@@ -87,7 +90,7 @@ PATCHES = {
 OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "cloudShadowExact"}
+            "cloudShadowExact", "pathShortcuts", "skipUnseenWalk"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
@@ -109,7 +112,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "fleeceClouds": 0, "cloudSoft": 50, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "npcTorchDawn": 60, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "npcTorchDawn": 60, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "realFire": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -118,16 +121,17 @@ GROUPS = {
     "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
-    "Komfort": ["autosave", "speedFreak", "pickLockHelper"],
+    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "pathShortcuts", "skipUnseenWalk"],
     "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
                              "moveLean", "lookAtPeople"],
     "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],
     "Bild": ["bloom", "dof", "dofGameplay", "sharpen"],
-    "Licht und Feuer": ["moonPhases"],
+    "Tage und Nächte": ["moonPhases"],
+    "Feuer": ["realFire"],
     "Fenster und Relief": ["realWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
-    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer"],
+    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints"],
     "Wetter": ["weather"],
 }
 
@@ -557,7 +561,8 @@ def window(cfg):
              "interfaceSize": ("Oberflächengröße:", 70, 250, 10, " %"),
              "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),
              "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
-             "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %")}
+             "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %"),
+             "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, "")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):

@@ -26,6 +26,7 @@ Material::Material(const zenkit::Material& m, bool enableAlphaTest) {
 
   alpha = loadAlphaFunc(m.alpha_func,m.group,m.color.a,tex,enableAlphaTest);
   cameraObstruction = CameraObstruction::foliageTexture(m.texture);
+  snow              = m.group==zenkit::MaterialGroup::SNOW;
   if(alpha==Water && m.name=="OWODWFALL_WATERFALL_01") {
     // NOTE: waterfall heuristics
     alpha = Solid;
@@ -77,6 +78,7 @@ bool Material::operator ==(const Material& other) const {
          texAniFPSInv==other.texAniFPSInv &&
          isGhost==other.isGhost &&
          cameraObstruction==other.cameraObstruction &&
+         snow==other.snow &&
          waveMaxAmplitude==other.waveMaxAmplitude &&
          envMapping==other.envMapping;
   }

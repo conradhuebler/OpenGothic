@@ -27,12 +27,12 @@ struct Painted {
   };
 
 // Chosen by looking at the textures of the game. Not windows, although named so: closed or boarded shutters
-// (NW_CITY_WINDOW_01..03, _SMALL_02, _STONEWALL_WINDOW), the stone disc and column of the monastery (_06, _09),
-// the cloth of the window frames (OBJ_CITY_WINDOWOODIN) and pictures (BILD_KIRCHE). Facades are on the outside of
-// houses; where they face into a sector of a room, that must not turn them into windows of the room
+// (NW_CITY_WINDOW_01..03, _SMALL_02, _STONEWALL_WINDOW), the bare hole of about 30 cm in the stone base of the city
+// houses (NW_CITY_FACHWERKBASEMENT_WINDOW_01: no glass, lit it looked like a lamp in the wall), the stone disc and
+// column of the monastery (_06, _09), the cloth of the window frames (OBJ_CITY_WINDOWOODIN) and pictures
+// (BILD_KIRCHE). Facades are on the outside of houses; where they face into a sector of a room, that must not turn them into windows of the room
 const Painted wallWindows[] = {
   {"NW_CITY_RICH_WINDOW_01",             WindowData::Leaded,  WindowData::Outside, .361f,.221f, .627f,.600f},
-  {"NW_CITY_FACHWERKBASEMENT_WINDOW_01", WindowData::Opening, WindowData::Outside, .420f,.359f, .523f,.481f},
   {"OW_OLDCAMP_WINDOW_01",               WindowData::Opening, WindowData::Outside, .422f,.180f, .617f,.766f},
   {"OW_OLDCAMP_WINDOW_02",               WindowData::Opening, WindowData::Outside, .471f,.328f, .568f,.623f},
   {"OW_OLDCAMP_WINDOW_03",               WindowData::Opening, WindowData::Outside, .465f,.299f, .576f,.648f},

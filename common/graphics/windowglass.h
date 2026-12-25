@@ -118,7 +118,7 @@ class WindowGlass final {
     Kind classify(World& world, const WindowData::Pane& pane) const;
     void look(World& world, size_t pane);
     void findRooms(World& world);
-    static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, Behind& out);
+    static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, bool paired, Behind& out);
     void findFigures(const WorldView& view, const Tempest::Vec3& camera);
     void chooseLamps(const WorldView& view, const WindowData::Pane& pane, Kind kind, Behind& b) const;
     void upload(uint8_t fId);

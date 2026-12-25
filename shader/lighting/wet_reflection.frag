@@ -26,6 +26,7 @@ layout(binding = 7) uniform sampler2D  sunMask; // how much of the sun reaches t
 // rgb is added to the picture, which is first multiplied by a: a mirror hides what lies under it
 layout(location = 0) out vec4 outColor;
 
+#define HAIL_PRINT_BINDING 8
 #include "lighting/hail.glsl"
 #include "water/rain_rings.glsl"
 #define CLOUD_SHADOW_MAP
