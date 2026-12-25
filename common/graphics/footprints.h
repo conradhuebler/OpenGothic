@@ -12,7 +12,7 @@ class Npc;
 class World;
 class Skeleton;
 
-// Where characters and animals walk through lying graupel, their feet leave prints (shader/lighting/hail.glsl).
+// Where characters and animals walk through lying graupel or over snow of the level, their feet leave prints (shader/lighting/hail.glsl).
 // The prints are kept in a grid of cells fixed to the world that wraps around every 64 m, so nothing has to be
 // scrolled with the camera: a shader reads the one cell its place falls into and compares the places in it.
 class Footprints final {
@@ -21,10 +21,14 @@ class Footprints final {
     static constexpr int   Cells = 128;
     static constexpr int   Slots = 6;
     static constexpr float Cell  = 50; // cm
+    static constexpr float SnowLife = 480; // s, of a print in snow, as in hail.glsl
 
     // fall: graupel fallen so far in layers of full cover, fresh grains fill what was trodden
-    void update(const World& world, const Tempest::Vec3& camera, uint64_t time, float fall);
-    // no graupel lies: all is forgotten and freed
+    // graupel: it lies, and takes prints wherever the open ground is; without it only the snow of the level does
+    void update(const World& world, const Tempest::Vec3& camera, uint64_t time, float fall, bool graupel);
+    // there may be prints in snow of the level, to be drawn whatever the weather
+    bool onSnow() const { return !prints.empty() && header.now<lastSnow+SnowLife; }
+    // neither graupel nor snow near: all is forgotten and freed
     void clear();
     // the copy of this frame; an empty grid of no cells, if nothing is tracked
     void prepare(uint8_t fId);
@@ -33,7 +37,7 @@ class Footprints final {
   private:
     struct Print {
       float x = 0, z = 0, y = 0, yaw = 0;
-      float halfLength = 0, birth = 0, fall = 0, paw = 0; // halfLength 0: free slot
+      float halfLength = 0, birth = 0, fall = 0, kind = 0; // halfLength 0: free slot; kind: 1 a paw, 2 in snow
       };
     struct Header {
       float now = 0, fall = 0, cells = 0, pad = 0;
@@ -73,4 +77,6 @@ class Footprints final {
     Header                                   header;
     uint64_t                                 start    = 0;
     uint64_t                                 lastTime = 0;
+    float                                    lastSnow = -SnowLife; // header.now of the last print in snow
+    bool                                     lying    = false;     // graupel
   };

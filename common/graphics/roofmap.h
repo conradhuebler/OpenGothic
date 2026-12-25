@@ -4,6 +4,7 @@
 
 #include <Tempest/Vec>
 #include <cstdint>
+#include <unordered_set>
 #include <vector>
 
 // The highest surface of a level over each place, seen from above: what lies under it is under a roof or in a cave
@@ -35,10 +36,16 @@ class RoofMap final {
     // Height of the highest surface over a place, minY where the level has nothing
     float                 heightAt(float x, float z) const;
 
+    // Whether snow of the level lies within reach of a place, see Footprints
+    bool                  snowNear(const Tempest::Vec3& pos, float reach) const;
+
     // Places on the lava of the level, about one per LavaCell: hot air rises there (HeatHaze)
     std::vector<Tempest::Vec3> lava;
 
   private:
     void buildLevels(const zenkit::Mesh& mesh, float sizeX, float sizeZ);
     void buildLava  (const zenkit::Mesh& mesh);
+    void buildSnow  (const zenkit::Mesh& mesh);
+
+    std::unordered_set<uint64_t> snow; // coarse cells with snow in them
   };

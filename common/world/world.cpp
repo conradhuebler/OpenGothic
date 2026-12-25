@@ -477,6 +477,10 @@ float World::windExposure(const Tempest::Vec3& at) {
   return open;
   }
 
+bool World::snowNear(const Tempest::Vec3& at, float reach) const {
+  return roof!=nullptr && roof->snowNear(at,reach);
+  }
+
 auto World::lavaPlaces() const -> const std::vector<Tempest::Vec3>& {
   static const std::vector<Tempest::Vec3> none;
   return roof!=nullptr ? roof->lava : none;

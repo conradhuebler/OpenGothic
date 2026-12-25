@@ -43,16 +43,28 @@ void main() {
   const float px  = min(length(dFdx(rel)), length(dFdy(rel)));
   const vec3  pos = rel + push.originLwc;
 
-  // A footprint in graupel is pressed into the ground: darker, most under the wall on the side of the sun
-  float print = 1.0;
-  if(scene.hail>0.0 && z<1.0) {
+  // A footprint is pressed into the ground: darker, most under the wall on the side of the sun
+  vec3       print  = vec3(1.0);
+  const bool onSnow = (code & SurfaceSnow)!=0u;
+  if((scene.hail>0.0 || onSnow) && z<1.0) {
     const Tread t = treadAt(pos, normal, px, code);
-    if(t.press>0.0)
-      print = 1.0 - t.press*(0.18 + 0.2*t.wall)*smoothstep(0.02, 0.25, hailLayerAt(pos, normal, px, code));
+    if(t.press>0.0 && onSnow) {
+      // deep snow: the shade in the hollow is lit by the blue of the sky
+      print = mix(vec3(1.0), vec3(0.73, 0.78, 0.87)*(1.0 - 0.24*t.wall), t.press);
+      }
+    else if(t.press>0.0) {
+      print = vec3(1.0 - t.press*(0.18 + 0.2*t.wall)*smoothstep(0.02, 0.25, hailLayerAt(pos, normal, px, code)));
+      }
+    // a thin shadow line along the pushed up edge
+    if(onSnow)
+      print *= 1.0 - 0.09*t.rim;
     }
+  // a dry day with prints in snow only
+  if(scene.wetness<=0.0 && scene.puddles<=0.0 && print==vec3(1.0))
+    discard;
 
   const Wetness w = wetnessAt(pos, normal, length(rel), 0.0, code);
-  if(w.wet<=0.002 && print>=1.0)
+  if(w.wet<=0.002 && print==vec3(1.0))
     discard;
 
   // The colours of the g-buffer are sRGB: 0.75 there is half the light
@@ -61,5 +73,5 @@ void main() {
   const float soaked   = isPlant(code, normal) ? 0.67 : 0.75;
   const float dark     = pow(mix(1.0, soaked, w.wet), strength)*mix(1.0, 0.92, w.puddle);
   // alpha holds the flags of the g-buffer
-  outColor = vec4(vec3(dark*print), 1.0);
+  outColor = vec4(dark*print, 1.0);
   }

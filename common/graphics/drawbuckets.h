@@ -103,6 +103,7 @@ class DrawBuckets {
       BK_FADE_MULTIPLY = 0x20,
       BK_NORMAL_MAP = 0x40,
       BK_NORMAL_GL  = 0x80,
+      BK_SNOW       = 0x100,
       };
 
     struct BucketGpu final {
