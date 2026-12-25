@@ -31,6 +31,7 @@ ivec2 fragCoord = ivec2(gl_GlobalInvocationID.xy);
 const uint MaxLight = NumThreads/6; // 42
 
 shared uvec4 bboxLocal  [MaxLight*6];
+shared uint  inRange    [MaxLight];
 shared vec4  lightsLocal[MaxLight];
 
 uvec2 pullTileData() {
@@ -50,7 +51,12 @@ void processLight(const vec3 lpos, const float range, const uint ptr, const vec3
   const float       tMaxQ    = dot(distance,distance);
   const float       rangeQ   = range*range;
 
-  const bool activeRay = tMaxQ<rangeQ && dot(normal, distance)<0;
+  if(tMaxQ>rangeQ)
+    return;
+  // a pixel that faces away casts no shadow ray, but still gets the part of the light without a shadow
+  atomicOr(inRange[ptr], 1u);
+
+  const bool activeRay = dot(normal, distance)<0;
   if(!activeRay)
     return;
 
@@ -99,6 +105,7 @@ void main() {
     if(laneID<nFaces)
       bboxLocal[laneID] = uvec4(0xFFFFFFFF,0xFFFFFFFF,0,0);
     if(laneID<chunkSz) {
+      inRange[laneID] = 0;
       const uint        i   = s*MaxLight + laneID;
       const uint        ptr = lptr + i*sizeof_Light;
       const uint        lId = pos.data[ptr];
@@ -109,6 +116,11 @@ void main() {
 
     processBboxes(chunkSz);
     barrier();
+
+    if(laneID<chunkSz && inRange[laneID]!=0) {
+      const uint ptr = lptr + (s*MaxLight + laneID)*sizeof_Light;
+      atomicOr(pos.data[ptr+1], LIGHT_IN_RANGE);
+      }
 
     if(laneID<nFaces) {
       const uvec4 rf = bboxLocal[laneID];

@@ -321,3 +321,21 @@ that is along the ground: the far land stood in full sun at dusk and got its sha
 (seen by the user in Velaya). The reach is now 2 km (`Camera::mkViewShadowVsm`, `RTSM_SUN_DEPTH`); virtual shadow
 maps are unchanged. More land marked means more geometry in the shadow pass, whose buffer has a fixed size; its use
 has not been measured. State: builds; **not tested**.
+
+## Black rectangles with software ray traced shadows 🤖
+
+Tile-shaped black squares on walls and furniture near a torch. Cause: since `a9d98176` a point light also gives a part
+without a shadow (`FillLight`) to surfaces that face away from it, but `rtsm_omni_bboxes` still kept a light in a
+64x64 tile only if some pixel there had to trace a shadow ray. A tile whose pixels all face away lost the light, fill
+included; its neighbours kept it. The pass buffer `rtsm.posList` was not the cause: in the saved game that shows the
+squares it was at most 3 % full. A light now stays in a tile with any pixel within its range
+(`LIGHT_IN_RANGE`); a tile with no face to trace gets it without occluders.
+
+Hardened in the same change, for a full buffer (not observed in play): the task list is built before the geometry and
+holds room for a light without occluders, so a tile-light pair whose triangle list finds no memory is lit without a
+shadow instead of staying black; more tasks than one dispatch row holds go into further rows instead of being cut off.
+No new allocation, the buffer stays at 64 MB; the task entries grow from 8 to 48 bytes inside it (about 57 KB for the
+1178 pairs of that scene). If even the light lists and the task list do not fit, the lamp light is still missing.
+
+Compared on an RTX 5070 Ti at 3440x1440 with the saved game, before and after; with the buffer forced to 900 KB and the
+dispatch row to 100 tasks, no black tiles. Frame time not measured. State: **not tested** by a person.

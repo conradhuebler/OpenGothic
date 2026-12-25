@@ -109,11 +109,13 @@ void processFilering(const uint lptr, const uint nLights) {
     Light light;
     if(i<nLights)
       loadLight(lptr + i*sizeof_Light, light);
+    const bool inRange = i<nLights && (pos.data[lptr + i*sizeof_Light + 1] & LIGHT_IN_RANGE)!=0;
     barrier();
 
     if(i<nLights) {
       const uint mask = lightAabbMask(light);
-      if(mask!=0) {
+      // without a face to trace the light stays for the part of it that needs no shadow
+      if(mask!=0 || inRange) {
         const uint id = atomicAdd(numLights, 1);
         storeLight(lptr + id*sizeof_Light, light, mask);
         }

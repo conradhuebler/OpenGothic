@@ -133,6 +133,7 @@ void processLights(bool counting) {
     if(!counting) {
       uint ptr = lightListPtr + id*sizeof_Light;
       pos.data[ptr + 0] = light.id;
+      pos.data[ptr + 1] = 0; // LIGHT_IN_RANGE, set by rtsm_omni_bboxes
       ptr+=2;
       for(uint r=0; r<6; ++r) {
         pos.data[ptr + 0] = 0xFFFFFFFF;
