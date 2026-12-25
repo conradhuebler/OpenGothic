@@ -27,6 +27,7 @@ layout(std140, push_constant) uniform Push {
   vec2  jitter; // where in its pixel a ray goes through in this frame, -0.5..0.5 (clouds_resolve.frag)
   float frame;
   float refresh; // 0..15: the tiles hidden behind the land that are marched in this frame; <0: march everything
+  float coarse;  // >0: every other step through empty air is left out
   };
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -434,8 +435,11 @@ void main() {
     const float dt    = (tb-ta)/float(steps);
     float       ms    = 0.0;
     bool        fresh = false;
+    // coarse: long steps after two empty samples, one back at the next cloud (Schneider & Vos, see above; here the
+    // samples stay where the fine march has them, only some are left out)
+    int         empty = 0, last = -1;
     [[dont_unroll]]
-    for(int i=0; i<steps; ++i) {
+    for(int i=0; i<steps; i += (coarse>0.0 && empty>=2) ? 2 : 1) {
       if(trans<0.02)
         break;
       const float t = ta + (float(i)+jitterT)*dt;
@@ -443,8 +447,18 @@ void main() {
       const CloudSample s = cloudDensity(p, cam, true, exp(-t/9000.0), parts);
       if(s.sigma<=0.0) {
         fresh = false;
+        last  = i;
+        ++empty;
         continue;
         }
+      empty = 0;
+      // a cloud after a long step: what was left out before it comes first
+      if(i-last>1 && last>=0) {
+        i    = last;
+        last = -1;
+        continue;
+        }
+      last = i;
 
       // The steps are short, so that the rim of a cloud is met in every frame and does not flicker; the light
       // towards the sun changes slowly and is looked up at every other step inside a cloud

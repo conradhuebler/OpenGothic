@@ -8,6 +8,7 @@
 
 #include <zenkit/Archive.hh>
 
+#include "graphics/dynamic/frustrum.h"
 #include "graphics/shaders.h"
 #include "graphics/sceneglobals.h"
 #include "utils/string_frm.h"
@@ -487,6 +488,14 @@ void LightGroup::tick(uint64_t time) {
     dst = ssbo;
     markAsDurtyNoSync(i);
     }
+  }
+
+bool LightGroup::isAnyInView(const Frustrum& view) const {
+  // same test as rtsm_cull_lights.comp, with a margin for the other rounding
+  for(auto& i:lightSourceData)
+    if(i.range>0 && view.testPoint(i.pos, i.range*1.01f+10.f))
+      return true;
+  return false;
   }
 
 bool LightGroup::updateLights() {

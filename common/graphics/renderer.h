@@ -95,6 +95,7 @@ class Renderer final {
     void prepareSky       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareSSAO      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareFog       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
+    void freeUnusedImages ();
     void prepareClouds3d  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareShadowMask(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareIrradiance(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
@@ -196,6 +197,7 @@ class Renderer final {
       bool           waterCoast         = true;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
+      bool           lowFog             = false; // ground fog or low clouds are asked for
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
       float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none
@@ -203,6 +205,7 @@ class Renderer final {
       bool           realRooms          = true;  // [PATCHES] realRooms: they show the room of the level behind, with ray query
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
+      bool           cloudsCoarse       = false; // long steps through empty air
       bool           cloudsSkipHidden   = false; // what the land hides of them is marched every 16th frame only
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
@@ -474,6 +477,7 @@ class Renderer final {
     struct {
       Tempest::StorageImage     outputImage;
       Tempest::StorageImage     outputImageClr;
+      bool                      omniLit = false;
       Tempest::StorageImage     omniRaw, omniBlur; // point lights before their shadows get soft edges
       Tempest::StorageImage     omniEdges;         // tiles of 16 pixels in which such a shadow has an edge
 

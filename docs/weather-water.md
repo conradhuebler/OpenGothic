@@ -19,6 +19,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **3D-Wolken** (`clouds3d`): flache, breite Haufenwolken, Decke, Gewitterturm und Amboss als Volumen, aus
   3D-Rauschen geschnitten (`shader/sky/clouds_march.frag`). Hoch aufgetürmt sind nur der Wolkenturm und die
   Gewitterwolke. **Verzweigte Blitze** mit Donnerverzögerung nach Entfernung.
+- **Wolken grob berechnen** (`cloudsCoarse`, aus): lange Schritte durch leere Luft, dünne Schleier werden schwächer. 🤖
+  Zahlen in [performance.md](performance.md#zweite-runde-zweig-kernels2-).
 - **Schäfchenwolken** (Altocumulus): an zwei von fünf Tagen ziehen bei heiterem Wetter für einige Stunden Felder kleiner
   Wolkenballen in 4200 m Höhe durch, mal wenige, mal ein Himmel voll. Ob und wann, steht im Tageswetter
   (`Weather::fleece`). Gezeichnet als dünne Schicht in voller Auflösung (`cloudFleece` in

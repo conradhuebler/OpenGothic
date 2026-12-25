@@ -9,6 +9,7 @@
 #include "resources.h"
 
 class DbgPainter;
+class Frustrum;
 class SceneGlobals;
 class World;
 
@@ -59,6 +60,9 @@ class LightGroup final {
     void   prepareGlobals(Tempest::Encoder<Tempest::CommandBuffer> &cmd, uint8_t fId);
 
     void   dbgLights(DbgPainter& p) const;
+
+    // Whether the sphere of any light touches the view
+    bool   isAnyInView(const Frustrum& view) const;
 
     // Lit lights with hot air above them, not farther than maxDist*heat from the camera
     struct Hot {

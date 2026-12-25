@@ -537,12 +537,14 @@ void PfxBucket::implTickCommon(uint64_t dt, const Vec3& viewPos) {
     storm     = game->weather().wind();
     gustPhase = game->weather().gustPhase();
     }
+  // read once: the range looks up a setting by name
+  const float range = PfxObjects::range();
   for(auto& emitter:impl) {
     if(emitter.st==S_Free)
       continue;
 
     const auto dp     = emitter.pos-viewPos;
-    const bool nearby = (dp.quadLength()<PfxObjects::range()*PfxObjects::range());
+    const bool nearby = (dp.quadLength()<range*range);
 
     if(emitter.next==nullptr && decl.ppsCreateEm!=nullptr && emitter.waitforNext<dt && emitter.st==S_Active) {
       emitter.next.reset(new PfxEmitter(parent,decl.ppsCreateEm));

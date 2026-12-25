@@ -169,6 +169,8 @@ void Renderer::setupSettings() {
   settings.clouds3d           = Gothic::settingsGetI("PATCHES","clouds3d")!=0;
   // off by default: the sky differs slightly, and what the view uncovers settles over some frames
   settings.cloudsSkipHidden   = Gothic::settingsGetI("PATCHES","cloudsSkipHidden")!=0;
+  // off by default: wisps thinner than two steps come out a little weaker
+  settings.cloudsCoarse       = Gothic::settingsGetI("PATCHES","cloudsCoarse")!=0;
   settings.cloudsFromSky      = Gothic::settingsGetI("PATCHES","cloudsFromSky")!=0;
   const float ripples = Gothic::settingsGetF("ENGINE","waterRipples");
   settings.waterRipples       = std::isfinite(ripples) ? std::clamp(ripples, 0.f, 3.f) : 1.f;
@@ -183,8 +185,9 @@ void Renderer::setupSettings() {
   settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
   settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
-#if !defined(__ANDROID__)
+  settings.lowFog             = Gothic::settingsGetI("PATCHES","groundFog")>0 || Gothic::settingsGetI("PATCHES","lowClouds")>0;
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
+#if !defined(__ANDROID__)
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
   settings.sunShafts          = settings.sunRays>0;
   settings.softShadows        = true;
@@ -956,6 +959,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     shadowTurns.next = uint8_t((shadowTurns.next+1)%std::size(turns));
   }
   updateCamera(wview, camera);
+  freeUnusedImages();
   postColor = nullptr;
 
   static bool updFr = true;
@@ -2182,7 +2186,9 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
   const auto  maxMeshlets  = drawCmd.maxMeshlets();
   const auto  lightsTotal  = uint32_t(wview.lights().size());
 
-  if(lightsTotal==0)
+  // with no light in view the pass would only clear the picture of the lamp light
+  rtsm.omniLit = lightsTotal!=0 && wview.lights().isAnyInView(scene.frustrum[SceneGlobals::V_Main]);
+  if(!rtsm.omniLit)
     return;
 
   // alloc resources, for omni-lights
@@ -2748,7 +2754,7 @@ void Renderer::drawShadowResolve(Encoder<CommandBuffer>& cmd, const WorldView& w
     cmd.setBinding(11,scene.rtScene.rtDesc);
     }
   else if(shadow.directLightPso==&shaders.rtsmDirectLight) {
-    const bool hasPointLights = wview.lights().size() != 0 && !rtsm.outputImageClr.isEmpty();
+    const bool hasPointLights = rtsm.omniLit && !rtsm.outputImageClr.isEmpty();
     cmd.setBinding(4, rtsm.outputImage);
     cmd.setBinding(5, hasPointLights ? textureCast<Texture2d&>(rtsm.outputImageClr) : Resources::fallbackBlack());
     }
@@ -2832,7 +2838,7 @@ void Renderer::drawLights(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   if(!light || wview.lights().size()==0)
     return;
 
-  if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing && !rtsm.outputImageClr.isEmpty())
+  if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing && (!rtsm.omniLit || !rtsm.outputImageClr.isEmpty()))
     return;
 
   auto& scene   = wview.sceneGlobals();
@@ -2915,6 +2921,28 @@ static float halton(uint32_t i, uint32_t base) {
   return r;
   }
 
+// The pictures of effects that are switched off give their memory back. Not by what is in view: that changes too often
+void Renderer::freeUnusedImages() {
+  if(!hasRealRooms() && !windowFigures.albedo.isEmpty()) {
+    Resources::recycle(std::move(windowFigures.albedo));
+    Resources::recycle(std::move(windowFigures.normal));
+    Resources::recycle(std::move(windowFigures.distance));
+    Resources::recycle(std::move(windowFigures.depth));
+    }
+  if(settings.heatHaze<=0 && !heat.scene.isEmpty())
+    Resources::recycle(std::move(heat.scene));
+  if(!settings.lowFog && !sky.lowFog.isEmpty())
+    Resources::recycle(std::move(sky.lowFog));
+  if(settings.sunRays<=0) {
+    if(!sky.sunRays.isEmpty()) {
+      Resources::recycle(std::move(sky.sunRays));
+      Resources::recycle(std::move(sky.sunRaysTmp));
+      }
+    if(!sky.sunShafts.isEmpty())
+      Resources::recycle(std::move(sky.sunShafts));
+    }
+  }
+
 void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   if(!sky.clouds3dActive) {
     sky.cloudsValid = false;
@@ -2949,6 +2977,7 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
     Vec2  jitter;
     float frame;
     float refresh;
+    float coarse;
     } march;
   const uint32_t phase = sky.cloudsFrame%16 + 1;
   march.size   = Vec2(float(target.w()), float(target.h()));
@@ -2963,6 +2992,7 @@ void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
   // with a picture to keep, what the land hides is marched only every 16th frame
   const bool skip = settings.cloudsSkipHidden && sky.cloudsValid && !resized;
   march.refresh = skip ? float(sky.cloudsFrame%16) : -1.f;
+  march.coarse  = settings.cloudsCoarse ? 1.f : 0.f;
   sky.cloudsFrame++;
 
   auto& skyTiles = usesImage2d(sky.cloudsSkyTiles, TextureFormat::R32U, tileCount(zbuffer.size(), 16));
