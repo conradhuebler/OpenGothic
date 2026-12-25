@@ -16,17 +16,44 @@ solange dieser aus ist.
 | Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe |
 | Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
 | Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
-| Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen |
-| Bild und Welt | *Licht und Feuer* | Nacht, Mond, Kerzen, Feuer, Hitzeflimmern, indirektes Licht |
+| Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen, Hitzeflimmern |
+| Bild und Welt | *Licht und Feuer* | Nacht, Mond, Kerzen, Feuer, indirektes Licht, Tageslänge |
 | Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
 | Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
-| Bild und Welt | *Himmel* | Wolken, Dunst, Nebel, Tageslänge, Sonnenstrahlen |
+| Bild und Welt | *Himmel* | Wolken (mit *Verdeckte Wolken sparen*), Dunst, Nebel, Sonnenstrahlen |
 | Bild und Welt | *Wind und Nässe* | Wind, Bäume, Gras, nasses Land |
 | Bild und Welt | *Wetterhäufigkeit* | Wettertempo, Zufallswetter und Anteile |
 | Bild und Welt | *Wetter jetzt* | ein Wetter sofort starten (nur im Spielmenü) |
 
 - Der Qt-Modstarter fasst dieselben Gruppen auf fünf Seiten zusammen, der Python-Starter auf je einen Reiter.
 - 🤖 Bildschirmfotos aller Seiten in 3440x1440 und 1920x1080 von der KI geprüft. Von Menschen nicht geprüft.
+
+## Qualitätsstufen
+
+Über den Seiten steht *Qualität* mit *Niedrig*, *Mittel* und *Hoch*. Die Auswahl setzt die betroffenen Schalter einmal,
+danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht dort *Eigene*.
+
+| Schlüssel | Niedrig | Mittel | Hoch |
+|---|---|---|---|
+| `drawDistance` | 100 | 300 | 500 |
+| `clouds3d` | 0 | 0 | 1 |
+| `giMethod` | 0 | 0 | 4 |
+| `zCloudShadowScale` (SSAO) | 0 | 1 | 1 |
+| `bloom`, `sharpen`, `normalMaps`, `bumpMapping` | aus | an | an |
+| `sunRays`, `lowClouds`, `groundFog`, `heatHaze`, `stainedGlass` | aus | an | an |
+| `realWindows` | 0 | 0 | 0 |
+
+- Bei `sunRays`, `lowClouds`, `groundFog`, `heatHaze`, `stainedGlass` und `bumpMapping` schaltet eine Stufe nur aus
+  oder wieder an. Eine selbst gewählte Stärke bleibt; nach *Niedrig* gilt wieder die Vorgabe.
+- *Hoch* ist die Spalte „Hoch (heute)“ aus [performance.md](performance.md), nicht die Vorgabe einer frischen
+  Installation. Dort steht deshalb *Eigene*.
+- Nicht angefasst: Spielregeln, Dunst, Nachthelligkeit, Farben, `cloudsSkipHidden`, `shadowMapResolution` und das
+  Schattenverfahren.
+- Beide Modstarter haben dieselbe Auswahl und den Befehl `preset [low|medium|high]`. Dort gilt eine Stufe samt
+  indirektem Licht für alle Mods; eine Wahl im Spielmenü ändert das Licht nur der laufenden Mod.
+- ⚙️ Die Starter-Tests vergleichen Python und Qt nach jeder Stufe.
+- 🤖 Menü in einem skriptgesteuerten Lauf geprüft (Stufen durchgeschaltet, nach Änderung auf einer Unterseite
+  *Eigene*). Von Menschen nicht geprüft.
 
 ## Was es gibt
 - **Beute:** Quickloot auf `G` (Leiche, offene Truhe, lose Gegenstände in der Nähe; fremdes Eigentum bleibt liegen,

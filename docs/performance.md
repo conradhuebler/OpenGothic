@@ -9,7 +9,7 @@ Mit deinen Einstellungen braucht die Grafikkarte 2,5 bis 5,4 ms je Bild bei 3440
 stehen 16,7 ms zur Verfügung. Auf dieser Karte ist keine Optimierung nötig.
 
 Für ältere Karten sind die größten Hebel: Auflösung, 3D-Wolken, indirektes Licht (GI) und die Schatten der Lampen
-bei Nacht. Außerdem gibt es zwei Fehler, die vor allem andere Karten treffen (siehe „Fehler“).
+bei Nacht. Dafür gibt es jetzt die [Qualitätsstufen](#qualitätsstufen-).
 
 ## Grundlast (ms je Bild, Mittel aus drei Läufen)
 
@@ -80,7 +80,7 @@ Bei 1920x1080 nachgemessen (Stadt, Regennacht, Velaya): 3D-Wolken aus −0,2 bis
 SSAO aus −0,1 bis −0,4 ms, Sonnenstrahlen aus −0,1 bis −0,4 ms, Schatten-Maps −0,4 bis −0,9 ms (−14 bis −28 %).
 
 GI-Verfahren im Vergleich zu deinem (`giMethod=4`): 1 (Probes) kostet 0,4 bis 0,5 ms mehr, 3 (DDGI) gleich viel oder
-bis 0,2 ms weniger, 2 stürzt ab.
+bis 0,2 ms weniger, 2 stürzte damals ab.
 
 Nicht einzeln gemessen: Wolkenschatten (kein eigener Schalter), Mesh-Shader allein, die Fensterhallen der
 Odyssee-Krypta (kein Wegpunkt führte hinein; `docs/windows.md` nennt dort 0,9 ms).
@@ -98,59 +98,47 @@ Nachgestellt mit `-rt 0 -rtsm 0 -ms 0`. Die Pfade folgen aus Code und Log:
 
 Eine ältere Karte **mit** Raytracing (etwa RTX 20xx) nimmt dieselben Pfade wie deine.
 
-## Vorschläge für Qualitätsstufen
+## Qualitätsstufen 🤖
 
-| Schlüssel | Hoch (heute) | Mittel | Niedrig |
-|---|---|---|---|
-| `clouds3d` | 1 | 0 | 0 |
-| `drawDistance` | 500 | 300 | 100 |
-| `sunRays` / `sunRayStep` | 200 / 1 | 100 / 2 | 0 |
-| `giMethod` | 4 | 0 | 0 |
-| `shadowMapResolution` | (RTSM) | 1024 | 1024 |
-| `zCloudShadowScale` (SSAO) | 1 | 1 | 0 |
-| `lowClouds` / `groundFog` | 100 / 100 | 100 / 100 | 0 / 0 |
-| `bloom`, `sharpen`, `heatHaze` | an | an | aus |
-| `normalMaps`, `bumpMapping` | an | an | aus |
-| `realWindows` | 0 | 0 | 0 |
-| `stainedGlass` | 100 | 100 | 0 |
-| Schattenverfahren (nur Kommandozeile) | Vorgabe | Vorgabe | `-rtsm 0 -rtshadows 0` |
+*Niedrig*, *Mittel* und *Hoch* stehen in den Mod-Optionen und in beiden Modstartern; die Schlüssel stehen in
+[comfort.md](comfort.md#qualitätsstufen). Neu gemessen am 25.12.2026 mit den Kernel-Optimierungen (Code `865dcc80` plus
+Messfassung), RTX 5070 Ti, je ein Lauf pro Feld, sechs Szenen (Stadt, Regennacht, Hafen, Wald, Odyssee-Strand,
+Velaya). Grundlage war Velayas `Gothic.ini` mit den Schlüsseln der Stufe; „ohne RT“ ist mit `-rt 0 -rtsm 0 -ms 0`
+nachgestellt.
 
-Gemessene GPU-Zeit in ms:
+GPU-Zeit je Bild in ms, Mittel über die sechs Szenen (in Klammern kleinste und größte Szene):
 
-| Stufe | 3440, RT-Karte | 1920, RT-Karte | 1920, ohne RT (nachgestellt) |
-|---|---|---|---|
-| Hoch | 2,5 – 5,4 | 1,4 – 3,3 | 1,2 – 2,1 |
-| Mittel | 2,7 – 3,7 (4 Szenen) | 1,1 – 2,2 | 1,1 – 1,6 |
-| Niedrig | 1,4 – 2,2 (4 Szenen) | 0,6 – 1,2 | 0,7 – 1,1 |
+| Stufe | 3440, RT | 1920, RT | 3440, ohne RT | 1920, ohne RT |
+|---|---|---|---|---|
+| Hoch | 3,71 (2,49–5,14) | 2,18 (1,37–3,30) | 3,27 (2,41–4,08) | 1,86 (1,35–2,31) |
+| Mittel | 2,69 (2,03–3,64) | 1,54 (1,10–2,13) | 2,37 (1,91–2,89) | 1,37 (1,11–1,63) |
+| Niedrig | 1,84 (1,20–2,38) | 1,10 (0,71–1,55) | 1,60 (1,21–1,86) | 1,00 (0,80–1,13) |
 
-In den Läufen ohne RT war GI auch in „Hoch“ aus und die Schatten-Map in „Hoch“ 2048 groß.
-
-**Umrechnung auf alte Karten (Rechenbeispiel, geschätzt):** Wäre eine Karte fünfmal langsamer als die 5070 Ti, käme
-„Hoch ohne RT“ bei 1920 auf 6 bis 10 ms und „Niedrig“ auf 4 bis 6 ms. Beides reicht für 60 Bilder. Der wirkliche
-Faktor hängt von der Karte ab und wurde nicht gemessen. Reicht es nicht, bringt `-scale 75` noch etwa ein Viertel.
-
-VRAM ohne RT: 0,75 bis 1,5 GB.
-
-Wer GI behalten will, zahlt auf der 5070 Ti mit RT bei 3440 etwa 0,4 bis 0,8 ms mehr.
+- Gegenüber *Hoch* spart *Mittel* 26 bis 29 % und *Niedrig* 46 bis 51 % GPU-Zeit.
+- CPU-Zeit des Hauptthreads bei 3440 mit RT: 1,4 ms, 1,1 ms, 0,75 ms.
+- VRAM bei 3440 mit RT: 1,4 bis 2,2 GB (Hoch), 1,2 bis 1,9 GB (Mittel), 1,1 bis 1,7 GB (Niedrig).
+- „3440“ ist wie oben ein Fenster von 3440x1384.
+- Sonnenschatten: Die Stufen wählen kein Schattenverfahren. Mit RT bleibt RTSM, ohne RT sind es Schatten-Maps mit 2048.
+- Ein Lauf je Feld: Unterschiede unter etwa 0,15 ms (Regennacht 0,4 ms) sind Rauschen.
+- Auf älteren Grafikkarten nicht gemessen. Wie die Stufen aussehen, hat noch kein Mensch beurteilt.
+- `cloudsSkipHidden` ist in keiner Stufe: *Mittel* und *Niedrig* haben keine 3D-Wolken, *Hoch* lässt es unberührt.
 
 ## Fehler, die bei der Messung auffielen
 
-1. **Ohne Raytracing keine Sonnenschatten.** Für den Desktop gibt es keine Vorgabe für
-   `[ENGINE] shadowMapResolution`; die 1024 in `common/gothic.cpp` gelten nur für Android. Ein fehlender Schlüssel
-   wird als 0 gelesen. Log: `Shadow map resolution = 0`, im Bild fehlen die Schatten. Mit 2048 sind sie da, die
-   GPU-Zeit bleibt im Rauschen. Betrifft Karten, die Schatten-Maps nutzen, mit einer `Gothic.ini` ohne diesen Schlüssel. In
-   den Mod-Optionen gibt es keinen Menüpunkt dafür.
-2. **`giMethod=2` beendet das Spiel**, in allen drei geprüften Szenen: `Dispatch compute is not allowed in render
-   pass` in `Renderer::prepareSurfels` (`common/graphics/renderer.cpp`, um Zeile 3360). Die Stelle hat die
-   Messfassung nicht verändert.
+Beide sind behoben.
+
+1. **Ohne Raytracing keine Sonnenschatten**, wenn `[ENGINE] shadowMapResolution` fehlte. Die Engine nimmt dann jetzt
+   2048; die Läufe ohne RT oben belegen das im Log.
+2. **`giMethod=2` beendete das Spiel** (`Dispatch compute is not allowed in render pass`). Bei Verfahren 2 schloss vor
+   `prepareSurfels` niemand den Render-Pass des vorigen Schritts; mit 3D-Wolken blieb der der Wolken offen. 🤖 Danach
+   liefen Stadt, Wald und die Krypta mit `giMethod=2`.
+   - Offen: In der Krypta ist das Bild mit Verfahren 2 fast schwarz, die Figur fehlt. Mit 0 und 4 ist der Raum
+     sichtbar. Das ist nur in dieser einen Szene verglichen.
 
 ## Empfohlene Arbeiten
 
 | Arbeit | erwarteter Gewinn | Grundlage |
 |---|---|---|
-| Fehler 1 beheben (Vorgabe 2048 oder 1024) | Schatten auf alten Karten | gemessen |
-| Fehler 2 beheben oder GI 2 aus dem Menü nehmen | kein Absturz | gemessen |
-| Menüpunkt „Qualität“ mit den drei Stufen | Mittel −30 bis −40 %, Niedrig −55 bis −70 % (3440) | gemessen |
 | Schattenverfahren im Menü wählbar machen | 5 bis 20 % (3440), 14 bis 28 % (1920) auf RT-Karten | gemessen |
 | Schattenwerfende Lampen nach Abstand oder Zahl begrenzen | nachts bis etwa 0,5 ms | geschätzt; der Abschnitt kostet 1,15 ms |
 | Weniger Schritte im Wolkenmarsch als Zwischenstufe | 0,2 bis 0,5 ms bei freiem Himmel | geschätzt; der Marsch kostet bis 1,2 ms |
