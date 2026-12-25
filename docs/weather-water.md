@@ -617,3 +617,6 @@ Dieselben Spuren entstehen auch ohne Wetter auf dem Schnee der Welt, mit demselb
 
 Die genauen Wolkenschatten sind jetzt voreingestellt (`cloudShadowExact=1`): Der Nutzer hat im Spiel gesehen, dass
 Wolke und Schatten damit passen (25.12.2026). Nacht, Gewitter und Kosten auf der GTX 1660 sind nicht geprüft.
+
+Die Skala des Mondlichts ist halbiert (Wunsch des Nutzers): 100 % ist jetzt halb so hell wie zuvor, 200 % entspricht
+den früheren 100 %. **Nicht getestet.**
