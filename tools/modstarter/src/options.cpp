@@ -126,6 +126,7 @@ const QVector<Default>& Options::values() {
     {"npcTorchLightDistance", 8      },
     {"heatHaze",             100     },
     {"realFire",             0       },
+    {"realWindowsMode",      0       },
     {"stainedGlass",         100     },
     {"minBrightness",        0       },
     {"nightBrightness",      100     },
@@ -270,6 +271,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Fenster und Relief"), {
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen Zimmer und leuchten nachts.")},
+        {"realWindowsMode", Kind::Range, T("Fensterart"), T("0 gerechnet, 1 Loch mit Scheibe; gilt ab dem nächsten Laden."), "realWindows", {0,1}, T("")},
         {"innerWindows",    Kind::Switch, T("Fenster auch innen"), T("Räume bekommen ein Fenster, wo nur die Fassade eines hat; braucht Raytracing."), "realWindows"},
         {"stainedGlass",    Kind::Range, T("Buntglas"), T("Kirchenfenster von Mods leuchten farbig in den Raum; 0 für keine."), nullptr, steps(0,200,10), T(" %")},
         {"bumpMapping", Kind::Switch, T("Relief auf Texturen"), T("Wände und Boden bekommen Tiefe aus ihren Texturen.")},

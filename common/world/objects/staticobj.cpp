@@ -1,5 +1,7 @@
 #include "staticobj.h"
 
+#include "resources.h"
+#include "graphics/windowholes.h"
 #include <Tempest/Log>
 
 #include "world/fires.h"
@@ -11,6 +13,10 @@ using namespace Tempest;
 StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob, Flags flags)
   : Vob(parent, world, vob, flags) {
   visual.setVisual(vob,world,(flags & Flags::Static));
+  // a window frame before an opening loses its glass (realWindowsMode)
+  if(auto holes = world.windowHoles(); holes!=nullptr && vob.visual->name.starts_with("NW_CITY_WINDOW_") &&
+     holes->isHoledFrame(Tempest::Vec3(vob.position.x,vob.position.y,vob.position.z)))
+    visual.dropTexture(Resources::loadTexture("OBJ_CITY_WINDOWSTONE_01.TGA"));
   visual.setObjMatrix(viewTransform());
 
   scheme = vob.visual->name;

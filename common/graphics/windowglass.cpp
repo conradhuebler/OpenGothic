@@ -160,18 +160,167 @@ const Vec3* WindowGlass::paneVertices(const WindowData::Pane& p, size_t i) const
   return (i<data->panes.size() ? data->vertices.data() : innerVert.data()) + p.firstVertex;
   }
 
+namespace {
+struct FacadeWindow {
+  Vec3   center, normal, side;  // of the glass on the outer face; normal horizontal
+  float  halfW = 0, halfH = 0;
+  float  wall  = 0;
+  size_t source = 0;
+  };
+
+FacadeWindow facadeWindow(const WindowData::Pane& p, float wall, size_t source) {
+  const Vec3 n    = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
+  const Vec3 side = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n));
+  return {p.center, n, side, std::abs(Vec3::dotProduct(p.u,side)) + std::abs(Vec3::dotProduct(p.v,side)),
+          std::abs(p.u.y) + std::abs(p.v.y), wall, source};
+  }
+
+// the two halves of a window make one
+void addHalf(std::vector<FacadeWindow>& windows, FacadeWindow w) {
+  for(size_t r=0; r<windows.size(); ) {
+    auto&       o = windows[r];
+    const Vec3  d = o.center - w.center;
+    const float x = Vec3::dotProduct(d,w.side);
+    if(Vec3::dotProduct(o.normal,w.normal)<0.98f || std::abs(Vec3::dotProduct(d,w.normal))>12.f ||
+       std::abs(d.y)>25.f || std::abs(x)>o.halfW+w.halfW+45.f) {
+      ++r;
+      continue;
+      }
+    const float x0 = std::min(-w.halfW, x-o.halfW), x1 = std::max(w.halfW, x+o.halfW);
+    const float y0 = std::min(-w.halfH, d.y-o.halfH), y1 = std::max(w.halfH, d.y+o.halfH);
+    w.center += w.side*(0.5f*(x0+x1)) + Vec3(0, 0.5f*(y0+y1), 0);
+    w.halfW   = 0.5f*(x1-x0);
+    w.halfH   = 0.5f*(y1-y0);
+    w.wall    = std::max(w.wall, o.wall);
+    windows.erase(windows.begin()+ptrdiff_t(r));
+    }
+  windows.push_back(w);
+  }
+}
+
+// the side of the wall one looks at is out of doors, not another room
+static bool isOutdoors(World& world, const WindowData::Pane& p, const Vec3& n) {
+  const Vec3 front = p.center + n*60.f;
+  int walls = 0;
+  for(auto& d:{Vec3(1,0,0), Vec3(-1,0,0), Vec3(0,0,1), Vec3(0,0,-1)})
+    walls += blocked(world, front, front+d*600.f) ? 1 : 0;
+  return world.roomAt(front).empty() && !(walls>=3 && blocked(world, front, front+Vec3(0,800,0)));
+  }
+
+// an object of the level stands or hangs in the box before the given face; x along it, y up, z away from it
+static bool isOccupied(const WindowData& data, const Vec3& face, const Vec3& side, const Vec3& into,
+                       float halfW, float halfH, float from, float to) {
+  for(auto& o:data.objects) {
+    Vec3 lo(1e9f,1e9f,1e9f), hi(-1e9f,-1e9f,-1e9f);
+    for(int c=0; c<8; ++c) {
+      const Vec3 corner((c&1) ? o.hi.x : o.lo.x, (c&2) ? o.hi.y : o.lo.y, (c&4) ? o.hi.z : o.lo.z);
+      const Vec3 d = corner - face;
+      const Vec3 at(Vec3::dotProduct(d,side), d.y, Vec3::dotProduct(d,into));
+      lo = Vec3(std::min(lo.x,at.x), std::min(lo.y,at.y), std::min(lo.z,at.z));
+      hi = Vec3(std::max(hi.x,at.x), std::max(hi.y,at.y), std::max(hi.z,at.z));
+      }
+    if(hi.x>-halfW && lo.x<halfW && hi.y>-halfH && lo.y<halfH && hi.z>from && lo.z<to)
+      return true;
+    }
+  return false;
+  }
+
+std::shared_ptr<const WindowHoles> WindowGlass::findHoles(World& world, const WindowData& data, const zenkit::Mesh& mesh) {
+  const auto time = Application::tickCount();
+  std::vector<FacadeWindow> windows;
+  for(size_t i=0; i<data.panes.size(); ++i) {
+    auto& p = data.panes[i];
+    // facades and the frames of the street side; other panes keep the computed kind
+    if(p.glass || p.style==WindowData::Stained || p.side!=WindowData::Outside)
+      continue;
+    const Vec3 n = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
+    Behind b;
+    if(!findRoom(world, p, Street, hasCounterFrame(data,p), b) || !isOutdoors(world, p, n))
+      continue;
+    addHalf(windows, facadeWindow(p, b.wall, i));
+    }
+
+  auto ret = std::make_shared<WindowHoles>();
+  size_t thick = 0, shape = 0, occupied = 0;
+  for(auto& w:windows) {
+    if(w.wall>MaxWall || w.halfW<8.f || w.halfW>100.f || w.halfH<8.f || w.halfH>110.f) {
+      ++thick;
+      continue;
+      }
+    bool overlap = false;
+    for(auto& h:ret->holes)
+      overlap = overlap || (h.center-w.center).length()<std::min(h.halfW,w.halfW)+10.f;
+    WindowHole h;
+    h.center = w.center;
+    h.normal = w.normal;
+    h.side   = w.side;
+    h.halfW  = w.halfW;
+    h.halfH  = w.halfH;
+    h.source = uint32_t(w.source);
+    if(overlap || !WindowHoles::fits(mesh, h, w.wall)) {
+      ++shape;
+      continue;
+      }
+    const Vec3 into = w.normal*(-1.f);
+    if(isOccupied(data, w.center + into*h.inner, w.side, into, w.halfW, w.halfH, 1.f, 25.f)) {
+      ++occupied;
+      continue;
+      }
+    ret->holes.push_back(h);
+    }
+  Log::i("windows: ",ret->holes.size()," of ",windows.size()," facade windows with a room are openings; computed instead: ",
+         thick," too thick or of odd size, ",shape," the wall is not two whole faces, ",occupied," something hangs before it, ",
+         Application::tickCount()-time," ms");
+  return ret;
+  }
+
+// The panes of the level at the openings are not drawn, glass is laid over the openings instead
+void WindowGlass::addFilters(const WindowHoles& holes) {
+  auto add = [this](const WindowHole& h, const Vec3& center, const Vec3& normal, float margin, Kind kind) {
+    WindowData::Pane p = data->panes[h.source];
+    p.center      = center;
+    p.normal      = normal;
+    p.u           = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), normal))*h.halfW;
+    p.v           = Vec3(0,-h.halfH,0);
+    p.side        = kind==Street ? WindowData::Outside : WindowData::Inside;
+    p.style       = WindowData::Inner;
+    p.firstVertex = uint32_t(innerVert.size());
+    p.vertexCount = 6;
+    const Vec3 r = p.u*((h.halfW+margin)/h.halfW), d = p.v*((h.halfH+margin)/h.halfH);
+    for(auto& v:{p.center-r-d, p.center+r-d, p.center+r+d, p.center-r-d, p.center+r+d, p.center-r+d})
+      innerVert.push_back(v);
+    State st;
+    st.kind   = int8_t(kind);
+    st.height = 150;
+    state.push_back(st);
+    inner.push_back(p);
+    };
+
+  for(auto& h:holes.holes) {
+    const Vec3 into = h.normal*(-1.f);
+    bool framed = false; // a frame of the level hangs on the inner face
+    for(size_t i=0; i<data->panes.size(); ++i) {
+      auto&       p = data->panes[i];
+      const Vec3  d = p.center - h.center;
+      const float z = Vec3::dotProduct(d,into);
+      if(std::abs(Vec3::dotProduct(d,h.side))>h.halfW+25.f || std::abs(d.y)>h.halfH+25.f || z<-15.f || z>h.inner+25.f ||
+         std::abs(Vec3::dotProduct(p.normal,h.normal))<0.8f)
+        continue;
+      state[i].kind = Ignore;
+      framed = framed || (p.side==WindowData::Inside && Vec3::dotProduct(p.normal,h.normal)<0);
+      }
+    add(h, h.center + h.normal*0.5f, h.normal, 0.f, Street);
+    add(h, h.center + into*(h.inner+1.5f), into, framed ? 0.f : FrameWidth, Room);
+    }
+  filters = inner.size();
+  }
+
 // Painted windows on a facade with a room behind, but no window on the inner face of that wall, get one there. Better
 // none than a wrong one: the outer side has to be in the open, the wall flat and thin where the window goes, nothing
 // standing or hanging in front of it, and the window has to fit between floor and ceiling
 void WindowGlass::addInner(World& world) {
   auto& phys = *world.physic();
-  struct Window {
-    Vec3   center, normal, side;  // of the glass on the outer face; normal horizontal
-    float  halfW = 0, halfH = 0;
-    float  wall  = 0;
-    size_t source = 0;
-    };
-  std::vector<Window> windows;
+  std::vector<FacadeWindow> windows;
   size_t counterpart = 0, notOutdoors = 0, thick = 0, uneven = 0, occupied = 0, misfit = 0;
 
   for(size_t i=0; i<data->panes.size(); ++i) {
@@ -201,12 +350,7 @@ void WindowGlass::addInner(World& world) {
       ++counterpart;
       continue;
       }
-    // the outer side is out of doors, not another room
-    const Vec3 front = p.center + n*60.f;
-    int walls = 0;
-    for(auto& d:{Vec3(1,0,0), Vec3(-1,0,0), Vec3(0,0,1), Vec3(0,0,-1)})
-      walls += blocked(world, front, front+d*600.f) ? 1 : 0;
-    if(!world.roomAt(front).empty() || (walls>=3 && blocked(world, front, front+Vec3(0,800,0)))) {
+    if(!isOutdoors(world, p, n)) {
       ++notOutdoors;
       continue;
       }
@@ -215,26 +359,7 @@ void WindowGlass::addInner(World& world) {
       continue;
       }
 
-    // the two halves of a window make one
-    Window w = {p.center, n, side, hw, hh, wall, i};
-    for(size_t r=0; r<windows.size(); ) {
-      auto&       o = windows[r];
-      const Vec3  d = o.center - w.center;
-      const float x = Vec3::dotProduct(d,w.side);
-      if(Vec3::dotProduct(o.normal,w.normal)<0.98f || std::abs(Vec3::dotProduct(d,w.normal))>12.f ||
-         std::abs(d.y)>25.f || std::abs(x)>o.halfW+w.halfW+45.f) {
-        ++r;
-        continue;
-        }
-      const float x0 = std::min(-w.halfW, x-o.halfW), x1 = std::max(w.halfW, x+o.halfW);
-      const float y0 = std::min(-w.halfH, d.y-o.halfH), y1 = std::max(w.halfH, d.y+o.halfH);
-      w.center += w.side*(0.5f*(x0+x1)) + Vec3(0, 0.5f*(y0+y1), 0);
-      w.halfW   = 0.5f*(x1-x0);
-      w.halfH   = 0.5f*(y1-y0);
-      w.wall    = std::max(w.wall, o.wall);
-      windows.erase(windows.begin()+ptrdiff_t(r));
-      }
-    windows.push_back(w);
+    addHalf(windows, facadeWindow(p, wall, i));
     }
 
   for(auto& w:windows) {
@@ -267,22 +392,7 @@ void WindowGlass::addInner(World& world) {
       }
 
     // nothing of the level's objects in the slab before the frame: pictures and shelves have no collision
-    bool taken = false;
-    for(auto& o:data->objects) {
-      Vec3 lo(1e9f,1e9f,1e9f), hi(-1e9f,-1e9f,-1e9f);
-      for(int c=0; c<8; ++c) {
-        const Vec3 corner((c&1) ? o.hi.x : o.lo.x, (c&2) ? o.hi.y : o.lo.y, (c&4) ? o.hi.z : o.lo.z);
-        const Vec3 d = corner - face;
-        const Vec3 at(Vec3::dotProduct(d,side), d.y, Vec3::dotProduct(d,into));
-        lo = Vec3(std::min(lo.x,at.x), std::min(lo.y,at.y), std::min(lo.z,at.z));
-        hi = Vec3(std::max(hi.x,at.x), std::max(hi.y,at.y), std::max(hi.z,at.z));
-        }
-      if(hi.x>-fw-5.f && lo.x<fw+5.f && hi.y>-fh-5.f && lo.y<fh+5.f && hi.z>-3.f && lo.z<WallClear) {
-        taken = true;
-        break;
-        }
-      }
-    if(taken) {
+    if(isOccupied(*data, face, side, into, fw+5.f, fh+5.f, -3.f, WallClear)) {
       ++occupied;
       continue;
       }
@@ -338,8 +448,10 @@ void WindowGlass::findRooms(World& world) {
     auto& p = data->panes[i];
     if(p.glass || p.style==WindowData::Stained)
       continue; // real glass shows what is behind it, painted stained glass keeps its picture
-    ++painted;
     auto& s = state[i];
+    if(s.kind==Ignore)
+      continue; // an opening
+    ++painted;
     if(s.kind<0)
       look(world, i);
     const Kind kind = Kind(s.kind);
@@ -358,7 +470,7 @@ void WindowGlass::findRooms(World& world) {
   for(size_t i=0; i<data->panes.size(); ++i) {
     auto& p = data->panes[i];
     auto& s = state[i];
-    if(p.glass || p.style==WindowData::Stained || s.behind>=0)
+    if(p.glass || p.style==WindowData::Stained || s.behind>=0 || s.kind==Ignore)
       continue;
     const Kind kind = Kind(s.kind);
     for(size_t r=0; r<probed; ++r) {
@@ -430,6 +542,9 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     behind.clear();
     inner.clear();
     innerVert.clear();
+    filters    = 0;
+    if(d!=nullptr && world.windowHoles()!=nullptr)
+      addFilters(*world.windowHoles());
     roomsKnown = false;
     textures.clear();
     if(d!=nullptr)
@@ -454,7 +569,8 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     float    fade;
     };
   std::vector<Item> items;
-  const size_t count = roomsUsed && innerWindows ? paneCount() : data->panes.size();
+  const size_t count = !painted ? data->panes.size() :
+                       (roomsUsed && innerWindows ? paneCount() : data->panes.size()+filters);
   for(size_t i=0; i<count; ++i) {
     auto& p = pane(i);
     if(p.glass ? strength<=0 : !painted)
@@ -533,6 +649,10 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       dir  = p.normal - Vec3(0,1.f,0);
       mode = 3;
       }
+    // the sun and the lamps come through an opening by themselves
+    const bool filter = it.id>=data->panes.size() && it.id<data->panes.size()+filters;
+    if(filter)
+      mode = 0;
     dir = dir.length()>0 ? Vec3::normalize(dir) : Vec3(0,-1,0);
     // the light is followed down to the floor
     const float reach = std::clamp(s.height/std::max(-dir.y, 0.2f) + 300.f, 500.f, 3000.f);

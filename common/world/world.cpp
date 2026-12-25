@@ -18,6 +18,7 @@
 
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/visualfx.h"
+#include "graphics/windowglass.h"
 #include "world/objects/globalfx.h"
 #include "world/objects/npc.h"
 #include "world/objects/item.h"
@@ -116,7 +117,15 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
       SaveLoadProfile::Timer time("load/collision-instance");
       return std::unique_ptr<DynamicWorld>(new DynamicWorld(this,data->landscape));
       });
-    auto wviewFut = std::async(std::launch::async, [&]() {
+    // [PATCHES] realWindowsMode 1: the drawn level gets openings, which takes the rays of the collision first
+    const bool openings = windows!=nullptr && Gothic::settingsGetI("PATCHES","realWindows")!=0 &&
+                          Gothic::settingsGetI("PATCHES","realWindowsMode")==1;
+    auto wviewFut = std::async(openings ? std::launch::deferred : std::launch::async, [&]() {
+      if(openings && holes!=nullptr && !holes->holes.empty()) {
+        SaveLoadProfile::Timer time("load/visual-build-openings");
+        const PackedMesh cut(holes->cut(world.world_mesh),PackedMesh::PK_VisualLnd);
+        return std::unique_ptr<WorldView>(new WorldView(cut, wname, data->coast, data->roof.get(), data->falls));
+        }
       Workers::setThreadName("Loading: PackedMesh thread");
       SaveLoadProfile::Timer time("load/visual-build-parallel");
       return std::unique_ptr<WorldView>(new WorldView(*data->visual, wname, data->coast, data->roof.get(), data->falls));
@@ -137,10 +146,12 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     }
     loadProgress(50);
 
+    wdynamic = wdynamicFut.get();
+    if(openings)
+      holes = WindowGlass::findHoles(*this, *windows, world.world_mesh);
+
     wview = wviewFut.get();
     loadProgress(60);
-
-    wdynamic = wdynamicFut.get();
     meshesFut.get();
     time.step("load/mesh-jobs-and-bsp");
     loadProgress(70);

@@ -335,7 +335,6 @@ void main() {
     }
 
   if(style==WinInner) {
-#if defined(RAY_QUERY)
     // nothing of it is painted on the wall: wood and lead darken what is there, which keeps its light and shadows
     const vec2 size = vec2(length(p.u.xyz), length(p.v.xyz));
     const vec2 cm   = at*size;
@@ -360,6 +359,13 @@ void main() {
     const float g    = 0.93*smoothstep(0.4, 1.1, min(lead.x,lead.y));
     // old glass, as on the facades; no two panes lie quite flat
     const float tone = 0.8 + 0.2*hash(floor(dia.x)*7.0+floor(dia.y), 5.0);
+    if(p.boxHi.w<=0.0) {
+      // over an opening: what is behind is in the picture already, the glass only dims it and mirrors a little
+      const float open = smoothstep(0.4, 1.1, min(lead.x,lead.y));
+      outColor = vec4(mirror*(fresnel*tone*open), mix(0.9, 0.16 + 0.12*(1.0-tone), open))*clamp(amp,0.0,1.0);
+      return;
+      }
+#if defined(RAY_QUERY)
     const vec3  behind = realStreet(p, inPos, view)*vec3(0.78,0.86,0.76)*tone;
     outColor = vec4(behind*(1.0-fresnel)*g, mix(0.88, 1.0, g))*clamp(amp,0.0,1.0);
     return;

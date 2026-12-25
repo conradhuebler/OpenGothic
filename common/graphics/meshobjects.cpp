@@ -193,6 +193,20 @@ MeshObjects::Mesh &MeshObjects::Mesh::operator =(MeshObjects::Mesh &&other) {
   return *this;
   }
 
+void MeshObjects::Mesh::drop(const Tempest::Texture2d* tex) {
+  size_t n = 0;
+  for(size_t i=0; i<subCount; ++i) {
+    if(!sub[i].isEmpty() && sub[i].material().tex==tex)
+      continue;
+    if(n!=i)
+      sub[n] = std::move(sub[i]);
+    ++n;
+    }
+  for(size_t i=n; i<subCount; ++i)
+    sub[i] = Item();
+  subCount = n;
+  }
+
 void MeshObjects::Mesh::setObjMatrix(const Tempest::Matrix4x4 &mt) {
   implSetObjMatrix(mt,skeleton==nullptr ? nullptr : skeleton->tr.data());
   }

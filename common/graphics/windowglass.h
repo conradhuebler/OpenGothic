@@ -10,6 +10,7 @@
 
 #include "resources.h"
 #include "windowdata.h"
+#include "windowholes.h"
 
 class SceneGlobals;
 class World;
@@ -37,6 +38,8 @@ class WindowGlass final {
       };
 
     void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted, bool rooms, bool innerWindows);
+    // The windows that are openings ([PATCHES] realWindowsMode 1), chosen while the level loads
+    static std::shared_ptr<const WindowHoles> findHoles(World& world, const WindowData& data, const zenkit::Mesh& mesh);
     void clear() { draws.clear(); paneGpu.clear(); vert.clear(); figures.clear(); }
 
     bool isEmpty() const { return paneGpu.empty(); }
@@ -120,6 +123,7 @@ class WindowGlass final {
     void look(World& world, size_t pane);
     void findRooms(World& world);
     void addInner(World& world);
+    void addFilters(const WindowHoles& holes);
     // panes of the level, then those of addInner
     const WindowData::Pane& pane(size_t i) const;
     const Tempest::Vec3*    paneVertices(const WindowData::Pane& pane, size_t i) const;
@@ -133,7 +137,8 @@ class WindowGlass final {
     uint64_t                   serial = 0;
     std::vector<State>         state;
     std::vector<Behind>        behind;
-    std::vector<WindowData::Pane> inner;
+    std::vector<WindowData::Pane> inner;       // first the glass over the openings, then those of addInner
+    size_t                     filters = 0;
     std::vector<Tempest::Vec3> innerVert;
     bool                       roomsKnown = false;
     bool                       roomsUsed  = false;

@@ -24,6 +24,7 @@
 class GameSession;
 class RoofMap;
 class WindowData;
+class WindowHoles;
 class Focus;
 class WayMatrix;
 class VisualFx;
@@ -147,6 +148,7 @@ class World final {
     auto                 lavaPlaces() const -> const std::vector<Tempest::Vec3>&;
     // The windows of the level, see WindowGlass
     auto                 windowData() const -> const WindowData* { return windows.get(); }
+    auto                 windowHoles() const -> const WindowHoles* { return holes.get(); }
 
     void                 scaleTime(uint64_t& dt);
     void                 tick(uint64_t dt);
@@ -287,6 +289,7 @@ class World final {
     std::unique_ptr<WorldView>            wview;
     std::shared_ptr<const RoofMap>        roof;
     std::shared_ptr<const WindowData>     windows;
+    std::shared_ptr<const WindowHoles>    holes;
     std::unique_ptr<GlobalEffects>        globFx;
     Fires                                 fireVobs{*this}; // before wobj: its vobs leave it when they die
     WorldSound                            wsound;

@@ -52,6 +52,7 @@ class MeshObjects final {
         Mesh& operator = (Mesh&& other);
 
         void   setObjMatrix(const Tempest::Matrix4x4& mt);
+        void   drop        (const Tempest::Texture2d* tex); // leave out what is drawn with this texture
         void   setSkeleton (const Skeleton* sk);
         void   setPose     (const Tempest::Matrix4x4& obj, const Pose& p);
         void   setPose      (const Tempest::Matrix4x4& obj, const Tempest::Matrix4x4* bones);

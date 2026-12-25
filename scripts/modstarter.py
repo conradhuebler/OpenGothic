@@ -113,7 +113,7 @@ VALUES = {"diveAngle": 65, "sprintStrength": 40, "logColor": "FFC040", "bloomStr
           "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "fleeceClouds": 0, "cloudSoft": 50, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "realFire": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -129,7 +129,7 @@ GROUPS = {
     "Bild": ["bloom", "dof", "dofGameplay", "sharpen"],
     "Tage und Nächte": ["moonPhases"],
     "Feuer": ["realFire"],
-    "Fenster und Relief": ["realWindows", "innerWindows", "bumpMapping", "normalMaps"],
+    "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints"],
@@ -563,7 +563,8 @@ def window(cfg):
              "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),
              "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
              "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %"),
-             "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, "")}
+             "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, ""),
+             "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, "")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):

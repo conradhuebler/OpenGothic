@@ -7,6 +7,7 @@ Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Fenster und 
 | `stainedGlass` | 100 (percent, 0..200) | translucent window glass of the level: glow, coloured light; 0 leaves it as the level has it |
 | `realWindows` | 0 (off) | windows painted on walls and window frames of the game behave as windows |
 | `realRooms` | 1 (on), `Gothic.ini` only | with `realWindows` and ray query: where the level has a room behind the window, it shows that room |
+| `realWindowsMode` | 0 | with `realWindows`: 0 computes what a window shows, 1 cuts an opening and lays glass over it; applies when a save is loaded |
 | `innerWindows` | 0 (off) | with `realRooms`: windows on the inner face of a wall where only the facade has one |
 
 ## What the game data has
@@ -67,6 +68,25 @@ bindless textures, the pane traces the view on from behind that wall.
 - **Not shown:** particles (fire, smoke), rain, ghosts and other see-through materials.
 - **Fallback:** without ray query, with `realRooms=0`, or where there is no room, the computed room below is shown.
 - **Traced scene:** if nothing else needed it, it is now built for the windows.
+
+## Openings (`realWindowsMode=1`)
+
+A second kind, without computing a view: while the level loads, the wall is cut out of the mesh the level is **drawn**
+from, through both faces, and the four sides of the opening are added. Depth, shadows and ray tracing use that mesh, so
+they see the openings; collision, sound, rain shelter (roof map) and the script world keep the whole wall. The glass of a
+window frame hung before an opening is left out. Over the opening only lead, frame and a faint mirror image are drawn;
+room, street, people, fire and weather behind it are ordinary rendering. Ray query is not needed.
+
+An opening is made only where all of this holds, else the window is computed as in mode 0:
+
+- a window of a facade or an outer window frame with a real room behind, the outer side out of doors;
+- the wall is at most 80 cm thick, and at the opening it is two whole, parallel faces with nothing between (checked
+  against the triangles of the level);
+- no object of the level stands or hangs within 25 cm before the inner face.
+
+The inner face has the opening too, so these windows need no `innerWindows`; where the level has no inner frame, a wooden
+frame is drawn there. Not there: the warm light the computed windows throw on the street at night, and their coloured
+patches indoors. Daylight comes in through the opening by the ordinary shadows.
 
 ## Windows on the inside (`innerWindows`)
 
