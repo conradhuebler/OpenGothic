@@ -314,6 +314,10 @@ bool Item::isArmor() const {
   }
 
 bool Item::isLootable() const {
+  // armour flagged as a mission item marks a body for its mod (ITAR_MISSIONFLAG of Velaya: not to be removed, and
+  // "the armour flag sees to it that the hero cannot plunder it", as the original hands out no armour of the dead)
+  if(isArmor() && isMission())
+    return false;
   // Gothic I: armour can never be looted, all other items can, even when equipped
   if(world.version().game==1)
     return !isArmor();

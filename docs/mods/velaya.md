@@ -74,3 +74,9 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Durchsicht der Moddaten (Partikel- und Zaubereffekte, Texturnamen) am 24.12.2026 für Hitzeflimmern und Wind an Flammen
   ([../weather-water.md](../weather-water.md#heat-haze-and-wind-on-flames-)); in dieser Mod nicht im Spiel angesehen.
 - Eigene Feuer-Partikeleffekte der Mod: `MFX_CHAOS_EXPLOSION_*`, `MFX_CHAOS_FRING*`. `FIRE_MODEL_BIGWISP`, `FIRE_MODEL_GHOST` und `FIRE_MODEL_SEKTI` sind Irrlichter und Geister, kein Feuer, und bleiben ohne Flimmern und Wind. Rund 28 eigene Bildschirmblenden (`SCREENBLEND_*`, `TALDER_NEBENWIRKUNGEN_*`) sind Erzählblenden und Rauschwirkungen, kein Hitzeflimmern.
+
+## Die „Missions-Rüstung“ lässt sich nicht mehr plündern
+
+`ITAR_MISSIONFLAG` markiert Körper, die die Mod nicht entfernen will (vom Nutzer an toten Orks und Paladinen gefunden);
+laut Beschreibung soll der Held sie nicht nehmen können. Rüstungen mit Missionsflag sind jetzt nicht mehr plünderbar
+(`Item::isLootable`). Bereits genommene bleiben im Inventar. **Nicht getestet.**
