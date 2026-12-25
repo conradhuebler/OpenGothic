@@ -51,9 +51,9 @@ Fires::Role Fires::soundRole(std::string_view sound) {
   return NoFire;
   }
 
-void Fires::add(Vob& vob, Role role) {
+void Fires::add(Vob& vob, Role role, bool lamp) {
   if(role!=NoFire)
-    pending.push_back({&vob, 0, Vec3(), role});
+    pending.push_back({&vob, 0, Vec3(), role, lamp});
   }
 
 void Fires::del(Vob& vob) {
@@ -219,6 +219,11 @@ void Fires::decide(float r) {
     std::sort(people.begin(), people.end(), [](const Vec3& a, const Vec3& b) { return a.x<b.x; });
     }
 
+  const int   hours = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
+  const auto  time  = world.time().timeInDay().toInt();
+  const auto  noon  = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
+  const auto  early = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
+  const bool  night = time<noon-half-early || time>=noon+half;
   // the lights of a house burn for who is at home, not for somebody at the other end of the land
   static const float indoorReach = 2000.f;
   for(auto& f:fires) {
@@ -237,6 +242,10 @@ void Fires::decide(float r) {
       if(!burns && f.burns && !f.fresh && hasHero)
         burns = (hero-at).quadLength()<=heroHold*heroHold;
       }
+    // the lamps of the streets go with the torches: lit at sunset, out before sunrise
+    if(lamps && !night && f.indoor==0 &&
+       std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
+      burns = false;
     if(f.burns==burns && !f.fresh)
       continue;
     f.burns = burns;
@@ -255,16 +264,18 @@ void Fires::tick(uint64_t dt) {
   if(look) {
     timeOut = 0;
     const float r = float(std::clamp(Gothic::settingsGetI("PATCHES","fireRadius"),0,100))*100.f;
-    if(r<=0 && radius>0) {
+    const bool  l = Gothic::settingsGetI("PATCHES","lampsAtNight")!=0;
+    const bool  off = (r<=0 && radius>0) || (!l && lamps);
+    radius = r;
+    lamps  = l;
+    if(off) {
       // switched off: everything burns again
-      radius = 0;
       for(auto& f:fires)
         f.fresh = true;
-      decide(0);
+      decide(radius);
       }
-    radius = r;
     }
-  if(radius<=0)
+  if(radius<=0 && !lamps)
     return;
 
   const bool news = !pending.empty();

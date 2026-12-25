@@ -27,8 +27,17 @@ float hailAt(vec3 pos, vec3 normal, float px, uint marks) {
   if(slope<=0.0)
     return 0.0;
 
+  // The roof map knows one height per texel: its edge lay across the ground as a sharp white border. Grains bounce
+  // and drift, so ask around, at places shifted by noise, and let the layer thin out towards a roof
+  const vec2  warp = (vec2(wetNoise(pos.xz/75.0), wetNoise(pos.xz/75.0 + 57.0)) - 0.5)*220.0;
   float       roof = pos.y;
-  const float open = openSky(pos.xz, pos.y, 0.0, roof)*hailDryLand(pos);
+  float       open = 0.4*openSky(pos.xz + warp, pos.y, 0.0, roof);
+  open += 0.15*(openSky(pos.xz + warp + vec2(110.0, 40.0), pos.y, 0.0, roof) +
+                openSky(pos.xz + warp + vec2(-40.0, 110.0), pos.y, 0.0, roof) +
+                openSky(pos.xz + warp + vec2(-110.0, -40.0), pos.y, 0.0, roof) +
+                openSky(pos.xz + warp + vec2(40.0, -110.0), pos.y, 0.0, roof));
+  open *= hailDryLand(pos);
+  roof  = scene.roofMap.w>0.0 ? roofHeightAt(pos.xz) : pos.y;
   if(open<=0.0)
     return 0.0;
 
@@ -45,7 +54,8 @@ float hailAt(vec3 pos, vec3 normal, float px, uint marks) {
   const vec2  q     = pos.xz + pos.y*(plant ? vec2(0.73, 0.51) : vec2(0.31, 0.17));
   const float patchy = 0.5*wetNoise(q/170.0 + 31.0) + 0.3*wetNoise(q/53.0 - 17.0) +
                        0.2*mix(wetNoise(q/14.0 + 5.0), 0.5, smoothstep(3.0, 10.0, px));
-  const float cover = smoothstep(0.0, 0.5, scene.hail*0.95 + shelter - patchy);
+  // near a roof less has come down: the layer breaks up into patches there instead of fading as a whole
+  const float cover = smoothstep(0.0, 0.5, scene.hail*0.95*mix(0.35, 1.0, open) + shelter - patchy);
   if(cover<=0.0)
     return 0.0;
   // single grains up close, their mean from afar
@@ -53,7 +63,7 @@ float hailAt(vec3 pos, vec3 normal, float px, uint marks) {
   const float grain = 0.6*wetNoise(q/2.3) + 0.4*wetNoise(mat2(0.8,0.6,-0.6,0.8)*q/3.7 + 41.0) - 0.5;
   const float near  = clamp(cover*1.05 - 0.1 + grain*2.4*min(1.0, 1.3-cover), 0.0, 1.0);
   // a thin layer: the ground still shows through where it is closed
-  return mix(near*0.85, cover*0.72, smoothstep(0.8, 2.5, px))*slope*open;
+  return mix(near*0.85, cover*0.72, smoothstep(0.8, 2.5, px))*slope*smoothstep(0.0, 0.5, open);
   }
 
 #endif

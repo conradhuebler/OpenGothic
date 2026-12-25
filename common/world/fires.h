@@ -26,7 +26,8 @@ class Fires final {
     static Role visualRole(std::string_view visual);
     static Role soundRole (std::string_view sound);
 
-    void add(Vob& vob, Role role);
+    // lamp: a lamp or lantern; out of doors these are lit for the night only, [PATCHES] lampsAtNight
+    void add(Vob& vob, Role role, bool lamp=false);
     void del(Vob& vob);
     void addSound(size_t id, const Tempest::Vec3& pos);
 
@@ -41,6 +42,7 @@ class Fires final {
       size_t        sound = 0;
       Tempest::Vec3 pos;             // of a sound; vobs may be moved
       Role          role  = NoFire;
+      bool          lamp  = false;
       };
 
     struct Fire {
@@ -64,6 +66,7 @@ class Fires final {
     std::vector<Part>  pending;
     std::vector<Part>  loose;  // extras with no flame close by
     float              radius  = 0;
+    bool               lamps   = false; // lampsAtNight
     uint64_t           timeOut = 0;
 
     bool               guildsKnown = false;

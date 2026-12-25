@@ -551,3 +551,8 @@ weniger reines Weiß, mehr von der Himmelsfarbe, ferne Wolken gehen früher im D
 
 Der Bogen läuft zum Horizont hin aus und wird vor Gelände nicht mehr gezeichnet (vom Nutzer bemängelt). **Nicht
 getestet.**
+
+## Weichere Ränder des Graupels 🤖
+
+Am Rand überdachter Flächen lag die Schicht mit scharfer Kante. Jetzt wird die Dachkarte im Umkreis von gut einem Meter
+befragt (mit verrauschten Orten), und zum Dach hin löst sich die Schicht in Flecken auf. **Nicht getestet.**
