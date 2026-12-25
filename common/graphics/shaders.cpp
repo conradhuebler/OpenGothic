@@ -420,6 +420,28 @@ void Shaders::compileShaders() noexcept {
     heatHaze = device.pipeline(Triangles,state,vs,fs);
   }
   {
+    // boxes around flames; their far sides, so that the camera may stand inside. Premultiplied
+    RenderState state;
+    state.setZTestMode    (RenderState::ZTestMode::Always);
+    state.setZWriteEnabled(false);
+    state.setCullFaceMode (RenderState::CullMode::Front);
+    state.setBlendSource  (RenderState::BlendMode::One);
+    state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+    auto sh = shaderSource("fire.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource("fire.frag.sprv");
+    auto fs = device.shader(sh.data,sh.len);
+    fire = device.pipeline(Triangles,state,vs,fs);
+
+    fireNoise   = computeShader("fire_noise.comp.sprv");
+    fireAdvect  = computeShader("fire_advect.comp.sprv");
+    fireCurl    = computeShader("fire_curl.comp.sprv");
+    fireForce   = computeShader("fire_force.comp.sprv");
+    fireDiverge = computeShader("fire_diverge.comp.sprv");
+    fireJacobi  = computeShader("fire_jacobi.comp.sprv");
+    fireProject = computeShader("fire_project.comp.sprv");
+  }
+  {
     auto pipeline = [&](std::string_view name, const RenderState& state) {
       auto sh = shaderSource(string_frm(name,".vert.sprv"));
       auto vs = device.shader(sh.data,sh.len);

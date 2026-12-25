@@ -349,6 +349,16 @@ add_shader(window_light.frag         window/window_light.frag)
 add_shader(heat_haze.vert            heat_haze.vert)
 add_shader(heat_haze.frag            heat_haze.frag)
 
+add_shader(fire.vert                 fire/fire.vert)
+add_shader(fire.frag                 fire/fire.frag)
+add_shader(fire_noise.comp           fire/fire_noise.comp)
+add_shader(fire_advect.comp          fire/fire_sim.comp -DADVECT)
+add_shader(fire_curl.comp            fire/fire_sim.comp -DCURL)
+add_shader(fire_force.comp           fire/fire_sim.comp -DFORCE)
+add_shader(fire_diverge.comp         fire/fire_sim.comp -DDIVERGE)
+add_shader(fire_jacobi.comp          fire/fire_sim.comp -DJACOBI)
+add_shader(fire_project.comp         fire/fire_sim.comp -DPROJECT)
+
 # Based on Scalable and Production Ready Sky and Atmosphere
 # https://sebh.github.io/publications/egsr2020.pdf
 # https://www.shadertoy.com/view/slSXRW

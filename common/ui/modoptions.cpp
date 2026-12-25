@@ -143,7 +143,16 @@ const std::vector<Page>& ModOptions::pages() {
       under("splash", {"splashEnemies",  P, Kind::Range, "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)}),
       under("splash", {"splashDistance", P, Kind::Range, "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur, sharpness and heat haze.", {
+    {"OPENGOTHIC_MODOPTIONS_FIRE", 0, "Fire", "Flames, their light and the hot air above them.", {
+      {"realFire",        P, Kind::Choice, "Real fire",         "Flames of torches, camp fires and candles are computed in place of the pictures.", {0,1,2}, "",
+       "Original|Volume|Volume and flow"},
+      {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
+      {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
+      {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
+                          {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
+      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
       {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},
       {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
       under("bloom", {"bloomStrength", P, Kind::Range, "Bloom strength", "How strongly bright surfaces glow.", percent, " %"}),
@@ -152,17 +161,12 @@ const std::vector<Page>& ModOptions::pages() {
       under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
       {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
       under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
-      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and fire", "Days, nights, moonlight, candles and fires.", {
+    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Days and nights", "Days, nights, moonlight and torches at night.", {
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night, where 100 % is the game and less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
-      {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
-      {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
-      {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
-                          {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
       {"npcTorchRadius",  P, Kind::Range,  "Torches at night", "People out of doors this close carry a torch at night; 0 for none.",
                           {0,10,15,20,30,40,50,60}, " m"},
       under("npcTorchRadius", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",

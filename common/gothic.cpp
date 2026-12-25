@@ -327,6 +327,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "npcTorchShadowRadius", 15);
   // Hot air wavers over fires, candles, lava and the flames of spells, in percent; 0 for none
   defaults->set("PATCHES", "heatHaze",        100);
+  defaults->set("PATCHES", "realFire",        0);
   // Glow and coloured light of glass windows, in percent; 0 leaves them as the level has them
   defaults->set("PATCHES", "stainedGlass",    100);
   // Windows painted on walls and window frames behave as windows: a room or the sky behind, reflections, light at night

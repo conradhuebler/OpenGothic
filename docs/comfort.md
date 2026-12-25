@@ -16,8 +16,9 @@ solange dieser aus ist.
 | Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe |
 | Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
 | Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
-| Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen, Hitzeflimmern |
-| Bild und Welt | *Licht und Feuer* | Nacht, Mond, Kerzen, Feuer, indirektes Licht, Tageslänge |
+| Spielen | *Feuer* | echtes Feuer, Helligkeit der Flammen, Feuer nur bei Leuten, Hitzeflimmern |
+| Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen |
+| Bild und Welt | *Tage und Nächte* | Nacht, Mond, Fackeln bei Nacht, indirektes Licht, Tageslänge |
 | Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
 | Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
 | Bild und Welt | *Himmel* | Wolken (mit *Verdeckte Wolken sparen*), Dunst, Nebel, Sonnenstrahlen |
@@ -181,7 +182,7 @@ Fall die Streuformel aus GFA.
 Status: baut; **nicht getestet**.
 
 ## Feuer nur bei Leuten (`fireRadius`, aus)
-Seite *Licht und Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
+Seite *Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
 
 - **Was dazugehört:** Flammen und Rauch, das Licht, der Schein an Fackeln und das Knistern von Lagerfeuern, Herden,
   Fackeln, Lampen und Kerzen der Welt. Teile am selben Ort gelten als ein Feuer und gehen gemeinsam an und aus.
@@ -233,3 +234,41 @@ Fackeln in der Hand oder am Boden wurden als Feuer der Welt geführt und blieben
 Nutzer in Velaya gefunden). Jetzt gehören sie nicht mehr dazu (`Vob::Carried`). **Nicht getestet.**
 
 Ebenso bekommen getragene Fackeln keinen Linsenschein mehr; er stand als weiße Kugel daneben. **Nicht getestet.**
+
+## Echtes Feuer (`realFire`, aus) 🤖
+
+Seite *Feuer* im Spielmenü, beide Modstarter; `[PATCHES] realFire` in `Gothic.ini`.
+
+| Wert | Bild |
+|---|---|
+| 0 | wie im Original (Vorgabe): Flammen aus Partikelbildern, keine zusätzlichen Kosten |
+| 1 | Flammen von Fackeln, Lagerfeuern und Kerzen als berechnetes Volumen |
+| 2 | wie 1, dazu eine Strömungsrechnung für die Fackel des Helden und die zwei nächsten Lagerfeuer |
+
+- **Volumen (1):** Je Flamme wird der Sehstrahl jedes Bildpunkts durch einen Quader geschritten. Die Form kommt aus
+  Rauschen, das durch eine Flammenzunge aufsteigt, die Farbe aus der Temperatur. Draußen neigt sich die Flamme mit dem
+  Wind, eine bewegte Fackel zieht sie hinter sich her. Wände, Figuren und Gegenstände verdecken sie.
+- **Strömung (2):** ein Gitter von 40x56x40 Zellen je Flamme (Fackel 2,4 cm, Lagerfeuer 4,5 cm je Zelle): Transport
+  nach Stam, „Stable Fluids“, SIGGRAPH 1999 (doi:10.1145/311535.311548), Auftrieb, Wirbelverstärkung nach Fedkiw, Stam
+  und Jensen, „Visual Simulation of Smoke“, SIGGRAPH 2001 (doi:10.1145/383259.383260), 16 Jacobi-Schritte für den
+  Druck. Das Gitter wandert mit seiner Flamme, das Gas bleibt zurück. Schnelle Bewegung zählt nur bis 1,2 m/s, sonst
+  risse die Flamme ab.
+- **Reichweite:** Fackeln bis 30 m, Lagerfeuer bis 45 m, Kerzen bis 8 m; im letzten Viertel wird auf die
+  Original-Bilder überblendet. Höchstens 48 Volumen.
+- **Welche Flammen:** die Effekte `TORCH`, `FIRE_MEDIUM`, `FIRE`, `FIRE_HOT` und die Kerzenflamme `FIRE_COMPLETE`.
+  Zauber, brennende Figuren, Glut, grünes Feuer, Rauch und Funken bleiben, wie sie sind.
+- **Unverändert:** das Licht der Flammen, „Feuer nur bei Leuten“, Hitzeflimmern, Spielstände. Unter Wasser und im
+  Pathtracer gibt es die Original-Bilder.
+- Code: `common/graphics/realfire.*`, `shader/fire/`.
+
+**Geprüft** (🤖, Skriptläufe im Testfenster, Velaya nachts, 3440x1384, RTX 5070 Ti; nicht von einem Menschen gespielt):
+
+- Bildvergleiche Original, Volumen, Strömung: Fackel stehend und verschoben, ein Lagerfeuer, Kerzen in einer Taverne.
+  Umschalten zwischen den Stufen im laufenden Spiel.
+- Kosten in dieser Ansicht (eine Fackel, ein Lagerfeuer), geschätzt durch 30- und 60-fach wiederholtes Zeichnen:
+  Stufe 1 etwa 0,1 bis 0,25 ms je Bild, Stufe 2 etwa 0,3 bis 0,8 ms.
+
+**Nicht geprüft:** im Spiel mit Laufen und Rennen (der Test verschiebt den Helden ohne Laufanimation), Bewegtbild über
+längere Zeit, Ausgehen der Feuer bei `fireRadius`, Speichern und Laden mit eingeschalteter Option, Regen und Sturm,
+Wasser, DLSS/FSR, GTX 1660, Gothic 1, Android, andere Mods. Vulkan-Validierung stand nicht zur Verfügung.
+
