@@ -468,6 +468,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "wetnessStrength",   100);
   // graupel of April showers stays lying as a thin white layer until it melts
   defaults->set("PATCHES", "hailLayer",         1);
+  // percent of the steam that rises from wet land in warm sunshine, early in the afternoon; 0 for none
+  defaults->set("PATCHES", "steam",             100);
   defaults->set("PATCHES", "fogStrength",       100);
   // Bluish haze over distance in percent
   defaults->set("PATCHES", "hazeStrength",      100);

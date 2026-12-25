@@ -35,6 +35,19 @@ static float approach(float value, float target, float step) {
   return value + std::clamp(target-value, -step, step);
   }
 
+static float smooth01(float a, float b, float x) {
+  const float t = std::clamp((x-a)/(b-a), 0.f, 1.f);
+  return t*t*(3.f-2.f*t);
+  }
+
+// How much warmth and direct sun there is to steam the water off the land, 0..1: from noon to six, most early in the
+// afternoon, the less the shorter the day is, and none under a closed sky
+static float steamHeat(float hour, float clouds) {
+  const int   length = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"), 8, 16);
+  const float window = smooth01(11.5f, 13.f, hour)*(1.f-smooth01(15.f, 18.f, hour));
+  return window*smooth01(9.f, 14.f, float(length))*(1.f-smooth01(0.35f, 0.75f, clouds));
+  }
+
 Weather::Weather() {
   setupSettings();
   Gothic::inst().onSettingsChanged.bind(this,&Weather::setupSettings);
@@ -84,6 +97,8 @@ void Weather::setupSettings() {
   const float wet = Gothic::settingsGetF("PATCHES","wetnessStrength");
   wetStrength = Gothic::settingsGetI("PATCHES","wetness")!=0 && std::isfinite(wet) ? std::clamp(wet, 0.f, 200.f)*0.01f : 0.f;
   hailLayer = Gothic::settingsGetI("PATCHES","hailLayer")!=0;
+  const float steam = Gothic::settingsGetF("PATCHES","steam");
+  steamDry = std::isfinite(steam) ? std::clamp(steam, 0.f, 100.f)*0.01f : 1.f;
   const float blow = Gothic::settingsGetF("PATCHES","windStrength");
   windStrength = std::isfinite(blow) ? std::clamp(blow, 0.f, 200.f)*0.01f : 1.f;
   }
@@ -314,7 +329,8 @@ void Weather::soak(float sec, float rain, float hail, float clouds, float wind, 
   // nothing dries while graupel still lies on it
   if(hailNow>0.f)
     return;
-  const float dryer = 1.f + 1.5f*sun + std::min(wind, 1.5f);
+  // what is seen to steam also leaves the ground sooner
+  const float dryer = (1.f + 1.5f*sun + std::min(wind, 1.5f))*(1.f + 0.35f*steamDry*steamHeat(hour, clouds));
   wetNow    = std::max(wetNow    - sec*dryer/600.f,  0.f);
   puddleNow = std::max(puddleNow - sec*dryer/1800.f, 0.f);
   soakedNow = std::max(soakedNow - sec*dryer/900.f,  0.f);
@@ -523,6 +539,10 @@ void Weather::tick(GameSession& game, uint64_t dt) {
      cur.wind==to.wind && cur.storm==to.storm)
     quick = false;
 
+  // not while it rains, and fog takes the sun away
+  const float hour = float(game.time().timeInDay().toInt())/float(hourMs);
+  steamNow = dry ? 0.f : steamHeat(hour, cur.clouds)*(1.f-smooth01(0.02f, 0.2f, rainNow()))*
+                         (1.f-std::clamp(cur.fog*2.f, 0.f, 1.f));
   lowFogOf(game.time(), dry);
   // the low clouds creep, a period of their noise (shader/sky/low_fog.frag) after 1024 meters of 100
   lowDriftNow = std::fmod(lowDriftNow - double(sec*(1.5f + 6.f*cur.wind*windStrength))*100.0 + 10240000.0, 10240000.0);

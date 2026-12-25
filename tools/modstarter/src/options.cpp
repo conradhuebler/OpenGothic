@@ -104,6 +104,7 @@ const QVector<Default>& Options::values() {
     {"weatherPace",           50     },
     {"windStrength",         100     },
     {"wetnessStrength",      100     },
+    {"steam",                100     },
     {"flameLightSmall",      100     },
     {"flameLightLarge",      100     },
     {"fireRadius",           0       },
@@ -129,6 +130,7 @@ const QVector<Preset>& Options::presets() {
     {"sunRays",           {0,    100,  100}, true},
     {"lowClouds",         {0,    100,  100}, true},
     {"groundFog",         {0,    100,  100}, true},
+    {"steam",             {0,    100,  100}, true},
     {"giMethod",          {0,    0,    4  }},
     {"zCloudShadowScale", {0,    1,    1  }},
     {"bloom",             {0,    1,    1  }},
@@ -275,6 +277,7 @@ const QVector<Page>& Options::pages() {
         {"wetness",         Kind::Switch, T("Nasses Land"), T("Regen macht das Land dunkel und glänzend, mit Pfützen.")},
         {"wetnessStrength", Kind::Range,  T("Stärke der Nässe"), T("Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen."), "wetness", steps(0,200,10), T(" %")},
         {"hailLayer",       Kind::Switch, T("Liegender Graupel"), T("Graupel bleibt als dünne weiße Schicht liegen, bis er schmilzt.")},
+        {"steam",           Kind::Range,  T("Dampfendes Land"), T("Nasses Land dampft nachmittags in warmer Sonne; 0 für keinen Dampf."), nullptr, steps(0,200,10), T(" %")},
         }},
       {T("Wetterhäufigkeit"), {
         {"weatherPace",  Kind::Range,  T("Wettertempo"), T("Wie schnell Wolken aufziehen und Gewitter kommen und gehen."), nullptr, steps(10,200,10), T(" %")},

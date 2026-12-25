@@ -31,6 +31,7 @@ static const struct { const char* section; const char* key; int value[3]; bool s
   {"PATCHES", "sunRays",              {0,    100,    100}, true},
   {"PATCHES", "lowClouds",            {0,    100,    100}, true},
   {"PATCHES", "groundFog",            {0,    100,    100}, true},
+  {"PATCHES", "steam",                {0,    100,    100}, true},
   {"ENGINE",  "giMethod",             {0,    0,      4  }},
   {"ENGINE",  "zCloudShadowScale",    {0,    1,      1  }}, // SSAO, in the graphics menu of the game
   {"PATCHES", "bloom",                {0,    1,      1  }},
@@ -202,6 +203,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
       under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
       {"hailLayer",       P, Kind::Switch, "Lying hail",        "Graupel stays as a thin white layer until it melts."},
+      {"steam",           P, Kind::Range,  "Steaming land",     "Wet land steams in warm sunshine after noon; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_WEATHER", 1, "Weather chances", "How often which weather comes.", {
       {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},

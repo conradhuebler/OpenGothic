@@ -70,6 +70,7 @@ class WorldView {
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setHail(float cover) { sGlobal.setHail(cover); }
+    void setSteam(float s) { sGlobal.setSteam(s); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
     void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on) { sGlobal.setClouds3d(on); }

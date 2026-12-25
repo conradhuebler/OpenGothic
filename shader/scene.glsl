@@ -83,6 +83,7 @@ struct SceneDesc {
   vec3  lightDir;        // of the direct light and its shadows: the sun, by night the moon. sunDir stays with the sky
   float hail;            // graupel lying on the open land, 0..1 (lighting/hail.glsl)
   vec3  lightColor;      // of that light; written by sky_exposure.comp like sunColor
+  float steam;           // wet land steaming in warm sunshine, 0..2 (sky/steam.vert)
   // where characters push plants aside (xyz: feet, w: strength), this frame and the one before; see GrassBend
   vec4  grassBend[32];
   vec4  grassBendPrev[32];
