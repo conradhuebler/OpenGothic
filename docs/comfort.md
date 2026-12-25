@@ -385,3 +385,6 @@ Kocht oder brät der Held dort, brennt das Feuer und bleibt drei Minuten an. **N
 
 Fackeln, Laternen und die volle Flamme der Lagerfeuer kommen erst 45 Minuten nach Sonnenuntergang (`npcTorchDusk`);
 bei Sonnenuntergang ist es noch hell. **Nicht getestet.**
+
+Wer arbeitet (Feld, Werkbank), bekommt erst wieder eine Fackel, wenn er 40 s lang die Hände frei hatte: sie kam und
+ging sonst mit jedem Arbeitsschritt. **Nicht getestet.**

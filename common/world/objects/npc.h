@@ -183,6 +183,7 @@ class Npc final {
     void       noteSentAway();
     bool       hasSentAway(const Npc& pl);
     bool       isUsingTorch() const;
+    uint64_t   busyHandsAt = 0; // tick at which the hands were last full, for the torch of the night
     // [PATCHES] npcTorchRadius: a torch for the night, only to be seen: none in the pack, none dropped or saved
     void       setNightTorch(bool use);
     void       setTorchShadowless(bool s) { visual.setTorchShadowless(s); }

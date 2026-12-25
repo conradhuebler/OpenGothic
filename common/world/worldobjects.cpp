@@ -534,9 +534,14 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     const auto bs    = npc.bodyStateMasked();
     const bool free  = npc.weaponState()==WeaponState::NoWeapon && npc.interactive()==nullptr &&
                        (bs==BS_STAND || bs==BS_WALK || bs==BS_RUN || bs==BS_SNEAK);
+    // who works goes to and fro between the work and standing for a moment: no torch for him until he has had his
+    // hands free for a while, or it came and went with every stroke
+    if(!free)
+      npc.busyHandsAt = now;
+    const bool idle = npc.busyHandsAt==0 || now>npc.busyHandsAt+40000;
     // the torch is put out a little farther than it is lit, so that it does not come and go at the edge
     const float r    = npc.isUsingNightTorch() ? radius*1.2f : radius;
-    bool        want = night && free && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
+    bool        want = night && free && idle && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
                        npc.qDistTo(pl.position()) < r*r;
     if(want && std::find(barred.begin(),barred.end(),size_t(npc.handle().symbol_index()))!=barred.end())
       want = false;
