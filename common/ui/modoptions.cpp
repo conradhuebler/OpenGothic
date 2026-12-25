@@ -181,6 +181,7 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Clouds, haze, fog and sun.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth, at the cost of speed."},
+      under("clouds3d", {"cloudsCoarse", P, Kind::Switch, "Coarse cloud steps", "Long steps through empty air: faster, thin wisps come out weaker."}),
       under("clouds3d", {"cloudsSkipHidden", P, Kind::Switch, "Skip hidden clouds", "Clouds behind land are marched less often: faster, the sky differs a little."}),
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},

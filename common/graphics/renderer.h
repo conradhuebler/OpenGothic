@@ -205,6 +205,7 @@ class Renderer final {
       bool           realRooms          = true;  // [PATCHES] realRooms: they show the room of the level behind, with ray query
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none
       bool           clouds3d           = false; // the clouds of the weather as volumes instead of a flat deck
+      bool           cloudsCoarse       = false; // long steps through empty air
       bool           cloudsSkipHidden   = false; // what the land hides of them is marched every 16th frame only
       bool           cloudsFromSky      = true;  // the flat deck shaped by a cloud picture of the game, else computed
       bool           taaEnabled         = false; // temporal anti-aliasing, experimental
