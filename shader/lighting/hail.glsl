@@ -55,15 +55,16 @@ Tread treadAt(vec3 pos, vec3 normal, float px, uint marks) {
     const vec2 d = pos.xz - f.place.xy;
     if(dot(d, d)>len*len*2.5 || abs(pos.y - f.place.z)>35.0)
       continue;
-    // fades with time, and fresh grains fill it
-    const float left = (1.0 - smoothstep(150.0, 210.0, printNow.x - f.shape.y))*
+    // fades with time, in snow later, and fresh grains fill it
+    const float old  = f.shape.w>1.5 ? 2.3 : 1.0;
+    const float left = (1.0 - smoothstep(150.0, 210.0, (printNow.x - f.shape.y)/old))*
                        (1.0 - smoothstep(0.03, 0.35, printNow.y - f.shape.z));
     if(left<=0.0)
       continue;
     const vec2 ahead = vec2(cos(f.place.w), sin(f.place.w));
     const vec2 q     = vec2(dot(d, ahead), dot(d, vec2(-ahead.y, ahead.x)))/len;
     float e;
-    if(f.shape.w>0.5) {
+    if(mod(f.shape.w, 2.0)>0.5) {
       // the pad of a paw and three toes ahead of it
       e = length((q - vec2(-0.2, 0.0))/vec2(0.6, 0.7));
       e = min(e, length((q - vec2(0.68,  0.0 ))/0.3));

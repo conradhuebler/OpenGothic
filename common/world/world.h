@@ -141,6 +141,8 @@ class World final {
     std::string_view     roomAt(const Tempest::Vec3& arr);
     // How much of the wind of the weather reaches a place: 0 in rooms, caves and under roofs, 1 under the open sky
     float                windExposure(const Tempest::Vec3& at);
+    // Whether snow of the level lies within reach of a place
+    bool                 snowNear(const Tempest::Vec3& at, float reach) const;
     // Places on the lava of the level, see RoofMap
     auto                 lavaPlaces() const -> const std::vector<Tempest::Vec3>&;
     // The windows of the level, see WindowGlass

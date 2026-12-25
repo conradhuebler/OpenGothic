@@ -35,6 +35,7 @@ class Material final {
     float                     waveMaxAmplitude = 0;
     float                     envMapping       = 0;
     bool                      cameraObstruction = false;
+    bool                      snow             = false; // by the material group: footprints are left in it
 
     bool operator == (const Material& other) const;
 

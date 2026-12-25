@@ -438,11 +438,12 @@ uvec4 unpack565_16(uint p) {
   return ret;
   }
 
-// Two marks in the lowest bit of each half of an encoded normal, where the error is not seen: cut out by the alpha
-// of the texture (leaves, grass, reeds), and part of a moving body
+// Marks in the lowest bits of each half of an encoded normal, where the error is not seen: cut out by the alpha
+// of the texture (leaves, grass, reeds), part of a moving body, and snow of the level (by its material group)
 const uint SurfaceCutout = 0x1u;
 const uint SurfaceBody   = 0x10000u;
-const uint SurfaceBits   = SurfaceCutout | SurfaceBody;
+const uint SurfaceSnow   = 0x2u;
+const uint SurfaceBits   = SurfaceCutout | SurfaceBody | SurfaceSnow;
 
 // an upright or slanting cut out card: grass, reeds, leaves. What lies flat (moss, duckweed) is ground
 bool isPlant(uint marks, vec3 normal) {

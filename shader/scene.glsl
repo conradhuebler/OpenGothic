@@ -156,6 +156,7 @@ const uint BK_CAMERA_FADE = 0x10;
 const uint BK_FADE_MULTIPLY = 0x20;
 const uint BK_NORMAL_MAP = 0x40;
 const uint BK_NORMAL_GL = 0x80;
+const uint BK_SNOW = 0x100;
 
 struct Bucket {
   vec4  bbox[2];

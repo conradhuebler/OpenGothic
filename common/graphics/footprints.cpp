@@ -45,14 +45,16 @@ const Footprints::Legs& Footprints::legsOf(const Skeleton& sk, bool boots) {
   return l;
   }
 
-void Footprints::update(const World& world, const Vec3& camera, uint64_t time, float fall) {
+void Footprints::update(const World& world, const Vec3& camera, uint64_t time, float fall, bool graupel) {
   if(time<lastTime || (owner!=nullptr && owner!=&world))
     clear(); // another world or a loaded game
   lastTime = time;
   if(owner==nullptr) {
     owner = &world;
     start = time;
+    lastSnow = -SnowLife;
     }
+  lying = graupel;
   header.now  = float(time-start)*0.001f;
   header.fall = fall;
 
@@ -134,7 +136,8 @@ void Footprints::walk(const World& world, const Npc& npc, Walker& w, uint64_t ti
 
 void Footprints::stamp(const World& world, Vec3 at, float yaw, float halfLength, bool paw, uint64_t time, float fall) {
   const auto ground = world.physic()->landRay(Vec3(at.x, at.y+60.f, at.z), 200.f);
-  if(!ground.hasCol)
+  const bool snow = ground.hasCol && ground.mat==zenkit::MaterialGroup::SNOW;
+  if(!ground.hasCol || (!snow && !lying))
     return;
   if(prints.empty())
     prints.resize(size_t(Cells)*Cells*Slots);
@@ -143,13 +146,15 @@ void Footprints::stamp(const World& world, Vec3 at, float yaw, float halfLength,
   p.y          = ground.v.y;
   p.z          = at.z;
   p.yaw        = yaw;
-  p.halfLength = halfLength;
+  p.halfLength = snow ? halfLength*1.15f : halfLength; // snow gives way around a foot
   p.birth      = float(time-start)*0.001f;
   p.fall       = fall;
-  p.paw        = paw ? 1.f : 0.f;
+  p.kind       = (paw ? 1.f : 0.f) + (snow ? 2.f : 0.f);
+  if(snow)
+    lastSnow = p.birth;
 
   // into every cell the print reaches, with its rim
-  const float r  = halfLength*1.5f;
+  const float r  = p.halfLength*1.6f;
   const int   x0 = int(std::floor((at.x-r)/Cell)), x1 = int(std::floor((at.x+r)/Cell));
   const int   z0 = int(std::floor((at.z-r)/Cell)), z1 = int(std::floor((at.z+r)/Cell));
   for(int z=z0; z<=z1; ++z)

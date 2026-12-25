@@ -590,3 +590,27 @@ Zehen bei allem anderen, Größe nach der Höhe des Beckens.
   andere Mods; ältere Grafikkarten.
 - **Grenzen:** keine Höhe (kein Tiefschnee), keine Schleifspuren von Liegenden; wer außerhalb der 30 m geht, hinterlässt
   nichts, auch wenn man später hinkommt.
+
+### Spuren im Schnee der Welt 🤖
+
+Dieselben Spuren entstehen auch ohne Wetter auf dem Schnee der Welt, mit demselben Schalter `footprints`.
+
+- **Was als Schnee gilt:** Flächen der Materialgruppe `SNOW` (im Spiel auch für Schrittgeräusch und Staub). Im
+  Hauptspiel nur die Eisregion im Minental (`OLDWORLD.ZEN`): `OW_ICEDRAGON_SNOW_03`, `OW_ICEDRAGON_GROUND_01`,
+  `OW_ICEDRAGON_TRANS_11`, `OW_ICEDRAGON_ICECAVE_01` (vereister Höhlenboden). Ebenso in der Odyssee
+  (`MODOLDWORLD.ZEN`) und in den geprüften Mods, die das Minental mitbringen. Kein Schnee in der Neuen Welt,
+  Jharkendar, auf der Dracheninsel und in Velaya. Nicht dabei: die gefrorenen Seen (`..._LAKE_01`), verschneiter Fels
+  (`..._MOUNTAIN_*`) und der Übergang `..._TRANS_01` (Gruppe `EARTH`). Gelesen mit ZenKit aus den Welten; Archolos ist
+  nicht geprüft.
+- **Bild:** eingedrückt: blau abgeschattet, stärker an der Kante zur Sonne, mit feinem Schattenrand. Etwas größer als
+  im Graupel und sichtbar für 6 bis 8 Minuten. Keine Höhe.
+- **Technik:** Das Material markiert die Fläche in den untersten Bits der G-Buffer-Normale (`SurfaceSnow`). Verfolgt
+  wird nur, wenn im Umkreis von 60 m Schnee liegt (Raster aus 20-m-Zellen, `RoofMap::snowNear`) oder Graupel. Beim
+  Verlassen sind die Spuren vergessen.
+- **Kosten:** der zusätzliche Durchlauf, solange Spuren im Schnee liegen, rund 0,04 ms je Bild (RTX 5070 Ti,
+  3440x1384, trockenes Wetter).
+- **Geprüft von der KI im Spielfenster** (Hauptspiel, Eisregion, Held per vorübergehendem Testeingriff dorthin
+  gesetzt und laufen gelassen, Standbilder): Stiefelspuren im Wechsel, keine Spuren auf dem gefrorenen Wasser.
+- **Nicht getestet:** von Menschen; Bewegung mit TAA/FSR; Regen oder Graupel auf Schnee; die Eishöhle aus der Nähe;
+  Aussehen der Pfotenabdrücke im Schnee; Mods.
+

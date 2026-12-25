@@ -600,8 +600,10 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     grassBend.update(*world, camera.originLwc(), world->tickCount()); else
     grassBend.clear();
   wview.setGrassBend(grassBend.point, grassBend.count);
-  if(auto world = Gothic::inst().world(); world!=nullptr && isHailLying() && Gothic::settingsGetI("PATCHES","footprints")!=0)
-    footprints.update(*world, camera.originLwc(), world->tickCount(), Gothic::inst().gameSession()->weather().hailFall()); else
+  // nothing is tracked where neither graupel lies nor snow of the level is near
+  if(auto world = Gothic::inst().world(); world!=nullptr && Gothic::settingsGetI("PATCHES","footprints")!=0 &&
+     (isHailLying() || world->snowNear(camera.originLwc(), 6000.f)))
+    footprints.update(*world, camera.originLwc(), world->tickCount(), Gothic::inst().gameSession()->weather().hailFall(), isHailLying()); else
     footprints.clear();
   if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
@@ -1017,7 +1019,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   buildHiZ(cmd);
 
   wview.visibilityPass(cmd, 1);
-  if(isLandWet())
+  if(isLandWet() || footprints.onSnow())
     footprints.prepare(fId);
   drawGBuffer(cmd, fId, wview);
   drawWetSurface(cmd, wview);
@@ -2681,7 +2683,8 @@ bool Renderer::isHailLying() const {
   }
 
 void Renderer::drawWetSurface(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
-  if(!isLandWet())
+  // also darkens the footprints in snow of the level, in any weather
+  if(!isLandWet() && !(footprints.onSnow() && !shaders.wetSurface.isEmpty()))
     return;
   auto& scene     = wview.sceneGlobals();
   auto  originLwc = scene.originLwc;
