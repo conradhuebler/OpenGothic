@@ -56,6 +56,13 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 ## Offen oder gemeldet
 
+- Jägerhütte am See beim Großbauern, Sitzen und Schlafen 🤖 (Bildschirmfotos vom 25.12., 22:42 und 22:43):
+  - **Schlafen auf dem Boden ist so vorgesehen.** Die Tagesabläufe von Buster und dem Söldner lassen beide nachts
+    neben den Bänken schlafen (`TA_SLEEP_GROUND`); Erol hat das Bett in der Hütte.
+  - **Neben der Bank sitzender Söldner: nicht nachgestellt, Ursache offen.** Ab 20 Uhr steht er laut Tagesablauf und
+    isst. Auf dem Bild hat er an der Stelle, an der er dann steht, die Sitzhaltung der Bank und Käse in der Hand.
+    Testläufe mit vielen Zeitsprüngen (`set time`), nah und fern, ergaben nur richtige Plätze. Gebraucht wird ein
+    Spielstand (F5), während er so sitzt.
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto
   vom 23.12., nach einem Schnellladen). **Nicht nachgestellt:** In den geladenen Spielständen liegen die Söldner an den
   Betten `VEL_BED_MERCENARY` richtig (Bett im Zustand 1); knien sah man nur kurz beim Hinlegen und Aufstehen. Ursache
