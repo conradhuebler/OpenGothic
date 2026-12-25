@@ -321,8 +321,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "flameLightLarge", 100);
   // Meters around a fire that somebody has to be for it to burn; 0: fires always burn
   defaults->set("PATCHES", "fireRadius",      0);
-  // Meters around the hero in which people out of doors carry a torch at night; 0 for none
-  defaults->set("PATCHES", "npcTorchRadius", 70);
+  // people out of doors carry a torch at night
+  defaults->set("PATCHES", "npcTorches",     1);
   // of those, the ones this close cast shadows with their torches; farther ones only give light
   defaults->set("PATCHES", "npcTorchShadowRadius", 15);
   // meters from a burning lamp or fire within which nobody carries a torch; 0 for never mind the lights

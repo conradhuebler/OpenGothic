@@ -244,3 +244,7 @@ Person eine Fackel. **Nicht getestet.**
 
 Feuer und Lichter in Räumen des Levels brennen mit „Feuer nur bei Leuten“ höchstens für Leute im Umkreis von 20 m,
 auch wenn der Radius größer eingestellt ist: Häuser ohne Bewohner bleiben dunkel. **Nicht getestet.**
+
+Der Einschalt-Radius entfällt (`npcTorches`, an/aus): Fackeln leuchten bis 200 m (höchstens 64, die nächsten zuerst),
+damit es beim Näherkommen nicht plötzlich hell wird; bis „Fackelschatten“ (15 m) mit Schatten, sonst ohne. Das ersetzt
+die Angaben zu `npcTorchRadius` weiter oben. **Nicht getestet.**

@@ -487,7 +487,7 @@ void WorldObjects::triggerEvent(const TriggerEvent &e) {
   triggerEvents.push_back(e);
   }
 
-// [PATCHES] npcTorchRadius, meters: people out of doors this close to the hero carry a torch at night;
+// [PATCHES] npcTorches: people out of doors carry a torch at night;
 // within npcTorchShadowRadius its light casts shadows
 void WorldObjects::tickNightTorches(const Npc& pl) {
   const uint64_t now = owner.tickCount();
@@ -495,7 +495,9 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     return;
   nightTorchTime = now+1000;
 
-  const float radius = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchRadius"),0,100))*100.f;
+  // as far as a light is worth anything in the picture: a torch that comes on as the hero walks up brightens the place
+  // under his eyes. Far ones only give light, the near ones cast shadows
+  const float radius = Gothic::settingsGetI("PATCHES","npcTorches")!=0 ? 20000.f : 0.f;
   const float exact  = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchShadowRadius"),0,100))*100.f;
   const int   hours  = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
   const auto  time   = owner.time().timeInDay().toInt();
@@ -543,17 +545,16 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
 
   // one torch is enough for people who stand together. Those who carry one already come first, so that it stays in
   // the same hand, and two of them have to come closer than a newcomer before one is put out
-  std::sort(wanting.begin(),wanting.end(),[](Npc* a, Npc* b) {
-    if(a->isUsingNightTorch()!=b->isUsingNightTorch())
-      return a->isUsingNightTorch();
-    return a->handle().id<b->handle().id;
-    });
+  // the nearest first, those who carry one already a little ahead, so that it stays in the same hand
+  const auto rank = [&pl](Npc* n) { return n->qDistTo(pl.position())*(n->isUsingNightTorch() ? 0.7f : 1.f); };
+  std::sort(wanting.begin(),wanting.end(),[&rank](Npc* a, Npc* b) { return rank(a)<rank(b); });
   std::vector<Npc*> carrying;
   for(auto* npc:wanting) {
     const float group = npc->isUsingNightTorch() ? 350.f : 600.f; // cm
     bool        lit   = false;
     for(auto* c:carrying)
       lit |= (c->position()-npc->position()).quadLength()<group*group;
+    lit |= carrying.size()>=64; // each is a light of its own
     npc->setNightTorch(!lit);
     if(!npc->isUsingNightTorch())
       continue;
