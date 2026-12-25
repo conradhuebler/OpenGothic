@@ -559,3 +559,5 @@ befragt (mit verrauschten Orten), und zum Dach hin löst sich die Schicht in Fle
 
 Figuren und was sie tragen (Bogen, Waffen, angehängte Teile) nehmen keinen Graupel mehr an: ausgenommen ist alles über
 ihren Füßen im Umkreis von 80 cm, für die 12 nächsten Figuren und nur mit `grassBend`. **Nicht getestet.**
+
+Funken und Glut treiben nur noch mit einem Viertel dessen, was der Wind den Flammen gibt. **Nicht getestet.**

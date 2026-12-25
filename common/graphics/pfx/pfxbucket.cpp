@@ -477,6 +477,9 @@ void PfxBucket::classify(std::string_view name) {
   const bool thrown = n.starts_with("MFX_") || n.starts_with("SPELLFX_") || n.starts_with("FB") ||
                       has({"ARROW","BOW","BOLT","FLAMETHROWER","EXPLOSION","DRAGON"});
   windShare = (thrown && !has({"HUMANBURN","HUMANSMOKE"})) ? 0.35f : 1.f;
+  // sparks and embers fly up on their own heat: at the full pace of flames they sprayed sideways out of a kettle
+  if(has({"SPARK","EMBER","COALGLOW"}))
+    windShare *= 0.25f;
 
   // lava has its hot air from the level (RoofMap::lava)
   if(smoke || has({"SPARK","LAVA"}))
