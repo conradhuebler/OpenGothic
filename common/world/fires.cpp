@@ -219,13 +219,18 @@ void Fires::decide(float r) {
     std::sort(people.begin(), people.end(), [](const Vec3& a, const Vec3& b) { return a.x<b.x; });
     }
 
-  const float hold = r + std::max(300.f, r*0.2f);
+  // the lights of a house burn for who is at home, not for somebody at the other end of the land
+  static const float indoorReach = 2000.f;
   for(auto& f:fires) {
     const Vec3 at    = place(f.parts[0]);
-    bool       burns = r<=0;
+    if(f.indoor<0)
+      f.indoor = world.roomAt(at).empty() ? 0 : 1;
+    const float reach = f.indoor!=0 ? std::min(r, indoorReach) : r;
+    const float hold  = reach + std::max(300.f, reach*0.2f);
+    bool        burns = r<=0;
     if(!burns) {
       // a lit fire goes out only farther away than it was lit, else one at the border would flicker
-      const float d = (f.burns && !f.fresh) ? hold : r;
+      const float d = (f.burns && !f.fresh) ? hold : reach;
       auto it = std::lower_bound(people.begin(), people.end(), at.x-d, [](const Vec3& a, float x) { return a.x<x; });
       for(; !burns && it!=people.end() && it->x<=at.x+d; ++it)
         burns = (*it-at).quadLength()<=d*d;

@@ -48,6 +48,7 @@ class Fires final {
       bool              burns = true;
       bool              fresh = true; // no fade: nobody has seen it yet
       float             level = 1;
+      int8_t            indoor = -1; // in a room of the level; -1 not looked up yet
       };
 
     Tempest::Vec3 place(const Part& p) const;

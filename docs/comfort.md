@@ -241,3 +241,6 @@ entscheidet für jede Person und Nacht der Zufall, weiter weg trägt jeder eine.
 
 Der Radius ist auf 70 m angehoben (Regler bis 100 m). Von Leuten, die näher als 6 m beisammenstehen, trägt nur eine
 Person eine Fackel. **Nicht getestet.**
+
+Feuer und Lichter in Räumen des Levels brennen mit „Feuer nur bei Leuten“ höchstens für Leute im Umkreis von 20 m,
+auch wenn der Radius größer eingestellt ist: Häuser ohne Bewohner bleiben dunkel. **Nicht getestet.**
