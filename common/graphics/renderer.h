@@ -95,6 +95,7 @@ class Renderer final {
     void prepareSky       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareSSAO      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareFog       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
+    void freeUnusedImages ();
     void prepareClouds3d  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareShadowMask(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareIrradiance(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
@@ -196,6 +197,7 @@ class Renderer final {
       bool           waterCoast         = true;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
+      bool           lowFog             = false; // ground fog or low clouds are asked for
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
       float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none

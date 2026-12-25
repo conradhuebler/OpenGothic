@@ -183,6 +183,7 @@ void Renderer::setupSettings() {
   settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
   settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
+  settings.lowFog             = Gothic::settingsGetI("PATCHES","groundFog")>0 || Gothic::settingsGetI("PATCHES","lowClouds")>0;
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
 #if !defined(__ANDROID__)
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
@@ -956,6 +957,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     shadowTurns.next = uint8_t((shadowTurns.next+1)%std::size(turns));
   }
   updateCamera(wview, camera);
+  freeUnusedImages();
   postColor = nullptr;
 
   static bool updFr = true;
@@ -2915,6 +2917,28 @@ static float halton(uint32_t i, uint32_t base) {
     i /= base;
     }
   return r;
+  }
+
+// The pictures of effects that are switched off give their memory back. Not by what is in view: that changes too often
+void Renderer::freeUnusedImages() {
+  if(!hasRealRooms() && !windowFigures.albedo.isEmpty()) {
+    Resources::recycle(std::move(windowFigures.albedo));
+    Resources::recycle(std::move(windowFigures.normal));
+    Resources::recycle(std::move(windowFigures.distance));
+    Resources::recycle(std::move(windowFigures.depth));
+    }
+  if(settings.heatHaze<=0 && !heat.scene.isEmpty())
+    Resources::recycle(std::move(heat.scene));
+  if(!settings.lowFog && !sky.lowFog.isEmpty())
+    Resources::recycle(std::move(sky.lowFog));
+  if(settings.sunRays<=0) {
+    if(!sky.sunRays.isEmpty()) {
+      Resources::recycle(std::move(sky.sunRays));
+      Resources::recycle(std::move(sky.sunRaysTmp));
+      }
+    if(!sky.sunShafts.isEmpty())
+      Resources::recycle(std::move(sky.sunShafts));
+    }
   }
 
 void Renderer::prepareClouds3d(Encoder<CommandBuffer>& cmd, WorldView& wview) {
