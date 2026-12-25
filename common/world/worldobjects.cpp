@@ -502,7 +502,9 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
   const int   hours  = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
   const auto  time   = owner.time().timeInDay().toInt();
   const auto  noon   = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
-  const bool  night  = time<noon-half || time>=noon+half; // as the sun in sky.cpp
+  // the sky is light well before the sun is up: the torches are put away that much earlier, lit when it sets
+  const auto  early  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
+  const bool  night  = time<noon-half-early || time>=noon+half; // the sun as in sky.cpp
 
   // [PATCHES] npcTorchLightDistance, meters: nobody needs a torch this close to a burning light that stays in its
   // place; up to two and a half times as far it is a toss of the coin, the same for a person the whole night

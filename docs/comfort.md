@@ -255,3 +255,5 @@ Ihr Licht endete als harter Kreis (Lampe 4,2 m). Die Helligkeit in der Nähe ble
 **Nicht getestet.**
 
 Die Skala heißt jetzt `lampReach`: 100 % ist die oben genannte doppelte Reichweite (50 bis 200 %).
+
+Fackeln werden 60 Minuten vor Sonnenaufgang weggesteckt (`npcTorchDawn`), angezündet bei Sonnenuntergang.
