@@ -495,14 +495,18 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     frontNow = approach(frontNow,  1.f, sec*changeSpeed/6.f);
   else if(cloudsTo<cur.clouds)
     frontNow = approach(frontNow, -1.f, sec*changeSpeed/6.f);
-  cur.clouds = approach(cur.clouds, cloudsTo, pace/75.f);
-  cur.dark   = approach(cur.dark,   to.dark,   pace/75.f);
+  // weather comes on faster than it goes: what was stirred up takes its time to settle
+  const auto ease = [pace](float value, float target, float time) {
+    return approach(value, target, pace/(target<value ? time*2.5f : time));
+    };
+  cur.clouds = ease(cur.clouds, cloudsTo, 75.f);
+  cur.dark   = ease(cur.dark,   to.dark,  75.f);
   // Rain falls from a closed sky only, and stops before the sky has opened again
-  cur.rain   = approach(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, pace/40.f);
+  cur.rain   = ease(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, 40.f);
   cur.rain   = std::min(cur.rain,   std::clamp((cur.clouds-0.5f)/0.4f, 0.f, 1.f));
   cur.fog    = approach(cur.fog,    to.fog,    pace/90.f);
-  cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
-  cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
+  cur.storm  = ease(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, 60.f);
+  cur.wind   = ease(cur.wind,   to.wind,   60.f);
   // the fields form and dissolve where they are, over a quarter of an hour
   cur.fleece = approach(cur.fleece, to.fleece, pace/400.f);
   // April weather comes and goes within a quarter of a minute; its showers keep their own times

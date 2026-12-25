@@ -632,3 +632,6 @@ Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 
 `[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Himmel*: Dämmerung und Morgengrauen dauern so viel
 länger. Und das Wasser spiegelt die Sonne nur noch, solange sie über dem Horizont steht (orange Flecken vor dem
 Aufgang, vom Nutzer gesehen). **Nicht getestet.**
+
+Regen, Wolken, Wind und Gewitter klingen jetzt zweieinhalbmal so langsam ab, wie sie aufziehen (vom Nutzer nach einem
+Gewitter gewünscht). **Nicht getestet.**
