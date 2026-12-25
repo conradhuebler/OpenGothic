@@ -356,3 +356,6 @@ fixed camera and time step, 7 or 8 runs each, other test runs on the same card a
 before, 3.2 ms after (medians), whole frame 6.5 and 6.5 ms; the difference is within the scatter. Pass buffer at most
 44 of 64 MB before, 43 after. Not measured: scenes with many torches without shadows, indoor scenes, older cards, the
 ray query path. No picture yet shows a wall that stops the light in this build. State: builds; **not tested**.
+
+Fernes Licht endet an Wänden: Eine Stelle an einer Hauswand, die vorher unerklärlich hell war, ist jetzt angemessen
+dunkel (vom Nutzer im Spiel gesehen, 25.12.2026). Andere Stellen und die Kosten sind damit nicht geprüft.
