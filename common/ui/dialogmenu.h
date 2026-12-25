@@ -181,6 +181,12 @@ class DialogMenu : public Tempest::Widget {
     uint64_t                            remPrint=0;
 
     bool                                dlgAnimation        = true;
+    // subtitle of a line spoken without this window
+    void                                overhear(Npc& speaker, std::string_view msg);
+    std::string                         heardText, heardName;
+    uint64_t                            heardTime = 0;
+    bool                                heardIsPl = false;
+
     bool                                showSubtitles       = true;
     bool                                showSubtitlesPlayer = true;
     uint64_t                            choiceAnimTime      = 0;

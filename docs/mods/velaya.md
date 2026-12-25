@@ -50,6 +50,8 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 - Die Boote im Hafen schaukelten rund 40-mal zu schnell (nicht getestet).
 
+- Untertitel auch für Sätze ohne Dialogfenster, wenn die Heldin spricht oder angesprochen wird (Brücke; nicht getestet).
+
 ## Offen oder gemeldet
 
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto

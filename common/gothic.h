@@ -195,6 +195,8 @@ class Gothic final {
     Tempest::Signal<void(std::string_view,std::string_view)>            onSaveGame;
 
     Tempest::Signal<void(Npc&,Npc&,AiOuputPipe*&)>                      onDialogPipe;
+    // a line of or to the hero spoken without the dialog window, for its subtitle (the three-way talks of Velaya)
+    Tempest::Signal<void(Npc&,std::string_view)>                        onOverheard;
     Tempest::Signal<void(Npc&)>                                         onDialogGuest;   // a third character speaks in the dialog (Trialoge of LeGo)
     Tempest::Signal<void()>                                            onDialogCameraReset;
     Tempest::Signal<void()>                                            onStopAllSounds;

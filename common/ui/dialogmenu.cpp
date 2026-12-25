@@ -53,11 +53,13 @@ DialogMenu::DialogMenu(InventoryMenu &trade)
   setFocusPolicy(NoFocus);
 
   Gothic::inst().onSettingsChanged.bind(this,&DialogMenu::setupSettings);
+  Gothic::inst().onOverheard.bind(this,&DialogMenu::overhear);
   setupSettings();
   }
 
 DialogMenu::~DialogMenu() {
   Gothic::inst().onSettingsChanged.ubind(this,&DialogMenu::setupSettings);
+  Gothic::inst().onOverheard.ubind(this,&DialogMenu::overhear);
   }
 
 void DialogMenu::setupSettings() {
@@ -69,7 +71,22 @@ void DialogMenu::setupSettings() {
   soundDevice.setGlobalVolume(volume);
   }
 
+void DialogMenu::overhear(Npc& speaker, std::string_view msg) {
+  auto game = Gothic::inst().gameSession();
+  if(game==nullptr || game->messageTime(msg)==0)
+    return;
+  heardText = game->messageByName(msg);
+  heardIsPl = speaker.isPlayer();
+  heardName = heardIsPl ? std::string() : std::string(speaker.displayName());
+  heardTime = game->messageTime(msg);
+  update();
+  }
+
 void DialogMenu::tick(uint64_t dt) {
+  if(heardTime>0) {
+    heardTime = heardTime>dt ? heardTime-dt : 0;
+    update();
+    }
   {
   // the choices wait until the characters finish what the script queued (as the original engine does): the scripts of
   // CoM depend on it, the player could finish the petting of the dog before the dog even came
@@ -638,6 +655,15 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
 
     if(current.time>da && current.time<current.msgTime+da)
       drawTextMultiline(p,dx,subtitleY,dw,dh,current.txt,curentIsPl);
+    }
+  else if(current.time==0 && heardTime>0 && trade.isOpen()==InventoryMenu::State::Closed && haveToShowSubtitles(heardIsPl)) {
+    subtitleName  = heardName;
+    subtitleColor = heardIsPl ? 0xFFFFFFFFu : 0xFFFFFF1Au;
+    if(ambient!=nullptr) {
+      p.setBrush(*ambient);
+      p.drawRect(dx,dy,dw,dh, 0,0,ambient->w(),ambient->h());
+      }
+    drawTextMultiline(p,dx,dy,dw,dh,heardText,heardIsPl);
     }
 
   if(prompt.active)

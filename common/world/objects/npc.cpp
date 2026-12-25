@@ -548,6 +548,9 @@ bool Npc::performOutput(const AiQueue::AiAction &act) {
   if(aiPolicy>=NpcProcessPolicy::AiFar)
     return true; // don't waste CPU on far-away svm-talks
   if(act.act==AI_Output           && outputPipe->output   (*this,act.s0)) {
+    // without the dialog window nothing else shows what the hero says or is told
+    if(outputPipe==owner.script().openAiOuput() && (isPlayer() || act.target->isPlayer()))
+      Gothic::inst().onOverheard(*this,std::string_view(act.s0));
     if(owner.script().hasDma())
       Log::d("[",owner.tickCount(),"] ",displayName().data(),": ",act.s0);
     return true;
