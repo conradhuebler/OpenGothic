@@ -29,6 +29,17 @@ static bool blocked(World& world, const Vec3& from, const Vec3& to) {
   return world.physic()->ray(from,to).hasCol;
   }
 
+// in a room beyond doubt: a sector, a ceiling and walls on most sides. Sectors alone reach out under some eaves
+static bool isIndoors(World& world, const WindowData::Pane& p) {
+  const Vec3 front = p.center + p.normal*60.f;
+  if(world.roomAt(front).empty() || !blocked(world, front, front+Vec3(0,500,0)))
+    return false;
+  int walls = 0;
+  for(auto& d:{Vec3(1,0,0), Vec3(-1,0,0), Vec3(0,0,1), Vec3(0,0,-1)})
+    walls += blocked(world, front, front+d*800.f) ? 1 : 0;
+  return walls>=3;
+  }
+
 WindowGlass::Kind WindowGlass::classify(World& world, const WindowData::Pane& p) const {
   const Vec3 front = p.center + p.normal*60.f;
   if(p.glass) {
@@ -40,6 +51,8 @@ WindowGlass::Kind WindowGlass::classify(World& world, const WindowData::Pane& p)
     // any roof will do, the halls with church windows are high
     return !world.roomAt(front).empty() || blocked(world, front, front+Vec3(0,8000,0)) ? Backlit : Ignore;
     }
+  if(p.side==WindowData::Outside && data->textures[p.texture].find("WINDOWSTONE")==std::string::npos && isIndoors(world,p))
+    return Ignore; // the picture of a facade on a wall between two rooms: no window, as the level has it
   if(p.side!=WindowData::Unknown)
     return p.side==WindowData::Inside ? Room : Street;
   if(!world.roomAt(front).empty())
@@ -449,12 +462,12 @@ void WindowGlass::findRooms(World& world) {
     if(p.glass || p.style==WindowData::Stained)
       continue; // real glass shows what is behind it, painted stained glass keeps its picture
     auto& s = state[i];
-    if(s.kind==Ignore)
-      continue; // an opening
-    ++painted;
     if(s.kind<0)
       look(world, i);
     const Kind kind = Kind(s.kind);
+    if(kind==Ignore)
+      continue; // an opening, or the picture of a window between two rooms
+    ++painted;
     Behind     b;
     b.pane  = uint32_t(i);
     b.found = findRoom(world, p, kind, hasCounterFrame(*data,p), b);
