@@ -49,3 +49,8 @@ Sie ändern nur, wie Figuren gezeichnet werden.
 
 ## Blickkontakt nur im Gespräch
 Seit dem 25.12. drehen sich Figuren nur noch zu ihrem Gesprächspartner, nicht mehr dem Helden hinterher. **Nicht getestet.**
+
+## Keine Glättung an Möbeln 🤖
+
+Hinlegen und Aufstehen am Bett ruckelten (vom Nutzer gesehen). Während eine Figur ein Möbelstück benutzt oder liegt,
+läuft die Animation jetzt ungeglättet wie im Original. **Nicht getestet**, die Ursache ist vermutet.

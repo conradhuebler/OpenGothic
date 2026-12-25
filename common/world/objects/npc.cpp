@@ -5966,7 +5966,9 @@ void Npc::updatePresentation(uint64_t dt, const Presentation& pr) {
   PoseDisplay::Params p;
   p.now    = owner.tickCount();
   p.dt     = float(dt)/1000.f;
-  p.smooth = pr.smooth && pr.dist<3000.f;
+  // the animations of beds and other furniture move the body about while the character is set into place: blended,
+  // it jerked
+  p.smooth = pr.smooth && pr.dist<3000.f && interactive()==nullptr && !isLie();
 
   // monsters that are turned as a whole to the slope have their feet on it already
   if(pr.footIk && pr.dist<2000.f && !isAlignedToGround()) {
