@@ -482,7 +482,8 @@ void WindowGlass::drawLight(Encoder<CommandBuffer>& cmd, uint8_t fId, const Ligh
   }
 
 void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene, const Attachment& skyLut,
-                            const StorageImage& irradiance, const FigureLayer& figureLayer, Attachment& color,
+                            const StorageImage& irradiance, const FigureLayer& figureLayer,
+                            const StorageBuffer* flames, const StorageImage* fireNoise, Attachment& color,
                             ZBuffer& depth) {
   if(isEmpty())
     return;
@@ -490,7 +491,8 @@ void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const Scen
   auto& shaders = Shaders::inst();
 
   // the traced scene is built a frame after it is first asked for
-  const bool traced = roomsUsed && !shaders.windowPaneRq.isEmpty() && !scene.rtScene.tlas.isEmpty() && scene.lights!=nullptr;
+  const bool traced = roomsUsed && !shaders.windowPaneRq.isEmpty() && !scene.rtScene.tlas.isEmpty() && scene.lights!=nullptr &&
+                      flames!=nullptr && fireNoise!=nullptr;
 
   cmd.setDebugMarker("Window panes");
   cmd.setFramebuffer({{color, Tempest::Preserve, Tempest::Preserve}}, {depth, Tempest::Preserve, Tempest::Preserve});
@@ -516,6 +518,8 @@ void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const Scen
       cmd.setBinding(14, Resources::fallbackImage());
       cmd.setBinding(15, Resources::fallbackBlack());
       }
+    cmd.setBinding(16, *flames);
+    cmd.setBinding(17, *fireNoise, Sampler::bilinear());
     }
   for(auto& i:draws) {
     if(textures[i.texture]==nullptr)

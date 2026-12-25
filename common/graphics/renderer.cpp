@@ -609,10 +609,13 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
     heatHaze.clear();
-  if(auto world = Gothic::inst().world(); world!=nullptr && settings.realFire>0 && !camera.isInWater() &&
-     !settings.pathTraceEnabled && Resources::device().properties().hasSamplerFormat(zBufferFormat))
-    realFire.update(*world, wview, camera.originLwc(), settings.realFire); else
+  {
+  // windows show the flames behind them at any level, as volumes: the traced view has no sprites
+  const bool volumes = settings.realFire>0 && !settings.pathTraceEnabled && Resources::device().properties().hasSamplerFormat(zBufferFormat);
+  if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater() && (volumes || hasRealRooms()))
+    realFire.update(*world, wview, camera.originLwc(), volumes ? settings.realFire : 0); else
     realFire.clear(&wview);
+  }
   if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater())
     windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows, hasRealRooms()); else
     windowGlass.clear();
@@ -1080,10 +1083,14 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     windowGlass.drawFigures(cmd, wview, windowFigures);
     }
 
+  const bool flamesInPanes = hasRealRooms() && !windowGlass.isEmpty();
+  if(flamesInPanes)
+    prepareFire(cmd, fId);
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("Sun&Moon");
   drawSunMoon(cmd, wview);
   windowGlass.drawPanes(cmd, fId, wview.sceneGlobals(), sky.viewCldLut, sky.irradianceLut, windowFigures,
+                        flamesInPanes ? &fire.seen[fId] : nullptr, flamesInPanes ? &fire.noise : nullptr,
                         sceneLinear, zbuffer);
   cmd.setDebugMarker("Translucent");
   wview.drawTranslucent(cmd, fId);
@@ -1663,13 +1670,15 @@ void Renderer::stepFire(Encoder<CommandBuffer>& cmd, size_t id) {
     Vec4     source;
     Vec4     gas;
     Vec4     shape;
+    Vec4     shape2;
     } push;
   const Vec3 shift = s.shift*(1.f/s.cell);
-  push.shiftDt  = Vec4(shift.x, shift.y, shift.z, realFire.dt);
+  push.shiftDt  = Vec4(shift.x, shift.y, shift.z, s.step);
   push.windCell = Vec4(s.wind.x, s.wind.y, s.wind.z, s.cell);
   push.source   = Vec4(s.source.x, s.source.y, s.source.z, s.radius);
   push.gas      = Vec4(s.buoyancy, s.cooling, s.speed, realFire.time + float(id)*17.3f);
   push.shape    = Vec4(s.reset ? 1.f : 0.f, s.confinement, s.patchy, s.spots);
+  push.shape2   = Vec4(s.maxDrift, s.stir, 0, 0);
 
   const auto    smp = Sampler::bilinear(ClampMode::ClampToEdge);
   const uint8_t a   = g.now, b = uint8_t(1-g.now);
@@ -1724,6 +1733,28 @@ void Renderer::stepFire(Encoder<CommandBuffer>& cmd, size_t id) {
   g.now = b;
   }
 
+// what the panes of windows need of the flames: the noise, and the list of all flames with an end mark
+void Renderer::prepareFire(Encoder<CommandBuffer>& cmd, uint8_t fId) {
+  auto& noise = usesImage3d(fire.noise, TextureFormat::RGBA8, 64, 64, 64);
+  if(!fire.noiseReady) {
+    cmd.setFramebuffer({});
+    cmd.setDebugMarker("Fire noise");
+    cmd.setBinding(0, noise);
+    cmd.setPipeline(shaders.fireNoise);
+    cmd.dispatchThreads(64, 64, 64);
+    fire.noiseReady = true;
+    }
+  auto& ssbo = fire.seen[fId];
+  if(ssbo.isEmpty())
+    ssbo = Resources::device().ssbo(BufferHeap::Upload, Tempest::Uninitialized, (RealFire::MaxFlames+1)*sizeof(RealFire::Instance));
+  auto& src = realFire.seen;
+  const size_t count = std::min(src.size(), RealFire::MaxFlames);
+  if(count>0)
+    ssbo.update(src.data(), 0, count*sizeof(src[0]));
+  RealFire::Instance end;
+  ssbo.update(&end, count*sizeof(end), sizeof(end));
+  }
+
 void Renderer::drawFire(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldView& wview) {
   auto& src = realFire.instances;
   if(src.empty())
@@ -1745,7 +1776,7 @@ void Renderer::drawFire(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldVie
       // the three textures of the march are bound whether in use or not
       usesImage3d(fire.grid[i].heat[fire.grid[i].now], TextureFormat::RGBA16F,
                   RealFire::GridX, RealFire::GridY, RealFire::GridZ);
-      if(realFire.sim[i].active && (realFire.dt>0 || realFire.sim[i].reset))
+      if(realFire.sim[i].active && realFire.sim[i].due)
         stepFire(cmd, i);
       }
     }
@@ -3187,7 +3218,7 @@ void Renderer::freeUnusedImages() {
     }
   if(settings.heatHaze<=0 && !heat.scene.isEmpty())
     Resources::recycle(std::move(heat.scene));
-  if(settings.realFire<1 && !fire.noise.isEmpty()) {
+  if(settings.realFire<1 && !hasRealRooms() && !fire.noise.isEmpty()) {
     Resources::recycle(std::move(fire.noise));
     fire.noiseReady = false;
     }
