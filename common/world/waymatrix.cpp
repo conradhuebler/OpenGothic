@@ -26,8 +26,7 @@ WayMatrix::WayMatrix(World &world, const zenkit::WayNet& dat)
     edges[i] = e;
     }
 
-  stk[0].reserve(256);
-  stk[1].reserve(256);
+  heap.reserve(256);
   }
 
 void WayMatrix::buildIndex() {
@@ -338,54 +337,61 @@ WayPath WayMatrix::wayTo(const WayPoint** begin, size_t beginSz, const Tempest::
     }
 
   pathGen++;
-  if(pathGen==1){
+  if(pathGen==0){
     // new cycle
     for(auto& i:wayPoints)
       i.pathGen=0;
+    pathGen = 1;
     }
 
-  std::vector<const WayPoint*> *front=&stk[0], *back=&stk[1];
-  stk[0].clear();
-  stk[1].clear();
-
+  // Shortest way from the goal to every point the walker may begin with. E. W. Dijkstra, "A note on two problems in
+  // connexion with graphs", Numerische Mathematik 1 (1959) 269-271, https://doi.org/10.1007/BF01386390
+  // A point is final when it leaves the heap; a label alone is not: a way over more, but shorter edges can follow.
+  auto longer = [](const std::pair<int32_t,const WayPoint*>& a, const std::pair<int32_t,const WayPoint*>& b) {
+    return a>b;
+    };
   end.pathLen = 0;
   end.pathGen = pathGen;
-  front->push_back(&end);
+  heap.clear();
+  heap.emplace_back(0,&end);
 
-  while(front->size()>0) {
-    bool done = true;
+  size_t open = beginSz;
+  while(!heap.empty() && open>0) {
+    std::pop_heap(heap.begin(),heap.end(),longer);
+    const auto [l0,wp] = heap.back();
+    heap.pop_back();
+    if(l0>wp->pathLen)
+      continue; // outdated entry, the point was reached on a shorter way meanwhile
+
     for(size_t i=0; i<beginSz; ++i)
-      if(begin[i]->pathGen!=pathGen) {
-        done = false;
-        break;
-        }
-    if(done)
-      break;
+      if(begin[i]==wp)
+        --open;
 
-    for(auto& wp:*front) {
-      int32_t l0 = wp->pathLen;
-
-      for(auto i:wp->connections()){
-        auto& w  = *i.point;
-        int32_t l1 = l0+i.len;
-        if(w.pathGen!=pathGen || w.pathLen>l1){
-          w.pathLen = l1;
-          w.pathGen = pathGen;
-          back->push_back(&w);
-          }
+    for(auto i:wp->connections()){
+      auto&   w  = *i.point;
+      int32_t l1 = l0+i.len;
+      if(w.pathGen!=pathGen || w.pathLen>l1){
+        w.pathLen = l1;
+        w.pathGen = pathGen;
+        heap.emplace_back(l1,&w);
+        std::push_heap(heap.begin(),heap.end(),longer);
         }
       }
-    std::swap(front,back);
-    back->clear();
     }
 
-  const WayPoint* first = begin[0];
+  const WayPoint* first = nullptr;
+  int32_t         fLen  = 0;
   for(size_t i=0; i<beginSz; ++i) {
+    if(begin[i]->pathGen!=pathGen)
+      continue; // not connected with the goal
     int32_t iLen = begin[i]->pathLen + int((exactBegin - begin[i]->position()).length());
-    int32_t fLen = first   ->pathLen + int((exactBegin - first   ->position()).length());
-    if(iLen<fLen)
+    if(first==nullptr || iLen<fLen) {
       first = begin[i];
+      fLen  = iLen;
+      }
     }
+  if(first==nullptr)
+    return WayPath();
 
   WayPath ret;
   ret.add(*first);

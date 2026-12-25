@@ -70,7 +70,8 @@ class WayMatrix final {
     mutable std::vector<FpIndex>          fpIndex;
 
     mutable uint16_t                      pathGen=0;
-    mutable std::vector<const WayPoint*>  stk[2];
+    /// open list of wayTo: (length from the goal, point), a heap with the shortest on top
+    mutable std::vector<std::pair<int32_t,const WayPoint*>> heap;
 
     void                   adjustWaypoints(std::vector<WayPoint> &wp);
     void                   calculateLadderPoints();
