@@ -67,6 +67,12 @@ void PlayerControl::onKeyPressed(KeyCodec::Action a, Tempest::KeyEvent::KeyType 
   if(w!=nullptr && w->isCutsceneLock())
     return;
 
+  // diving by key: C while swimming, as the jump key does
+  if(key==Tempest::Event::K_C && a==KeyCodec::Idle && pl!=nullptr && pl->isSwim()) {
+    pl->startDive();
+    return;
+    }
+
   if(a==KeyCodec::Map)
     scriptMapOpenAtPress = w!=nullptr && w->script().isScriptMapOpen();
 
@@ -1895,7 +1901,7 @@ void PlayerControl::implSwim(Npc& pl, uint64_t dt, float magnitude, float yaw, f
   const int       steep     = Gothic::settingsGetI("PATCHES","diveAngle");
   const float     diveAngle = -float(steep>0 ? std::clamp(steep,20,89) : 65);
 
-  if(pl.isSwim() && magnitude>0.f && !backward && aimPitch<diveAngle)
+  if(Gothic::settingsGetI("PATCHES","diveByLook")!=0 && pl.isSwim() && magnitude>0.f && !backward && aimPitch<diveAngle)
     pl.startDive();
 
   const float pitch=pl.isDive() ? aimPitch : 0.f;

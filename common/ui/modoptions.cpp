@@ -126,7 +126,7 @@ const std::vector<Page>& ModOptions::pages() {
       under("sprint", {"sprintLeftShift", P, Kind::Switch, "Sprint on left shift", "Sprinting on the left shift key, walking on the right one."}),
       under("sprint", {"sprintStrength", P, Kind::Range, "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)}),
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
-      {"diveAngle",      P, Kind::Range,  "Angle to dive",      "The hero dives when you look down steeper than this.", steps(20,85,5), " degrees"},
+      {"diveByLook",     P, Kind::Switch, "Dive by looking down", "Off: the hero dives with C or the jump key only."},
       under("waterCoast", {"waveSwim", E, Kind::Switch, "Waves carry you", "Swimming with the waves is faster; needs coastal waves (page Water)."}),
       {"smoothAnims",    P, Kind::Switch, "Smooth animations",  "Animations blend into each other instead of jumping."},
       {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},

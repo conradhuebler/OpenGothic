@@ -499,3 +499,8 @@ Nachtrag: Wer im selben Raum wie der Kamin ist, zählt bis 20 m (große Halle au
 Räumen weiter bis 10 m. **Nicht getestet.**
 
 Feuer und Rauch: am 26.12. vom Nutzer im Spiel gesehen („viel besser“).
+
+## Tauchen per Taste
+
+Beim Schwimmen taucht man mit C oder der Sprungtaste. Der steile Blick nach unten taucht nur noch, wenn
+`[PATCHES] diveByLook=1` („Tauchen durch Blick“, Bewegung) gesetzt ist. **Nicht getestet.**

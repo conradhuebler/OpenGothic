@@ -80,6 +80,7 @@ const QVector<Default>& Options::patches() {
 const QVector<Default>& Options::values() {
   static const QVector<Default> ret = {
     {"diveAngle",            65      },
+    {"diveByLook",           0       },
     {"sprintStrength",       40      },
     {"logColor",             "FFC040"},
     {"bloomStrength",        30      },
@@ -227,7 +228,7 @@ const QVector<Page>& Options::pages() {
         {"sprintLeftShift", Kind::Switch, T("Sprinten auf links Umschalt"), T("Sprinten auf der linken Umschalttaste, Gehen auf der rechten."), "sprint"},
         {"sprintStrength", Kind::Range,  T("Nötige Stärke"), T("So viel Stärke braucht der Held zum Sprinten."), "sprint", steps(0,200,10)},
         {"smoothCollision",Kind::Switch,T("An Kanten abrollen"), T("Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.")},
-        {"diveAngle", Kind::Range,  T("Winkel zum Tauchen"), T("Der Held taucht, wenn der Blick steiler nach unten geht."), nullptr, steps(20,85,5), T("°")},
+        {"diveByLook", Kind::Switch, T("Tauchen durch Blick"), T("Aus: Getaucht wird nur mit C oder der Sprungtaste.")},
         {"waveSwim",  Kind::Switch, T("Wellen tragen"), T("Mit den Wellen schwimmt man schneller; braucht die Küstenwellen."), "waterCoast"},
         {"smoothAnims",    Kind::Switch, T("Weiche Animationen"), T("Animationen gehen weich ineinander über, statt zu springen.")},
         {"footIk",         Kind::Switch, T("Füße auf dem Boden"), T("Füße stehen auf Treppen und Hängen, statt zu schweben.")},

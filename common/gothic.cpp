@@ -286,6 +286,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "giMethod", -1);
   defaults->set("ENGINE", "rtShadows", 0);
   defaults->set("PATCHES", "diveAngle",       65);
+  defaults->set("PATCHES", "diveByLook",       0);
   defaults->set("PATCHES", "logColor",        "FFC040");
   defaults->set("PATCHES", "bloom",           0);
   defaults->set("PATCHES", "bloomStrength",   30);
