@@ -23,6 +23,9 @@ const float FlameFire   = 2.0;
 #ifndef FlameSmoke
 #define FlameSmoke 0.22
 #endif
+#ifndef FlameSmokeDense
+#define FlameSmokeDense 0.24
+#endif
 #ifndef FlameStir
 #define FlameStir 0.45
 #endif
@@ -50,7 +53,7 @@ vec4 flameField(const FireInstance f, vec3 p, vec2 drift, float soft, float time
   const float H = f.height + f.lean.y;
   const float R = f.radius;
   const float h = p.y/H;
-  if(h<-0.08 || h>1.5)
+  if(h<-0.08 || h>(f.smoke>0.0 && f.kind>0.5 ? FireSmokeTop : 1.5))
     return vec4(0.0);
   const float hc = max(h, 0.0);
   p.xz -= drift;
@@ -95,7 +98,9 @@ vec4 flameField(const FireInstance f, vec3 p, vec2 drift, float soft, float time
   // wrinkles that travel up and push sideways
   const vec4 w1 = flameNoise4(q*0.42 + vec3(0.0, 0.0, time*0.21));
   const vec4 w2 = flameNoise4(q*1.05 + vec3(17.0, time*0.4, 5.0));
-  p.xz += ((w1.xy - 0.5)*(0.25 + 1.55*hc) + (w2.xy - 0.5)*(0.10 + 0.50*hc))*R;
+  // (above the flame the smoke keeps the sway of the tips: wider, it would be a veil and no column)
+  const float hs = min(hc, 1.15);
+  p.xz += ((w1.xy - 0.5)*(0.25 + 1.55*hs) + (w2.xy - 0.5)*(0.10 + 0.50*hs))*R;
 
   // the flame breathes: rings of thick and thin run up
   const float puffHz = wide ? 2.6 : 4.3;
@@ -145,8 +150,15 @@ vec4 flameField(const FireInstance f, vec3 p, vec2 drift, float soft, float time
   // Smoke: where the flame ends the soot stops glowing but is still there. A veil over the tips that thins out
   // upwards, torn by the same wrinkles, so that the flame has no upper edge against the smoke of the game
   const float above = smoothstep(-(0.25 + 0.45*hc), 0.0, s)*(1.0 - smoothstep(0.0, edge, s));
-  const float soot  = above*smoothstep(0.3, 0.75, hc)*(1.0 - smoothstep(0.95, 1.4, hc))*(1.0 - smoothstep(0.7, 1.2, r))*
-                      clamp(0.2 + 1.6*e1.b*e2.b, 0.0, 1.0);
+  float soot  = above*smoothstep(0.3, 0.75, hc)*(1.0 - smoothstep(0.95, 1.4, hc))*(1.0 - smoothstep(0.7, 1.2, r))*
+                clamp(0.2 + 1.6*e1.b*e2.b, 0.0, 1.0);
+  // Where the game has smoke over the fire, its pictures give way and the smoke is part of the flame: a column that
+  // starts in the tips, rises with the same wrinkles and thins out, so that fire and smoke are one thing
+  if(f.smoke>0.0) {
+    const float column = (1.0 - smoothstep(0.25, 0.95, r))*smoothstep(0.35, 0.9, hc)*(1.0 - smoothstep(0.95, FireSmokeTop - 0.05, hc));
+    const float torn   = smoothstep(0.24, 0.58, e1.b*(0.45 + e2.b) + 0.25*(w1.b - 0.5));
+    soot = max(soot, f.smoke*column*torn*(1.0 - smoothstep(0.0, edge, s)));
+    }
   if(dens<=0.0)
     return vec4(0.0, 0.0, 0.0, soot);
   // hot inside, cooler to the tips and where a pocket has torn off
@@ -168,7 +180,7 @@ vec4 flameGlow(const FireInstance f, vec4 v) {
   c += vec3(0.05, 0.16, 0.6)*v.z*0.7;
   // soot holds light back where it glows; the gas at the foot and the cool tips are clear
   // the smoke only dims what is behind it, and shows a little of the glow below
-  return vec4(c*v.x + vec3(0.030, 0.012, 0.004)*v.w, v.x*0.5*smoothstep(0.15, 0.6, v.y) + FlameSmoke*v.w);
+  return vec4(c*v.x + vec3(0.030, 0.012, 0.004)*v.w, v.x*0.5*smoothstep(0.15, 0.6, v.y) + (f.smoke>0.0 ? FlameSmokeDense : FlameSmoke)*v.w);
   }
 
 // Walks the ray from t0 to t1 (cm from `cam` along `dir`) through flame f. rgb: light to be added,

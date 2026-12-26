@@ -46,6 +46,7 @@ class PfxObjects final {
       Candle,
       Torch,
       Fire,
+      Smoke,  // over a torch or fire: no flame, but RealFire draws it with the flame below
       };
     struct Flame {
       Tempest::Vec3 pos;                 // of the emitter

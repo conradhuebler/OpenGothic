@@ -371,10 +371,14 @@ Wolken ohne Zungen. Die Flamme ist seitdem neu gebaut (`shader/fire/flame.glsl`)
   als Weiß: die Tonwertkurve des Spiels macht daraus Gelb bis Gelbweiß, wie eine Kamera, und das Bloom bekommt sein
   Licht. Am Fuß von Fackel und Kerze ein schwacher blauer Saum, über dem Brennstoff ein weicher Ansatz.
 - **Übergang nach oben und zum Rauch:** Wo die Flamme endet, glüht der Ruß nicht mehr, ist aber noch da: ein dünner
-  Schleier über den Spitzen, der das Dahinterliegende leicht abdunkelt, nach oben ausdünnt und von denselben Falten
-  zerrissen wird. Der Rauch des Spiels (`FIRE_SMOKE`) bleibt, wie er ist. Zum Rand des Quaders, durch den der Strahl
-  läuft, dünnt alles aus; die Flamme hat dort keine Kante. Der Rand des Gases ist mindestens einen Schritt breit und
-  die Schritte sind von Bildpunkt zu Bildpunkt nur um einen Teil versetzt: so bleibt aus der Nähe kein Streifenmuster.
+  Schleier über den Spitzen, der das Dahinterliegende leicht abdunkelt und nach oben ausdünnt. Hat das Spiel über dem
+  Feuer eigenen Rauch (`FIRE_SMOKE`, `TORCH_SMOKE`), weichen dessen Bilder wie die der Flamme, und der Rauch wird als
+  Teil der Flamme gezeichnet: eine schmale Säule, die in den Spitzen beginnt, mit denselben Falten aufsteigt und bis
+  zum 2,3-Fachen der Flammenhöhe ausläuft. Anlass (26.12.2026, Leuchtturm): vor hellem Himmel stand der Rauch des
+  Spiels als grauer Fleck getrennt über der Flamme, scheinbar mit harter Unterkante. Die Kante war der Horizont:
+  dunkler Rauch und blasse Flammenspitzen sieht man vor dem hellen Himmel, vor dem dunkleren Meer nicht. Zum Rand des
+  Quaders, durch den der Strahl läuft, dünnt alles aus. Der Rand des Gases ist mindestens einen Schritt breit und die
+  Schritte sind von Bildpunkt zu Bildpunkt nur um einen Teil versetzt: so bleibt aus der Nähe kein Streifenmuster.
 - **Arten:** Fackel (zerrissene Zunge), Feuer aus Holz (breiter Fuß, mehrere wandernde Zungen; das sind Lagerfeuer und
   Herdfeuer, sie haben dieselben Effekte), Kerze (ruhiger Tropfen mit dunklem Docht und blauem Fuß, der leicht schwankt).
 - **Wind und Bewegung (1):** Die Flamme neigt sich nach einer Regel mit dem Wind des Wetters und gegen die eigene
@@ -413,6 +417,9 @@ Wolken ohne Zungen. Die Flamme ist seitdem neu gebaut (`shader/fire/flame.glsl`)
   Einzelbild und als Folge aufeinanderfolgender Bilder (0,05 s Spielzeit); kein Absturz. Bilder unter
   `fire-shots/v2/` beim Spiel.
 - Flammen durch Fenster: fallengelassene Fackel von innen, Kerze von außen, je vorher und nachher.
+- 26.12.2026, Feuerschale auf dem Leuchtturm bei Tag und Abend, Lagerfeuer und Fackel bei Nacht und Tag, Stufe 1 und
+  2: kein grauer Fleck, kein Streifenmuster in den Bildern. Sechs Ladevorgänge zu 75 s allein auf der Grafikkarte,
+  Stufe 1 und 2, ohne Hänger (siehe Commit).
 
 **Nicht geprüft:** im Spiel mit Laufen und Rennen (der Test dreht und versetzt den Helden ohne Laufanimation), Wind und
 Sturm im Spiel (nur im Prüfstand), Tageslicht, Regen, Ausgehen der Feuer bei `fireRadius`, Speichern und Laden mit
