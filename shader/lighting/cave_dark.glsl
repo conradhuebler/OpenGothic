@@ -29,10 +29,12 @@ vec3 caveDarken(vec3 color, vec3 albedo, vec3 norm, float ao) {
   float cover = caveUnder(pos);
   for(int i=0; i<8; ++i) {
     const float a = float(i)*0.785398;
-    const float r = (i&1)==0 ? 250.0 : 550.0;
+    const float r = (i&1)==0 ? 400.0 : 900.0;
     cover += caveUnder(pos + vec3(cos(a), 0, sin(a))*r);
     }
   cover /= 9.0;
+  // daylight reaches some way in: a place with open sky in part of its surroundings keeps most of it
+  cover = smoothstep(0.2, 1.0, cover);
 
   const float keep = 1.0 - scene.caveDark*cover;
   const vec3  least = ambientLeast(albedo, norm, ao);

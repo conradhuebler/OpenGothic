@@ -506,3 +506,5 @@ Beim Schwimmen taucht man mit C oder der Sprungtaste. Der steile Blick nach unte
 `[PATCHES] diveByLook=1` („Tauchen durch Blick“, Bewegung) gesetzt ist. **Nicht getestet.**
 
 Nachtrag: `lampsAtNight` gilt auch für feste Fackeln im Freien; unter Dach und Fels brennen sie weiter. **Nicht getestet.**
+
+Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter weiter hinein. **Nicht getestet.**
