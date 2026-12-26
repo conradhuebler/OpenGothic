@@ -650,7 +650,8 @@ void Npc::rescueFromVoid() {
 // party does follow from anywhere
 bool Npc::isPursuitOutOfRange(const Npc& to) const {
   const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
-  return !isPlayer() && to.isPlayer() && processPolicy()==NpcProcessPolicy::AiFar2 && hnpc->aivar[AIV_PARTYMEMBER]==0;
+  // 50 m: where Gothic takes a person out of the world (SPAWN_REMOVERANGE of its SystemPack.ini)
+  return !isPlayer() && to.isPlayer() && qDistTo(to)>5000.f*5000.f && hnpc->aivar[AIV_PARTYMEMBER]==0;
   }
 
 // He gives up and, as in Gothic when the hero leaves him behind, is found at the place of his routine again. Only while

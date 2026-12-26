@@ -614,3 +614,5 @@ Haltung wechselt erst, wenn die Absprung-Animation vorbei ist; bei sehr niedrige
 Sprung. Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem Testprogramm mit der Welt von Velaya geprüft, das
 Aussehen **nicht, und nichts von einem Menschen getestet**.
 
+
+Die Grenze für beides ist jetzt 50 m wie `SPAWN_REMOVERANGE` in Gothics `SystemPack.ini` (vorher 60 m).

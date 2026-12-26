@@ -60,7 +60,9 @@ bool Npc::isSeenByPlayer(const Vec3& feet) const {
 bool Npc::implFarRoutine() {
   constexpr uint64_t wait    = 3000;  // ms, then as soon as nobody looks
   constexpr uint64_t waitMax = 20000; // ms, then in any case
-  if(isPlayer() || processPolicy()!=NpcProcessPolicy::AiFar2 || go2.flag!=GT_Way || go2.wp==nullptr ||
+  // 50 m: where Gothic takes a person out of the world (SPAWN_REMOVERANGE of its SystemPack.ini)
+  const Npc* hero = owner.player();
+  if(isPlayer() || hero==nullptr || qDistTo(*hero)<=5000.f*5000.f || go2.flag!=GT_Way || go2.wp==nullptr ||
      currentTarget!=nullptr || routines.empty())
     return false;
   const WayPoint* to = wayPath.size()>0 ? wayPath.last() : go2.wp;
