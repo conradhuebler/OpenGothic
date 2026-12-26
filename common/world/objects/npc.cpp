@@ -1,5 +1,6 @@
 #include "utils/uitext.h"
 #include "graphics/worldview.h"
+#include "graphics/dynamic/frustrum.h"
 #include "npc.h"
 #include "utils/feedback.h"
 
@@ -644,6 +645,33 @@ void Npc::rescueFromVoid() {
   wayPath.clear();
   }
 
+// Gothic runs the states of the people around the hero only: an AI_GotoNpc to him cannot start, or go on, from far
+// away. Here they all run, and whoever wants to talk to him would follow him across the world (Velaya's Irrer). His
+// party does follow from anywhere
+bool Npc::isPursuitOutOfRange(const Npc& to) const {
+  const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  return !isPlayer() && to.isPlayer() && processPolicy()==NpcProcessPolicy::AiFar2 && hnpc->aivar[AIV_PARTYMEMBER]==0;
+  }
+
+// He gives up and, as in Gothic when the hero leaves him behind, is found at the place of his routine again. Only while
+// nobody looks
+void Npc::endFarPursuit() {
+  clearGoTo();
+  wayPath.clear();
+  const WayPoint* at = routines.empty() ? nullptr : currentTaPoint();
+  if(at==nullptr || isDown() || interactive()!=nullptr || (at->position()-position()).quadLength()<FarPursuit*FarPursuit)
+    return;
+  if(auto camera = Gothic::inst().camera()) {
+    Frustrum view;
+    view.make(camera->viewProj(),1,1);
+    if(view.width>0 && (view.testPoint(centerPosition(),300.f) || view.testPoint(at->position(),300.f)))
+      return;
+    }
+  Log::i("[",displayName().data(),"] has lost the hero, he is back at ",at->name);
+  placeAt(at->position());
+  setDirection(at->direction());
+  }
+
 // Cheap test for a character that ought to be on screen but cannot be drawn where he is; nullptr if nothing is wrong
 const char* Npc::drawTrouble() const {
   if(visual.visualSkeleton()==nullptr)
@@ -775,7 +803,15 @@ bool Npc::isPlayer() const {
 bool Npc::startClimb(JumpStatus jump) {
   setPosition(physic.position());
   visual.setAnimRotate(*this,0);
-  return mvAlgo.startClimb(jump);
+  const Vec3 pos0 = position();
+  if(jump.back>0.f) {
+    const float rot = rotationRad();
+    setPosition(pos0 - Vec3(std::cos(rot),0,std::sin(rot))*jump.back);
+    }
+  if(mvAlgo.startClimb(jump))
+    return true;
+  setPosition(pos0);
+  return false;
   }
 
 void Npc::checkHealth(bool allowUnconscious, HitSound sndMask) {
@@ -2660,6 +2696,10 @@ void Npc::commitDamage() {
     owner.detectNpc(position(),dist,[&](Npc& n) {
       if(&n==this || &n==currentTarget || n.isDown() || !fghAlgo.isInFocusAngle(*this,n,90.f))
         return;
+      // ghosts (NPC_FLAG_GHOST) stand for what once was, as in Velaya's battle: a sweep passes them by unless
+      // they come for the hero
+      if(n.target()!=this && (uint32_t(n.handle().flags) & 4u)!=0)
+        return;
       if(n.target()==this || owner.script().personAttitude(*this,n)==ATT_HOSTILE)
         splash.push_back(&n);
       });
@@ -2842,6 +2882,9 @@ bool Npc::leavesInPeace(Npc& animal) {
     return false;
   const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
   if(handle().aivar[AIV_PARTYMEMBER]!=0)
+    return false;
+  // only hunting is meant: ghosts (NPC_FLAG_GHOST) and orcs are foes to fight, whatever they are called
+  if(((uint32_t(handle().flags) | uint32_t(animal.handle().flags)) & 4u)!=0 || animal.guild()>GIL_SEPERATOR_ORC)
     return false;
   const Npc* prey = animal.currentTarget;
   if(prey!=nullptr && (prey==this || prey->isPlayer() || prey->isHuman()))
@@ -3160,6 +3203,9 @@ void Npc::tick(uint64_t dt) {
     if(implAttack(dt))
       return;
 
+    if(go2.flag==GT_Way && go2.npc!=nullptr && isPursuitOutOfRange(*go2.npc))
+      endFarPursuit();
+
     if(implGoTo(dt)) {
       if(go2.flag==GT_Flee)
         implAiTick(dt);
@@ -3253,6 +3299,10 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       break;
       }
     case AI_GoToNpc:
+      if(act.target!=nullptr && isPursuitOutOfRange(*act.target)) {
+        endFarPursuit();
+        break;
+        }
       if(!setInteraction(nullptr)) {
         queue.pushFront(std::move(act));
         break;
@@ -5028,6 +5078,11 @@ bool Npc::swingSwordR() {
   return doAttack(Anim::AttackR,BS_HIT);
   }
 
+uint64_t Npc::attackWait(int side, bool& inChain) {
+  const auto anim = side<0 ? Anim::AttackL : (side>0 ? Anim::AttackR : Anim::Attack);
+  return visual.attackWait(*this,anim,weaponState(),walkMode(),inChain);
+  }
+
 bool Npc::blockSword() {
   auto active=invent.activeWeapon();
   if(active==nullptr)
@@ -5670,7 +5725,46 @@ bool Npc::isWalledIn(float dist) {
   return true;
   }
 
+// Under an overhang (the cornices of the monastery of Velaya) the way straight up to the ledge is blocked, although
+// the ledge is in reach from a short step further back: the hero takes off from there
 Npc::JumpStatus Npc::tryJump() {
+  const Vec3 pos0     = physic.position();
+  bool       overhang = false;
+  JumpStatus ret      = implTryJump(pos0,overhang);
+  if(!overhang || !isPlayer() || mvAlgo.isJumpUp())
+    return ret;
+
+  const float rot  = rotationRad();
+  const Vec3  fwd  = Vec3(std::cos(rot),0,std::sin(rot));
+  const float step = float(owner.script().guildVal().step_height[guild()]);
+  auto&       dyn  = *owner.physic();
+  const float top  = dyn.landRay(pos0 + fwd*MoveAlgo::climbMove + Vec3(0,float(owner.script().guildVal().jumpup_height[guild()]
+                                 + owner.script().guildVal().jumplow_height[guild()]),0)).v.y;
+  for(float back=10; back<=50; back+=10) {
+    const Vec3 pos = pos0 - fwd*back;
+    DynamicWorld::CollisionTest info;
+    if(!physic.testMove(pos,pos0,info))
+      break;
+    // there has to be a floor to take off from
+    const auto floor = dyn.landRay(pos + Vec3(0,step,0), 2.f*step);
+    if(!floor.hasCol)
+      break;
+    bool       blocked = false;
+    JumpStatus jump    = implTryJump(pos,blocked);
+    if(blocked || jump.noClimb || jump.anim==Anim::Jump || jump.anim==Anim::Idle)
+      continue;
+    // the same ledge, not another one further down or up
+    const auto ledge = dyn.landRay(pos + fwd*MoveAlgo::climbMove + Vec3(0,float(owner.script().guildVal().jumpup_height[guild()]
+                                   + owner.script().guildVal().jumplow_height[guild()]),0));
+    if(std::fabs(ledge.v.y-top)>30.f)
+      continue;
+    jump.back = back;
+    return jump;
+    }
+  return ret;
+  }
+
+Npc::JumpStatus Npc::implTryJump(const Vec3& pos0, bool& overhang) {
   float len = MoveAlgo::climbMove;
   float rot = rotationRad();
   float s   = std::sin(rot), c = std::cos(rot);
@@ -5688,8 +5782,6 @@ Npc::JumpStatus Npc::tryJump() {
   const float jumpLow = float(g.jumplow_height[gl]);
   const float jumpMid = float(g.jumpmid_height[gl]);
   const float jumpUp  = float(g.jumpup_height[gl]);
-
-  auto pos0 = physic.position();
 
   JumpStatus ret;
   DynamicWorld::CollisionTest info;
@@ -5715,7 +5807,8 @@ Npc::JumpStatus Npc::tryJump() {
     return ret;
     }
 
-  if(!physic.testMove(pos1,pos0,info) ||
+  overhang = !physic.testMove(pos1,pos0,info);
+  if(overhang ||
      !physic.testMove(pos2,pos1,info)) {
     // check approximate path of climb failed
     ret.anim    = Anim::JumpUp;

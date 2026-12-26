@@ -83,8 +83,11 @@ class Pose final {
     uint64_t           animationTotalTime() const;
     uint64_t           atkTotalTime() const;
 
-    auto               continueCombo(const AnimationSolver &solver, const Animation::Sequence *sq, BodyState bs, uint64_t tickCount) -> const Animation::Sequence*;
+    auto               continueCombo(const AnimationSolver &solver, const Animation::Sequence *sq, BodyState bs, uint64_t tickCount,
+                                     bool restartSingle=false) -> const Animation::Sequence*;
     uint16_t           comboLength() const;
+    // Milliseconds until a swing is taken (0: now); inChain if a combo window decides it
+    uint64_t           attackWait(const Animation::Sequence *sq, uint64_t tickCount, bool& inChain) const;
 
     float              translateY() const { return trY; }
     auto               rootNode() const -> const Tempest::Matrix4x4;

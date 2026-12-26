@@ -3752,6 +3752,10 @@ void GameScript::ai_startstate(std::shared_ptr<zenkit::INpc> selfRef, int func, 
     Npc*  oth = findNpc(vm.global_other());
     Npc*  vic = findNpc(vm.global_victim());
     auto& st  = aiState(size_t(func));
+    // B_Attack from the loop of a routine state has no 'other': the attack state would start without one, and its
+    // B_ValidateOther then sets the target to nothing (the ghosts of the battle in Velaya, ZS_ATTACK_ORK_01)
+    if(oth==nullptr && (st.funcIni==ZS_Attack || st.funcIni==ZS_MM_Attack))
+      oth = self->target();
     self->aiPush(AiQueue::aiStartState(st.funcIni,state,oth,vic,wp));
     }
   }

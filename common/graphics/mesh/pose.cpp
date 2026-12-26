@@ -4,6 +4,7 @@
 
 #include "utils/string_frm.h"
 #include "world/objects/npc.h"
+#include "utils/attackbuffer.h"
 #include "world/world.h"
 #include "game/serialize.h"
 #include "skeleton.h"
@@ -263,6 +264,9 @@ bool Pose::implStartAnim(const AnimationSolver& solver, const Animation::Sequenc
         tr = solver.solveFrm(tansition);
         bs = tr ? i.bs : bs;
         }
+      // a swing that starts anew does not inherit the chain (broken or counted) of an earlier one
+      if(!sq->data->defWindow.empty())
+        combo = ComboState();
       onRemoveLayer(i);
       i.seq      = tr ? tr : sq;
       i.sAnim    = tickCount;
@@ -822,7 +826,7 @@ uint64_t Pose::atkTotalTime() const {
   }
 
 const Animation::Sequence* Pose::continueCombo(const AnimationSolver &solver, const Animation::Sequence *sq,
-                                               BodyState bs, uint64_t tickCount) {
+                                               BodyState bs, uint64_t tickCount, bool restartSingle) {
   tickCount = modelTime(tickCount);
   if(sq==nullptr)
     return nullptr;
@@ -871,6 +875,17 @@ const Animation::Sequence* Pose::continueCombo(const AnimationSolver &solver, co
   if(combo.isBreak())
     return nullptr;
 
+  // The hero only: a single swing (to the side) has no next step, the window starts it again instead of
+  // cutting it off. NPCs keep the old behaviour
+  if(restartSingle && prev->seq->name==sq->name && size_t(combo.len())+1>=d.defHitEnd.size()) {
+    prev->sAnim  = tickCount;
+    prev->sBlend = 0;
+    prev->bs     = bs;
+    needToUpdate = true;
+    combo        = ComboState();
+    return sq;
+    }
+
   if(prev->seq->name!=sq->name) {
     implStartAnim(solver,sq,prev->comb,bs,Pose::Force,tickCount);
     combo = ComboState();
@@ -881,6 +896,24 @@ const Animation::Sequence* Pose::continueCombo(const AnimationSolver &solver, co
     prev->sAnim = tickCount - d.defHitEnd[combo.len()];
   combo.incLen();
   return prev->seq;
+  }
+
+uint64_t Pose::attackWait(const Animation::Sequence *sq, uint64_t tickCount, bool& inChain) const {
+  tickCount = modelTime(tickCount);
+  inChain   = false;
+  if(sq==nullptr)
+    return 0;
+  for(auto& i:lay)
+    if(i.seq->layer==sq->layer) {
+      auto& d = *i.seq->data;
+      if(!d.defHitEnd.empty() && sq->data->defHitEnd.empty())
+        return 0; // hit -> block
+      const ComboTiming::Running r = {d.defWindow, d.defHitEnd, uint64_t(i.seq->totalTime()),
+                                      i.seq->animCls==Animation::Transition};
+      inChain = !d.defWindow.empty() && !d.defHitEnd.empty();
+      return worldDuration(ComboTiming::wait(r,i.seq->name==sq->name,combo.len(),combo.isBreak(),tickCount-i.sAnim));
+      }
+  return 0;
   }
 
 uint16_t Pose::comboLength() const {

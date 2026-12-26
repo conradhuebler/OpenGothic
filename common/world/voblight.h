@@ -25,6 +25,7 @@ class VobLight : public Vob {
     float             range    = 0;
     bool              isStatic = false;
     bool              isFire   = false;
+    bool                      carried = false; // part of an item, such as a torch
     bool                      seenFlame = false; // a flame one sees burns there: no lens flare on top of it
     bool              hasGlow  = false;
     Tempest::Vec3     toFlame;          // from the vob to where its light is drawn, see setHost

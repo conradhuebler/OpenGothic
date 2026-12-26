@@ -662,6 +662,7 @@ void MainWindow::mouseDownEvent(MouseEvent &event) {
     mouseP[event.button]=true;
   auto act     = keycodec.tr(event);
   auto mapping = keycodec.mapping(event);
+  flushReleases(releaseLatch.take(uint8_t(act)));
   player.onKeyPressed(act,KeyEvent::K_NoKey,mapping);
   if(event.button==Event::ButtonRight && Gothic::settingsGetI("PATCHES","quickLootMouse")!=0 &&
      !rootMenu.isActive() && !inventory.isActive() && !dialogs.isActive())
@@ -672,7 +673,7 @@ void MainWindow::mouseUpEvent(MouseEvent &event) {
   dmaKeyUp(KeyCodec::keyToScanCode(event.button));
   auto act     = keycodec.tr(event);
   auto mapping = keycodec.mapping(event);
-  player.onKeyReleased(act,mapping);
+  releaseLatch.add({0x10000u+uint32_t(event.button),uint8_t(act),uint8_t(mapping)});
   if(event.button<sizeof(mouseP))
     mouseP[event.button]=false;
   }
@@ -1245,6 +1246,12 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
     event.accept();
     return;
     }
+  // auto repeat: the key is still held, nothing is pressed anew
+  if(event.key!=Event::K_NoKey && releaseLatch.cancel(uint32_t(event.key),uint8_t(act))) {
+    event.accept();
+    return;
+    }
+  flushReleases(releaseLatch.take(uint8_t(act)));
   if(event.key==Event::K_G)
     player.quickLoot();
   if(event.key==Event::K_R && (event.modifier & Event::M_Ctrl) && (event.modifier & Event::M_Alt) && PatchHud::resetDeaths()) {
@@ -1397,7 +1404,12 @@ void MainWindow::keyUpEvent(KeyEvent &event) {
       }
     clearInput();
     }
-  player.onKeyReleased(act, mapping);
+  releaseLatch.add({uint32_t(event.key),uint8_t(act),uint8_t(mapping)});
+  }
+
+void MainWindow::flushReleases(const std::vector<ReleaseLatch::Release>& releases) {
+  for(auto& r:releases)
+    player.onKeyReleased(KeyCodec::Action(r.action),KeyCodec::Mapping(r.mapping));
   }
 
 void MainWindow::focusEvent(FocusEvent &event) {
@@ -1923,10 +1935,13 @@ uint64_t MainWindow::tick() {
     }
 
   video.tick();
-  if(video.isActive())
+  if(video.isActive()) {
+    flushReleases();
     return 0;
+    }
 
   if(Gothic::inst().isPause()) {
+    flushReleases();
     return 0;
     }
 
@@ -1963,6 +1978,7 @@ uint64_t MainWindow::tick() {
     }
   tickMouse(dt);
   player.tickMove(dt);
+  flushReleases();
 #if defined(__MOBILE_PLATFORM__)
   // A quick gesture tap must survive one simulation tick before releasing the action.
   if(touchTapRelease) {

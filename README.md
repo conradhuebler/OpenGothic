@@ -114,13 +114,23 @@ Much of it is checked in test runs only, not in long play.
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
-- **Remembered attacks:** a strike pressed while staggered, parrying or stepping back follows right after instead of
-  being lost (`attackBuffer`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
+- **Attack input:** short taps and attacks pressed while a movement key is held are no longer lost, a held key counts
+  as one press. A strike pressed shortly before the combo window, or while staggered, parrying, drawing or stopping,
+  follows as soon as possible (`attackBuffer`, on; AI-written, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
 - **Melee reach:** the hero's blows reach 30 cm further than the distance rule alone, so that a flinching target is
   less often just out of reach for the next blow (`meleeReach`; [docs/comfort.md](docs/comfort.md#hiebweite-meleereach-30-cm)).
 - **Character movement:** eased transitions, feet on slopes and stairs, leaning into turns and starts, heads turning to
   speakers and the hero, drawn only, gameplay unchanged (`smoothAnims`, `footIk`, `moveLean`, `lookAtPeople`, on; checked
   by scripted runs, not tested by a person, [docs/animation.md](docs/animation.md)).
+- **No walking up trees and boulders:** the slope limit now holds on placed objects too; walking backwards the hero
+  went up tree trunks (checked by a harness, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#keine-b%C3%A4ume-und-felsen-mehr-hochlaufen-)).
+- **Climbing under an overhang:** where a cornice blocked the way straight up, the hero now takes off from a short step
+  back (checked by a harness, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#klettern-unter-einem-vorsprung-)).
+- **Events of combined animations:** mining ore is heard and sparks again (checked without the game window, not tested
+  by a person, [docs/animation.md](docs/animation.md#ger%C3%A4usche-und-funken-beim-erzhacken-anicomb-)).
 - **Ways of characters:** the way net now gives the shortest way. Optional: cut corners where the straight walk is free
   (`pathShortcuts`, off) and move characters ahead on long ways that nobody sees (`skipUnseenWalk`, off); scripted runs
   only, not tested by a person ([docs/comfort.md](docs/comfort.md#ecken-abk%C3%BCrzen-pathshortcuts-aus-)).

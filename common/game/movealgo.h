@@ -26,6 +26,7 @@ class MoveAlgo final {
       AnimationSolver::Anim anim    = AnimationSolver::Anim::Jump;
       float                 height  = 0;
       bool                  noClimb = false;
+      float                 back    = 0; // step back before the take-off, see Npc::tryJump
       };
 
     enum MvFlags {
@@ -144,6 +145,7 @@ class MoveAlgo final {
     void    onGravityFailed(const DynamicWorld::CollisionTest& info, uint64_t dt);
 
     float   stepHeight()  const;
+    bool    isSteepObject(const Tempest::Vec3& pos, const Tempest::Vec3& dp) const;
     bool    hasHeadroom(const Tempest::Vec3& pos, float lift) const;
     float   slideAngle()  const;
     float   slideAngle2() const;

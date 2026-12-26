@@ -502,6 +502,16 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
     return false;
     }
 
+  // Objects give no normal to slide on, so the slope limit of the landscape never held on them: with small steps,
+  // walking backwards most of all, the hero went up tree trunks and boulders
+  if(npc.isPlayer() && gValid && !grav && !dead && isSteepObject(pos,dp)) {
+    npc.setPosition(pos0);
+    info.normal  = cache.surfaceNormal;
+    info.preFall = false;
+    onMoveFailed(dp,info,dt);
+    return false;
+    }
+
   if(!dead && testSlide(pos,normal,info)) {
     if(state==InWater || state==Swim) {
       npc.setPosition(pos0);
@@ -706,6 +716,25 @@ bool MoveAlgo::testSlide(const Tempest::Vec3& pos, const Tempest::Vec3& norm, Dy
   if(!npc.testMove(pos+slide*gravity*0.15f))
     return false;
   return true;
+  }
+
+// The ground under pos rises on a vob that is steeper than the hero can walk, and goes on rising ahead. The second
+// look keeps stairs walkable: behind the edge of a step comes the flat tread
+bool MoveAlgo::isSteepObject(const Tempest::Vec3& pos, const Tempest::Vec3& dp) const {
+  static const float look = 20;
+
+  rayMain(pos);
+  // only the ground of the landscape has a normal
+  if(!cache.hasCol || cache.n!=Tempest::Vec3() || cache.v.y<=pos.y+0.5f)
+    return false;
+  const float slideBegin = std::min(slideAngle(), 1.f);
+  const float len        = std::sqrt(dp.x*dp.x + dp.z*dp.z);
+  if(len<=0.f || std::fabs(cache.surfaceNormal.y)>=slideBegin)
+    return false;
+  const float threshold = npc.physic.groundOffset() + 1.f;
+  const auto  from      = Tempest::Vec3(pos.x+dp.x*look/len, cache.v.y+threshold, pos.z+dp.z*look/len);
+  const auto  ahead     = npc.world().physic()->landRay(from,threshold+100);
+  return ahead.hasCol && ahead.v.y>cache.v.y && std::fabs(ahead.surfaceNormal.y)<slideBegin;
   }
 
 bool MoveAlgo::hasHeadroom(const Tempest::Vec3& pos, float lift) const {
@@ -1084,6 +1113,8 @@ bool MoveAlgo::canStepTo(const Tempest::Vec3& pos, const Tempest::Vec3& dp, bool
     const float water = waterRay(pos);
     return !rolling || ground+waterDepthChest()<water;
     }
+  if(isSteepObject(pos,dp))
+    return false;
   DynamicWorld::CollisionTest tmp;
   if(testSlide(pos,norm,tmp) && (rolling || Tempest::Vec3::dotProduct(norm,dp)<0.45f))
     return false;

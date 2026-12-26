@@ -90,6 +90,12 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   (`AI_Teleport`, Tagesablauf, Befreien Festhängender) den Fall, und wer 200 m tief gefallen ist, kommt an seinen
   Wegpunkt zurück (`log.txt`: „fell out of the world“). Auch alte Spielstände werden so geheilt. Warum er das erste Mal
   durchfiel, ist offen. **Nicht getestet.**
+- Seit dem Fall-Fix tauchte der „Irre“ dauernd auf (gemeldet 26.12.). **Ursache:** Sein Tagesablauf (`ZS_IRRER`) schickt
+  ihn, sobald er einmal bei seinem Wegpunkt war, mit `AI_GotoNpc` zum Helden, ohne Entfernungsgrenze. Die Mod verlässt
+  sich darauf, dass Gothic solche Abläufe nur in der Nähe des Helden ausführt; hier folgte er ihm durch die ganze Welt.
+  Jetzt gibt jeder, der nicht zur Gruppe gehört, das Hingehen auf, wenn der Held mehr als 60 m weg ist, und steht
+  wieder am Ort seines Tagesablaufs, sobald niemand hinsieht (`log.txt`: „has lost the hero“). Der Abstand des Originals
+  (etwa 50 m) ist nicht nachgeprüft. **Nicht getestet.**
 - Wache am Marktplatz fehlte, nur ein gelblicher Lichtfleck (Bildschirmfoto 26.12., 00:46). **Nicht nachgestellt.**
   In den Spielständen davor und danach stehen alle Wachen an richtigen Plätzen; die Wache mit `FP_STAND_GUARDING_MARKT_01`
   geht eine Streife zwischen `NW_CITY_MERCHANT_PATH_36` und `_27`. Für das nächste Mal schreibt `log.txt` einmal je
@@ -102,6 +108,19 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Durchsicht der Moddaten (Partikel- und Zaubereffekte, Texturnamen) am 24.12.2026 für Hitzeflimmern und Wind an Flammen
   ([../weather-water.md](../weather-water.md#heat-haze-and-wind-on-flames-)); in dieser Mod nicht im Spiel angesehen.
 - Eigene Feuer-Partikeleffekte der Mod: `MFX_CHAOS_EXPLOSION_*`, `MFX_CHAOS_FRING*`. `FIRE_MODEL_BIGWISP`, `FIRE_MODEL_GHOST` und `FIRE_MODEL_SEKTI` sind Irrlichter und Geister, kein Feuer, und bleiben ohne Flimmern und Wind. Rund 28 eigene Bildschirmblenden (`SCREENBLEND_*`, `TALDER_NEBENWIRKUNGEN_*`) sind Erzählblenden und Rauschwirkungen, kein Hitzeflimmern.
+
+## Die Schlacht der Geister auf dem Weidenplateau 🤖
+
+Gemeldet am 26.12.2026: Orks und Menschen kämpfen nicht gegeneinander. **Nicht von einem Menschen getestet.**
+
+- **Aufbau der Mod:** Alle Geister, Paladine wie Orks, haben die Gilde Bandit und sind damit Verbündete. Den Kampf
+  liefern drei eigene Zustände (`ZS_ATTACK_ORK_01` bis `_03`): Drei Paladingeister (darunter Garonds Geist) greifen je
+  einen Orkgeist an, wenn er näher als 10 m ist, von 23 bis 4 Uhr. Die übrigen Geister kämpfen nicht.
+- **Fehler der Engine:** `B_Attack` setzt das Ziel und startet `ZS_Attack`. Aus der Schleife eines Tagesablaufs heraus
+  gibt es kein `other`, `B_ValidateOther` setzte dann das Ziel auf nichts, und der Angriff endete sofort wieder. Aus dem
+  Spielstand abgelesen. Jetzt nimmt ein Angriffszustand ohne `other` das gesetzte Ziel (gilt für alle Spiele und Mods).
+- **Erwartetes Verhalten:** Beide Seiten sind gegen die Waffen unverwundbar (so in den Daten der Mod), die Zweikämpfe
+  laufen also ohne Tote bis zum Morgen. Die Orkgeister wehren sich, sobald sie getroffen werden.
 
 ## Die „Missions-Rüstung“ lässt sich nicht mehr plündern
 
@@ -118,3 +137,5 @@ Brahim (`VLK_437_BRAHIM`) winkt vom Berg der Diebesinsel und trägt keine Fackel
 
 Der Mod setzt beim Questbeginn 32 Goblin-Wachen ein, `B_RemoveGobbos` entfernt nur 16 davon und die Bosse; die übrigen
 bleiben stehen. Lücke im Mod, kein Engine-Fehler. Am 26.12. vom Nutzer entschieden: so lassen.
+
+Am 26.12. vom Nutzer im Spiel gesehen: die Geister kämpfen („klappt“).

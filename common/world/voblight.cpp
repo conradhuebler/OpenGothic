@@ -4,6 +4,7 @@
 
 #include "world/fires.h"
 #include "world/objects/lensflare.h"
+#include "physics/dynamicworld.h"
 #include "world.h"
 
 VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags flags)
@@ -14,6 +15,7 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
 #endif
 
   // as in StaticObj: the light of a fire place that a script has put into a house is one of the world
+  carried  = (flags & Flags::Carried)!=Flags::None;
   gameVob  = (flags & Flags::Carried)==Flags::None &&
              ((flags & (Flags::Static|Flags::Startup))!=Flags::None || !world.roomAt(position()).empty());
   light    = world.addLight(vob);
@@ -177,6 +179,14 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
   }
 
 void VobLight::moveEvent() {
-  light.setPosition(position()+toFlame);
+  auto at = position()+toFlame;
+  // A torch that lies on the ground has its light in the ground: nothing flat gets any of it, and the ground
+  // counts as a wall around the light. The flame is a hand above, put the light there
+  if(carried) {
+    auto hit = world.physic()->ray(at+Tempest::Vec3(0,60,0), at-Tempest::Vec3(0,45,0));
+    if(hit.hasCol && at.y<hit.v.y+45.f)
+      at.y = hit.v.y+45.f;
+    }
+  light.setPosition(at);
   glow.setObjMatrix(transform());
   }

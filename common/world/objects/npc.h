@@ -112,6 +112,8 @@ class Npc final {
     void       placeAt(const Tempest::Vec3& pos);
     void       stopFall();
     void       rescueFromVoid();
+    bool       isPursuitOutOfRange(const Npc& to) const;
+    void       endFarPursuit();
     auto       drawTrouble() const -> const char*;
     void       logDrawTrouble();
     bool       resetPositionToTA(bool timeSkip);
@@ -330,6 +332,8 @@ class Npc final {
     bool      swingSwordL();
     bool      swingSwordR();
     bool      blockSword();
+    // Milliseconds until a swing forward (0), left (-1) or right (1) is taken, see Pose::attackWait
+    uint64_t  attackWait(int side, bool& inChain);
     auto      beginCastSpell() -> BeginCastResult;
     void      endCastSpell(bool playerCtrl = false);
     void      setActiveSpellInfo(int32_t info);
@@ -398,6 +402,7 @@ class Npc final {
                            DynamicWorld::CollisionTest& out);
 
     JumpStatus tryJump();
+    JumpStatus implTryJump(const Tempest::Vec3& pos0, bool& overhang);
     bool       isWalledIn(float dist);
     bool      hasCollision() const { return physic.hasCollision(); }
 
@@ -748,6 +753,7 @@ class Npc final {
     Tempest::Vec3                  jumpFrom = {};
     uint64_t                       jumpUntil = 0;     // the jump of a cutscene lasts until then (ms of the world)     // where a jump of a cutscene started (AI_ForceFall)
     uint8_t                        drawTroubleCount = 0;
+    static constexpr float         FarPursuit = 6000.f; // cm, where NpcProcessPolicy::AiFar2 begins
     static constexpr float         FallOutOfWorld = 20000.f; // cm
     uint64_t                       goStuckTime=0;     // how long a walking character has not moved (the scenes of the mods)
     Tempest::Vec3                  goStuckPos = {};

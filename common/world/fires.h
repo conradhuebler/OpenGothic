@@ -59,6 +59,7 @@ class Fires final {
       float             level = 1;
       int8_t            indoor = -1; // in a room of the level; -1 not looked up yet
       int8_t            covered = -1; // rock or a roof above: daylight rules do not hold there
+      int8_t            raised  = -1; // on a post or a wall, not on the ground: a lantern or torch, whatever its flame
       int8_t            cooks  = -1; // a kettle or a spit stands at it
       bool              rests  = false; // [PATCHES] campfiresRest: by day only its glow and smoke
       uint64_t          cooked = 0;     // tick up to which the fire the hero has cooked at stays lit
