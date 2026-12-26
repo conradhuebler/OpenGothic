@@ -123,7 +123,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     auto wviewFut = std::async(openings ? std::launch::deferred : std::launch::async, [&]() {
       if(openings && holes!=nullptr && !holes->holes.empty()) {
         SaveLoadProfile::Timer time("load/visual-build-openings");
-        const PackedMesh cut(holes->cut(world.world_mesh),PackedMesh::PK_VisualLnd);
+        PackedMesh cut(holes->cut(world.world_mesh),PackedMesh::PK_VisualLnd);
+        Resources::appendRim(cut, world.world_mesh, world.way_net.get(), data->rim);
         return std::unique_ptr<WorldView>(new WorldView(cut, wname, data->coast, data->roof.get(), data->falls));
         }
       Workers::setThreadName("Loading: PackedMesh thread");

@@ -31,6 +31,9 @@ StaticMesh::StaticMesh(const PackedMesh& mesh) {
 
   if(Shaders::options().doRtScene) {
     for(size_t i=0;i<mesh.subMeshes.size();++i) {
+      // drawn only, rays do not meet it
+      if(mesh.subMeshes[i].rim!=0)
+        continue;
       sub[i].blas = Resources::blas(vbo, ibo, sub[i].iboOffset, sub[i].iboLength);
       }
     }

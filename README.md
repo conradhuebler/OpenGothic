@@ -87,6 +87,9 @@ Much of it is checked in test runs only, not in long play.
   off, coloured by Planck's law and brighter than white in the core; on request a simulated flow bends and trails the
   hero's torch and stirs the nearest camp fires. Windows with a real room show the flames behind them (`realFire`, off
   by default; checked by the AI in scripted runs, not tested by a person; [docs/comfort.md](docs/comfort.md#echtes-feuer-realfire-aus-)).
+- **Gaps in distant mountains:** two options, both off and taking effect when a save is loaded. `rimBackFaces` draws the
+  natural rock from behind as well, `rimSlopes` hangs slopes from open mountain edges far from any way (AI-written, not
+  tested by a person, never seen in the game yet, see [docs/mountain-rim.md](docs/mountain-rim.md)).
 - **Windows:** the stained church windows of Odyssee glow and throw their colours onto the floor (`stainedGlass`);
   optionally, windows painted on houses get a room behind the pane and light at night where someone lives
   (`realWindows`, off). With ray query, where the house has a room behind that wall, the window shows it, and from that

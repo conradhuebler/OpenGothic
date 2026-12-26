@@ -24,6 +24,8 @@ class Skeleton;
 class Animation;
 class AttachBinder;
 class PfxEmitterMesh;
+class PackedMesh;
+namespace zenkit { class Mesh; class WayNet; }
 class GthFont;
 struct WorldData;
 struct PreparedMesh;
@@ -103,6 +105,8 @@ class Resources final {
     static void                      mountWork(const std::filesystem::path& path);
     static void                      unloadAll();
     static std::shared_ptr<const WorldData> loadWorld(std::string_view name, zenkit::GameVersion version);
+    // the geometry of RimMesh for the flags in rim, added to the drawn level
+    static void appendRim(PackedMesh& visual, const zenkit::Mesh& level, const zenkit::WayNet* ways, uint8_t rim);
 
     static const Tempest::Sampler&   shadowSampler();
 
