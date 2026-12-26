@@ -342,35 +342,65 @@ Seite *Feuer* im Spielmenü, beide Modstarter; `[PATCHES] realFire` in `Gothic.i
 | Wert | Bild |
 |---|---|
 | 0 | wie im Original (Vorgabe): Flammen aus Partikelbildern, keine zusätzlichen Kosten |
-| 1 | Flammen von Fackeln, Lagerfeuern und Kerzen als berechnetes Volumen |
+| 1 | Flammen von Fackeln, Lagerfeuern, Herdfeuern und Kerzen als berechnetes Volumen |
 | 2 | wie 1, dazu eine Strömungsrechnung für die Fackel des Helden und die zwei nächsten Lagerfeuer |
 
-- **Volumen (1):** Je Flamme wird der Sehstrahl jedes Bildpunkts durch einen Quader geschritten. Die Form kommt aus
-  Rauschen, das durch eine Flammenzunge aufsteigt, die Farbe aus der Temperatur. Draußen neigt sich die Flamme mit dem
-  Wind, eine bewegte Fackel zieht sie hinter sich her. Wände, Figuren und Gegenstände verdecken sie.
+Die erste Fassung (Stufe 1 und 2 vom 25.12.2026) sah nach dem Urteil des Spielers nicht nach Feuer aus: weiche, runde
+Wolken ohne Zungen. Die Flamme ist seitdem neu gebaut (`shader/fire/flame.glsl`).
+
+- **Form (1):** Je Flamme wird der Sehstrahl jedes Bildpunkts durch einen Quader geschritten. Das heiße Gas ist, was
+  unter einem Höhenfeld über dem Brennstoff liegt; die Gipfel des Felds wandern, das sind die Zungen. Alles wird durch
+  Rauschen nachgeschlagen, das aufsteigt (oben schneller als unten) und nach oben hin stärker zur Seite drückt: Falten
+  entstehen am Brennstoff, laufen zur Spitze und reißen dort Taschen ab, die verlöschen. Der Rand ist scharf, wie die
+  dünne Schicht, in der eine Flamme brennt. Die Flamme atmet (Ringe laufen hoch: Fackel etwa 4 je Sekunde, Lagerfeuer
+  etwa 2,6; nach Augenmaß gewählt). Es wird hier nichts Physikalisches gelöst, die Form ist auf das Aussehen gebaut.
+- **Farbe:** glühender Ruß. Der Farbton folgt dem Planckschen Strahlungsgesetz für 1000 K (Spitzen, Rand) bis 1850 K
+  (Kern), ausgewertet bei 610, 550 und 465 nm; die Helligkeit ist nach Augenmaß gewählt. Die Werte sind im Kern heller
+  als Weiß: die Tonwertkurve des Spiels macht daraus Gelb bis Gelbweiß, wie eine Kamera, und das Bloom bekommt sein
+  Licht. Am Fuß von Fackel und Kerze ein schwacher blauer Saum, über dem Brennstoff ein weicher Ansatz.
+- **Arten:** Fackel (zerrissene Zunge), Feuer aus Holz (breiter Fuß, mehrere wandernde Zungen; das sind Lagerfeuer und
+  Herdfeuer, sie haben dieselben Effekte), Kerze (ruhiger Tropfen mit dunklem Docht und blauem Fuß, der leicht schwankt).
+- **Wind und Bewegung (1):** Die Flamme neigt sich nach einer Regel mit dem Wind des Wetters und gegen die eigene
+  Bewegung; eine flach gewehte Flamme wird kürzer und breiter.
+- **Licht:** Höhe und Helligkeit der Flamme folgen dem Flackern ihres eigenen Lichts (`LightGroup::flameFlicker`).
 - **Strömung (2):** ein Gitter von 40x56x40 Zellen je Flamme (Fackel 2,4 cm, Lagerfeuer 4,5 cm je Zelle): Transport
   nach Stam, „Stable Fluids“, SIGGRAPH 1999 (doi:10.1145/311535.311548), Auftrieb, Wirbelverstärkung nach Fedkiw, Stam
   und Jensen, „Visual Simulation of Smoke“, SIGGRAPH 2001 (doi:10.1145/383259.383260), 16 Jacobi-Schritte für den
-  Druck. Das Gitter wandert mit seiner Flamme, das Gas bleibt zurück. Schnelle Bewegung zählt nur bis 1,2 m/s, sonst
-  risse die Flamme ab.
+  Druck. Das Gitter trägt neben der Wärme mit, wie weit die Strömung das Gas seit dem Brennstoff zur Seite getragen
+  hat. Gezeichnet wird die Flamme von Stufe 1, um diesen Weg versetzt: die Zungen bleiben so fein wie in Stufe 1 (feiner
+  als die Zellen), aber die Strömung biegt, verwirbelt und schleppt sie. Bei der Fackel des Helden ersetzt das die
+  Regel für Wind und Bewegung: die Flamme zieht hinter der bewegten Hand her und rollt sich ein. Ein Lagerfeuer bleibt
+  an seinem Ort, sein Gitter kennt keinen Wind; die Strömung rührt die Flamme nur um, den Wind macht weiter die Regel.
+  Schnelle Bewegung zählt nur bis 1,2 m/s; im Sturm übernimmt bei der Fackel wieder die Regel, weil das Gas den Kasten
+  verließe.
+- **Was Stufe 2 bringt:** im Standbild wenig, in Bewegung das Nachziehen und Einrollen der getragenen Fackel und ein
+  unregelmäßigeres Lagerfeuer. Wer nicht mit der Fackel läuft, sieht mit Stufe 1 fast dasselbe.
 - **Reichweite:** Fackeln bis 30 m, Lagerfeuer bis 45 m, Kerzen bis 8 m; im letzten Viertel wird auf die
-  Original-Bilder überblendet. Höchstens 48 Volumen.
+  Original-Bilder überblendet. Höchstens 48 Flammen.
 - **Welche Flammen:** die Effekte `TORCH`, `FIRE_MEDIUM`, `FIRE`, `FIRE_HOT` und die Kerzenflamme `FIRE_COMPLETE`.
-  Zauber, brennende Figuren, Glut, grünes Feuer, Rauch und Funken bleiben, wie sie sind.
-- **Unverändert:** das Licht der Flammen, „Feuer nur bei Leuten“, Hitzeflimmern, Spielstände. Unter Wasser und im
-  Pathtracer gibt es die Original-Bilder.
-- Code: `common/graphics/realfire.*`, `shader/fire/`.
+  Andere Flammeneffekte kommen in den Welten von Gothic 2 und Velaya nicht vor (Namen in den Welt-Archiven gezählt);
+  Kamine und Herde benutzen `FIRE`, `FIRE_HOT` und `FIRE_MEDIUM`. Zauber, brennende Figuren, Glut, grünes Feuer, Rauch
+  und Funken bleiben, wie sie sind.
+- **Durch Fenster:** siehe [windows.md](windows.md): Fenster mit echtem Raum zeigen die Flammen dahinter als Volumen,
+  auch bei `realFire=0`.
+- **Unverändert:** das Licht der Flammen, „Feuer nur bei Leuten“, Hitzeflimmern, Spielstände, und bei 0 das ganze
+  Bild. Unter Wasser und im Pathtracer gibt es die Original-Bilder.
+- Code: `common/graphics/realfire.*`, `shader/fire/` (`flame.glsl` das Gas, `fire.frag` der Strahlengang,
+  `fire_sim.comp` die Strömung).
 
-**Geprüft** (🤖, Skriptläufe im Testfenster, Velaya nachts, 3440x1384, RTX 5070 Ti; nicht von einem Menschen gespielt):
+**Geprüft** (🤖, Velaya nachts, 3440x1384, RTX 5070 Ti; nicht von einem Menschen gespielt):
 
-- Bildvergleiche Original, Volumen, Strömung: Fackel stehend und verschoben, ein Lagerfeuer, Kerzen in einer Taverne.
-  Umschalten zwischen den Stufen im laufenden Spiel.
-- Kosten in dieser Ansicht (eine Fackel, ein Lagerfeuer), geschätzt durch 30- und 60-fach wiederholtes Zeichnen:
-  Stufe 1 etwa 0,1 bis 0,25 ms je Bild, Stufe 2 etwa 0,3 bis 0,8 ms.
+- Prüfstand ohne Spiel (derselbe Shader, eine Flamme vor dunklem Grund, mit der Strömungsrechnung): Bildfolgen im
+  Abstand von 1/30 s für Fackel, Lagerfeuer und Kerze, Wind, hin und her bewegte Fackel.
+- Skriptläufe im Testfenster: Lagerfeuer mit Kessel, Fackel in der Hand, Kerze, je Original, Stufe 1 und Stufe 2, als
+  Einzelbild und als Folge aufeinanderfolgender Bilder (0,05 s Spielzeit); kein Absturz. Bilder unter
+  `fire-shots/v2/` beim Spiel.
+- Flammen durch Fenster: fallengelassene Fackel von innen, Kerze von außen, je vorher und nachher.
 
-**Nicht geprüft:** im Spiel mit Laufen und Rennen (der Test verschiebt den Helden ohne Laufanimation), Bewegtbild über
-längere Zeit, Ausgehen der Feuer bei `fireRadius`, Speichern und Laden mit eingeschalteter Option, Regen und Sturm,
-Wasser, DLSS/FSR, GTX 1660, Gothic 1, Android, andere Mods. Vulkan-Validierung stand nicht zur Verfügung.
+**Nicht geprüft:** im Spiel mit Laufen und Rennen (der Test dreht und versetzt den Helden ohne Laufanimation), Wind und
+Sturm im Spiel (nur im Prüfstand), Tageslicht, Regen, Ausgehen der Feuer bei `fireRadius`, Speichern und Laden mit
+eingeschalteter Option, Wasser, TAA/DLSS/FSR, GTX 1660, Gothic 1, Android, andere Mods. Vulkan-Validierung stand nicht
+zur Verfügung. Die Kosten sind nach dem Umbau noch nicht neu gemessen.
 
 
 Geister (`NPC_FLAG_GHOST`) zählen bei „Feuer nur bei Leuten“ nicht mehr als Bewohner. **Nicht getestet.**
@@ -397,6 +427,10 @@ angreifen; Begleiter des Helden sind ausgenommen. Seite *Leute* (dort auch: Blic
 
 Das gilt jetzt für jeden Gebrauchsgegenstand in der Hand, auch den Besen (ein Priester predigte damit; vom Nutzer
 gesehen). **Nicht getestet.**
+
+**Bekannte Grenzen:** Ohne zeitliche Glättung (TAA) ist an dünnen Rändern aus der Nähe ein feines Raster der
+Schrittversetzung zu sehen. Die Strömung rechnet höchstens 60-mal je Sekunde. Flammen haben keinen eigenen Rauch; Rauch
+und Funken sind weiter die Partikel des Spiels.
 
 ## Sprinten auf links Umschalt (`sprintLeftShift`, an) 🤖
 
