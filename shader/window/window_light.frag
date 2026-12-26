@@ -35,19 +35,22 @@ layout(location = 0) out vec4 outColor;
 
 #if defined(RAY_QUERY)
 // Whether something stands between a lit surface and the place on the window the light comes from: walls, what is placed
-// in the level, and characters as the capsules the lamps use. The last bit before the pane is left out, its own frame
-// and curtains hang there
-bool isShaded(vec3 pos, vec3 from) {
-  const vec3  to   = from - pos;
-  const float len  = length(to);
-  const float far  = len - 30.0;
-  if(far<=1.0)
+// in the level, and characters as the capsules the lamps use. What is within 50 cm of the plane of the pane is left
+// out: its own frame, sill and curtains, and old walls that lean. Measured off the plane, not along the ray, which may
+// run flat beside the wall
+bool isShaded(vec3 pos, vec3 from, vec3 n) {
+  const vec3  to    = from - pos;
+  const float len   = length(to);
+  const float front = dot(-to, n); // of the lit place, off the plane
+  if(front<=50.0)
     return false;
+  const float far   = len*(1.0 - 50.0/front);
   const vec3  dir  = to/len;
   if(characterOccludes(pos, pos + dir*far))
     return true;
   rayQueryEXT rayQuery;
-  rayQueryInitializeEXT(rayQuery, topLevelAS, RayFlagsShadow | gl_RayFlagsOpaqueEXT, CM_ShadowCaster,
+  // opaque things only: a tuft of grass tested as a solid card put out the light of a whole window
+  rayQueryInitializeEXT(rayQuery, topLevelAS, RayFlagsShadow | gl_RayFlagsOpaqueEXT, CM_Opaque,
                         pos, 0.0, dir, far);
   rayQueryProceedEXT(rayQuery);
   return rayQueryGetIntersectionTypeEXT(rayQuery, true)!=gl_RayQueryCommittedIntersectionNoneEXT;
@@ -119,12 +122,12 @@ void main() {
     discard;
   {
     // the place on the pane: where the patch comes from, else the middle of the window
-    vec3 from = p.center.xyz + n*2.0;
+    vec3 from = p.center.xyz;
     if(patch_>0.0) {
       const float t = out_/dn;
       from = wpos - dir*t;
       }
-    if(isShaded(wpos + normal*2.0, from))
+    if(isShaded(wpos + normal*2.0, from, n))
       discard;
     }
 #endif

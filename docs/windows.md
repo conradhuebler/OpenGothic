@@ -181,7 +181,9 @@ What is faked:
   panes per frame. One pass adds the light from the lit picture, a second draws the panes before flames, smoke and rays.
 - With ray query the light of a window casts shadows, whatever the shadow method: one ray from each lit surface to its
   place on the pane, against the level, the objects placed in it and the capsules of characters (their rough shape, as
-  for lamps). The last 30 cm before the pane are left out, where frame and curtains hang. Without ray query the light
+  for lamps). What lies within 50 cm of the plane of
+  the pane is left out, where frame, sill, curtains and leaning walls are. Cut-out things such as grass, bushes and
+  fences placed in the level do not shade it: as solid cards they put out whole windows. Without ray query the light
   is not shadowed.
 
 ## Checked (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, software ray traced shadows)
@@ -232,6 +234,14 @@ What is faked:
   switched in between, with and without the world cache: no crash, no kernel error.
 - Not looked at: rain, snow or sun patches inside behind an opening, walking past, other worlds, Vulkan validation,
   upscalers, Android.
+
+## Checked for the hotel, the shutters and the shadows (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, Khorinis)
+
+- Hotel save, `realWindows=1`, `innerWindows=1`: the three windows of the upper room show one outside, day and night.
+- Shutters: five became windows in the city (two more had no room that fits), lit at night.
+- Window light with and without shadows, with the software shadows of the sun and with shadow maps and ray traced
+  shadows (`-rtsm 0 -rtshadows 1`): people and a barrel throw shadows into the lit patches. Cost: the light pass grows
+  from 0.21 to 0.30..0.34 ms at Coragon's tavern and from 0.31 to 0.52..0.54 ms at the harbour.
 
 ## Not checked or open
 

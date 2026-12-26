@@ -580,21 +580,14 @@ void WindowGlass::addShutters(World& world) {
       ++unfit;
       continue;
       }
-    const Vec3  n  = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
-    const float hw = std::abs(Vec3::dotProduct(p.u, Vec3::crossProduct(Vec3(0,1,0),n))) +
-                     std::abs(Vec3::dotProduct(p.v, Vec3::crossProduct(Vec3(0,1,0),n)));
-    const float hh = std::abs(p.u.y) + std::abs(p.v.y);
-
+    // on the triangles of the wall itself: old facades lean, an upright rectangle would dip into them
+    const Vec3 n = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
     WindowData::Pane w = p;
-    w.center      = p.center + n*1.f;
-    w.normal      = n;
-    w.u           = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n))*hw;
-    w.v           = Vec3(0,-hh,0);
+    w.center      = p.center + p.normal*0.8f;
     w.style       = WindowData::Inner;
     w.firstVertex = uint32_t(innerVert.size());
-    w.vertexCount = 6;
-    for(auto& v:{w.center-w.u-w.v, w.center+w.u-w.v, w.center+w.u+w.v, w.center-w.u-w.v, w.center+w.u+w.v, w.center-w.u+w.v})
-      innerVert.push_back(v);
+    for(uint32_t v=0; v<p.vertexCount; ++v)
+      innerVert.push_back(data->vertices[p.firstVertex+v] + p.normal*0.8f);
     b.pane = uint32_t(data->panes.size() + inner.size());
 
     State st;
