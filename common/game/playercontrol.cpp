@@ -451,35 +451,65 @@ void PlayerControl::assistMeleeAttack(Npc& pl) {
     }
   }
 
-void PlayerControl::bufferAttack(Npc& pl) {
-  const auto ws = pl.weaponState();
-  if((ws!=WeaponState::Fist && ws!=WeaponState::W1H && ws!=WeaponState::W2H) ||
-     Gothic::settingsGetI("PATCHES","attackBuffer")==0) {
-    attackBuffer.clear();
-    return;
-    }
+static bool isMelee(WeaponState ws) {
+  return ws==WeaponState::Fist || ws==WeaponState::W1H || ws==WeaponState::W2H;
+  }
 
-  const auto     bs  = pl.bodyStateMasked();
-  const uint64_t now = pl.world().tickCount();
-  if(bs!=BS_STUMBLE && bs!=BS_PARADE) {
-    const int held = attackBuffer.take(now);
-    if(held>=0 && !actrl[ActForward] && !actrl[ActMove] && !actrl[ActLeft] && !actrl[ActRight])
-      actrl[held] = true;
+static void logAttack(const char* what, int action, uint64_t wait=0) {
+  // [PATCHES] attackLog: what became of every melee press, in log.txt
+  static const char* name[] = {"forward","back","left","right","","forward (moving)",""};
+  if(Gothic::settingsGetI("PATCHES","attackLog")!=0)
+    Tempest::Log::i("Attack: ",name[action]," ",what," wait=",wait);
+  }
+
+// A melee press moves from the key state into the buffer before anything can return early. Releasing a key or
+// a tick in which no swing is possible must not eat it
+void PlayerControl::collectAttack(Npc& pl) {
+  if(!isMelee(pl.weaponState())) {
+    attackBuffer.clear();
     return;
     }
 
   // a later parry overrules the held swing
   if(actrl[ActBack])
     attackBuffer.clear();
-  // the swing would be refused now and the press would be lost
   for(auto a:{ActForward,ActMove,ActLeft,ActRight}) {
-    if(!actrl[a])
+    // fists have no swing to the side: those keys stay as they are
+    if(!actrl[a] || (pl.weaponState()==WeaponState::Fist && (a==ActLeft || a==ActRight)))
       continue;
-    attackBuffer.put(a==ActMove ? ActForward : a, now);
+    attackBuffer.put(a, pl.world().tickCount());
     actrl[a] = false;
+    // the swing may have to wait: the direction key must not walk the hero out of the running one meanwhile
     if(a==ActForward)
       movement.reset();
+    if(a==ActLeft || a==ActRight)
+      movement.strafeRightLeft.reset();
+    logAttack("pressed",a);
     }
+  }
+
+// Hands the held press on once a swing can take it
+void PlayerControl::bufferAttack(Npc& pl) {
+  if(!isMelee(pl.weaponState()))
+    return;
+
+  const int held = attackBuffer.peek(pl.world().tickCount());
+  if(held<0)
+    return;
+
+  uint64_t wait = 0;
+  if(Gothic::settingsGetI("PATCHES","attackBuffer")!=0) {
+    const auto bs = pl.bodyStateMasked();
+    if(bs==BS_STUMBLE || bs==BS_PARADE)
+      return;
+    bool inChain = false;
+    wait = pl.attackWait(held==ActLeft ? -1 : (held==ActRight ? 1 : 0), inChain);
+    if(AttackBuffer::holdBack(wait,inChain))
+      return;
+    }
+  logAttack(wait==0 ? "swings" : "too early, not kept",held,wait);
+  attackBuffer.clear();
+  actrl[held] = true;
   }
 
 void PlayerControl::controllerCombat(int direction,bool pressed,bool cancel,uint64_t holdMs) {
@@ -1391,6 +1421,8 @@ void PlayerControl::implMove(uint64_t dt) {
     return;
   if(bs==BS_UNCONSCIOUS)
     return;
+
+  collectAttack(pl);
 
   if(!pl.isAiQueueEmpty()) {
     runAngleDest = 0;

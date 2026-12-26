@@ -48,6 +48,7 @@
 #endif
 
 #include "utils/keycodec.h"
+#include "utils/releaselatch.h"
 #include "utils/gamepadbindings.h"
 #include "resources.h"
 
@@ -203,6 +204,9 @@ class MainWindow : public Tempest::Window {
     RuntimeMode               runtimeMode = R_Normal;
 
     Tempest::Widget*          uiKeyUp=nullptr;
+    ReleaseLatch              releaseLatch;
+    void                      flushReleases(const std::vector<ReleaseLatch::Release>& releases);
+    void                      flushReleases() { flushReleases(releaseLatch.take()); }
     std::bitset<1100>         dmaKeysDown;
     bool                      escClosesScriptMap=false;
     void                      dmaKeyDown(int32_t code);

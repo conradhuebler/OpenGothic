@@ -146,17 +146,28 @@ Kampf und Zielen*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellun
   kann der Pfeil hängenbleiben, obwohl die höhere Kamera darüber hinwegsieht (vermutet).
 
 ## Schläge merken (`attackBuffer`, an)
-Status: 🤖 KI-geschrieben. Im Spiel nicht geprüft.
+Status: 🤖 KI-geschrieben. Im Spiel nicht geprüft, von keinem Menschen getestet.
 
-- **Vorher:** Ein Schlag (vorn, links, rechts), gedrückt während der Held taumelt (360 ms), pariert (600 ms) oder
-  zurückweicht (560 ms), wurde verworfen.
-- **Jetzt:** Der letzte solche Druck wird höchstens 700 ms gehalten und folgt, sobald der Held frei ist. Eine danach
-  gedrückte Parade verwirft ihn. Kombofenster, Schaden und Dauer der Animationen bleiben gleich.
-- **Annahme:** Ob das Original einen solchen Druck merkt, ist nicht belegt. Deshalb ein Schalter.
-- **Gemessen** (Daten des Spiels, HUMANS, Velaya gleich): `T_STUMBLE` 9 Bilder bei 25 Bildern je Sekunde = 360 ms;
-  Einhandschlag ohne Talent bis Treffer-Ende 840 ms.
-- **Geprüft:** Übersetzung, Test `attack-buffer` für das Halten und Verfallen.
-- **Offen:** Ob der Held im Original bei jedem Treffer taumelt. Hier bricht jeder Treffer den eigenen Schlag ab.
+**Verlorene Tastendrücke** (gilt immer, ohne Schalter):
+- Ein Loslassen wirkt erst nach dem nächsten Simulationsschritt. Vorher löschte das Loslassen irgendeiner Taste den noch
+  nicht verarbeiteten Schlag, auch den eigenen, wenn er kürzer als ein Bild war.
+- Die Tastenwiederholung von X11 (Loslassen und Drücken bei gehaltener Taste) wird erkannt und verworfen. Vorher löschte
+  sie frisch gedrückte Schläge und drückte gehaltene Richtungen immer neu, was die Kombo abbrach. Folge: eine gehaltene
+  Richtung ist ein Schlag, nicht eine Reihe.
+- Seitenhiebe und andere Ketten starten ohne den Zustand der vorigen Kette (vorher konnte eine abgebrochene Kombo die
+  nächste gleich mit sperren).
+- Der gleiche Seitenhieb, im Fenster erneut gedrückt, beginnt neu; vorher brach der Druck ihn nur ab (nur beim Helden).
+
+**Merken** (`attackBuffer`):
+- Ein Schlag wird gehalten, wenn er höchstens 200 ms später möglich ist: kurz vor dem Kombofenster oder kurz vor dem
+  Ende eines Schlags. Ein früherer Druck bricht die Kombo wie bisher, der Takt zählt also weiter.
+- Läuft etwas ohne Kombofenster (Waffe ziehen, Anhalten, Taumeln, Parade, Rückwärtssprung), wird er höchstens 700 ms
+  gehalten. Eine danach gedrückte Parade verwirft ihn.
+- **Gemessen** (Daten des Spiels, HUMANS_1HST1, 25 Bilder je Sekunde): das erste Fenster öffnet 480 ms nach Beginn des
+  Schlags, die weiteren 560 ms nach Beginn ihres Schritts.
+- **Annahme:** Ob das Original frühe Drücke merkt, ist nicht belegt; die 200 ms sind gesetzt, nicht gemessen.
+- **Geprüft:** Übersetzung, Test `attack-buffer` (Zeitrechnung, Verfallen, Tastenwiederholung). Nicht im Spiel.
+- `[PATCHES] attackLog=1` schreibt je Schlagdruck in `log.txt`, was daraus wurde.
 
 ## Hiebweite (`meleeReach`, 30 cm)
 Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.

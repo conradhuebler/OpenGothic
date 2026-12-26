@@ -332,6 +332,8 @@ class Npc final {
     bool      swingSwordL();
     bool      swingSwordR();
     bool      blockSword();
+    // Milliseconds until a swing forward (0), left (-1) or right (1) is taken, see Pose::attackWait
+    uint64_t  attackWait(int side, bool& inChain);
     auto      beginCastSpell() -> BeginCastResult;
     void      endCastSpell(bool playerCtrl = false);
     void      setActiveSpellInfo(int32_t info);

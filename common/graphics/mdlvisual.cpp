@@ -951,10 +951,18 @@ const Animation::Sequence* MdlVisual::continueCombo(Npc& npc, AnimationSolver::A
                                                     WeaponState st, WalkBit wlk)  {
   if(st==WeaponState::Fist || st==WeaponState::W1H || st==WeaponState::W2H) {
     const Animation::Sequence *sq = solver.solveAnim(a,st,wlk,*skInst);
-    if(auto ret = skInst->continueCombo(solver,sq,bs,npc.world().tickCount()))
+    if(auto ret = skInst->continueCombo(solver,sq,bs,npc.world().tickCount(),npc.isPlayer()))
       return ret;
     }
   return startAnimAndGet(npc,a,0,st,wlk);
+  }
+
+uint64_t MdlVisual::attackWait(Npc& npc, AnimationSolver::Anim a, WeaponState st, WalkBit wlk, bool& inChain) const {
+  inChain = false;
+  if(st!=WeaponState::Fist && st!=WeaponState::W1H && st!=WeaponState::W2H)
+    return 0;
+  const Animation::Sequence *sq = solver.solveAnim(a,st,wlk,*skInst);
+  return skInst->attackWait(sq,npc.world().tickCount(),inChain);
   }
 
 uint16_t MdlVisual::comboLength() const {

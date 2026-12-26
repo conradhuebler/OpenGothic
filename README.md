@@ -114,8 +114,10 @@ Much of it is checked in test runs only, not in long play.
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
-- **Remembered attacks:** a strike pressed while staggered, parrying or stepping back follows right after instead of
-  being lost (`attackBuffer`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
+- **Attack input:** short taps and attacks pressed while a movement key is held are no longer lost, a held key counts
+  as one press. A strike pressed shortly before the combo window, or while staggered, parrying, drawing or stopping,
+  follows as soon as possible (`attackBuffer`, on; AI-written, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#schl%C3%A4ge-merken-attackbuffer-an)).
 - **Melee reach:** the hero's blows reach 30 cm further than the distance rule alone, so that a flinching target is
   less often just out of reach for the next blow (`meleeReach`; [docs/comfort.md](docs/comfort.md#hiebweite-meleereach-30-cm)).
 - **Character movement:** eased transitions, feet on slopes and stairs, leaning into turns and starts, heads turning to

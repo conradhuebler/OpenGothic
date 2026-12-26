@@ -292,8 +292,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);
   defaults->set("PATCHES", "dofGameplay",     0);
-  // A swing pressed during a flinch, a parry or a step back is not lost but follows as soon as possible
+  // A swing pressed during a flinch, a parry, a step back or shortly before the combo window is not lost but follows
   defaults->set("PATCHES", "attackBuffer",    1);
+  // Log what becomes of every melee press
+  defaults->set("PATCHES", "attackLog",       0);
   // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone
   defaults->set("PATCHES", "meleeReach",      30);
   // An enemy that cannot step back does not dodge the hero's blows by trying to

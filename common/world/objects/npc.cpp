@@ -5070,6 +5070,11 @@ bool Npc::swingSwordR() {
   return doAttack(Anim::AttackR,BS_HIT);
   }
 
+uint64_t Npc::attackWait(int side, bool& inChain) {
+  const auto anim = side<0 ? Anim::AttackL : (side>0 ? Anim::AttackR : Anim::Attack);
+  return visual.attackWait(*this,anim,weaponState(),walkMode(),inChain);
+  }
+
 bool Npc::blockSword() {
   auto active=invent.activeWeapon();
   if(active==nullptr)

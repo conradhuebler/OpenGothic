@@ -130,6 +130,8 @@ class MdlVisual final {
 
     const Animation::Sequence*     continueCombo(Npc& npc, AnimationSolver::Anim a, BodyState bs, WeaponState st, WalkBit wlk);
     uint16_t                       comboLength() const;
+    // see Pose::attackWait
+    uint64_t                       attackWait(Npc& npc, AnimationSolver::Anim a, WeaponState st, WalkBit wlk, bool& inChain) const;
 
     Bounds                         bounds() const;
 
