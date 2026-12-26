@@ -59,7 +59,23 @@ class Grass final {
       uint32_t flower = 0;
       uint32_t herb   = 0;
       uint32_t nettle = 0; // the first of the herbs
+      uint8_t  cls    = 0;
+      // plants of the four parts below the rank last asked for, so that standing still searches nothing
+      uint32_t limit  = 0;
+      uint32_t shown[4] = {};
       float    minY   = 0, maxY = 0;
+      };
+
+    // A tile far away only ever draws the first plants of its rank, so it plants and keeps only those. Tiles are kept
+    // in classes by their distance, each with slots of its own size in the buffer
+    static constexpr int Classes = 3;
+    struct Class {
+      float    from   = 0;   // nearest distance (cm) its tiles hold enough plants for
+      uint32_t rank   = 256; // plants of a rank below this
+      uint32_t grass  = 0, flower = 0, herb = 0; // room of a slot
+      size_t   first  = 0, slots = 0;            // its slots
+      size_t   at     = 0;                       // of its first slot in the buffer
+      size_t   stride() const { return size_t(grass)+flower+herb; }
       };
 
     // colour of a ground texture, small enough to hold them all
@@ -78,14 +94,16 @@ class Grass final {
       };
 
     void clear();
-    void plant(const World& world, Patch& tile, std::vector<Clump>& out);
+    void plant(const World& world, Patch& tile, const Class& cls, std::vector<Clump>& out);
+    void setup();
+    auto offset(size_t slot) const -> size_t;
     auto ground(uint32_t texture) -> const Ground&;
 
     std::shared_ptr<const MeadowMap> map;
     std::vector<Ground>              grounds;
 
     std::vector<Patch>               tiles;    // by slot
-    std::vector<Clump>               clumps;   // slots*(grassCap+flowerCap+herbCap)
+    std::vector<Clump>               clumps;   // the slots of all classes
     std::vector<uint32_t>            dirty[Resources::MaxFramesInFlight];
     Tempest::StorageBuffer           gpu[Resources::MaxFramesInFlight];
     std::vector<Draw>                draws;
@@ -93,6 +111,9 @@ class Grass final {
     int                              grassPercent  = 0;
     int                              flowerPercent = 0;
     float                            range         = 0; // cm
+    float                            thin          = 1; // [PATCHES] grassThinning
+    Class                            classes[Classes];
+    int                              classCount    = 0;
     uint32_t                         grassCap      = 0;
     uint32_t                         flowerCap     = 0;
     uint32_t                         herbCap       = 0;

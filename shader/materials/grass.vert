@@ -26,6 +26,7 @@ layout(binding = 1, std430) readonly buffer Clumps {
 layout(push_constant, std430) uniform UboPush {
   float range;
   uint  kind;  // 0 grass, 1 flowers, 2 herbs
+  float thin;  // [PATCHES] grassThinning, 1 as tuned
   } push;
 
 #include "wind.glsl"
@@ -52,11 +53,10 @@ vec2 turn(float a) {
   return vec2(cos(a), sin(a));
   }
 
-// share of the plants still drawn at a horizontal distance, as keepAt of grass.cpp
-float keepAt(float d) {
+// share of the plants still drawn at a horizontal distance as tuned, keepAt of grass.cpp without thinning and fading
+float baseAt(float d) {
   float k = mix(1.0, 0.35, smoothstep(1200.0, 3000.0, d));
-  k *= mix(1.0, 0.4, smoothstep(3000.0, 7000.0, d));
-  return k*(1.0 - smoothstep(0.8*push.range, push.range, d));
+  return k*mix(1.0, 0.4, smoothstep(3000.0, 7000.0, d));
   }
 
 // The wind of wind.glsl on a plant much smaller than a bush: a lean with the gusts and a swing of its own
@@ -91,7 +91,12 @@ void main() {
   const vec3  pos  = vec3(c.x, c.y, c.z);
   const float dist = length(pos.xz - scene.camPos.xz);
   const float rank = float((c.info >> 16u) & 0xFFu)/256.0;
-  float       fade = clamp((keepAt(dist)*1.15 - rank)/0.15, 0.0, 1.0);
+  const float base = baseAt(dist);
+  const float kept = pow(base, push.thin)*(1.0 - smoothstep(0.8*push.range, push.range, dist));
+  // the last plants of the share still drawn shrink away, none appears at once
+  float       fade = clamp((kept*1.15 - rank)/(0.15*min(1.0, pow(base, push.thin-1.0))), 0.0, 1.0);
+  // thinned more than usual, what is left stands wider and a little taller for the rest
+  const float wider = min(pow(base, -0.5*max(push.thin-1.0, 0.0)), 2.5);
 
   const vec2  slope  = unpackSnorm2x16(c.slope);
   const float slopeY = sqrt(max(1.0 - dot(slope,slope), 0.25));
@@ -119,7 +124,7 @@ void main() {
     else if(blade>=3u)
       fade *= 1.0 - smoothstep(5000.0, 5500.0, dist);
     // graupel lies down the grass
-    height = tall*(0.7 + 0.7*rnd(s))*fade*(1.0 - 0.35*scene.hail);
+    height = tall*(0.7 + 0.7*rnd(s))*fade*(1.0 - 0.35*scene.hail)*min(sqrt(wider), 1.3);
 
     const vec2 at = turn(Pi2*rnd(s))*(20.0*sqrt(rnd(s)));
     root = pos + vec3(at.x, -dot(slope,at)/slopeY - 1.5, at.y);
@@ -127,7 +132,7 @@ void main() {
     const vec2  face  = turn(Pi2*rnd(s));
     const vec2  side  = vec2(-face.y, face.x);
     const float lean  = 0.15 + 0.55*rnd(s);
-    const float width = (0.95 + 0.8*rnd(s))*(1.0 + 2.8*smoothstep(1000.0, 6000.0, dist))*min(fade*2.0, 1.0);
+    const float width = (0.95 + 0.8*rnd(s))*(1.0 + 2.8*smoothstep(1000.0, 6000.0, dist))*min(fade*2.0, 1.0)*wider;
 
     const float along[9]  = float[9](0.0, 0.0, 0.55,  0.55, 0.0, 0.55,  0.55, 0.55, 1.0);
     const float across[9] = float[9](-1.0, 1.0, -1.0, -1.0, 1.0, 1.0,  -1.0, 1.0, 0.0);
@@ -200,7 +205,7 @@ void main() {
         petal = vec3(0.40, 0.30, 0.58);
         heart = petal*0.8;
         }
-      size *= (0.8 + 0.4*own)*min(fade*1.5, 1.0)*(1.0 + 1.4*smoothstep(900.0, 4000.0, dist));
+      size *= (0.8 + 0.4*own)*min(fade*1.5, 1.0)*(1.0 + 1.4*smoothstep(900.0, 4000.0, dist))*min(sqrt(wider), 1.5);
 
       uint  corner = 0u;
       uint  i      = 0u;

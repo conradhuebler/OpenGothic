@@ -496,6 +496,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "grassDensity",      0);
   defaults->set("PATCHES", "flowerDensity",     0);
   defaults->set("PATCHES", "grassDistance",     40);
+  // percent of how fast they become fewer with the distance, 0 for none of it
+  defaults->set("PATCHES", "grassThinning",     100);
   // percent of low clouds over the valleys and of fog on the ground, 0 for none
   defaults->set("PATCHES", "lowClouds",         100);
   // the high sheet of small fleecy clouds, percent; off: its even dots look foreign to the game

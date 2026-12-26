@@ -10,6 +10,7 @@ einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem
 | `grassDensity` | 0 | Gras und Brennnesseln in Prozent, 0 aus, bis 200 |
 | `flowerDensity` | 0 | Blumen und Johanniskraut in Prozent, 0 aus, bis 200 |
 | `grassDistance` | 40 | Sichtweite in Metern, 20 bis 100 |
+| `grassThinning` | 100 | Ausdünnung in der Ferne, 0 bis 300: wie schnell die Pflanzen mit dem Abstand weniger werden. 100 wie abgestimmt, 0 gar nicht; über 100 stehen die übrigen Halme breiter und etwas höher |
 
 ## Wo etwas wächst
 
@@ -24,7 +25,7 @@ einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem
 
 ## Brennnesseln, Löwenzahn, Johanniskraut
 
-**Die heutige Form ist noch nicht im Spiel gesehen.** Brennnesseln sind keine Blumen und folgen dem Gras-Regler,
+Brennnesseln sind keine Blumen und folgen dem Gras-Regler,
 Löwenzahn und Johanniskraut dem Blumen-Regler.
 
 - **Brennnesseln** (50-85 cm): ein Stängel mit fünf kreuzweise gegenständigen Paaren großer, herzförmiger, tief
@@ -47,7 +48,7 @@ Löwenzahn und Johanniskraut dem Blumen-Regler.
 - Wind wie bei den übrigen Pflanzen, Ausweichen vor Figuren (`grassBend`), nass und unter Graupel wie alles andere,
   Graupel drückt das Gras nieder. Nachthelligkeit wirkt wie überall.
 - Das Gras **empfängt** Schatten, **wirft** aber keine.
-- Zur Ferne werden es weniger und breitere Halme, am Ende der Sichtweite schrumpfen sie weg.
+- Zur Ferne werden es weniger und breitere Halme (`grassThinning`), am Ende der Sichtweite schrumpfen sie weg.
 
 ## Technik
 
@@ -55,29 +56,32 @@ Löwenzahn und Johanniskraut dem Blumen-Regler.
   (Velaya: 34 000 Dreiecke, 7 MB, 33 ms in einem eigenen Ladefaden).
 - `graphics/grass.*`: Kacheln um die Kamera werden einmal auf der CPU bepflanzt (nach Zeitbudget je Bild) und in einem
   Puffer gehalten; `shader/materials/grass.vert` erzeugt die Halme und Blüten und zeichnet in den G-Buffer.
-- Puffer je Bild in Arbeit, bei 100 %: etwa 3 MB bei 40 m, 14 MB bei 100 m; bei 200 % und 100 m etwa 28 MB.
+- Jede Pflanze hat einen festen Rang; eine ferne Kachel pflanzt und speichert nur die Ränge, die dort gezeichnet
+  werden (Klassen ab 0, 30 und 60 m). Wer näher kommt, bekommt die Kachel neu und vollständiger, die vorhandenen
+  Pflanzen stehen an derselben Stelle.
 
-## Kosten (RTX 5070 Ti, 3440x1384, 60 fps begrenzt, eine Ansicht am Weg beim ersten Hof)
+## Kosten (RTX 5070 Ti, 3440x1384, 60 fps begrenzt, bei den Höfen)
 
-| Einstellung | GPU-Abschnitt `Grass` | CPU je Bild | Halmbüschel und Blumen im Bild |
-|---|---|---|---|
-| aus | entfällt | unter 0,001 ms | 0 |
-| 100 %, 40 m | 0,03-0,05 ms | 0,012 ms | 7 800 |
-| 100 %, 100 m | 0,04-0,05 ms | 0,05 ms | 8 500-12 900 |
-| 200 %, 100 m | 0,07-0,09 ms | 0,05 ms | 16 700 |
+Alle Pflanzen, 200 % / 200 % / 100 m:
 
-Die gesamte GPU-Zeit je Bild (3,6-4,5 ms) änderte sich nicht messbar, weil sie stärker schwankt als das Gras kostet.
-Der Abschnittswert kommt von Zeitmarken innerhalb eines Zeichendurchgangs und ist eher eine Größenordnung. Nach dem
-Laden oder Umstellen dauert ein Bild einmalig 12-26 ms länger.
+| `grassThinning` | GPU-Abschnitt `Grass` | Puffer je Bild in Arbeit | Füllen nach einem Sprung (CPU, verteilt) | CPU je Bild im Stand |
+|---|---|---|---|---|
+| vor der Ausdünnung | 0,31-0,33 ms | 36 MB | etwa 340 ms | 0,06 ms |
+| 100 | 0,31-0,36 ms | 19 MB | etwa 240 ms | 0,06 ms |
+| 200 | 0,19-0,26 ms | 10,5 MB | etwa 180 ms | 0,06 ms |
+| 300 | 0,18-0,22 ms | 8,5 MB | etwa 150 ms | 0,06 ms |
+
+100 % / 40 m ohne Kräuter lag bei 0,03-0,05 ms. Die Abschnittswerte kommen von Zeitmarken innerhalb eines
+Zeichendurchgangs und sind eher eine Größenordnung. Die Zeit zum Füllen ist die Summe der CPU-Zeit über die ersten
+300 Bilder; je Bild sind es höchstens 1,5 ms, bei kahlem Boden 12 ms.
 
 ## Geprüft und nicht geprüft
 
 - Offline an Velaya: Draufsicht der Bewuchsregel auf echtem Mesh und Texturen.
-- Im Spiel (KI, Bilder in `~/Games/opengothic/grass-shots/`): Wiese und Wegränder bei den Höfen, Nacht, Regen,
-  Sturm, Ausweichen vor der Figur (Differenz zweier Bilder mit und ohne `grassBend`).
-- Belastung: 8 Läufe mit je zwei Neuladungen im Spiel, Umstellen von Dichte (0, 100, 200) und Sichtweite (20 bis
-  100 m) und Ortssprüngen; keine neuen Xid-Meldungen, keine Abstürze.
-- **Nicht geprüft:** von Menschen; bewegte Bildfolgen (Flimmern, Aufploppen beim Laufen); die Bewegung im Sturm;
-  Graupel; TAA, FSR, DLSS; andere Welten und Mods; Innenräume und Höhleneingänge.
-
-Gras am 26.12. vom Nutzer im Spiel gesehen: „dafür sieht das Gras gut aus“.
+- Im Spiel (KI, Bilder in `~/Games/opengothic/grass-shots/`): Wiese und Wegränder bei den Höfen, Brennnesseln am Bach,
+  Löwenzahn neben Johanniskraut, Ausdünnung 100/200/300 vom selben Ort; mit den früheren Formen auch Nacht, Regen,
+  Sturm und Ausweichen vor der Figur.
+- Belastung: 8 Läufe mit je zwei Neuladungen, Umstellen von Dichte, Sichtweite und Ausdünnung, kurzen Schritten und
+  Sprüngen; keine neuen Xid-Meldungen, keine Abstürze.
+- **Nicht geprüft:** von Menschen für die neuen Pflanzen und die Ausdünnung; bewegte Bildfolgen (Flimmern,
+  Aufploppen beim Laufen); Graupel; TAA, FSR, DLSS; andere Welten und Mods; Innenräume und Höhleneingänge.
