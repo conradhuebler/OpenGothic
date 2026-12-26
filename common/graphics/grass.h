@@ -17,7 +17,8 @@ class MeadowMap;
 class SceneGlobals;
 class World;
 
-// Grass and flowers of the engine on the meadows of a level (MeadowMap), [PATCHES] grassDensity and flowerDensity.
+// Grass and flowers of the engine on the meadows of a level (MeadowMap), [PATCHES] grassDensity and flowerDensity;
+// stinging nettles go with the grass, St John's wort with the flowers.
 // The land around the camera is cut into tiles; each is planted once on the CPU, on the triangles of the ground, and
 // kept in a slot of one buffer. The blades and petals are made up by the vertex shader (materials/grass.vert), which
 // also moves them with the wind and lets them give way to characters. They are drawn into the g-buffer, so light,
@@ -29,6 +30,9 @@ class Grass final {
     static constexpr uint32_t BladeVertices = 9;
     static constexpr uint32_t Heads         = 3;
     static constexpr uint32_t HeadVertices  = 72;
+    // stems of nettle and St John's wort in one place, and the vertices of each
+    static constexpr uint32_t Stems         = 3;
+    static constexpr uint32_t StemVertices  = 438;
 
     Grass();
     ~Grass();
@@ -52,6 +56,7 @@ class Grass final {
       bool     used   = false;
       uint32_t grass  = 0;
       uint32_t flower = 0;
+      uint32_t herb   = 0;
       float    minY   = 0, maxY = 0;
       };
 
@@ -66,7 +71,7 @@ class Grass final {
       uint32_t firstInstance = 0;
       uint32_t count         = 0;
       uint32_t vertices      = 0;
-      bool     flower        = false;
+      uint32_t kind          = 0; // 0 grass, 1 flowers, 2 herbs
       float    dist          = 0;
       };
 
@@ -78,7 +83,7 @@ class Grass final {
     std::vector<Ground>              grounds;
 
     std::vector<Patch>               tiles;    // by slot
-    std::vector<Clump>               clumps;   // slots*(grassCap+flowerCap)
+    std::vector<Clump>               clumps;   // slots*(grassCap+flowerCap+herbCap)
     std::vector<uint32_t>            dirty[Resources::MaxFramesInFlight];
     Tempest::StorageBuffer           gpu[Resources::MaxFramesInFlight];
     std::vector<Draw>                draws;
@@ -88,4 +93,5 @@ class Grass final {
     float                            range         = 0; // cm
     uint32_t                         grassCap      = 0;
     uint32_t                         flowerCap     = 0;
+    uint32_t                         herbCap       = 0;
   };

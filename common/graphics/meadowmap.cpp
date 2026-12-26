@@ -175,3 +175,7 @@ bool MeadowMap::isPath(uint32_t texture) const {
   const auto& name = textures[texture];
   return name.find("PATH")!=std::string::npos || name.find("WEG")!=std::string::npos;
   }
+
+bool MeadowMap::isShaded(uint32_t texture) const {
+  return textures[texture].find("DARKWOOD")!=std::string::npos;
+  }

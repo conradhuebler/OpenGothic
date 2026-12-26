@@ -7,8 +7,8 @@ einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem
 
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
-| `grassDensity` | 0 | Gras in Prozent, 0 aus, bis 200 |
-| `flowerDensity` | 0 | Blumen in Prozent, 0 aus, bis 200 |
+| `grassDensity` | 0 | Gras und Brennnesseln in Prozent, 0 aus, bis 200 |
+| `flowerDensity` | 0 | Blumen und Johanniskraut in Prozent, 0 aus, bis 200 |
 | `grassDistance` | 40 | Sichtweite in Metern, 20 bis 100 |
 
 ## Wo etwas wächst
@@ -21,6 +21,18 @@ einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem
 - Nicht unter Fels, Dächern oder in Höhlen, nicht im Wasser, nicht, wo ein Objekt mit Kollision steht.
 - Objekte als Boden (Stege, Bretter ohne Kollision) und Häuser, die Objekte sind, werden nur über die Kollision
   erkannt.
+
+## Brennnesseln und Johanniskraut
+
+**Noch nicht im Spiel gesehen.** Brennnesseln sind keine Blumen und folgen deshalb dem Gras-Regler.
+
+- **Brennnesseln** (50-85 cm, kreuzweise gegenständige, gezähnte, spitze Blätter) stehen in dichten Beständen an Fels und
+  Wänden des Weltmeshs, am Wasser, auf dem sonst kahlen dunklen Waldboden nahe am Grün, seltener an Weg- und
+  Wiesenrändern. Ställe zählen nur, soweit ihre Wände Teil des Weltmeshs sind.
+- **Johanniskraut** (40-60 cm, verzweigt, gelbe fünfzählige Blüten mit langen Staubfäden) steht in Flecken an trockenen
+  Weg- und Wiesenrändern.
+- Kein Schaden und kein eigenes Geräusch. Ein Rascheln beim Durchlaufen wäre möglich: Die Pflanzen liegen auch auf der
+  CPU vor, abzufragen wie beim Schritt-Geräusch des Wetters (`weatherSteps`); offen ist, welcher Klang passt.
 
 ## Aussehen
 

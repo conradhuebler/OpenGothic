@@ -568,8 +568,8 @@ def window(cfg):
         show_preset()
 
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
-             "grassDensity": ("Gras auf den Wiesen (0: aus):", 0, 200, 25, " %"),
-             "flowerDensity": ("Blumen auf den Wiesen (0: aus):", 0, 200, 25, " %"),
+             "grassDensity": ("Gras und Brennnesseln (0: aus):", 0, 200, 25, " %"),
+             "flowerDensity": ("Blumen und Johanniskraut (0: aus):", 0, 200, 25, " %"),
              "grassDistance": ("Sichtweite von Gras und Blumen:", 20, 100, 10, " m"),
              "seaStrength": ("Seegang durch Wetter und Dünung:", 0, 300, 1, " %"),
              "interfaceSize": ("Oberflächengröße:", 70, 250, 10, " %"),
