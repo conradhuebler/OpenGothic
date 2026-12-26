@@ -49,3 +49,5 @@ Gezählt mit dem Modul allein an den Weltnetzen (ohne Spiel):
 
 Die Berechnung beim Laden kostet auf dem Entwicklungsrechner je Schalter rund 0,1 bis 0,2 s. Die Bildrate ist nicht
 gemessen.
+
+Am 26.12. vom Nutzer im Spiel gesehen, vom Leuchtturm aus mit beiden Schaltern: „sieht gut aus“.
