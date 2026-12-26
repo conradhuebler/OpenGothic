@@ -103,6 +103,19 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   ([../weather-water.md](../weather-water.md#heat-haze-and-wind-on-flames-)); in dieser Mod nicht im Spiel angesehen.
 - Eigene Feuer-Partikeleffekte der Mod: `MFX_CHAOS_EXPLOSION_*`, `MFX_CHAOS_FRING*`. `FIRE_MODEL_BIGWISP`, `FIRE_MODEL_GHOST` und `FIRE_MODEL_SEKTI` sind Irrlichter und Geister, kein Feuer, und bleiben ohne Flimmern und Wind. Rund 28 eigene Bildschirmblenden (`SCREENBLEND_*`, `TALDER_NEBENWIRKUNGEN_*`) sind Erzählblenden und Rauschwirkungen, kein Hitzeflimmern.
 
+## Die Schlacht der Geister auf dem Weidenplateau 🤖
+
+Gemeldet am 26.12.2026: Orks und Menschen kämpfen nicht gegeneinander. **Nicht von einem Menschen getestet.**
+
+- **Aufbau der Mod:** Alle Geister, Paladine wie Orks, haben die Gilde Bandit und sind damit Verbündete. Den Kampf
+  liefern drei eigene Zustände (`ZS_ATTACK_ORK_01` bis `_03`): Drei Paladingeister (darunter Garonds Geist) greifen je
+  einen Orkgeist an, wenn er näher als 10 m ist, von 23 bis 4 Uhr. Die übrigen Geister kämpfen nicht.
+- **Fehler der Engine:** `B_Attack` setzt das Ziel und startet `ZS_Attack`. Aus der Schleife eines Tagesablaufs heraus
+  gibt es kein `other`, `B_ValidateOther` setzte dann das Ziel auf nichts, und der Angriff endete sofort wieder. Aus dem
+  Spielstand abgelesen. Jetzt nimmt ein Angriffszustand ohne `other` das gesetzte Ziel (gilt für alle Spiele und Mods).
+- **Erwartetes Verhalten:** Beide Seiten sind gegen die Waffen unverwundbar (so in den Daten der Mod), die Zweikämpfe
+  laufen also ohne Tote bis zum Morgen. Die Orkgeister wehren sich, sobald sie getroffen werden.
+
 ## Die „Missions-Rüstung“ lässt sich nicht mehr plündern
 
 `ITAR_MISSIONFLAG` markiert Körper, die die Mod nicht entfernen will (vom Nutzer an toten Orks und Paladinen gefunden);
