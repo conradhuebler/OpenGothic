@@ -19,6 +19,9 @@ for all mods, only the light belongs to the one mod.
 Before every start the savegames that are new are copied to <work folder>/backups.
 
 Every mod gets its own working folder for saves, Gothic.ini and log.txt.
+
+Mods of one's own lie in <work folder>/mods/<name>/ with System/<mod>.ini and _work/Data. They are
+listed without any entry in the configuration and laid over the Gothic II installation.
 """
 import configparser
 import json
@@ -182,6 +185,7 @@ class Mod:
     overlay: Path | None = None
     under: tuple = ()  # further copies of the Spine folder that fill the gaps of the overlay, lowest first
     forced: dict = field(default_factory=dict)  # [OPENGOTHIC_FORCE] of the ini, keys in lower case
+    local: bool = False  # a mod from <work folder>/mods
 
 
 def load_config():
@@ -281,6 +285,24 @@ def spine_mods(spines):
                 yield number, path, ini, [f for _, f, _ in reversed(found) if f in sources or f == home]
 
 
+def local_mods(folder):
+    """Mods of one's own: ini path, ini and folder, for every <folder>/<name> with System/*.ini and _work/Data."""
+    root = Path(folder)
+    for home in sorted(root.iterdir()) if root.is_dir() else []:
+        work = child(home, "_work", "Data")
+        system = child(home, "System")
+        if work is None or not work.is_dir() or system is None:
+            continue
+        for path in sorted(system.iterdir()):
+            if path.suffix.lower() != ".ini" or not path.is_file():
+                continue
+            ini = read_ini(path)
+            # a mod description, not a Gothic.ini or the like
+            if ini is None or not (ini.has_section("FILES") or ini.has_section("SETTINGS")):
+                continue
+            yield path, ini, home
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -343,6 +365,13 @@ def find_mods(cfg):
             key = f"{key}-{number}"
         mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
                         path.name, folders[-1], tuple(folders[:-1]), forced_of(ini))
+    for path, ini, home in local_mods(Path(cfg["workdir"]) / "mods"):
+        key = slug(path.stem)
+        # "mods" holds these folders and "stable" the frozen engine, neither is a working folder of a mod
+        if key in mods or key in ("mods", "stable"):
+            key = f"{key}-{slug(home.name)}"
+        mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
+                        path.name, home, forced=forced_of(ini), local=True)
     return list(mods.values())
 
 
@@ -661,7 +690,8 @@ def window(cfg):
     def refresh():
         table.clear()
         for mod in find_mods(cfg):
-            source = f"Spine {mod.overlay.name}" if mod.overlay else "Installation"
+            source = ("Eigene Mod" if mod.local else
+                      f"Spine {mod.overlay.name}" if mod.overlay else "Installation")
             item = QtWidgets.QTreeWidgetItem([mod.title, mod.version, source])
             item.setData(0, QtCore.Qt.UserRole, mod)
             table.addTopLevelItem(item)

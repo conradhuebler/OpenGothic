@@ -166,6 +166,38 @@ static QVector<SpineMod> spineMods(const QStringList& spines) {
   return ret;
   }
 
+struct LocalMod {
+  Description text;
+  QString     folder;
+  };
+
+// Mods of one's own: every <root>/<name> with System/*.ini and _work/Data
+static QVector<LocalMod> localMods(const QString& root) {
+  QVector<LocalMod> ret;
+  auto names = QDir(root).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot);
+  std::sort(names.begin(),names.end());
+  for(auto& name:names) {
+    const auto home   = QDir::cleanPath(root+"/"+name);
+    const auto work   = Files::child(home,{"_work","Data"});
+    const auto system = Files::child(home,{"System"});
+    if(work.isEmpty() || !QFileInfo(work).isDir() || system.isEmpty())
+      continue;
+    auto files = QDir(system).entryList(QDir::Files | QDir::Hidden);
+    std::sort(files.begin(),files.end());
+    for(auto& file:files) {
+      if(!file.endsWith(".ini",Qt::CaseInsensitive))
+        continue;
+      const auto path = QDir(system).filePath(file);
+      const auto ini  = Files::Ini::read(path);
+      // a mod description, not a Gothic.ini or the like
+      if(ini.entries("FILES").isEmpty() && ini.entries("SETTINGS").isEmpty())
+        continue;
+      ret.push_back({{path,ini},home});
+      }
+    }
+  return ret;
+  }
+
 QVector<Mod> Mods::find(const Config& cfg) {
   QVector<Mod> mods;
   const auto known = [&](const QString& key) {
@@ -227,6 +259,16 @@ QVector<Mod> Mods::find(const Config& cfg) {
     for(auto& folder:mod.under)
       if(mod.icon.isEmpty() && icon.endsWith(".ico",Qt::CaseInsensitive))
         mod.icon = Files::child(folder,{"System",icon});
+    add(mod);
+    }
+
+  for(auto& i:localMods(cfg.workdir+"/mods")) {
+    auto key = slug(QFileInfo(i.text.path).completeBaseName());
+    // "mods" holds these folders and "stable" the frozen engine, neither is a working folder of a mod
+    if(known(key)!=mods.end() || key=="mods" || key=="stable")
+      key += "-"+slug(QFileInfo(i.folder).fileName());
+    auto mod  = toMod(i.text,key,base,i.folder);
+    mod.local = true;
     add(mod);
     }
   return mods;

@@ -16,6 +16,7 @@ struct Mod {
   QString ini;
   QString overlay; // Spine folder of the mod
   QStringList under; // further copies of it that fill its gaps, lowest first
+  bool        local = false; // a mod from <work folder>/mods, the overlay is its folder
   QString authors;
   QString webpage;
   QString icon;    // ico file

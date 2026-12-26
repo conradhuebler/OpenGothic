@@ -51,7 +51,9 @@ Much of it is checked in test runs only, not in long play.
   [docs/comfort.md](docs/comfort.md#feuer-brennt-firedamage-aus)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
-  A Python version with the same files is in `scripts/modstarter.py`.
+  A Python version with the same files is in `scripts/modstarter.py`. Both also list mods of your own that lie in
+  `<work folder>/mods/<name>/` (`System/*.ini` and `_work/Data`; AI-written, covered by the starter tests, not tested
+  by a person).
 
   ```sh
   cmake -S tools/modstarter -B build-modstarter -DCMAKE_BUILD_TYPE=Release

@@ -23,6 +23,11 @@ Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
   Beide nutzen dieselbe Konfiguration (`~/.config/opengothic/modstarter.json`). Jede Mod bekommt einen eigenen
   Arbeitsordner für Spielstände und `Gothic.ini`; vor jedem Start werden die Spielstände gesichert. `freeze` kopiert
   den aktuellen Build beiseite, damit während des Spielens weitergebaut werden kann.
+- **Eigene Mods:** Jeder Ordner `<Arbeitsordner>/mods/<Name>/` mit `System/<Mod>.ini` und `_work/Data` steht in beiden
+  Startern als „Eigene Mod“, ohne Eintrag in der Konfiguration. Er wird wie mit `-overlay` über die erste
+  Installation von Gothic II gelegt. Titel und Version kommen aus `[INFO]`, `[OPENGOTHIC_FORCE]` gilt, Spielstände
+  liegen in `<Arbeitsordner>/<Name der Ini>/`. KI-erstellt, mit den Tests der Starter geprüft, noch von keinem
+  Menschen getestet.
 - Ein AppImage mit Spiel und Modstarter für andere Linux-Rechner: [docs/appimage.md](appimage.md) (KI-erstellt,
   noch nicht von einem Menschen getestet).
 

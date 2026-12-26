@@ -42,6 +42,16 @@ def build(root):
     mod(spine / "8", "Gone.ini", "Y.mod", "[FILES]\nVDF=NotThere.mod\n", 1000)
     for number in ("330", "625", "357"):
         (spine / number / "Data").mkdir(parents=True)
+    # a mod of one's own, a folder without _work beside it and one whose ini has the name of another mod
+    for name, ini, text in (("ship", "Ship.ini", "[INFO]\nTitle=Das Schiff ä\nVersion=0.1\n[SETTINGS]\nPLAYER=PC_X\n"
+                                              "[OPENGOTHIC_FORCE]\nfireDamage=1 ; hot\nsprint=0\n"),
+                            ("other", "NA.ini", "[FILES]\nOUTPUTUNITSADD=OU_X\n")):
+        (work / "mods" / name / "_work" / "Data").mkdir(parents=True)
+        (work / "mods" / name / "System").mkdir()
+        (work / "mods" / name / "System" / ini).write_bytes(text.encode("cp1252"))
+        (work / "mods" / name / "System" / "Gothic.ini").write_text("[GAME]\n")
+    (work / "mods" / "half" / "System").mkdir(parents=True)
+    (work / "mods" / "half" / "System" / "Half.ini").write_text("[FILES]\n")
     velaya = work / "velaya"
     velaya.mkdir(parents=True)
     (velaya / "Gothic.ini").write_text("[GAME]\n\nfoo=1\n\n[PATCHES]\n\nxpBar=0\n\nmine=7\n\n[ENGINE]\n\nzFar=2.5\n")
@@ -119,6 +129,9 @@ def main(binary):
             run("preset")
             run("preset", "high")
             run("start", "na")
+            run("start", "ship")
+            run("start", "na-other")
+            run("start", "half")
             run("gaps")
             run("gaps", "velaya")
             results.append((output, content(root)))
@@ -135,6 +148,9 @@ def main(binary):
     assert files_b["work/ren/arguments.txt"].decode().split("-overlay\n")[-2:] == \
         ["<root>/mods/538\n", "<root>/mods/mods/538\n-game:Ren.INI\n"]
     assert files_b["work/na/arguments.txt"].decode().count("mods/600") == 1
+    assert files_b["work/ship/arguments.txt"].decode().split("\n")[-4:] == \
+        ["-overlay", "<root>/work/mods/ship", "-game:Ship.ini", ""]
+    assert "work/na-other/arguments.txt" in files_b and not any(n.startswith("work/half/") for n in files_b)
     assert len([n for n in files_b if n.startswith("work/velaya/backups/")]) == 30
     print(f"{len(text_a)} commands and {len(files_a)} files compared, {failed} differ")
     return failed != 0

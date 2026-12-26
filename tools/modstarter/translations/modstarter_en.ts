@@ -1182,6 +1182,11 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../ui/modspage.cpp" line="279"/>
+        <source>Eigene Mod</source>
+        <translation>Own mod</translation>
+    </message>
+    <message>
         <location filename="../ui/modspage.cpp" line="275"/>
         <source>Spine %1</source>
         <translation type="unfinished"></translation>
