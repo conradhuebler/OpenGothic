@@ -8,6 +8,7 @@
 #include "world/objects/interactive.h"
 #include "world/objects/npc.h"
 #include "world/objects/vob.h"
+#include "physics/dynamicworld.h"
 #include "world/world.h"
 #include "gothic.h"
 
@@ -253,6 +254,10 @@ void Fires::decide(float r) {
     const Vec3 at    = place(f.parts[0]);
     if(f.indoor<0)
       f.indoor = world.roomAt(at).empty() ? 0 : 1;
+    // a cave is no room of the level, but no sun comes in: its lamps and fires are needed by day as by night
+    if(f.covered<0)
+      f.covered = world.physic()->ray(at+Vec3(0,120,0), at+Vec3(0,4000,0)).hasCol ? 1 : 0;
+    const bool openSky = f.indoor==0 && f.covered==0;
     if(f.cooks<0) {
       f.cooks = 0;
       world.detectMob(at, 250.f, [&f,&isHearth](Interactive& m) {
@@ -277,13 +282,13 @@ void Fires::decide(float r) {
         burns = (hero-at).quadLength()<=heroHold*heroHold;
       }
     // the lamps of the streets go with the torches: lit at sunset, out before sunrise
-    if(lamps && !night && f.indoor==0 &&
+    if(lamps && !night && openSky &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
       burns = false;
     const bool fried = f.cooked>now;
     burns |= fried;
     bool rests = false;
-    if(rest && !night && f.indoor==0 &&
+    if(rest && !night && openSky &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
       rests = f.cooks==0 && !fried;
       }

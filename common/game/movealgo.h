@@ -59,6 +59,8 @@ class MoveAlgo final {
 
     void    multSpeed(float s){ mulSpeed=s; }
     void    clearSpeed();
+    bool    stopFall();   // the body was put somewhere else: the old fall does not go on there
+    float   fallHeight() const; // how far it has fallen, 0 if it does not fall
     bool    accessDamFly(float dx, float dz, char hitType);
 
     bool    testSlide(const Tempest::Vec3& p, DynamicWorld::CollisionTest& out) const;

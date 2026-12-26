@@ -17,6 +17,7 @@
 #include "gamemusic.h"
 #include "gothic.h"
 
+#include <algorithm>
 #include <cctype>
 
 const float WorldSound::maxDist   = 7000; // 70 meters
@@ -34,6 +35,7 @@ struct WorldSound::WSound final {
   float          sndRadius      = 2500;
 
   bool           loop           = false;
+  bool           birds          = false;   // silent by night
   bool           random         = false;   // comes back after a random pause
   bool           ambient        = false;   // not dampened by walls
   float          volume         = 1.f;
@@ -239,6 +241,13 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
   s.delay     = uint64_t(vob.random_delay * 1000);
   s.delayVar  = uint64_t(vob.random_delay_var * 1000);
   s.eff0      = vob.sound_name;
+  {
+  std::string name = s.eff0;
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  // songbirds, crows and the birds of the day of the game; owls are another name
+  s.birds = name.starts_with("BIRD") || name.starts_with("CROW") || name.find("BIRDS")!=std::string::npos;
+  }
   if(s.random && s.delay+s.delayVar>0) // not all birds of the forest at once
     s.restartTimeout = owner.tickCount() + uint64_t(std::rand())%(s.delay+s.delayVar);
 
@@ -382,9 +391,26 @@ void WorldSound::tick(Npc& player) {
 
   game.updateListenerPos(cx);
 
+  // birds are up with the first light and quiet once the dusk is over, as the lights of the night are
+  const int   hours = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
+  const auto  clock = owner.time().timeInDay().toInt();
+  const auto  noon  = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
+  const auto  dawn  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
+  const auto  dusk  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDusk"),0,240)).toInt();
+  const bool  night = clock<noon-half-dawn || clock>=noon+half+dusk;
+
   for(auto& i:worldEff) {
     if(!i.current.isEmpty())
       i.current.setPosition(i.sourceFor(plPos));
+    if(i.birds && night) {
+      if(!i.current.isEmpty()) {
+        i.current.val->active = false;
+        i.current.val->loop   = false;
+        i.current.val->eff    = Tempest::SoundEffect();
+        i.current             = Sound();
+        }
+      continue;
+      }
     if(!i.active || !i.current.isFinished())
       continue;
     if(i.random && !i.current.isEmpty())

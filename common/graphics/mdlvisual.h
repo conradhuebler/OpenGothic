@@ -125,6 +125,7 @@ class MdlVisual final {
     WeaponState                    fightMode() const { return fgtMode; }
     Tempest::Vec3                  displayPosition() const;
     const Tempest::Matrix4x4&      transform() const { return pos; }
+    bool                           bodyMissing() const { return view.isEmpty(); }
     float                          viewDirection() const;
 
     const Animation::Sequence*     continueCombo(Npc& npc, AnimationSolver::Anim a, BodyState bs, WeaponState st, WalkBit wlk);
