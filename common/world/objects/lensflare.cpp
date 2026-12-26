@@ -75,7 +75,10 @@ static std::vector<Flare> loadFlares() {
 
 LensFlare::LensFlare(Vob* parent, World& world, const zenkit::VLensFlare& vob, Flags flags)
   :Vob(parent,world,vob,flags) {
-  if(vob.show_visual && (flags & Flags::Carried)==Flags::None)
+  // a flare of its own at a torch, lamp or fire: the flame is seen, no ring around it
+  const auto name = upper(vob.fx);
+  const bool flame = name.find("TEMPLE")!=0; // all others hang at torches, lamps and fires
+  if(vob.show_visual && !flame && (flags & Flags::Carried)==Flags::None)
     glow = mkGlow(world, vob.fx, transform());
   }
 

@@ -78,7 +78,7 @@ void main() {
     if(cover>0.01) {
       const float lit = clamp((dot(wx.normal, scene.lightDir) + 0.4)/1.4, 0.0, 1.0);
       const vec3  sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
-      const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*wx.normal.y);
+      const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * ((0.6 + 0.4*wx.normal.y)*scene.ambientScale);
       const vec3  sun = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(pos));
       foam  = 1.0 - exp(-8.0*thick);
       color = mix(color, (up + sun)*vec3(0.93,0.96,0.97)*scene.exposure, foam);
