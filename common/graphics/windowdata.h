@@ -42,13 +42,15 @@ class WindowData final {
       bool          glass       = false; // translucent in the level: real glass
       };
 
-    const uint64_t             serial; // tells the panes of one level from those of the next
+    uint64_t                   serial; // tells the panes of one level from those of the next
+    // for a copy that belongs to one loaded world: what was kept for the panes of another must not be taken for it
+    void                       renew();
 
     std::vector<Pane>          panes;
     std::vector<Tempest::Vec3> vertices; // triangles of the panes
     std::vector<std::string>   textures;
 
-    // bounds of the objects placed in the level, so that nothing is put where one stands or hangs
+    // bounds of the objects placed near windows, triangle by triangle, so that nothing is put where one stands or hangs
     struct Box {
       Tempest::Vec3 lo, hi;
       };

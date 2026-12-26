@@ -226,7 +226,13 @@ static bool isOutdoors(World& world, const WindowData& data, const WindowData::P
 // an object of the level stands or hangs in the box before the given face; x along it, y up, z away from it
 static bool isOccupied(const WindowData& data, const Vec3& face, const Vec3& side, const Vec3& into,
                        float halfW, float halfH, float from, float to) {
+  const float reach = halfW + halfH + std::max(std::abs(from), std::abs(to));
   for(auto& o:data.objects) {
+    // far off: farther than the slab reaches plus the size of the box
+    const Vec3 off = (o.lo+o.hi)*0.5f - face;
+    const float far = reach + (o.hi-o.lo).length();
+    if(off.quadLength()>far*far)
+      continue;
     Vec3 lo(1e9f,1e9f,1e9f), hi(-1e9f,-1e9f,-1e9f);
     for(int c=0; c<8; ++c) {
       const Vec3 corner((c&1) ? o.hi.x : o.lo.x, (c&2) ? o.hi.y : o.lo.y, (c&4) ? o.hi.z : o.lo.z);
@@ -269,12 +275,14 @@ std::shared_ptr<const WindowData> WindowGlass::fixSides(World& world, std::share
       break;
       }
     }
-  if(turn.empty())
-    return data;
+  // a copy for this world in any case: the data of the level stays in the world cache for the next load, with openings
+  // and sides that may differ then
   auto ret = std::make_shared<WindowData>(*data);
+  ret->renew();
   for(auto& [i,side]:turn)
     ret->panes[i].side = side;
-  Log::i("windows: ",turn.size()," panes of frames with the same name on both faces of a wall were told apart by the sky");
+  if(!turn.empty())
+    Log::i("windows: ",turn.size()," panes of frames with the same name on both faces of a wall were told apart by the sky");
   return ret;
   }
 
@@ -293,7 +301,7 @@ std::shared_ptr<const WindowHoles> WindowGlass::findHoles(World& world, const Wi
     }
 
   auto ret = std::make_shared<WindowHoles>();
-  size_t thick = 0, shape = 0, occupied = 0;
+  size_t thick = 0, shape = 0, occupied = 0, askew = 0;
   for(auto& w:windows) {
     if(w.wall>MaxWall || w.halfW<8.f || w.halfW>100.f || w.halfH<8.f || w.halfH>110.f) {
       ++thick;
@@ -309,36 +317,71 @@ std::shared_ptr<const WindowHoles> WindowGlass::findHoles(World& world, const Wi
     h.halfW  = w.halfW;
     h.halfH  = w.halfH;
     h.source = uint32_t(w.source);
+    h.innerW = w.halfW;
+    h.innerH = w.halfH;
+    const Vec3 into = w.normal*(-1.f);
+
+    // where the level hangs a frame on the inner face, the opening there takes its place; if that is too far off, the
+    // window stays a computed one
+    std::vector<FacadeWindow> frames;
+    for(size_t i=0; i<data.panes.size(); ++i) {
+      auto&       p = data.panes[i];
+      const Vec3  d = p.center - w.center;
+      const float z = Vec3::dotProduct(d,into);
+      if(p.glass || p.side!=WindowData::Inside || Vec3::dotProduct(p.normal,w.normal)>-0.8f || z<0.f || z>w.wall+40.f ||
+         std::abs(Vec3::dotProduct(d,w.side))>w.halfW+120.f || std::abs(d.y)>w.halfH+120.f)
+        continue;
+      FacadeWindow f = facadeWindow(p, 0, i);
+      f.side = w.side; // as seen from the street, so that the halves add up
+      f.normal = w.normal;
+      f.center = p.center - into*z;
+      addHalf(frames, f);
+      }
+    if(!frames.empty()) {
+      auto dist = [&w](const FacadeWindow& f) { return (f.center-w.center).quadLength(); };
+      auto f = std::min_element(frames.begin(), frames.end(), [&](const FacadeWindow& a, const FacadeWindow& b) {
+        return dist(a)<dist(b);
+        });
+      h.shiftX = Vec3::dotProduct(f->center-w.center, w.side);
+      h.shiftY = f->center.y - w.center.y;
+      h.innerW = f->halfW;
+      h.innerH = f->halfH;
+      if(std::abs(h.shiftX)>30.f || std::abs(h.shiftY)>30.f) {
+        ++askew;
+        continue;
+        }
+      }
     if(overlap || !WindowHoles::fits(mesh, h, w.wall)) {
       ++shape;
       continue;
       }
-    const Vec3 into = w.normal*(-1.f);
-    if(isOccupied(data, w.center + into*h.inner, w.side, into, w.halfW, w.halfH, 1.f, 25.f)) {
+    if(isOccupied(data, w.center + into*h.inner + w.side*h.shiftX + Vec3(0,h.shiftY,0), w.side, into, h.innerW, h.innerH,
+                  1.f, 25.f)) {
       ++occupied;
       continue;
       }
     ret->holes.push_back(h);
     }
   Log::i("windows: ",ret->holes.size()," of ",windows.size()," facade windows with a room are openings; computed instead: ",
-         thick," too thick or of odd size, ",shape," the wall is not two whole faces, ",occupied," something hangs before it, ",
+         thick," too thick or of odd size, ",askew," the inner frame is elsewhere, ",shape," the wall is not two whole faces, ",occupied," something hangs before it, ",
          Application::tickCount()-time," ms");
   return ret;
   }
 
 // The panes of the level at the openings are not drawn, glass is laid over the openings instead
 void WindowGlass::addFilters(const WindowHoles& holes) {
-  auto add = [this](const WindowHole& h, const Vec3& center, const Vec3& normal, float margin, Kind kind) {
+  auto add = [this](const WindowHole& h, const Vec3& center, const Vec3& normal, float halfW, float halfH, float margin,
+                    Kind kind) {
     WindowData::Pane p = data->panes[h.source];
     p.center      = center;
     p.normal      = normal;
-    p.u           = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), normal))*h.halfW;
-    p.v           = Vec3(0,-h.halfH,0);
+    p.u           = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), normal))*halfW;
+    p.v           = Vec3(0,-halfH,0);
     p.side        = kind==Street ? WindowData::Outside : WindowData::Inside;
     p.style       = WindowData::Inner;
     p.firstVertex = uint32_t(innerVert.size());
     p.vertexCount = 6;
-    const Vec3 r = p.u*((h.halfW+margin)/h.halfW), d = p.v*((h.halfH+margin)/h.halfH);
+    const Vec3 r = p.u*((halfW+margin)/halfW), d = p.v*((halfH+margin)/halfH);
     for(auto& v:{p.center-r-d, p.center+r-d, p.center+r+d, p.center-r-d, p.center+r+d, p.center-r+d})
       innerVert.push_back(v);
     State st;
@@ -350,19 +393,24 @@ void WindowGlass::addFilters(const WindowHoles& holes) {
 
   for(auto& h:holes.holes) {
     const Vec3 into = h.normal*(-1.f);
+    const Vec3 in   = h.center + h.side*h.shiftX + Vec3(0,h.shiftY,0) + into*h.inner;
     bool framed = false; // a frame of the level hangs on the inner face
     for(size_t i=0; i<data->panes.size(); ++i) {
       auto&       p = data->panes[i];
       const Vec3  d = p.center - h.center;
       const float z = Vec3::dotProduct(d,into);
-      if(std::abs(Vec3::dotProduct(d,h.side))>h.halfW+25.f || std::abs(d.y)>h.halfH+25.f || z<-15.f || z>h.inner+25.f ||
-         std::abs(Vec3::dotProduct(p.normal,h.normal))<0.8f)
+      if(z<-15.f || z>h.inner+25.f || std::abs(Vec3::dotProduct(p.normal,h.normal))<0.8f)
+        continue;
+      const bool  street = Vec3::dotProduct(p.normal,h.normal)>0;
+      const Vec3  o      = p.center - (street ? h.center : in);
+      if(std::abs(Vec3::dotProduct(o,h.side))>(street ? h.halfW : h.innerW)+10.f ||
+         std::abs(o.y)>(street ? h.halfH : h.innerH)+10.f)
         continue;
       state[i].kind = Ignore;
-      framed = framed || (p.side==WindowData::Inside && Vec3::dotProduct(p.normal,h.normal)<0);
+      framed = framed || (p.side==WindowData::Inside && !street);
       }
-    add(h, h.center + h.normal*0.5f, h.normal, 0.f, Street);
-    add(h, h.center + into*(h.inner+1.5f), into, framed ? 0.f : FrameWidth, Room);
+    add(h, h.center + h.normal*0.5f, h.normal, h.halfW, h.halfH, 0.f, Street);
+    add(h, in + into*1.5f, into, h.innerW, h.innerH, framed ? 0.f : FrameWidth, Room);
     }
   filters = inner.size();
   }

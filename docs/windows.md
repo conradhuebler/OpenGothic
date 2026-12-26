@@ -96,13 +96,18 @@ room, street, people, fire and weather behind it are ordinary rendering. Ray que
 An opening is made only where all of this holds, else the window is computed as in mode 0:
 
 - a window of a facade or an outer window frame with a real room behind, the outer side out of doors;
-- the wall is at most 80 cm thick, and at the opening it is two whole, parallel faces with nothing between (checked
-  against the triangles of the level);
-- no object of the level stands or hangs within 25 cm before the inner face.
+- where the level hangs a frame on the inner face, it is at most 30 cm beside, above or below the outer one. Each face
+  gets its own opening, and the sides between them run slantwise. Many houses have the two much farther apart;
+- the wall is at most 80 cm thick, and at the opening it is two whole faces with nothing between (checked against the
+  triangles of the level; planks and old walls may be some cm uneven);
+- no object of the level (tested triangle by triangle; plants do not count) stands or hangs within 25 cm before the
+  inner face.
 
-The inner face has the opening too, so these windows need no `innerWindows`; where the level has no inner frame, a wooden
-frame is drawn there. Not there: the warm light the computed windows throw on the street at night, and their coloured
-patches indoors. Daylight comes in through the opening by the ordinary shadows.
+In the world of Khorinis 30 of 108 facade windows become openings: 47 have their inner frame elsewhere, 26 have a
+bed, cupboard, fireplace or the like before them, 4 are too thick or of odd size, 1 has a beam in the wall (log line
+`windows:`). The inner face has the opening too, so these windows need no `innerWindows`; where the level has no inner
+frame, a wooden frame is drawn there. Not there: the warm light the computed windows throw on the street at night, and
+their coloured patches indoors, so at night an opening is darker from the street than a computed window.
 
 ## Windows on the inside (`innerWindows`)
 
@@ -116,7 +121,7 @@ Rules, checked once per level (better none than a wrong one):
 - the facade window has a real room behind it, and no window of the level on the other face;
 - its outer side is out of doors, not another room, and the wall is at most 80 cm thick;
 - the wall is flat over the whole frame, and nothing solid stands within 45 cm of it;
-- no object of the level (picture, shelf, door, lamp) has its bounding box within those 45 cm;
+- no object of the level (picture, shelf, door, lamp; triangle by triangle, plants aside) reaches into those 45 cm;
 - the sill is 40 cm or more above the floor, the middle at most 2.5 m, the frame below the ceiling.
 
 Not detected: beams or other things painted into the wall texture itself.
@@ -203,6 +208,16 @@ What is faked:
   showed a made up room from the street; both now show the level.
 - Panes: 817 to 790 (the 27 holes). The frame pairs add 94 panes with a real room or the real outside and take none
   away; a sample of them was looked at.
+
+## Checked for openings and windows on the inside (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, Velaya, Khorinis)
+
+- Default, `innerWindows=1` and `realWindowsMode=1` from the same views: Coragon's tavern, Lehmar's house, Onar's upper
+  floor, the six inner windows the level gets and ten openings, from the street, from the room and at a slant; the
+  tavern and Lehmar also at night. In the openings the room or street shows with its people and fires.
+- Loading with each setting and with both, `realWindows=0`, loading a save again within one session with the kind
+  switched in between, with and without the world cache: no crash, no kernel error.
+- Not looked at: rain, snow or sun patches inside behind an opening, walking past, other worlds, Vulkan validation,
+  upscalers, Android.
 
 ## Not checked or open
 

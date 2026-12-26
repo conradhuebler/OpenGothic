@@ -16,6 +16,10 @@ struct WindowHole {
   Tempest::Vec3 normal;          // out of doors, horizontal
   Tempest::Vec3 side;            // along the wall
   float         halfW = 0, halfH = 0;
+  // the opening on the inner face, where the frame of the level there is not quite in line: its middle along the wall
+  // and up from center, and its size. The sides of the opening run slantwise between the two
+  float         shiftX = 0, shiftY = 0;
+  float         innerW = 0, innerH = 0;
   float         outer = 0;       // cm from center into the wall to its outer face
   float         inner = 0;       // ... and to its inner face
   uint32_t      source = 0;      // a pane of WindowData the window was found by
