@@ -135,6 +135,7 @@ class Renderer final {
     void bindSky          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
     bool isOpenSeaSeen    (const WorldView& view, const Camera& camera) const;
     void drawAmbient      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
+    void updateCaveDark   (WorldView& wview, const Tempest::Vec3& eye);
     void drawTonemapping  (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawSMAA         (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawReflections  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool underWater);
@@ -547,4 +548,12 @@ class Renderer final {
     Tempest::TextureFormat    zBufferFormat = Tempest::TextureFormat::Depth16;
 
     Shaders&                  shaders = Shaders::inst(false);
+
+    struct {
+      float    now    = 0; // how far the eye is underground, fading towards the target
+      float    target = 0;
+      float    dark   = 0; // [PATCHES] darkCaves times that
+      uint64_t looked = 0;
+      uint64_t time   = 0;
+      } cave;
   };

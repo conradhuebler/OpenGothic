@@ -73,6 +73,7 @@ class WorldView {
     void setHail(float cover) { sGlobal.setHail(cover); }
     void setSteam(float s) { sGlobal.setSteam(s); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
+    void setCaveDark(float d) { sGlobal.setCaveDark(d); }
     void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on, bool exactShadow) { sGlobal.setClouds3d(on, exactShadow); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }

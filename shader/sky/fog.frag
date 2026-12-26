@@ -220,6 +220,8 @@ void main_frag() {
 
   lum *= scene.GSunIntensity;
   lum *= scene.exposure;
+  // [PATCHES] darkCaves: the haze is lit by the sky as well
+  lum *= 1.0 - scene.caveDark;
 
   outColor = vec4(lum, 1.0-tr);
   }

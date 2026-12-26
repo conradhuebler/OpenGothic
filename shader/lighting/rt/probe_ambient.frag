@@ -25,6 +25,8 @@ layout(binding  = 5, std430) readonly buffer Hbo0 { uint hashTable[]; };
 layout(binding  = 6, std430) readonly buffer Pbo  { ProbesHeader probeHeader; Probe probe[]; };
 layout(binding  = 7) uniform sampler2D  probesLighting;
 
+#include "lighting/cave_dark.glsl"
+
 layout(location = 0) out vec4 outColor;
 
 vec4 colorSum  = vec4(0);
@@ -189,6 +191,7 @@ void main() {
   color *= luminance;
   color *= ao;
   color *= scene.exposure;
+  color = caveDarken(color, linear, norm, ao);
   outColor = vec4(color, 1);
 
   // outColor = vec4(srgbEncode(linear), 0);

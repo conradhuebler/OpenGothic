@@ -568,6 +568,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   // halved twice, the user likes dark nights: 200 % is half of the night of the game
   const float night = float(std::clamp(Gothic::settingsGetI("PATCHES","nightBrightness"),0,200))*0.0025f;
   wview.setAmbientScale(1.f + (night-1.f)*wview.sky().isNight());
+  updateCaveDark(wview, camera.originLwc());
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
@@ -4641,6 +4642,9 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
   cmd.setBinding(0, view.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, gbufDiffuse, Sampler::nearest());
   cmd.setBinding(2, gbufNormal,  Sampler::nearest());
+  // [PATCHES] darkCaves, see lighting/cave_dark.glsl
+  cmd.setBinding(10, view.sceneGlobals().roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(11, zbuffer, Sampler::nearest());
   if(settings.giMethod==GiMethod::IrrC && settings.zCloudShadowScale) {
     cmd.setBinding(3, surf.irrImage, Sampler::nearest(ClampMode::ClampToEdge));
     cmd.setBinding(4, ssao.ssaoBlur, Sampler::nearest(ClampMode::ClampToEdge)); //TODO: remove once splatting is working
@@ -4681,6 +4685,55 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
     cmd.setPipeline(shaders.ambientLight);
     }
   cmd.draw(nullptr, 0, 3);
+  }
+
+// Whether the eye is in a cave, a mine or a crypt: under the ground, with the sky shut off on nearly all sides.
+// The rooms of the level with another name are the houses, they stay as they are
+static float undergroundAt(World& world, const Vec3& eye) {
+  const auto room = world.roomAt(eye);
+  if(!room.empty()) {
+    bool cave = false;
+    for(auto i:{"CAVE","DUNGEON","MINE","CEMENT","CRYPT","GRUFT","HOEHLE"})
+      cave |= room.find(i)!=std::string_view::npos;
+    if(!cave)
+      return 0;
+    }
+  static const float reach = 6000;
+  int shut = 0, rays = 0;
+  auto look = [&](const Vec3& dir) {
+    ++rays;
+    shut += world.physic()->ray(eye, eye+dir*reach).hasCol ? 1 : 0;
+    };
+  look(Vec3(0,1,0));
+  for(int i=0; i<8; ++i) {
+    const float a = float(i)*float(M_PI)/4.f;
+    look(Vec3(std::cos(a)*0.5f,   0.866f, std::sin(a)*0.5f));
+    look(Vec3(std::cos(a)*0.866f, 0.5f,   std::sin(a)*0.866f));
+    }
+  return smoothstep(0.65f, 0.95f, float(shut)/float(rays));
+  }
+
+void Renderer::updateCaveDark(WorldView& wview, const Vec3& eye) {
+  const float strength = float(std::clamp(Gothic::settingsGetI("PATCHES","darkCaves"),0,100))*0.01f;
+  auto        world    = Gothic::inst().world();
+  if(strength<=0 || world==nullptr) {
+    cave = {};
+    wview.setCaveDark(0);
+    return;
+    }
+  const uint64_t now = Application::tickCount();
+  if(cave.looked==0 || now-cave.looked>=100) {
+    cave.target = undergroundAt(*world, eye);
+    // a loaded game or a jump of the camera starts where it is
+    if(cave.looked==0 || now-cave.looked>1000)
+      cave.now = cave.target;
+    cave.looked = now;
+    }
+  const float dt = cave.time==0 ? 0.f : std::min(float(now-cave.time)*0.001f, 0.1f);
+  cave.time = now;
+  cave.now += (cave.target-cave.now)*std::min(dt*1.5f, 1.f);
+  cave.dark = strength*cave.now;
+  wview.setCaveDark(cave.dark);
   }
 
 Tempest::Attachment Renderer::screenshoot(uint8_t frameId, Tempest::Size size) {
