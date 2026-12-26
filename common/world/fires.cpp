@@ -270,11 +270,17 @@ void Fires::decide(float r) {
     float reach = f.indoor!=0 ? std::min(r, indoorReach) : r;
     if(f.cooks!=0)
       reach = std::min(reach, hearthReach);
-    // a fire place in a house is for who is in the house, not for somebody who passes or sleeps behind its walls
+    // a fire place in a house is for who is in the house, not for somebody who passes or sleeps behind its walls:
+    // who is in its room, however large that is, or in another room close by
     const bool  chimney = f.indoor!=0 &&
                           std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; });
     if(chimney)
-      reach = std::min(reach, hearthReach);
+      reach = std::min(r, indoorReach);
+    const auto  room = chimney ? world.roomAt(at) : std::string_view();
+    const auto  atHome = [&](const Vec3& who) {
+      const auto own = world.roomAt(who+Vec3(0,50,0));
+      return own==room || (!own.empty() && (who-at).quadLength()<=hearthReach*hearthReach);
+      };
     const float hold  = reach + std::max(300.f, reach*0.2f);
     bool        burns = r<=0;
     if(!burns) {
@@ -282,7 +288,7 @@ void Fires::decide(float r) {
       const float d = (f.burns && !f.fresh) ? hold : reach;
       auto it = std::lower_bound(people.begin(), people.end(), at.x-d, [](const Vec3& a, float x) { return a.x<x; });
       for(; !burns && it!=people.end() && it->x<=at.x+d; ++it)
-        burns = (*it-at).quadLength()<=d*d && (!chimney || !world.roomAt(*it+Vec3(0,50,0)).empty());
+        burns = (*it-at).quadLength()<=d*d && (!chimney || atHome(*it));
       if(!burns && f.burns && !f.fresh && hasHero)
         burns = (hero-at).quadLength()<=heroHold*heroHold;
       }

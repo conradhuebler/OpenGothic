@@ -484,3 +484,6 @@ Nachtrag: Um Fackeln blieb ein farbiger Hof. Jetzt bekommt kein warmes Licht und
 \nKaminfeuer (offene Feuerstelle in einem Raum) brennen nur noch, wenn jemand in einem Raum höchstens 10 m entfernt ist;\nwer draußen steht oder vorbeigeht, zählt dafür nicht. **Nicht getestet.**\n
 Musikzonen, deren Stück in keiner Datei steht (die große Zone INTRO_INV mit „Leer.sgt“), übernehmen die Musik nicht mehr;
 sonst blieb sie nach dem Laden oder Teleportieren dort stumm. **Nicht getestet.**
+
+Nachtrag: Wer im selben Raum wie der Kamin ist, zählt bis 20 m (große Halle auf Onars Hof ging sonst aus), in anderen
+Räumen weiter bis 10 m. **Nicht getestet.**
