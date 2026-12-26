@@ -54,3 +54,21 @@ Seit dem 25.12. drehen sich Figuren nur noch zu ihrem Gesprächspartner, nicht m
 
 Hinlegen und Aufstehen am Bett ruckelten (vom Nutzer gesehen). Während eine Figur ein Möbelstück benutzt oder liegt,
 läuft die Animation jetzt ungeglättet wie im Original. **Nicht getestet**, die Ursache ist vermutet.
+
+## Geräusche und Funken beim Erzhacken (`aniComb`) 🤖
+
+Status: KI-geschrieben, ohne Spielfenster geprüft, **von keinem Menschen getestet**.
+
+Ein `aniComb` fasst mehrere Animationen (`c_…_1` bis `c_…_n`) zu einer zusammen und kann eigene Ereignisse haben.
+Diese gingen verloren: ZenKit hängte sie in den übersetzten Skripten (`.MSB`) an die letzte `c_`-Animation und
+übersprang sie in den Textskripten (`.MDS`), die Engine spielt aber die mittlere. Jetzt behält die kombinierte Animation
+ihre Ereignisse (ZenKit, Zweig `combsfx`), und die `c_`-Animationen bekommen keine davon.
+
+In Gothic II Gold betrifft das zwei Stellen:
+
+- `s_Ore_S1` (Erz hacken): Geräusch `pickore` und Funken `CPFX_IAI_METAL`, wieder einmal je Schleife.
+- `t_FistAttackC` (Lurker): `DEF_OPT_FRAME` und `DEF_HIT_LIMB`; die Animation gilt damit wieder als Angriff.
+
+Bildnummern solcher Ereignisse zählen wie die der ersten `c_`-Animation; die Engine verschiebt sie auf die gespielte.
+Das ist aus den Zahlen der beiden Stellen geschlossen, nicht mit dem Original verglichen. Andere Mods wurden nicht
+durchsucht.

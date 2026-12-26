@@ -121,6 +121,8 @@ Much of it is checked in test runs only, not in long play.
 - **Character movement:** eased transitions, feet on slopes and stairs, leaning into turns and starts, heads turning to
   speakers and the hero, drawn only, gameplay unchanged (`smoothAnims`, `footIk`, `moveLean`, `lookAtPeople`, on; checked
   by scripted runs, not tested by a person, [docs/animation.md](docs/animation.md)).
+- **Events of combined animations:** mining ore is heard and sparks again (checked without the game window, not tested
+  by a person, [docs/animation.md](docs/animation.md#ger%C3%A4usche-und-funken-beim-erzhacken-anicomb-)).
 - **Ways of characters:** the way net now gives the shortest way. Optional: cut corners where the straight walk is free
   (`pathShortcuts`, off) and move characters ahead on long ways that nobody sees (`skipUnseenWalk`, off); scripted runs
   only, not tested by a person ([docs/comfort.md](docs/comfort.md#ecken-abk%C3%BCrzen-pathshortcuts-aus-)).

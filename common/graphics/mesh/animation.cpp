@@ -29,30 +29,46 @@ static uint64_t frameClamp(int32_t frame,uint32_t first,uint32_t numFrames,uint3
   return uint64_t(frame)-first;
   }
 
+// Moves the events of an `ani` or `aniComb` to the animation data. `offset` is added to the frames the events fire at.
+// The frame lists of the DEF_* tags count from the start of the animation and stay as they are.
+template<class T>
+static void addEvents(Animation::AnimData& data, T& ani, int32_t offset) {
+  auto take = [offset](auto& dst, auto& src) {
+    for(auto& i:src) {
+      i.frame += offset;
+      dst.push_back(std::move(i));
+      }
+    };
+  take(data.sfx,        ani.sfx);
+  take(data.gfx,        ani.sfx_ground);
+  take(data.events,     ani.events);
+  take(data.mmStartAni, ani.morph);
+
+  for(auto& i:ani.pfx) {
+    Animation::MdsParticleEffect p;
+    static_cast<zenkit::MdsParticleEffect&>(p) = std::move(i);
+    p.frame += offset;
+    data.pfx.push_back(std::move(p));
+    }
+  for(auto& i:ani.pfx_stop) {
+    Animation::MdsParticleEffect p;
+    p.index   = i.index;
+    p.frame   = i.frame + offset;
+    p.pfxStop = true;
+    data.pfx.push_back(std::move(p));
+    }
+
+  std::stable_sort(data.pfx.begin(), data.pfx.end(), [](const Animation::MdsParticleEffect& l, const Animation::MdsParticleEffect& r) {
+    return l.frame < r.frame;
+    });
+  }
+
 Animation::Animation(zenkit::ModelScript& p, std::string_view name, const bool ignoreErrChunks) {
   ref = std::move(p.aliases);
 
   for(auto& ani : p.animations) {
     auto& data = loadMAN(ani, std::string(name) + '-' + ani.name + ".MAN");
-    data.data->sfx = std::move(ani.sfx);
-    data.data->gfx = std::move(ani.sfx_ground);
-    data.data->events = std::move(ani.events);
-    data.data->mmStartAni = std::move(ani.morph);
-
-    data.data->pfx.resize(ani.pfx.size() + ani.pfx_stop.size());
-    for(size_t i=0; i<ani.pfx.size(); ++i) {
-      static_cast<zenkit::MdsParticleEffect&>(data.data->pfx[i]) = std::move(ani.pfx[i]);
-      }
-    for(size_t i=0; i<ani.pfx_stop.size(); ++i) {
-      auto& p = data.data->pfx[i + ani.pfx.size()];
-      p.index = ani.pfx_stop[i].index;
-      p.frame = ani.pfx_stop[i].frame;
-      p.pfxStop = true;
-      }
-
-    std::stable_sort(data.data->pfx.begin(), data.data->pfx.end(), [](const MdsParticleEffect& l, const MdsParticleEffect& r) {
-      return l.frame < r.frame;
-      });
+    addEvents(*data.data,ani,0);
     }
 
   for(auto& co : p.combinations) {
@@ -81,7 +97,25 @@ Animation::Animation(zenkit::ModelScript& p, std::string_view name, const bool i
 
     if(!found) {
       Log::d("comb not found: ", co.name," -> ", co.model, "(", name, ")"); // error
+      continue;
       }
+
+    if(co.events.empty() && co.sfx.empty() && co.sfx_ground.empty() && co.pfx.empty() && co.pfx_stop.empty() && co.morph.empty())
+      continue;
+
+    // The data is shared with the combined animation: copy it, so that the events of the aniComb stay its own.
+    auto& ani = sequences.back();
+    ani.data = std::make_shared<AnimData>(*ani.data);
+
+    // Frames of aniComb events are numbered like those of the first combined animation.
+    int32_t offset = 0;
+    const string_frm first(co.model,1);
+    for(auto& i:sequences)
+      if(i.askName==first) {
+        offset = int32_t(ani.data->firstFrame) - int32_t(i.data->firstFrame);
+        break;
+        }
+    addEvents(*ani.data,co,offset);
     }
 
   mesh = std::move(p.meshes);
