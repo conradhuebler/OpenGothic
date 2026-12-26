@@ -127,6 +127,7 @@ const QVector<Default>& Options::values() {
     {"npcTorchShadowRadius", 15      },
     {"npcTorchLightDistance", 8      },
     {"heatHaze",             100     },
+    {"darkCaves",            0       },
     {"realFire",             0       },
     {"stainedGlass",         100     },
     {"minBrightness",        0       },
@@ -271,6 +272,7 @@ const QVector<Page>& Options::pages() {
         {"lampReach",      Kind::Range, T("Reichweite von Kerzen und Lampen"), T("Wie weit Kerzen, Öllampen und Laternen leuchten; weiter kostet etwas Leistung."), nullptr, steps(50,200,10), T(" %")},
         {"fireRadius",      Kind::Range, T("Feuer nur bei Leuten"), T("Feuer brennen nur, wenn jemand so nah ist; bei 0 brennen sie immer."), nullptr, {0,5,10,15,20,25,30,40,50,60,80,100}, T(" m")},
         {"heatHaze",        Kind::Range, T("Hitzeflimmern"), T("Heiße Luft flimmert über Flammen und Lava; 0 schaltet das ab."), nullptr, steps(0,200,10), T(" %")},
+        {"darkCaves",       Kind::Range, T("Dunkle Höhlen"), T("Tief in Höhlen, Minen und Grüften nur das Licht, das da ist; 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         }},
       {T("Fenster und Relief"), {
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen Zimmer und leuchten nachts.")},
