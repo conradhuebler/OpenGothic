@@ -145,7 +145,23 @@ float foamThickness(float cover, float lay, vec2 at, float minLength, vec3 pos) 
 // Foam scatters all light that falls on it: sun and sky, by the slope of the wave and of the foam's own heaps.
 // The water pass has no shadows, so the sun counts in shade too.
 // rgb: colour, a: how much of the water the foam hides
-vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos) {
+// Height of the heaps of froth at a place, without its rims and holes: for the slope where a pixel is too large to
+// take it from the thickness of its neighbours
+float foamHeaps(vec2 q, float time, float pix) {
+  const float w0 = 1.0 - smoothstep(0.12, 0.4, pix*3.7), w1 = 1.0 - smoothstep(0.12, 0.4, pix*9.1);
+  const float w2 = 1.0 - smoothstep(0.12, 0.4, pix*23.0);
+  float h = 0.6*foamNoise(vec3(q*1.3, time*0.05));
+  if(w0>0.0)
+    h += 0.3*w0*foamNoise(vec3(q*3.7, time*0.07 + 11.0));
+  if(w1>0.0)
+    h += 0.15*w1*foamNoise(vec3(q*9.1, time*0.09 + 23.0));
+  if(w2>0.0)
+    h += 0.07*w2*foamNoise(vec3(q*23.0, time*0.13 + 37.0));
+  return h;
+  }
+
+// at: the place on the still water (cm) of the water that is here now, as for foamThickness
+vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos, vec2 at) {
   if(normal.y<0.0)
     normal = -normal;
   // Slope of the foam's surface from its thickness in the neighbour pixels
@@ -156,9 +172,19 @@ vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos) {
   vec2 slope = vec2(0);
   if(abs(det)>1e-12)
     slope = vec2(hx*qy.y - hy*qx.y, hy*qx.x - hx*qy.x)/det;
-  // A hand high where it is thickest; from afar only the rims of the patches are left of it
-  const float fine = 1.0 - smoothstep(0.1, 0.6, minLength*0.01);
-  slope *= 0.12 * (1.0 - 0.5*smoothstep(0.01, 0.08, minLength*0.01)) * fine;
+  // A hand high where it is thickest. Only up close: where bubbles are no larger than a pixel, the difference to
+  // the neighbour pixel is noise and shows as a grid of dots
+  const float pix  = minLength*0.01;
+  const float fine = 1.0 - smoothstep(0.1, 0.6, pix);
+  slope *= 0.08 * (1.0 - smoothstep(0.004, 0.012, pix));
+  // From farther off the heaps themselves, each as large as it is high
+  if(thick>0.0 && fine>0.0) {
+    const float time = float(scene.tickCount32%10000000u)*0.001;
+    const vec2  a    = at*0.01;
+    const float e    = max(0.012, pix);
+    const float h    = foamHeaps(a, time, pix);
+    slope += vec2(foamHeaps(a + vec2(e,0), time, pix) - h, foamHeaps(a + vec2(0,e), time, pix) - h)*(0.22*fine*smoothstep(0.0, 0.3, thick)/e);
+    }
   slope  = slope/max(1.0, length(slope)*0.5);
   const vec3 wave = normalize(normal/max(normal.y,0.001));
   const vec3 n    = normalize(normal/max(normal.y,0.001) - vec3(slope.x, 0, slope.y));
@@ -166,7 +192,7 @@ vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos) {
   // Light goes into the froth and comes out all around, so the side off the sun is not dark. The heaps
   // themselves are small and catch the light or lose it with their slope
   const float soft = clamp((dot(wave, scene.lightDir) + 0.4)/1.4, 0.0, 1.0);
-  const float lit  = clamp(soft + 0.9*(dot(n, scene.lightDir) - dot(wave, scene.lightDir)), 0.0, 1.6);
+  const float lit  = clamp(soft + 0.7*(dot(n, scene.lightDir) - dot(wave, scene.lightDir)), 0.0, 1.6);
   const vec3  sky  = texelFetch(irradiance, ivec2(1,1), 0).rgb;
   // by night no brighter than the player wants the night, like the land (ambientScale)
   const vec3  up   = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * ((0.6 + 0.4*n.y)*scene.ambientScale);

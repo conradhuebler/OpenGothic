@@ -86,7 +86,7 @@ void main() {
     const float veil = cap.veil*min(scene.waterFoam, 1.0);
     // not only where there is foam: both take derivatives across the screen
     const float thick = foamThickness(cover, lay, pos.xz - wx.offset.xz, foamLen, pos);
-    const vec4  fcol  = foamColor(thick, wx.normal, foamLen, pos);
+    const vec4  fcol  = foamColor(thick, wx.normal, foamLen, pos, pos.xz - wx.offset.xz);
     foam  = max(fcol.a*thin, veil);
     color = foamAerated(color, cover*thin, fcol);
     color = mix(color, fcol.rgb, foam);

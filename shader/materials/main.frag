@@ -631,7 +631,7 @@ void mainWater(vec4 t) {
     // and what they push up the beach lies on the last hand's breadth of water
     cover             = max(cover, 0.9*wash*min(scene.waterFoam, 1.0));
     // Streaks follow the lines of equal depth, and the wave crests where the coast map knows them
-    float       lay   = min(depth, 300.0)*0.035 + wx.offset.y*0.015 + coast.travelTime*coast.sea*2.5;
+    float       lay   = mix(min(depth, 300.0), clamp(coast.depth, 0.0, 300.0), coast.sea)*0.035 + wx.offset.y*0.015 + coast.travelTime*coast.sea*2.5;
     // and on open water the wind
     const float    foamLen = foamLength(lx, ly);
     const Whitecap cap     = whitecaps(coast, shInp.pos.xz, minLength, foamLen, sea.shore);
@@ -651,7 +651,7 @@ void mainWater(vec4 t) {
     if(waveMaxAmplitude>0.0)
       at -= wx.offset.xz + normalize(coast.dir + vec2(1e-5))*(sea.height*sea.shore*1.5);
     const float thick = foamThickness(cover, lay, at, foamLen, shInp.pos);
-    const vec4  fcol  = foamColor(thick, wx.normal, foamLen, shInp.pos);
+    const vec4  fcol  = foamColor(thick, wx.normal, foamLen, shInp.pos, at);
     // The holes in the foam stay clear water, bottom and mirror image untouched
     foam         = max(fcol.a*thin, cap.veil*min(scene.waterFoam, 1.0));
     outColor.rgb = foamAerated(outColor.rgb, cover*thin, fcol);
