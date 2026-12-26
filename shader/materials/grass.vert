@@ -25,7 +25,8 @@ layout(binding = 1, std430) readonly buffer Clumps {
 
 layout(push_constant, std430) uniform UboPush {
   float range;
-  uint  flower;
+  uint  kind;  // 0 grass, 1 flowers, 2 herbs
+  float thin;  // [PATCHES] grassThinning, 1 as tuned
   } push;
 
 #include "wind.glsl"
@@ -38,6 +39,8 @@ layout(location = 2) out vec4 outPrevClip;
 
 const uint  BladeVertices = 9u;
 const uint  HeadVertices  = 72u;
+const uint  StemVertices  = 438u;
+const uint  NettleVertices = 804u;
 const float Pi2 = 6.2831853;
 
 float rnd(inout uint s) {
@@ -50,11 +53,10 @@ vec2 turn(float a) {
   return vec2(cos(a), sin(a));
   }
 
-// share of the plants still drawn at a horizontal distance, as keepAt of grass.cpp
-float keepAt(float d) {
+// share of the plants still drawn at a horizontal distance as tuned, keepAt of grass.cpp without thinning and fading
+float baseAt(float d) {
   float k = mix(1.0, 0.35, smoothstep(1200.0, 3000.0, d));
-  k *= mix(1.0, 0.4, smoothstep(3000.0, 7000.0, d));
-  return k*(1.0 - smoothstep(0.8*push.range, push.range, d));
+  return k*mix(1.0, 0.4, smoothstep(3000.0, 7000.0, d));
   }
 
 // The wind of wind.glsl on a plant much smaller than a bush: a lean with the gusts and a swing of its own
@@ -89,7 +91,12 @@ void main() {
   const vec3  pos  = vec3(c.x, c.y, c.z);
   const float dist = length(pos.xz - scene.camPos.xz);
   const float rank = float((c.info >> 16u) & 0xFFu)/256.0;
-  float       fade = clamp((keepAt(dist)*1.15 - rank)/0.15, 0.0, 1.0);
+  const float base = baseAt(dist);
+  const float kept = pow(base, push.thin)*(1.0 - smoothstep(0.8*push.range, push.range, dist));
+  // the last plants of the share still drawn shrink away, none appears at once
+  float       fade = clamp((kept*1.15 - rank)/(0.15*min(1.0, pow(base, push.thin-1.0))), 0.0, 1.0);
+  // thinned more than usual, what is left stands wider and a little taller for the rest
+  const float wider = min(pow(base, -0.5*max(push.thin-1.0, 0.0)), 2.5);
 
   const vec2  slope  = unpackSnorm2x16(c.slope);
   const float slopeY = sqrt(max(1.0 - dot(slope,slope), 0.25));
@@ -106,7 +113,7 @@ void main() {
   float t      = 0.0;
   float own    = 0.0;
 
-  if(push.flower==0u) {
+  if(push.kind==0u) {
     const uint blade = vert/BladeVertices;
     const uint k     = vert%BladeVertices;
     uint  s  = seed*16u + blade;
@@ -117,7 +124,7 @@ void main() {
     else if(blade>=3u)
       fade *= 1.0 - smoothstep(5000.0, 5500.0, dist);
     // graupel lies down the grass
-    height = tall*(0.7 + 0.7*rnd(s))*fade*(1.0 - 0.35*scene.hail);
+    height = tall*(0.7 + 0.7*rnd(s))*fade*(1.0 - 0.35*scene.hail)*min(sqrt(wider), 1.3);
 
     const vec2 at = turn(Pi2*rnd(s))*(20.0*sqrt(rnd(s)));
     root = pos + vec3(at.x, -dot(slope,at)/slopeY - 1.5, at.y);
@@ -125,7 +132,7 @@ void main() {
     const vec2  face  = turn(Pi2*rnd(s));
     const vec2  side  = vec2(-face.y, face.x);
     const float lean  = 0.15 + 0.55*rnd(s);
-    const float width = (0.95 + 0.8*rnd(s))*(1.0 + 2.8*smoothstep(1000.0, 6000.0, dist))*min(fade*2.0, 1.0);
+    const float width = (0.95 + 0.8*rnd(s))*(1.0 + 2.8*smoothstep(1000.0, 6000.0, dist))*min(fade*2.0, 1.0)*wider;
 
     const float along[9]  = float[9](0.0, 0.0, 0.55,  0.55, 0.0, 0.55,  0.55, 0.55, 1.0);
     const float across[9] = float[9](-1.0, 1.0, -1.0, -1.0, 1.0, 1.0,  -1.0, 1.0, 0.0);
@@ -140,7 +147,8 @@ void main() {
     color = mix(ground*0.9, tip, t)*(0.85 + 0.3*rnd(s));
     if(rnd(s)<0.08)
       color = mix(color, vec3(0.47, 0.40, 0.21), 0.6*t);
-    } else {
+    }
+  else if(push.kind==1u) {
     const uint head = vert/HeadVertices;
     const uint k    = vert%HeadVertices;
     const uint kind = c.info >> 24u;
@@ -197,7 +205,7 @@ void main() {
         petal = vec3(0.40, 0.30, 0.58);
         heart = petal*0.8;
         }
-      size *= (0.8 + 0.4*own)*min(fade*1.5, 1.0)*(1.0 + 1.4*smoothstep(900.0, 4000.0, dist));
+      size *= (0.8 + 0.4*own)*min(fade*1.5, 1.0)*(1.0 + 1.4*smoothstep(900.0, 4000.0, dist))*min(sqrt(wider), 1.5);
 
       uint  corner = 0u;
       uint  i      = 0u;
@@ -261,6 +269,239 @@ void main() {
       }
     }
 
+  if(push.kind==2u) {
+    // Stinging nettle (species 1): a single square stem with pairs of large heart shaped, sharply toothed leaves that
+    // droop, each pair crosswise to the next, pale flower tassels in the axils. St John's wort (species 0): a tall
+    // stem with many small opposite leaves, branched at the top into a flat cluster of small five pointed stars with
+    // long stamens. Dandelion (species 2): a rosette of jagged leaves on the ground and bare stalks with one dense
+    // head each, some gone to seed
+    const uint species = c.info >> 24u;
+    const bool nettle  = species==1u;
+    const bool dandy   = species==2u;
+    const uint size_   = nettle ? NettleVertices : StemVertices;
+    const uint stem    = vert/size_;
+    const uint k       = vert%size_;
+    uint  s  = seed*4u + stem;
+    own      = rnd(s);
+    if(stem>0u)
+      fade *= 1.0 - (nettle ? smoothstep(2000.0, 2500.0, dist) : smoothstep(1100.0, 1500.0, dist));
+    height = tall*(nettle ? 0.8 + 0.25*rnd(s) : 0.75 + 0.35*rnd(s))*fade*(1.0 - 0.25*scene.hail);
+
+    const float reach = stem==0u ? (dandy ? 4.0 : 8.0) : (dandy ? 14.0 : (nettle ? 20.0 : 24.0));
+    const vec2  at    = turn(Pi2*rnd(s))*(reach*sqrt(rnd(s)));
+    root = pos + vec3(at.x, -dot(slope,at)/slopeY - (dandy ? 0.3 : 1.5), at.y);
+    const vec2  nod   = turn(Pi2*rnd(s))*((dandy ? 0.25 : 0.09)*rnd(s));
+    const float spin  = Pi2*rnd(s);
+    const float seeds = rnd(s);
+    const vec3  top   = root + vec3(nod.x*height, height, nod.y*height);
+    const float open_ = min(fade*2.0, 1.0);
+    const float thick = 1.0 + smoothstep(1500.0, 5000.0, dist);
+    const float night = mix(0.6, 1.0, clamp(scene.ambientScale, 0.0, 1.0));
+    // a second or third stalk of a dandelion only sometimes
+    if(dandy && stem>0u && seeds>0.75)
+      height = 0.0;
+
+    const float along_[6]  = float[6](0.0, 0.0, 1.0, 1.0, 0.0, 1.0);
+    const float across_[6] = float[6](-1.0, 1.0, -1.0, -1.0, 1.0, 1.0);
+    world  = root;
+    normal = vec3(0,1,0);
+    if(k<6u || (nettle && k<12u)) {
+      // the stalk; of the nettle two crossed faces in two shades, which reads as its square stem
+      const bool second = k>=6u;
+      const vec2 face   = turn(spin + (second ? Pi2*0.25 : 0.0));
+      const float wide  = nettle ? 0.6 : (dandy ? 0.32 : 0.6);
+      world  = mix(root, top, along_[k%6u]) + vec3(face.x, 0, face.y)*(across_[k%6u]*wide*(1.0 - 0.4*along_[k%6u])*open_*thick);
+      normal = normalize(vec3(face.y*0.55, 1.0, -face.x*0.55));
+      color  = nettle ? vec3(0.27, 0.35, 0.15)*(second ? 0.75 : 1.1) : (dandy ? vec3(0.42, 0.40, 0.19) : vec3(0.37, 0.29, 0.13));
+      }
+    else if(nettle) {
+      if(k<732u) {
+        // 10 leaves, 3 pieces along each half, two teeth on each piece
+        const uint  id    = (k-12u)/72u;
+        const uint  j     = (k-12u)%72u;
+        const uint  pair  = id/2u;
+        const uint  seg   = j/12u;
+        const uint  half_ = seg/3u;
+        const uint  part  = seg%3u;
+        const uint  q     = j%12u;
+        const float a     = spin + float(pair)*(Pi2*0.25) + float(id%2u)*(Pi2*0.5);
+        const vec2  dir   = turn(a);
+        const float grown[5] = float[5](0.85, 1.0, 0.92, 0.68, 0.38);
+        const float size  = grown[pair]*(0.9 + 0.2*own)*clamp(tall/60.0, 0.75, 1.2);
+        const float len   = 14.0*size*open_;
+        const float wide  = 6.6*size*open_*(half_==0u ? -1.0 : 1.0);
+        const vec3  from  = mix(root, top, 0.14 + 0.205*float(pair));
+        // the outline of a heart: broad just behind the stalk of the leaf, drawn out to a point
+        const float at_u[4] = float[4](-0.04, 0.30, 0.64, 1.0);
+        const float at_w[4] = float[4](0.55, 0.82, 0.48, 0.0);
+        const float um[4]   = float[4](0.06, 0.30, 0.64, 1.0);
+        float u = 0.0, w = 0.0;
+        const float u0 = at_u[part], u1 = at_u[part+1u];
+        const float w0 = at_w[part], w1 = at_w[part+1u];
+        if(q==0u)      { u = um[part]; }
+        else if(q==1u) { u = u0; w = w0; }
+        else if(q==2u) { u = um[part+1u]; }
+        else if(q==3u) { u = um[part+1u]; }
+        else if(q==4u) { u = u0; w = w0; }
+        else if(q==5u) { u = u1; w = w1; }
+        else {
+          // a tooth from the edge, leaning to the tip
+          const uint  n  = (q-6u)/3u;
+          const uint  p  = (q-6u)%3u;
+          const float t0 = float(n)*0.5, t1 = t0 + 0.5;
+          if(p==0u)      { u = mix(u0,u1,t0); w = mix(w0,w1,t0); }
+          else if(p==2u) { u = mix(u0,u1,t1); w = mix(w0,w1,t1); }
+          else           { u = mix(u0,u1,t1+0.12); w = mix(w0,w1,t0+0.1) + 0.24*(1.0-0.5*max(u0,0.0)); }
+          }
+        u = min(u, 1.04);
+        const float out_ = 1.6 + u*len;
+        const float lift = len*(0.16*u - 0.50*u*u) + abs(w)*abs(wide)*0.22;
+        world  = from + vec3(dir.x, 0, dir.y)*out_ + vec3(-dir.y, 0, dir.x)*(w*wide) + vec3(0, max(lift, 1.0 - (from.y - root.y)), 0);
+        normal = normalize(vec3(dir.x*0.4 - dir.y*sign(w)*0.3, 1.0, dir.y*0.4 + dir.x*sign(w)*0.3));
+        // midrib pale, the two halves in slightly different shades, older leaves darker
+        color  = (w==0.0 ? vec3(0.30, 0.38, 0.18) : vec3(0.17, 0.26, 0.11)*(half_==0u ? 0.9 : 1.08))*(0.88 + 0.06*float(pair));
+        }
+      else if(k<804u) {
+        // tassels of tiny flowers hang from the axils between the leaves
+        const uint  id   = (k-732u)/6u;
+        const uint  q    = (k-732u)%6u;
+        const uint  node = id/4u;
+        const float a    = spin + float(node+1u)*(Pi2*0.25) + float(id%4u)*(Pi2*0.25) + 0.6;
+        const vec2  d    = turn(a);
+        const vec3  from = mix(root, top, 0.345 + 0.205*float(node));
+        const float u    = along_[q];
+        const float len  = (4.5 + 2.0*fract(float(id)*0.618))*open_;
+        world  = from + vec3(d.x, 0, d.y)*(0.5 + 2.8*u*open_) - vec3(0, len*u*u, 0) +
+                 vec3(-d.y, 0, d.x)*(across_[q]*0.3*open_*thick);
+        normal = normalize(vec3(d.x*0.5, 1.0, d.y*0.5));
+        color  = vec3(0.52, 0.56, 0.32);
+        }
+      }
+    else if(dandy) {
+      const vec3 head = top + vec3(0, 0.3, 0);
+      // the seed clock is a ball
+      const bool clock = seeds<0.22;
+      if(k<114u) {
+        // 6 leaves flat in a rosette, teeth pointing back to the root
+        if(stem==0u) {
+          const uint  id   = (k-6u)/18u;
+          const uint  j    = (k-6u)%18u;
+          const uint  seg  = j/6u;
+          const uint  side = (j%6u)/3u;
+          const uint  q    = j%3u;
+          const float a    = spin + float(id)*(Pi2/6.0) + 0.4*sin(float(id)*7.0 + spin*3.0);
+          const vec2  d    = turn(a);
+          const float len  = 11.5*(0.75 + 0.35*fract(float(id)*0.618 + own))*open_;
+          float u = float(seg)/3.0, w = 0.0;
+          if(q==1u) {
+            u += 0.05;
+            w  = (seg==2u ? 0.17 : 0.20 - 0.02*float(1u-seg))*(side==0u ? -1.0 : 1.0);
+            }
+          else if(q==2u) {
+            u = float(seg+1u)/3.0;
+            }
+          const float lift = 0.8 + 3.6*u*(1.0-u);
+          world  = root + vec3(d.x, 0, d.y)*(u*len) + vec3(-d.y, 0, d.x)*(w*len) + vec3(0, lift*open_, 0);
+          normal = normalize(vec3(d.x*0.2, 1.0, d.y*0.2));
+          color  = vec3(0.24, 0.36, 0.10)*(w==0.0 ? 1.2 : 1.0);
+          }
+        }
+      else if(height>0.0 && !clock && k<198u) {
+        // many thin rays in two layers, the inner one raised
+        const uint  i     = (k-114u)/3u;
+        const uint  q     = (k-114u)%3u;
+        const bool  inner = i>=16u;
+        const float n     = inner ? 12.0 : 16.0;
+        const float a     = spin + (float(inner ? i-16u : i) + (q==1u ? -0.62 : (q==2u ? 0.62 : 0.0)))*(Pi2/n);
+        const float R     = (inner ? 2.1 : 3.1)*open_*(1.0 + 1.2*smoothstep(900.0, 4000.0, dist));
+        const float shut  = clamp(max(scene.weather.x*1.5, scene.isNight*0.8), 0.0, 1.0);
+        const vec2  d     = turn(a);
+        const float r     = q==0u ? 0.0 : R*(1.0 - 0.55*shut);
+        const float up_   = q==0u ? (inner ? 0.9 : 0.0) : (inner ? 1.1 : 0.25) + 2.2*shut;
+        world  = head + vec3(d.x*r, up_, d.y*r);
+        normal = normalize(vec3(d.x*0.4, 1.0, d.y*0.4));
+        color  = vec3(0.93, 0.66, 0.03)*(q==0u ? 0.78 : (inner ? 1.08 : 1.0))*night;
+        }
+      else if(height>0.0 && clock) {
+        // 36 fine stalks with their little parachutes, spread over a ball
+        const uint  i = (k-114u)/3u;
+        const uint  q = (k-114u)%3u;
+        if(i<36u) {
+          const float y  = 1.0 - (float(i)+0.5)/18.0;
+          const float rr = sqrt(max(1.0-y*y, 0.0));
+          const vec3  d  = vec3(cos(float(i)*2.39996 + spin)*rr, y, sin(float(i)*2.39996 + spin)*rr);
+          const vec3  e  = normalize(cross(d, vec3(0.31, 0.52, 0.79)));
+          const float R  = 3.0*open_*(1.0 + 1.0*smoothstep(900.0, 4000.0, dist));
+          world  = head + vec3(0, R*0.6, 0) + d*(q==0u ? 0.3 : R) + e*(q==0u ? 0.0 : (q==1u ? -0.42 : 0.42));
+          normal = normalize(vec3(d.x*0.4, 1.0, d.z*0.4));
+          color  = (q==0u ? vec3(0.45, 0.43, 0.34) : vec3(0.80, 0.80, 0.76))*night;
+          }
+        }
+      }
+    else {
+      const vec3 ax = vec3(cos(spin), 0, sin(spin));
+      const vec3 az = vec3(-ax.z, 0, ax.x);
+      // four branches spread the cluster flat
+      const vec3 tips[5] = vec3[5](top + ax*(7.0*open_), top + az*(6.0*open_) - vec3(0, 0.8, 0),
+                                   top - ax*(6.5*open_) + vec3(0, 0.6, 0), top - az*(7.5*open_),
+                                   top + vec3(0, 1.8, 0));
+      if(k<30u) {
+        const uint  b = (k-6u)/6u;
+        const uint  q = (k-6u)%6u;
+        const vec3  side = (b%2u)==0u ? az : ax;
+        world  = mix(mix(root, top, 0.66 + 0.04*float(b)), tips[b], along_[q]) + side*(across_[q]*0.28*open_*thick);
+        color  = vec3(0.34, 0.31, 0.12);
+        }
+      else if(k<114u) {
+        // 14 small oval leaves, opposite along the stem
+        const uint  id = (k-30u)/6u;
+        const uint  q  = (k-30u)%6u;
+        const float a  = spin + float(id/2u)*(Pi2*0.25) + float(id%2u)*(Pi2*0.5);
+        const vec2  d  = turn(a);
+        const float u[6] = float[6](0.0, 0.5, 1.0, 0.0, 1.0, 0.5);
+        const float w[6] = float[6](0.0, 1.0, 0.0, 0.0, 0.0, -1.0);
+        const vec3  from = mix(root, top, 0.14 + 0.095*float(id/2u));
+        world  = from + vec3(d.x, 0, d.y)*(u[q]*5.4*open_) + vec3(-d.y, 0, d.x)*(w[q]*1.7*open_) + vec3(0, u[q]*2.6, 0);
+        normal = normalize(vec3(d.x*0.5, 1.0, d.y*0.5));
+        color  = vec3(0.28, 0.38, 0.17);
+        }
+      else if(k<414u) {
+        // 10 stars: 5 narrow petals with gaps between them, 5 stamens that reach beyond and above them
+        const uint  id = (k-114u)/30u;
+        const uint  j  = (k-114u)%30u;
+        const uint  i  = (j%15u)/3u;
+        const uint  q  = j%3u;
+        const float a  = spin*3.0 + float(id)*2.4;
+        const vec3  mid = tips[id%5u] + vec3(cos(a), 0, sin(a))*(2.4*open_) + vec3(0, 0.6*sin(a*2.0), 0);
+        const float size = 1.9*open_*(1.0 + 0.9*smoothstep(900.0, 4000.0, dist));
+        const float turn_ = a + float(i)*(Pi2/5.0);
+        if(j<15u) {
+          const vec2 d = turn(turn_);
+          const vec2 p = vec2(-d.y, d.x);
+          const vec2 e = q==0u ? d*size : d*(size*0.32) + p*(q==1u ? -0.34 : 0.34)*size;
+          world  = mid + vec3(e.x, q==0u ? 0.35*size : 0.0, e.y);
+          color  = vec3(0.97, 0.83, 0.08)*(q==0u ? 1.0 : 0.82);
+          normal = normalize(vec3(d.x*0.5, 1.0, d.y*0.5));
+          } else {
+          const vec2 d = turn(turn_ + 0.63);
+          const vec2 p = vec2(-d.y, d.x);
+          const float r = q==2u ? size*1.25 : 0.0;
+          const vec2 e = d*r + p*(q==1u ? 0.16*size : 0.0);
+          world  = mid + vec3(e.x, q==2u ? size*0.95 : 0.0, e.y);
+          color  = q==2u ? vec3(0.99, 0.62, 0.05) : vec3(0.98, 0.86, 0.30);
+          normal = normalize(vec3(d.x*0.5, 1.0, d.y*0.5));
+          }
+        color *= night;
+        }
+      }
+    color *= nettle ? 0.9 + 0.2*own : 1.0;
+    // the wind takes a point by its height above the root; the rosette lies still
+    if(!(dandy && k>=6u && k<114u))
+      t = clamp((world.y - root.y)/max(height, 1.0), 0.0, 1.0);
+    else
+      height = max(height, 1.0);
+    }
+
   outColor  = clamp(color, 0.0, 1.0);
   outNormal = normal;
   if(height<=0.5) {
@@ -271,9 +512,11 @@ void main() {
     return;
     }
   const vec3 still = world;
-  world += moved(root, still, height, t, own, false);
+  // nettles and St John's wort are stiffer than grass
+  const float give = push.kind==2u ? 0.6 : 1.0;
+  world += give*moved(root, still, height, t, own, false);
   gl_Position = scene.viewProject*vec4(world, 1.0);
 #if defined(MOTION_VECTORS)
-  outPrevClip = scene.viewProjectPrev*vec4(still + moved(root, still, height, t, own, true), 1.0);
+  outPrevClip = scene.viewProjectPrev*vec4(still + give*moved(root, still, height, t, own, true), 1.0);
 #endif
   }

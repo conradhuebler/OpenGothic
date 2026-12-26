@@ -39,6 +39,8 @@ class MeadowMap final {
     // path: of the texture of a path, whose dirt is nearly as olive as the verges and has to be told apart by its blue
     static float green(uint8_t r, uint8_t g, uint8_t b, bool path);
     bool         isPath(uint32_t texture) const;
+    // floor of the dark woods, where nettles stand in what else stays bare
+    bool         isShaded(uint32_t texture) const;
 
   private:
     void buildCover(const zenkit::Mesh& mesh);
