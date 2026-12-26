@@ -513,3 +513,8 @@ Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter wei
 
 Lagerfeuer (draußen und in Höhlen) brennen noch zwei Spielstunden, nachdem der letzte Bewohner weg oder tot ist;
 der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht getestet.**
+
+## Fackel im Kampf
+
+`[PATCHES] torchInFight` (an): Beim Ziehen einer Einhandwaffe behält der Held die Fackel in der linken Hand. Mit
+Zweihandwaffe, Bogen, Armbrust, Fäusten, Zauber oder Schild fällt sie wie im Original. **Nicht getestet.**
