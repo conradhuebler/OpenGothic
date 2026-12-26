@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <atomic>
 #include <memory>
 #include <thread>
 #include <future>
@@ -17,6 +18,7 @@
 #include "ui/chapterscreen.h"
 #include "utils/versioninfo.h"
 #include "utils/inifile.h"
+#include "utils/modforce.h"
 
 class VersionInfo;
 class CameraDefinitions;
@@ -241,6 +243,12 @@ class Gothic final {
     static void                           settingsSetS(std::string_view sec, std::string_view name, std::string_view val);
     static float                          settingsGetF(std::string_view sec, std::string_view name);
     static void                           settingsSetF(std::string_view sec, std::string_view name, float val);
+    // A [PATCHES] key the running mod holds (utils/modforce.h): the getters give its value, the setters leave it alone
+    static bool                           settingsForced(std::string_view sec, std::string_view name);
+    static void                           settingsForce(std::string_view name, int val);
+    static void                           settingsRelease(std::string_view name);
+    // what scripts held ends with their session
+    static void                           settingsReleaseScript();
     static float                          settingsSoundVolume();
     static float                          settingsVoiceVolume();
     static int                            settingsFpsLimit();
@@ -269,10 +277,15 @@ class Gothic final {
 
     std::string                             wrldDef, plDef, gameDatDef, ouDef, gameDatPatch, ouAdd;
 
+    static std::string_view                 forcedValue(std::string_view sec, std::string_view name);
+
     std::unique_ptr<IniFile>                defaults;
     std::unique_ptr<IniFile>                baseIniFile;
     std::unique_ptr<IniFile>                iniFile;
     std::unique_ptr<IniFile>                modFile;
+    ModForce                                modForce;
+    // scripts run on the loading thread too, the subscribers of the settings on the main one
+    std::atomic_bool                        forceChanged{false};
     std::unique_ptr<IniFile>                systemPackIniFile;
 
     Tempest::Texture2d                      loadTex;

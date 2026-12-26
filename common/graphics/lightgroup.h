@@ -81,6 +81,7 @@ class LightGroup final {
       bool          lit   = false;
       bool          flame = false; // a candle, torch or fire burns there
       bool          carried = false;
+      float         range   = 0;
       };
     void   lightsNear(const Tempest::Vec3& at, float maxDist, std::vector<Near>& out) const;
 

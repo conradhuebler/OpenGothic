@@ -640,3 +640,61 @@ Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
 
 Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Minental und Jharkendar angesehen. **Nicht im
 Spiel gesehen:** Anzeige, Position des Helden, Zwischenspeicher.
+
+## Verstecken im Dunkeln (`darkSight`, aus)
+
+KI-erstellt, die Rechnung mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
+
+*Mod-Optionen → Menschen* (im Modstarter bei „Figuren“ oder „Komfort“): Stärke in Prozent, 0 wie im Spiel. Mods können
+den Wert festlegen, siehe [mod-force.md](mod-force.md), etwa `OG_Force("darkSight",100);` für einen Nachtangriff.
+
+Wie hell es dort ist, wo jemand steht, rechnet `World::lightAt` (`common/world/lightestimate.cpp`), von 0 (dunkel)
+bis 1 (wie am Tag):
+
+- Himmel: Sonnenstand; nachts Mondphase, Höhe des Mondes und Wolken. Vollmond klar etwa 0,34, Neumond 0,08.
+- Räume zählen am Tag mit 55 % des Himmels. Unter Dächern und in Höhlen bleibt fast nichts, an Höhleneingängen und
+  unter Bögen ein Teil.
+- Lampen, Feuer, Fackeln und Lichtzauber in der Nähe, soweit keine Wand dazwischen ist. Wer selbst eine Fackel trägt,
+  ist voll beleuchtet. Beleuchtete Fenster werfen in der Engine kein Licht.
+
+Ab 0,5 gilt die Sichtweite des Spiels. Darunter sinkt sie bis auf 20 % bei Menschen, 45 % bei Orks, 60 % bei Tieren
+und Ungeheuern. Wer aus dem Hellen ins Dunkle schaut, sieht noch bis zu 30 % (Orks 20 %, Tiere 10 %) schlechter. Wer
+schleicht, gewinnt in voller Dunkelheit weitere 35 %. Näher als 4 m wird man immer gesehen.
+
+Betroffen sind nur das Bemerken von Gegnern (`PERC_ASSESSENEMY`, `Npc_GetNextTarget`, `PERC_ASSESSPLAYER` von
+Feinden) und von Diebstahl und fremden Truhen (`PERC_ASSESSTHEFT`, `PERC_ASSESSUSEMOB`). Wer jemanden schon als Ziel
+hat, verliert ihn nicht. Begleiter des Helden, Gespräche, das Ansprechen durch Freunde und `Npc_CanSeeNpc` der Skripte
+bleiben, wie sie sind. Hören und Riechen bleiben auch. **Wer riechen kann, bemerkt einen Feind deshalb weiter auf die
+volle Sichtweite**. In den Skripten von Gothic II NdR (an `GOTHIC.DAT` nachgesehen) haben Menschen und Orks nur
+Hören und Sehen, für sie wirkt der Schalter. Fast alle Tiere und Ungeheuer haben auch den Geruchssinn, für sie ändert
+sich nichts; der Wert von 60 % greift nur bei Mods, die ihnen den Geruchssinn nicht geben.
+
+Beim Schleichen zeigt ein Balken unten in der Mitte, auf welchen Anteil der Sichtweite ein Mensch den Helden gerade
+sehen würde: voll wie am Tag, kurz im Dunkeln.
+
+Das Licht einer Figur wird höchstens alle 0,3 s neu bestimmt.
+
+## Feuer brennt (`fireDamage`, aus)
+
+KI-erstellt, die Regeln mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
+
+*Mod-Optionen → Menschen*. Mods können den Schalter festlegen, siehe [mod-force.md](mod-force.md)
+(`fireDamage=1` unter `[OPENGOTHIC_FORCE]`).
+
+Wer in Flammen steht oder hindurchläuft, verliert alle 0,5 s bis zu 10 Lebenspunkte, abzüglich seines Feuerschutzes
+(`PROT_FIRE`; wer immun ist, nimmt nichts). Dazu kommen der Brandeffekt des Spiels (`VOB_MAGICBURN`) und ein Schrei.
+
+- Es brennen die Flammen-Partikel der Welt: `FIRE`, `FIRE_HOT`, `FIRE_SWAMP`, `FIREFLOOR`, `CAMPFIRE…` und jeder
+  Effekt, dessen Name mit `FIRE` beginnt oder `BURN` enthält; auch solche, die ein Skript gesetzt hat. Größere
+  Effekte reichen weiter. Rauch, Funken, Kerzen, kleine Flammen (`FIRE_MEDIUM`), Fackeln, Waffen und Zauber zählen
+  nicht. Ein mit `Wld_PlayEffect` abgespielter Effekt zählt nicht, für ein brennendes Haus braucht die Mod
+  Partikel-Objekte in der Welt.
+- Nur solange das Feuer brennt: ein ruhendes (`campfiresRest`) oder verlassenes (`fireRadius`) Feuer tut nichts.
+- Der Held brennt, außer er benutzt gerade etwas (Kochen, Braten), sitzt, liegt oder spricht.
+- Andere brennen nur, während sie kämpfen (Kampfzustand oder gezogene Waffe). Tagesabläufe am Feuer verletzen nie.
+- Menschen außer dem Helden werden bewusstlos statt zu sterben, damit kein Quest am Feuer endet. Der Held und Tiere
+  können sterben.
+- Das Wegenetz umgeht Flammen nicht.
+
+Schadenszonen der Welt (`oCTouchDamage`) sind davon unabhängig. In dieser Engine *erhöhen* sie die Lebenspunkte
+(`TouchDamage::takeDamage`, ein Fehler im Bestand, hier nicht geändert).

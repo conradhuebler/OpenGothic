@@ -15,7 +15,7 @@ timer name are chosen by the mod; upper and lower case are the same.
 |---|---|
 | `OG_ObjectAdd (id, visual, wp, right, up, forward, yaw, flags)` | places a mesh (`.3DS`), model (`.MDS`, `.ASC`) or particle effect (`.PFX`). Several objects may share an id. Flags: `OG_SOLID` collides, `OG_ONGROUND` drops it to the ground, `OG_BLOCKWAY` makes characters take another way if there is one |
 | `OG_ObjectRemove (id)`, `OG_ObjectExists (id)` | takes away everything of that id, fires and lights too |
-| `OG_FireStart (id, wp, right, up, forward, size)` | a fire with smoke and flickering light, size 1 (small) to 3 (large). It burns until removed, whether somebody is near or not. Put out with `OG_ObjectRemove` |
+| `OG_FireStart (id, wp, right, up, forward, size)` | a fire with smoke and flickering light, size 1 (small) to 3 (large). It burns until removed, whether somebody is near or not. Put out with `OG_ObjectRemove`. With the switch `fireDamage` on (a mod can hold it, [mod-force.md](mod-force.md)) its flames hurt |
 | `OG_LightAdd (id, wp, right, up, forward, range, rgb)` | a light without a flame, range in cm, color as `0xRRGGBB` written as a number |
 | `OG_VobShow (vobName, show, solid)` | shows or hides a named object of the level with all that hangs at it |
 | `OG_Weather (kind)` | `OG_WEATHER_CLEAR`, `OVERCAST`, `RAIN`, `STORM`, `FOG`, `GALE`; `DEFAULT` gives the sky back to the day |

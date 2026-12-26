@@ -42,6 +42,14 @@ QString Ini::value(const QString& section, const QString& key) const {
   return sections.value(section).value(key.toLower());
   }
 
+QMap<QString,QString> Ini::entries(const QString& section) const {
+  QMap<QString,QString> ret;
+  const auto s = sections.value(section);
+  for(auto i=s.begin(); i!=s.end(); ++i)
+    ret.insert(i.key(),i.value().section(';',0,0).trimmed());
+  return ret;
+  }
+
 QString Files::child(const QString& folder, const QStringList& names) {
   auto path = folder;
   for(auto& name:names) {

@@ -415,6 +415,11 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
 <context>
     <name>ModsPage</name>
     <message>
+        <location filename="../ui/modspage.cpp" line="330"/>
+        <source>Von der Mod festgelegt: %1</source>
+        <translation>Set by the mod: %1</translation>
+    </message>
+    <message>
         <location filename="../ui/modspage.cpp" line="84"/>
         <source>Engine auswählen</source>
         <translation type="unfinished"></translation>
@@ -588,6 +593,26 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
 </context>
 <context>
     <name>Options</name>
+    <message>
+        <location filename="../src/options.cpp" line="232"/>
+        <source>Flammen verletzen den Helden und Kämpfende; Feuerschutz der Rüstung hilft.</source>
+        <translation>Flames hurt the hero, and others while they fight; armor against fire protects.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="232"/>
+        <source>Feuer brennt</source>
+        <translation>Fire burns</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="233"/>
+        <source>Gegner und Zeugen sehen im Dunkeln weniger weit; 0 wie im Spiel.</source>
+        <translation>Enemies and witnesses see less far into the dark; 0 as in the game.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="233"/>
+        <source>Verstecken im Dunkeln</source>
+        <translation>Hiding in the dark</translation>
+    </message>
     <message>
         <location filename="../src/options.cpp" line="83"/>
         <source>Anzeige</source>

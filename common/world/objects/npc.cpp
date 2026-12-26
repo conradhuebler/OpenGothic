@@ -2906,7 +2906,7 @@ Npc *Npc::updateNearestEnemy() {
   Npc*  ret  = nullptr;
   float dist = std::numeric_limits<float>::max();
   if(nearestEnemy!=nullptr &&
-     (!nearestEnemy->isDown() && canSenseNpc(*nearestEnemy,true)!=SensesBit::SENSE_NONE) &&
+     (!nearestEnemy->isDown() && canDetectNpc(*nearestEnemy,true)!=SensesBit::SENSE_NONE) &&
      owner.script().dmaEnemyCandidate(*this,*nearestEnemy) && !leavesInPeace(*nearestEnemy)) {
     ret  = nearestEnemy;
     dist = qDistTo(*ret);
@@ -2917,7 +2917,7 @@ Npc *Npc::updateNearestEnemy() {
       return;
 
     float d = qDistTo(n);
-    if(d<dist && canSenseNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n) && !leavesInPeace(n)) {
+    if(d<dist && canDetectNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n) && !leavesInPeace(n)) {
       ret  = &n;
       dist = d;
       }
@@ -5469,7 +5469,8 @@ bool Npc::perceptionProcess(Npc &pl) {
     }
 
   const float quadDist = pl.qDistTo(*this);
-  if(hasPerc(PERC_ASSESSPLAYER) && canSenseNpc(pl,false)!=SensesBit::SENSE_NONE) {
+  // the dark hides only from who means harm: a friend still greets and calls, dialogs start as ever
+  if(hasPerc(PERC_ASSESSPLAYER) && (isEnemy(pl) ? canDetectNpc(pl,false) : canSenseNpc(pl,false))!=SensesBit::SENSE_NONE) {
     if(perceptionProcess(pl,nullptr,quadDist,PERC_ASSESSPLAYER)) {
       ret = true;
       }
@@ -6185,6 +6186,48 @@ SensesBit Npc::canSenseNpc(const Tempest::Vec3 pos, bool freeLos, bool isNoisy, 
     }
 
   return ret & SensesBit(hnpc->senses);
+  }
+
+float Npc::lightExposure() const {
+  const uint64_t now = owner.tickCount();
+  if(exposureAt==0 || now>=exposureAt+300 || now<exposureAt) {
+    exposureAt = now+1;
+    exposure   = isUsingTorch() ? 1.f : owner.lightAt(centerPosition()+Tempest::Vec3(0,30,0));
+    }
+  return exposure;
+  }
+
+Visibility::Eyes Npc::eyes() const {
+  if(isHuman())
+    return Visibility::Eyes::Human;
+  return guild()>GIL_SEPERATOR_ORC ? Visibility::Eyes::Orc : Visibility::Eyes::Beast;
+  }
+
+bool Npc::visibleInDark(const Npc& oth) const {
+  const int strength = Gothic::settingsGetI("PATCHES","darkSight");
+  if(strength<=0 || isPlayer())
+    return true;
+  // somebody noticed stays noticed, and the companions of the hero keep their eyes
+  if(currentTarget==&oth || nearestEnemy==&oth)
+    return true;
+  const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(hnpc->aivar[AIV_PARTYMEMBER]!=0)
+    return true;
+  const float range = float(hnpc->senses_range);
+  const float dist  = qDistTo(oth);
+  if(dist<=Visibility::NearRange*Visibility::NearRange)
+    return true;
+  const float f = Visibility::sightFactor(oth.lightExposure(), lightExposure(), eyes(),
+                                          bool(oth.walkMode() & WalkBit::WM_Sneak), float(strength)*0.01f);
+  const float r = Visibility::sightRange(range,f);
+  return dist<=r*r;
+  }
+
+SensesBit Npc::canDetectNpc(const Npc& oth, bool freeLos) const {
+  auto ret = canSenseNpc(oth,freeLos);
+  if((ret & SensesBit::SENSE_SEE)!=SensesBit::SENSE_NONE && !visibleInDark(oth))
+    ret = ret & SensesBit(~int32_t(SensesBit::SENSE_SEE));
+  return ret;
   }
 
 bool Npc::canSeeItem(const Item& it, bool freeLos) const {

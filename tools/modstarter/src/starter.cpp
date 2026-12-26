@@ -172,7 +172,7 @@ Launch Starter::prepare(Config& cfg, const Mod& mod, const QStringList& extra) {
   ret.arguments = {"-g", mod.game};
   // the last overlay wins, so the mod comes after the patches
   for(auto& i:Options::patchFiles())
-    if(const auto folder = cfg.patch(i.key) ? patchFolder(cfg,i.key) : QString(); !folder.isEmpty())
+    if(const auto folder = mod.forced.value(QString(i.key).toLower(),cfg.patch(i.key) ? "1" : "0")!="0" ? patchFolder(cfg,i.key) : QString(); !folder.isEmpty())
       ret.arguments += {"-overlay", folder};
   for(auto& folder:mod.under)
     ret.arguments += {"-overlay", folder};

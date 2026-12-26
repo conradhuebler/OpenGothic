@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -19,6 +20,8 @@ struct Mod {
   QString webpage;
   QString icon;    // ico file
   QString rtf;     // description, text or !<symlink>file
+  // [OPENGOTHIC_FORCE] of the ini: switches the mod holds while it runs
+  QMap<QString,QString> forced;
   };
 
 namespace Mods {

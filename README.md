@@ -40,6 +40,15 @@ Much of it is checked in test runs only, not in long play.
 - For mod authors: script functions for placed objects, fires, waves of attackers, timers and more, and mods that ship without original files: [docs/mod-api.md](docs/mod-api.md) (🤖, not tested in the game).
 - Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` and `cloudsCoarse`, lamp shadows skipped with no lamp in view (AI-written,
   measured in scripted runs only, [docs/performance.md](docs/performance.md#kernel-optimierungen-zweig-kernels-)).
+- **Switches held by a mod:** `[OPENGOTHIC_FORCE]` in the ini of a mod, or `OG_Force` from its scripts, sets
+  `[PATCHES]` keys while it runs, without touching the player's settings (AI-written, offline test only, not tested by a
+  person, [docs/mod-force.md](docs/mod-force.md)).
+- **Hiding in the dark:** enemies and witnesses see less far into the dark, by sun, moon, clouds, roofs, caves, lamps,
+  fires and torches; sneaking adds to it (`darkSight`, off; AI-written, offline test only, never seen in the game, not
+  tested by a person, [docs/comfort.md](docs/comfort.md#verstecken-im-dunkeln-darksight-aus)).
+- **Fire burns:** walking or fighting in the flames of a fire hurts, less with armor against fire (`fireDamage`, off;
+  AI-written, offline test only, never seen in the game, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#feuer-brennt-firedamage-aus)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   A Python version with the same files is in `scripts/modstarter.py`.
