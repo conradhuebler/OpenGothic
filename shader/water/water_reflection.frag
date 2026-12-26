@@ -353,6 +353,13 @@ void main() {
   // From where the pixel's view starts on the near plane, as in the water shader
   const vec4 nearPos = scene.viewProjectInv*vec4(fragCoord.x, fragCoord.y, 0.0, 1.0);
   underWater = nearPos.y/nearPos.w < start.y;
+  // A crest higher than the eye is still seen from above. Over or in water the surface at the eye says which side
+  // the eye is on; elsewhere the slope of the wave has to do
+  if(underWater) {
+    if(scene.waterLevel>-1e8)
+      underWater = nearPlaneAboveWater(gl_FragCoord.xy, scene.waterLevel)<0.0; else
+      underWater = dot(start - nearPos.xyz/nearPos.w, normal.y<0.0 ? -normal : normal)>0.0;
+    }
   const float ior     = (underWater ? IorAir : IorWater);
 
   const vec3  view    = normalize(start - camPos);
