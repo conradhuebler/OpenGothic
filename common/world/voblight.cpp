@@ -145,7 +145,7 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
     return;
     }
   if(gameVob && role!=Fires::NoFire && !isFire) {
-    world.fires().add(*this, role, f==Flame::Lamp);
+    world.fires().add(*this, role, f==Flame::Lamp || f==Flame::Torch);
     isFire = true;
     }
   if(f!=Flame::None)

@@ -286,9 +286,11 @@ void Fires::decide(float r) {
       if(!burns && f.burns && !f.fresh && hasHero)
         burns = (hero-at).quadLength()<=heroHold*heroHold;
       }
-    // the lamps of the streets go with the torches: lit at sunset, out before sunrise
+    // the lamps of the streets and the torches in their holders: lit at sunset, out before sunrise. Camp fires
+    // have their own rule
     if(lamps && !night && openSky &&
-       std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
+       std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }) &&
+       std::none_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; }))
       burns = false;
     const bool fried = f.cooked>now;
     burns |= fried;

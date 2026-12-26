@@ -504,3 +504,5 @@ Feuer und Rauch: am 26.12. vom Nutzer im Spiel gesehen („viel besser“).
 
 Beim Schwimmen taucht man mit C oder der Sprungtaste. Der steile Blick nach unten taucht nur noch, wenn
 `[PATCHES] diveByLook=1` („Tauchen durch Blick“, Bewegung) gesetzt ist. **Nicht getestet.**
+
+Nachtrag: `lampsAtNight` gilt auch für feste Fackeln im Freien; unter Dach und Fels brennen sie weiter. **Nicht getestet.**
