@@ -581,6 +581,18 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   knapp der Hälfte). Weit hinter einer Insel, wo der Schatten nach 1,5 km offenem Wasser ausläuft, gibt es wieder
   welche. Von der KI im Spielfenster angesehen (Bucht hinter den Inseln beim Wrack, Insel mit dem Felsbogen von oben
   und von der Luvseite). **Nicht getestet** von Menschen.
+- **Brandung breiter und schäumender** (Wunsch vom 26.12.): Der Kamm beginnt früher zu schäumen (ab 60 % statt
+  75 % der Höhe, die das flache Wasser zulässt), die Schaumfront ist breiter, und zwischen zwei Brechern bleiben
+  Fetzen des letzten liegen. Neu ist Schaum am Fuß steiler Ufer (Felsen, Kaimauern), wo nichts vorher bricht: Er
+  kommt mit jedem Kamm und vergeht bis zum nächsten. Buchten gelten erst später als geschützt (ab 35 % Wasser im
+  Umkreis von 80 m volle Wellen, vorher 45 %). Im Lee bleibt alles schwach. Mit der neuen Seegangsskala (100 % ist
+  das alte 200 %) bricht es an offenen Stränden auch an ruhigen Tagen; ein ruhiger Tag ab Werk hat jetzt einzelne
+  Schaumkronen. Nur in der Vorschau außerhalb des Spiels angesehen; im Spiel **nicht angesehen**.
+- **Wand beim Schwimmen behoben:** Ob Wasser als von unten gesehen gezeichnet wird, entschied allein die Höhe. Mit
+  dem stärkeren Seegang liegen die Kämme über dem Auge eines Schwimmers und bekamen Aussehen und Spiegelung der
+  Unterseite: eine flache, durchscheinende Wand hinter einer geraden Linie. Jetzt entscheidet die Seite der
+  gezeichneten Fläche (`main.frag`), in der Spiegelung die Wasseroberfläche am Auge (`water_reflection.frag`).
+  Im Spiel **nicht angesehen**.
 - **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
   Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
   Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.
