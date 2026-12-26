@@ -59,6 +59,8 @@ void Npc::GoTo::load(Serialize& fin) {
   }
 
 Vec3 Npc::GoTo::target() const {
+  if(via!=nullptr)
+    return via->position();
   if(npc!=nullptr)
     return npc->centerPosition();
   if(wp!=nullptr)
@@ -83,18 +85,21 @@ bool Npc::GoTo::empty() const {
 void Npc::GoTo::clear() {
   npc  = nullptr;
   wp   = nullptr;
+  via  = nullptr;
   flag = Npc::GT_No;
   }
 
 void Npc::GoTo::set(Npc* to, Npc::GoToHint hnt) {
   npc  = to;
   wp   = nullptr;
+  via  = nullptr;
   flag = hnt;
   }
 
 void Npc::GoTo::set(const WayPoint* to, GoToHint hnt) {
   npc  = nullptr;
   wp   = to;
+  via  = nullptr;
   flag = hnt;
   }
 
@@ -1898,7 +1903,7 @@ void Npc::implCutCorners() {
   if(isInAir() || isSlide() || isSwim() || isDive() || isDown() || interactive()!=nullptr)
     return;
   const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
-  if(hnpc->aivar[AIV_PARTYMEMBER]!=0)
+  if(hnpc->aivar[AIV_PARTYMEMBER]!=0 || owner.tickCount()<cutOffUntil)
     return;
 
   for(int i=0; i<4; ++i) {
@@ -1909,7 +1914,109 @@ void Npc::implCutCorners() {
       break;
     go2.wp = wayPath.pop();
     attachToPoint(go2.wp);
+    cutTaken = true;
     }
+  }
+
+/// Is the walk straight to `to` plain walking: on the ground, without a wall between
+bool Npc::isWayOpenTo(const Npc& to) const {
+  const Vec3 a = position();
+  const Vec3 b = to.position();
+  if(Vec2(b.x-a.x,b.z-a.z).length()>3000.f)
+    return false;
+  float water = 0;
+  Vec3  end;
+  if(!mvAlgo.testWalk(a,b,false,water,end) || std::abs(end.y-b.y)>100.f)
+    return false;
+  return !owner.physic()->ray(a+Vec3(0,100,0),end+Vec3(0,100,0)).hasCol;
+  }
+
+/// A person that the player sees neither where he is nor at `to` is moved there
+bool Npc::implCarryUnseen(const Vec3& to) {
+  if(Gothic::settingsGetI("PATCHES","skipUnseenWalk")==0 || guild()>=GIL_SEPERATOR_HUM)
+    return false;
+  if(isSeenByPlayer(position()) || isSeenByPlayer(to))
+    return false;
+  placeAt(to);
+  return true;
+  }
+
+/// AI_GotoNpc walks straight to the character. Where that cannot work (another floor, a wall, a snag) the walk goes over
+/// the way net to a way point next to him, and straight again from where he can be reached. Without this two characters
+/// of a scene can wait for each other for ever, one a floor above the other (Boltan and Canthar in Velaya)
+void Npc::implWayToNpc(uint64_t dt) {
+  go2.via = nullptr;
+  if(isInAir() || isSwim() || isDive() || isDown() || interactive()!=nullptr)
+    return;
+  const Npc&     tg   = *go2.npc;
+  const Vec3     at   = position();
+  const float    dist = (tg.position()-at).length();
+  const uint64_t now  = owner.tickCount();
+  // a jump of the clock: the character was not walking in between
+  if(npcWay.to!=&tg || now>npcWay.check+5000) {
+    npcWay       = {};
+    npcWay.to    = &tg;
+    npcWay.pos   = at;
+    npcWay.best  = dist;
+    npcWay.check = now;
+    }
+  if((at-npcWay.pos).length()>60.f) {
+    npcWay.pos   = at;
+    npcWay.still = 0;
+    } else {
+    npcWay.still += dt;
+    }
+  if(dist<npcWay.best-30.f) {
+    npcWay.best  = dist;
+    npcWay.worse = 0;
+    } else {
+    npcWay.worse += dt;
+    }
+
+  while(auto next = wayPath.first()) {
+    if(!MoveAlgo::isClose(*this,*next))
+      break;
+    wayPath.pop();
+    }
+
+  const bool stuck = npcWay.still>=1500;
+  if(now>=npcWay.check+1000) {
+    npcWay.check = now;
+    const bool open  = !stuck && isWayOpenTo(tg);
+    const bool other = std::abs(tg.position().y-at.y)>150.f;
+    if(wayPath.first()!=nullptr && open && now>=npcWay.since+3000) {
+      wayPath.clear();
+      }
+    else if(wayPath.first()!=nullptr || stuck || (!open && (other || npcWay.worse>=3000))) {
+      const Vec3 to  = tg.position();
+      auto       end = owner.findWayPoint(to, [&](const WayPoint& wp) {
+        return wp.isConnected() && std::abs(wp.groundPos.y-to.y)<150.f && tg.canRayHitPoint(wp.pos);
+        });
+      if(end!=nullptr && end!=wayPath.last()) {
+        if(wayPath.first()==nullptr)
+          npcWay.since = now;
+        wayPath = owner.wayTo(*this,*end);
+        }
+      }
+    }
+
+  auto via = wayPath.first();
+  // still not moving: out of sight he is moved along his way at once, in sight after a while
+  if(!isPlayer() && npcWay.still>=3000) {
+    const Vec3 to = via!=nullptr ? via->position() : tg.position()+Vec3(0,10,0);
+    bool moved = via!=nullptr && implCarryUnseen(to);
+    if(!moved && npcWay.still>=GO_STUCK_MAX && via!=nullptr && guild()<GIL_SEPERATOR_HUM) {
+      Log::i("[",displayName().data(),"] has not moved for ",GO_STUCK_MAX/1000," seconds on the way to ",tg.displayName().data(),
+             ", he is carried to the way point ",via->name," (from ",at.x," ",at.y," ",at.z,")");
+      placeAt(to);
+      moved = true;
+      }
+    if(moved) {
+      npcWay.still = 0;
+      npcWay.pos   = position();
+      }
+    }
+  go2.via = via;
   }
 
 bool Npc::implGoTo(uint64_t dt) {
@@ -1969,7 +2076,23 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       goBestDist = d;
       goBestTime = 0;
       }
-    else if((goBestTime+=dt)>GO_NO_PROGRESS_MAX) {
+    else if((goBestTime+=dt)>3000 && cutTaken) {
+      // a shortcut that leads nowhere: back to the plain way over the way points
+      cutTaken    = false;
+      cutOffUntil = owner.tickCount()+60000;
+      auto end    = wayPath.size()>0 ? wayPath.last() : go2.wp;
+      auto path   = owner.wayTo(*this,*end);
+      if(auto wp = path.pop()) {
+        wayPath = std::move(path);
+        go2.set(wp);
+        attachToPoint(wp);
+        }
+      goBestTime = 0;
+      }
+    else if(goBestTime>6000 && implCarryUnseen(go2.wp->position())) {
+      goBestWp = nullptr;
+      }
+    else if(goBestTime>GO_NO_PROGRESS_MAX) {
       Log::i("[",displayName().data(),"] gets no nearer to the way point ",go2.wp->name,", he is carried there (from ",
              position().x," ",position().y," ",position().z,")");
       placeAt(go2.wp->position());
@@ -2024,6 +2147,8 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       }
     implSkipUnseenWalk();
     implCutCorners();
+    if(go2.flag==GT_Way && go2.npc!=nullptr)
+      implWayToNpc(dt);
     target = go2.target();
     dpos   = target - position();
     if(mvAlgo.checkLastBounce() && implTurnTo(dpos.x,dpos.z,AnimationSolver::TurnType::Std,dt)) {
@@ -3153,6 +3278,8 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         queue.pushFront(std::move(act));
         break;
         }
+      if(go2.npc!=nullptr)
+        wayPath.clear();
       if(wayPath.last()!=act.point) {
         wayPath     = owner.wayTo(*this,*act.point);
         auto wpoint = wayPath.pop();
@@ -5785,6 +5912,8 @@ void Npc::clearGoTo() {
   goBestWp = nullptr;
   if(!go2.empty()) {
     stopWalking();
+    if(go2.npc!=nullptr)
+      wayPath.clear(); // the way to a character is over, AI_GotoWP must not take it for its own
     go2.clear();
     }
   }

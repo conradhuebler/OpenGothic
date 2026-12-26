@@ -37,6 +37,13 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Offen: Das Türblatt versperrt Orlan weiter kurz den Weg, und Rukhar öffnet in seinem Zustand keine Türen. Beide
   stehen dann bis zu 20 Sekunden an der Tür.
 
+- 🤖 **Boltan und Canthar finden nicht zum Gefängnis** (Quest „Sarah“). Canthar folgt Boltan, und beide liefen dabei
+  mit `AI_GotoNpc` geradeaus aufeinander zu, ohne Wegnetz. Im Spielstand stehen sie senkrecht übereinander, Boltan im
+  Obergeschoss, Canthar darunter: Keiner kommt an, und alle weiteren Befehle beider warten. Jetzt gilt für alle Spiele
+  und Mods: Geht es zu einer Person nicht geradeaus (anderes Stockwerk, Wand, hängengeblieben), läuft die Figur über
+  das Wegnetz zu einem Wegpunkt bei ihr. Wer als Mensch dabei 12 s stillsteht, wird an den nächsten Wegpunkt versetzt
+  (Zeile im `log.txt`: „has not moved for 12 seconds on the way to“). **Nicht getestet.**
+
 - 🤖 **Trialog der Wegelagerer auf der Brücke:** Der zweite Wegelagerer sprach nie, das Gespräch blieb nach dem ersten
   Satz stehen. `Npc_ExchangeRoutine` beendet die alte Routine, indem es deren Endzeit auf „jetzt“ setzt. Das
   unmittelbar folgende `AI_StartState` übernahm diese abgelaufene Zeit, der Gesprächszustand endete beim ersten

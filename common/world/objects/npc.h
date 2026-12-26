@@ -560,6 +560,7 @@ class Npc final {
       Npc*             npc  = nullptr;
       const WayPoint*  wp   = nullptr;
       Tempest::Vec3    pos  = {};
+      const WayPoint*  via  = nullptr; // on the way to `npc`: the way point to walk to first, from Npc::wayPath
 
       void             save(Serialize& fout) const;
       void             load(Serialize&  fin);
@@ -601,6 +602,9 @@ class Npc final {
     bool      implWhirlTo(const Npc& oth, uint64_t dt);
     void      implCutCorners();
     void      implSkipUnseenWalk();
+    void      implWayToNpc(uint64_t dt);
+    bool      isWayOpenTo(const Npc& to) const;
+    bool      implCarryUnseen(const Tempest::Vec3& to);
     bool      isSeenByPlayer(const Tempest::Vec3& feet) const;
     bool      implGoTo   (uint64_t dt);
     bool      implGoTo   (uint64_t dt, float destDist);
@@ -750,6 +754,14 @@ class Npc final {
     uint64_t                       cutCornerTime = 0; // next test of a shortcut on the way net
     uint64_t                       skipWalkTime  = 0; // next test whether the way can be skipped unseen
     uint64_t                       unseenSince   = 0; // 0 while the player can see the character
+    bool                           cutTaken      = false; // a shortcut was taken on the current way
+    uint64_t                       cutOffUntil   = 0;     // no shortcuts after one that led nowhere
+    struct {                                              // walk to a character, see implWayToNpc
+      const Npc*    to    = nullptr;
+      Tempest::Vec3 pos   = {};
+      uint64_t      still = 0, worse = 0, check = 0, since = 0;
+      float         best  = 0;
+      } npcWay;
     const WayPoint*                goBestWp   = nullptr; // the way point of a walk, the nearest he has been to it and for how long not nearer
     float                          goBestDist = 0;
     uint64_t                       goBestTime = 0;

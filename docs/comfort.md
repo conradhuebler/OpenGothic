@@ -313,6 +313,9 @@ Ausgenommen sind der Held, seine Begleiter, Figuren mit einem Kampfziel und Figu
 Wegpunkt einer Figur (`Npc_GetNextWP`, `Npc_IsOnFP`) ist dann der fernere, auf den sie zuläuft. Das Ziel selbst wird
 nie ausgelassen. Spielstände ändern sich nicht.
 
+Kommt eine Figur nach einer Abkürzung 3 s lang ihrem Wegpunkt nicht näher, geht sie auf dem gewöhnlichen Wegnetz weiter
+und kürzt 60 s lang nicht ab. **Nicht getestet.**
+
 **Kürzeste Wege** (immer, ohne Schalter): Die Wegsuche liefert jetzt den nach Länge kürzesten Weg
 (Dijkstra, *Numerische Mathematik* 1 (1959) 269, [doi:10.1007/BF01386390](https://doi.org/10.1007/BF01386390)). Vorher
 brach sie ab, sobald alle Startpunkte erreicht waren, und zog so manchmal einen Weg mit weniger, aber längeren Kanten vor.
@@ -340,6 +343,9 @@ für Szenen, die auf jemanden warten, etwa Rukhar in Velayas Quest „Der Spanne
   Sprünge oder tiefes Wasser. Die letzten 3 m bis zum Ziel werden immer gelaufen.
 - **Ausgenommen:** Held, Begleiter, Figuren im Kampf oder Gespräch, Zustände mit `FOLLOW`, `GUIDE`, `ESCORT`, `FLEE`,
   `ATTACK` im Namen, AI_GotoNpc (Folgen).
+- Zusätzlich (**nicht getestet**): Ein Mensch, der seinem Wegpunkt 6 s lang nicht näher kommt, oder auf dem Weg zu
+  einer Person 3 s stillsteht, wird an den nächsten Punkt seines Wegs versetzt, wenn der Spieler weder ihn noch den
+  Punkt sieht (ohne die Grenzen oben).
 - Der aktuelle Wegpunkt wandert mit. Spielstände ändern sich nicht.
 
 🤖 Skriptlauf in Velaya (25 Figuren, 75 Wege von 40 bis 120 m nahe beim Helden, der sich alle 7 s dreht): alle kamen
