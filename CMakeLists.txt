@@ -258,6 +258,18 @@ if(NOT ANDROID)
   endif()
 endif()
 
+if(NOT ANDROID)
+  # the light of the sky ([PATCHES] skyLight): tests, and the tool that computes a level ahead (docs/sky-visibility.md)
+  add_executable(SkyVisTests EXCLUDE_FROM_ALL tests/skyvis/main.cpp)
+  target_link_libraries(SkyVisTests PRIVATE OpenGothic)
+  add_executable(SkyVisTool EXCLUDE_FROM_ALL tools/skyvis/main.cpp)
+  target_link_libraries(SkyVisTool PRIVATE OpenGothic)
+  if(MSVC)
+    target_link_options(SkyVisTests PRIVATE /SUBSYSTEM:CONSOLE)
+    target_link_options(SkyVisTool PRIVATE /SUBSYSTEM:CONSOLE)
+  endif()
+endif()
+
 # editor
 if(NOT ANDROID)
   target_sources(Spacer PRIVATE ${SPACER_SOURCES} ${SPACER_OBJCXX_SOURCES} spacer/main.cpp)

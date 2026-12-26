@@ -57,7 +57,9 @@ void main() {
   const float z    = texelFetch(depth, fragCoord, 0).x;
 
   vec3 luminance = resolveHalf(fragCoord, linearDepth(z, scene.clipInfo));
-  luminance += ambientNight(norm);
+  // [PATCHES] skyLight: the blue of the night comes from the sky, the probes know nothing of it
+  const float sky = skyLight(norm);
+  luminance += ambientNight(norm)*sky;
 
   vec3 color = textureAlbedo(diff);
   color *= luminance;
@@ -67,5 +69,6 @@ void main() {
   // a setting of the player: nights and cellars never get darker than this
   color += ambientLeast(textureAlbedo(diff), norm, textureLod(ssao, uv, 0).r);
   color = caveDarken(color, textureAlbedo(diff), norm, textureLod(ssao, uv, 0).r);
+  color = skyDarken(color, textureAlbedo(diff), norm, textureLod(ssao, uv, 0).r, sky);
   outColor = vec4(color, 1);
   }

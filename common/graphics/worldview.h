@@ -74,6 +74,7 @@ class WorldView {
     void setSteam(float s) { sGlobal.setSteam(s); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
     void setCaveDark(float d) { sGlobal.setCaveDark(d); }
+    void setSkyVis(std::shared_ptr<const SkyVis> vis) { sGlobal.setSkyVis(std::move(vis)); }
     void setDarkRooms(float d) { sGlobal.setDarkRooms(d); }
     void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on, bool exactShadow) { sGlobal.setClouds3d(on, exactShadow); }

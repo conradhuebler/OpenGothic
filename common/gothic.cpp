@@ -378,6 +378,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "darkCaves",       0);
+  // the light of the sky by place, computed once per level: takes the place of the rule of darkCaves and of the
+  // even light in closed places (docs/sky-visibility.md)
+  defaults->set("PATCHES", "skyLight",        0);
   defaults->set("PATCHES", "nightBrightness", 100);
   defaults->set("PATCHES", "speedFreakMultiplier", 3);
   defaults->set("PATCHES", "splashEnemies",   2);
