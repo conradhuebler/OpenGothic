@@ -90,6 +90,12 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
   (`AI_Teleport`, Tagesablauf, Befreien Festhängender) den Fall, und wer 200 m tief gefallen ist, kommt an seinen
   Wegpunkt zurück (`log.txt`: „fell out of the world“). Auch alte Spielstände werden so geheilt. Warum er das erste Mal
   durchfiel, ist offen. **Nicht getestet.**
+- Seit dem Fall-Fix tauchte der „Irre“ dauernd auf (gemeldet 26.12.). **Ursache:** Sein Tagesablauf (`ZS_IRRER`) schickt
+  ihn, sobald er einmal bei seinem Wegpunkt war, mit `AI_GotoNpc` zum Helden, ohne Entfernungsgrenze. Die Mod verlässt
+  sich darauf, dass Gothic solche Abläufe nur in der Nähe des Helden ausführt; hier folgte er ihm durch die ganze Welt.
+  Jetzt gibt jeder, der nicht zur Gruppe gehört, das Hingehen auf, wenn der Held mehr als 60 m weg ist, und steht
+  wieder am Ort seines Tagesablaufs, sobald niemand hinsieht (`log.txt`: „has lost the hero“). Der Abstand des Originals
+  (etwa 50 m) ist nicht nachgeprüft. **Nicht getestet.**
 - Wache am Marktplatz fehlte, nur ein gelblicher Lichtfleck (Bildschirmfoto 26.12., 00:46). **Nicht nachgestellt.**
   In den Spielständen davor und danach stehen alle Wachen an richtigen Plätzen; die Wache mit `FP_STAND_GUARDING_MARKT_01`
   geht eine Streife zwischen `NW_CITY_MERCHANT_PATH_36` und `_27`. Für das nächste Mal schreibt `log.txt` einmal je

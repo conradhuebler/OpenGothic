@@ -1,5 +1,6 @@
 #include "utils/uitext.h"
 #include "graphics/worldview.h"
+#include "graphics/dynamic/frustrum.h"
 #include "npc.h"
 #include "utils/feedback.h"
 
@@ -642,6 +643,33 @@ void Npc::rescueFromVoid() {
   setDirection(at->direction());
   clearGoTo();
   wayPath.clear();
+  }
+
+// Gothic runs the states of the people around the hero only: an AI_GotoNpc to him cannot start, or go on, from far
+// away. Here they all run, and whoever wants to talk to him would follow him across the world (Velaya's Irrer). His
+// party does follow from anywhere
+bool Npc::isPursuitOutOfRange(const Npc& to) const {
+  const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  return !isPlayer() && to.isPlayer() && processPolicy()==NpcProcessPolicy::AiFar2 && hnpc->aivar[AIV_PARTYMEMBER]==0;
+  }
+
+// He gives up and, as in Gothic when the hero leaves him behind, is found at the place of his routine again. Only while
+// nobody looks
+void Npc::endFarPursuit() {
+  clearGoTo();
+  wayPath.clear();
+  const WayPoint* at = routines.empty() ? nullptr : currentTaPoint();
+  if(at==nullptr || isDown() || interactive()!=nullptr || (at->position()-position()).quadLength()<FarPursuit*FarPursuit)
+    return;
+  if(auto camera = Gothic::inst().camera()) {
+    Frustrum view;
+    view.make(camera->viewProj(),1,1);
+    if(view.width>0 && (view.testPoint(centerPosition(),300.f) || view.testPoint(at->position(),300.f)))
+      return;
+    }
+  Log::i("[",displayName().data(),"] has lost the hero, he is back at ",at->name);
+  placeAt(at->position());
+  setDirection(at->direction());
   }
 
 // Cheap test for a character that ought to be on screen but cannot be drawn where he is; nullptr if nothing is wrong
@@ -3167,6 +3195,9 @@ void Npc::tick(uint64_t dt) {
     if(implAttack(dt))
       return;
 
+    if(go2.flag==GT_Way && go2.npc!=nullptr && isPursuitOutOfRange(*go2.npc))
+      endFarPursuit();
+
     if(implGoTo(dt)) {
       if(go2.flag==GT_Flee)
         implAiTick(dt);
@@ -3260,6 +3291,10 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       break;
       }
     case AI_GoToNpc:
+      if(act.target!=nullptr && isPursuitOutOfRange(*act.target)) {
+        endFarPursuit();
+        break;
+        }
       if(!setInteraction(nullptr)) {
         queue.pushFront(std::move(act));
         break;
