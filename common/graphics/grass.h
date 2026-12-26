@@ -33,6 +33,7 @@ class Grass final {
     // stems of nettle and St John's wort in one place, and the vertices of each
     static constexpr uint32_t Stems         = 3;
     static constexpr uint32_t StemVertices  = 438;
+    static constexpr uint32_t NettleVertices = 804;
 
     Grass();
     ~Grass();
@@ -57,6 +58,7 @@ class Grass final {
       uint32_t grass  = 0;
       uint32_t flower = 0;
       uint32_t herb   = 0;
+      uint32_t nettle = 0; // the first of the herbs
       float    minY   = 0, maxY = 0;
       };
 

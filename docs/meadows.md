@@ -22,15 +22,20 @@ einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem
 - Objekte als Boden (Stege, Bretter ohne Kollision) und Häuser, die Objekte sind, werden nur über die Kollision
   erkannt.
 
-## Brennnesseln und Johanniskraut
+## Brennnesseln, Löwenzahn, Johanniskraut
 
-**Noch nicht im Spiel gesehen.** Brennnesseln sind keine Blumen und folgen deshalb dem Gras-Regler.
+**Die heutige Form ist noch nicht im Spiel gesehen.** Brennnesseln sind keine Blumen und folgen dem Gras-Regler,
+Löwenzahn und Johanniskraut dem Blumen-Regler.
 
-- **Brennnesseln** (50-85 cm, kreuzweise gegenständige, gezähnte, spitze Blätter) stehen in dichten Beständen an Fels und
-  Wänden des Weltmeshs, am Wasser, auf dem sonst kahlen dunklen Waldboden nahe am Grün, seltener an Weg- und
+- **Brennnesseln** (50-85 cm): ein Stängel mit fünf kreuzweise gegenständigen Paaren großer, herzförmiger, tief
+  gezähnter Blätter bis fast zum Boden, blasse Blütenrispen in den Blattachseln. Dichte Bestände an Fels und Wänden des
+  Weltmeshs und am Wasser (nur auf grünem Boden), auf dem dunklen Waldboden nahe am Grün, seltener an Weg- und
   Wiesenrändern. Ställe zählen nur, soweit ihre Wände Teil des Weltmeshs sind.
-- **Johanniskraut** (40-60 cm, verzweigt, gelbe fünfzählige Blüten mit langen Staubfäden) steht in Flecken an trockenen
-  Weg- und Wiesenrändern.
+- **Löwenzahn:** flache Rosette gezackter Blätter, kahle Stiele mit je einem dichten Kopf, einige schon Pusteblumen.
+  In Wiesen und an Wegrändern, mehr wo das Gras kurz ist.
+- **Johanniskraut** (55-75 cm): aufrechter Stängel mit vielen kleinen gegenständigen Blättern, oben verzweigt, eine
+  flache Dolde aus kleinen fünfzähligen Sternen mit weit herausragenden Staubfäden. An trockenen Weg- und
+  Wiesenrändern.
 - Kein Schaden und kein eigenes Geräusch. Ein Rascheln beim Durchlaufen wäre möglich: Die Pflanzen liegen auch auf der
   CPU vor, abzufragen wie beim Schritt-Geräusch des Wetters (`weatherSteps`); offen ist, welcher Klang passt.
 

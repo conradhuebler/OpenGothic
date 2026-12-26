@@ -116,6 +116,7 @@ void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
   tile.grass  = 0;
   tile.flower = 0;
   tile.herb   = 0;
+  tile.nettle = 0;
   tile.minY   =  std::numeric_limits<float>::max();
   tile.maxY   = -std::numeric_limits<float>::max();
 
@@ -274,18 +275,25 @@ void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
           if(map->isPath(t.texture) && green<0.2f)
             continue;
 
-          const bool  damp   = wall || wet || shade;
+          // beside rock and water only where the ground is green: not on gravel and pebbles
+          const bool  damp   = shade || ((wall || wet) && green>0.2f);
           const float stand  = smooth(0.50f,0.66f, noise(at.x/330.f, at.y/330.f, 31));
           const float nettle = (damp ? 0.9f : ((verge || edge) && green>0.2f ? 0.45f : 0.f))*stand*
                                float(grassPercent)/float(percent);
           const float patch  = smooth(0.54f,0.70f, noise(at.x/470.f, at.y/470.f, 33));
-          const float wort   = (!damp && green>0.25f && (verge || edge) ? 0.55f*patch+0.03f : 0.f)*
+          const float wort   = (!damp && !wall && !wet && green>0.25f && (verge || edge) ? 0.55f*patch+0.03f : 0.f)*
+                               float(flowerPercent)/float(percent);
+          // dandelions anywhere in the meadow, more where the grass is short and along the paths
+          const float yellow = smooth(0.48f,0.66f, noise(at.x/380.f, at.y/380.f, 35));
+          const float dandy  = (!damp && green>0.25f ? (0.3f*yellow+0.025f+(verge ? 0.1f : 0.f))*(1.f-0.5f*lush) : 0.f)*
                                float(flowerPercent)/float(percent);
           const float pick   = hashF(gx,gz,salt+3);
           if(pick<nettle)
             species = 1;
           else if(pick<nettle+wort)
             species = 0;
+          else if(pick<nettle+wort+dandy)
+            species = 2;
           else
             continue;
           }
@@ -329,7 +337,9 @@ void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
         if(isFlower)
           height = (24.f+20.f*lush)*(0.85f+0.3f*r);
         if(isHerb)
-          height = species==1 ? (48.f+38.f*lush)*(0.8f+0.4f*r) : (40.f+18.f*lush)*(0.85f+0.3f*r);
+          // a stand of nettles is highest in its middle
+          height = species==1 ? (50.f+35.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*smooth(0.50f,0.72f, noise(at.x/330.f, at.y/330.f, 31)))
+                              : (species==2 ? (13.f+16.f*lush)*(0.8f+0.4f*r) : (55.f+20.f*lush)*(0.85f+0.3f*r));
 
         Clump cl;
         cl.x     = at.x;
@@ -351,6 +361,11 @@ void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
       std::swap(dst[i-1], dst[hashU(tile.x, tile.z, salt+1000+i)%i]);
     for(uint32_t i=0; i<count; ++i)
       dst[i].info |= (uint32_t(uint64_t(i)*256u/count)<<16);
+    if(isHerb) {
+      // the nettles first, they are drawn with more vertices; both parts stay in the order of their rank
+      auto mid = std::stable_partition(dst, dst+count, [](const Clump& a) { return (a.info>>24)==1; });
+      tile.nettle = uint32_t(mid-dst);
+      }
     if(isHerb)
       tile.herb   = count;
     else if(isFlower)
@@ -495,9 +510,14 @@ void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frus
       const uint32_t heads = d<3000.f ? Heads : 1u;
       draws.push_back(Draw{uint32_t(i*cap+grassCap), part(t.flower), heads*HeadVertices, 1, d});
       }
-    if(t.herb>0) {
+    const uint32_t herbAt = uint32_t(i*cap+grassCap+flowerCap);
+    if(t.nettle>0) {
       const uint32_t stems = d<2500.f ? Stems : 1u;
-      draws.push_back(Draw{uint32_t(i*cap+grassCap+flowerCap), part(t.herb), stems*StemVertices, 2, d});
+      draws.push_back(Draw{herbAt, part(t.nettle), stems*NettleVertices, 2, d});
+      }
+    if(t.herb>t.nettle) {
+      const uint32_t stems = d<1500.f ? Stems : 1u;
+      draws.push_back(Draw{herbAt+t.nettle, part(t.herb-t.nettle), stems*StemVertices, 2, d});
       }
     }
   // near to far: what is hidden is not shaded
