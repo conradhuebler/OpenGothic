@@ -131,3 +131,5 @@ Brahim (`VLK_437_BRAHIM`) winkt vom Berg der Diebesinsel und trägt keine Fackel
 
 Der Mod setzt beim Questbeginn 32 Goblin-Wachen ein, `B_RemoveGobbos` entfernt nur 16 davon und die Bosse; die übrigen
 bleiben stehen. Lücke im Mod, kein Engine-Fehler. Am 26.12. vom Nutzer entschieden: so lassen.
+
+Am 26.12. vom Nutzer im Spiel gesehen: die Geister kämpfen („klappt“).
