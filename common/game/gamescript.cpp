@@ -19,6 +19,7 @@
 #include "utils/fileutil.h"
 #include "commandline.h"
 #include "gothic.h"
+#include "utils/uitext.h"
 
 using namespace Tempest;
 
@@ -891,9 +892,77 @@ void GameScript::initDialogs() {
   loadDialogOU();
 
   dialogsInfo.clear();
+  questNeeds.reset();
   vm.enumerate_instances_by_class_name("C_INFO", [this](zenkit::DaedalusSymbol& sym){
     dialogsInfo.push_back(vm.init_instance<zenkit::IInfo>(&sym));
     });
+  }
+
+std::string GameScript::questNeedsText(const QuestLog::Quest& quest) {
+  const auto mode = std::clamp(Gothic::settingsGetI("PATCHES","questNeeds"),0,int(QuestNeeds::Mode::All));
+  auto*      pl   = owner.world()!=nullptr ? world().player() : nullptr;
+  if(mode==0 || pl==nullptr || quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
+    return "";
+
+  struct Host : QuestNeeds::Host {
+    Host(GameScript& owner, Npc& hero):owner(owner), hero(hero) {}
+    GameScript& owner;
+    Npc&        hero;
+
+    Npc* npc(uint32_t symbol) {
+      return symbol==hero.instanceSymbol() ? &hero : owner.world().findNpcByInstance(symbol);
+      }
+    int itemCount(uint32_t item) override {
+      return int(hero.itemCount(item));
+      }
+    bool knowsInfo(uint32_t who, uint32_t info) override {
+      return owner.dlgKnownInfos.count({who,info})!=0;
+      }
+    bool isDead(uint32_t symbol) override {
+      auto* n = npc(symbol);
+      return n!=nullptr && n->attribute(ATR_HITPOINTS)<=0;
+      }
+    const zenkit::DaedalusInstance* instance(uint32_t symbol) override {
+      auto* n = symbol!=0 ? npc(symbol) : nullptr;
+      return n!=nullptr ? &n->handle() : nullptr;
+      }
+    std::string itemName(uint32_t item) override {
+      auto it = owner.questItemNames.find(item);
+      if(it!=owner.questItemNames.end())
+        return it->second;
+      std::string name;
+      auto* sym = owner.vm.find_symbol_by_index(item);
+      if(sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INSTANCE) {
+        // an item of its own for the name; the symbol must not keep it, no item of the world stands behind it
+        const auto before = sym->get_instance();
+        auto       temp   = std::make_shared<zenkit::IItem>();
+        owner.initializeInstanceItem(temp,item);
+        sym->set_instance(before);
+        name = temp->description.empty() ? temp->name : temp->description;
+        }
+      return owner.questItemNames.emplace(item,std::move(name)).first->second;
+      }
+    std::string dialogLine(std::string_view output) override {
+      return std::string(owner.messageByName(output));
+      }
+    } host(*this,*pl);
+
+  try {
+    if(questNeeds==nullptr) {
+      std::vector<QuestNeeds::Dialog> list;
+      list.reserve(dialogsInfo.size());
+      for(auto& i:dialogsInfo)
+        list.push_back({uint32_t(i->symbol_index()), uint32_t(i->npc), uint32_t(i->condition),
+                        uint32_t(i->information), i->permanent!=0});
+      questNeeds = std::make_unique<QuestNeeds>(vm,std::move(list));
+      }
+    const QuestNeeds::Labels labels = {UiText::tr("Still needed: "), UiText::tr(" of "), UiText::tr(" or ")};
+    return questNeeds->text(quest.name,quest.entry,pl->instanceSymbol(),host,QuestNeeds::Mode(mode),labels);
+    }
+  catch(const std::exception& e) {
+    Log::e("questNeeds: ",e.what());
+    return "";
+    }
   }
 
 void GameScript::loadDialogOU() {

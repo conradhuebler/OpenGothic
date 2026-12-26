@@ -83,6 +83,7 @@ const QVector<Default>& Options::values() {
     {"diveByLook",           0       },
     {"sprintStrength",       40      },
     {"logColor",             "FFC040"},
+    {"questNeeds",           0       },
     {"bloomStrength",        30      },
     {"dofStrength",          50      },
     {"sharpenStrength",      50      },
@@ -200,6 +201,7 @@ const QVector<Page>& Options::pages() {
         {"itemLocatorLoot", Kind::Switch, T("Auch Beute"), T("V markiert dann auch Truhen und Leichen mit Beute."), "itemLocator"},
         {"orderedLog",  Kind::Switch, T("Questlog sortieren"), T("Quests mit neuen Einträgen stehen oben und sind farbig.")},
         {"logColor",    Kind::Color,  T("Farbe für Neues"), T("Die Farbe der Quests mit neuen Einträgen."), "orderedLog"},
+        {"questNeeds",  Kind::Range,  T("Quest-Gegenstände"), T("Das Logbuch nennt, was noch zu besorgen ist: 0 aus, 1 nur Erwähntes, 2 alles."), nullptr, {0,1,2}, T("")},
         }},
       }},
     {"comfort", T("Komfort"), T("Weniger Handgriffe beim Spielen."), {

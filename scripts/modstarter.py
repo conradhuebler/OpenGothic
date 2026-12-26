@@ -104,7 +104,7 @@ SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENG
             "waterCoast": "ENGINE", "waveSwim": "ENGINE", "invMaxColumns": "GAME", "zCloudShadowScale": "ENGINE"}
 
 # Settings of the patches with their defaults
-VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "FFC040", "questNeeds": 0, "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
           "normalMapStrength": 100,
           # every so many minutes, alternating over so many files, also after chapters and solved quests
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300, "meleeReach": 30, "aimSpread": 100,
@@ -124,7 +124,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
 
 # How the window arranges the switches and numbers, like the pages of the game menu
 GROUPS = {
-    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor"],
+    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
     "Komfort": ["autosave", "speedFreak", "pickLockHelper", "pathShortcuts", "skipUnseenWalk"],
@@ -577,6 +577,7 @@ def window(cfg):
              "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),
              "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
              "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %"),
+             "questNeeds": ("Quest-Gegenstände (0 aus, 1 nur Erwähntes, 2 alles):", 0, 2, 1, ""),
              "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, ""),
              "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, "")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")

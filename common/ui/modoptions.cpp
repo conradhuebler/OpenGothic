@@ -100,6 +100,8 @@ const std::vector<Page>& ModOptions::pages() {
       under("itemLocator", {"itemLocatorLoot", P, Kind::Switch, "Locate loot", "Holding V also marks chests and bodies with loot."}),
       {"orderedLog",  P, Kind::Switch, "Sort quest log",      "Quests with new entries come first and are colored."},
       under("orderedLog", {"logColor", P, Kind::Color, "Color of new entries", "The color of quests with new entries."}),
+      {"questNeeds",  P, Kind::Choice, "Quest items",         "The journal says what a quest still wants you to bring.", {0,1,2}, "",
+       "Off|Mentioned only|All"},
       }},
     {"OPENGOTHIC_MODOPTIONS_INVENTORY", 0, "Inventory and loot", "Quick loot, inventory and item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
