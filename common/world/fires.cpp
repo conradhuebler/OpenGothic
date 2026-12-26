@@ -5,6 +5,7 @@
 
 #include "game/constants.h"
 #include "game/gamescript.h"
+#include "game/serialize.h"
 #include "world/objects/interactive.h"
 #include "world/objects/npc.h"
 #include "world/objects/vob.h"
@@ -19,6 +20,8 @@ static const float    extraJoin = 350;  // cm
 static const float    heroHold  = 600;  // cm: a fire does not go out while the hero stands at it
 static const uint64_t interval  = 500;  // ms between two looks for people
 static const float    fadeTime  = 1500; // ms
+// a camp fire left alone burns down, it does not go out with the last man: two hours of the game
+static const int64_t  burnDown  = gtime(2,0).toInt();
 
 static std::string upper(std::string_view s) {
   std::string ret(s);
@@ -154,6 +157,36 @@ void Fires::apply(const Part& p, const Fire& f) {
     p.vob->setFire(f.burns && !(rests && p.flame), rests && p.flame ? 0.f : level);
   else
     world.sound()->setFireLevel(p.sound, level);
+  }
+
+void Fires::save(Serialize& fout) const {
+  std::vector<std::pair<Vec3,int64_t>> list;
+  for(auto& f:fires)
+    if(f.tended>=0)
+      list.emplace_back(place(f.parts[0]), f.tended);
+  // fires nobody has come near since loading are not built yet
+  for(auto& e:embers)
+    if(std::none_of(list.begin(), list.end(), [&e](const auto& i) { return (i.first-e.first).quadLength()<=flameJoin*flameJoin; }))
+      list.push_back(e);
+  fout.setEntry("worlds/",world.name(),"/fires");
+  fout.write(uint32_t(list.size()));
+  for(auto& i:list)
+    fout.write(i.first, uint64_t(i.second));
+  }
+
+void Fires::load(Serialize& fin) {
+  embers.clear();
+  // older saves have no such entry
+  if(!fin.setEntry("worlds/",world.name(),"/fires"))
+    return;
+  uint32_t count = 0;
+  fin.read(count);
+  for(uint32_t i=0; i<count; ++i) {
+    Vec3     at;
+    uint64_t when = 0;
+    fin.read(at, when);
+    embers.emplace_back(at, int64_t(when));
+    }
   }
 
 void Fires::resolveGuilds() {
@@ -292,6 +325,25 @@ void Fires::decide(float r) {
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }) &&
        std::none_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; }))
       burns = false;
+    // camp fires out of doors and in caves burn down slowly
+    if(!chimney && std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
+      const int64_t gameNow = world.time().toInt();
+      if(f.tended<0) {
+        for(auto& e:embers)
+          if((e.first-at).quadLength()<=flameJoin*flameJoin)
+            f.tended = e.second;
+        }
+      if(burns && r>0) {
+        // the hero alone does not feed it
+        auto it = std::lower_bound(people.begin(), people.end(), at.x-hold, [](const Vec3& a, float x) { return a.x<x; });
+        for(; it!=people.end() && it->x<=at.x+hold; ++it)
+          if((*it-at).quadLength()<=hold*hold) {
+            f.tended = gameNow;
+            break;
+            }
+        }
+      burns |= f.tended>=0 && gameNow-f.tended<burnDown;
+      }
     const bool fried = f.cooked>now;
     burns |= fried;
     bool rests = false;

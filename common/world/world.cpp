@@ -297,6 +297,7 @@ void World::load(Serialize &fin) {
   npcPlayer = wobj.findHero();
   globFx->load(fin);
   wsound.load(fin);
+  fireVobs.load(fin);
   if(fin.setEntry("worlds/",wname,"/control")) {
     uint8_t version = 0;
     fin.read(version);
@@ -320,6 +321,7 @@ void World::save(Serialize &fout) {
   wobj.save(fout);
   globFx->save(fout);
   wsound.save(fout);
+  fireVobs.save(fout);
   if(npcControlCaster!=nullptr) {
     fout.setEntry("worlds/",wname,"/control");
     fout.write(uint8_t(1),npcControlCaster,controlCasterHp);

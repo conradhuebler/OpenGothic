@@ -52,5 +52,11 @@ Die Testkarten waren aus der Helligkeit der Spieltexturen erzeugt (2504 Stück),
 - **Kosten:** GPU-Zeit je Bild 2,8 ms ohne Karten, 3,0 ms mit Karten (Materialdurchlauf 0,23 auf 0,36 ms), 60 fps
   gehalten. Grafikspeicher mit unkomprimierten 512er Karten grob 0,4 bis 0,6 GB mehr (ungenau gemessen).
 
+Glanzstellen im Dunkeln (Treppenhaus im Leuchtturm): Streift das Licht einer Lampe eine Fläche nur oder steht es
+hinter ihrer Ebene, bekamen die gekippten Huckel von Relief und Normalmaps ein Vielfaches des Lichts der Fläche.
+Lampen und Feuer geben ihnen jetzt höchstens das Doppelte dessen, was die glatte Fläche bekäme, und hinter deren Ebene
+nichts (`shader/lighting/relief_bound.glsl`); Figuren und ausgeschnittene Flächen bleiben wie vorher. Im Spielfenster
+**nicht geprüft**.
+
 Nicht geprüft: Archolos und Spine-Mods, Umschalten im Menü während des Spiels, Grafikkarten ohne Bindless,
 Android, ein vollständiges fertiges Paket.

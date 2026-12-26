@@ -2544,7 +2544,13 @@ void Npc::implSetFightMode(const Animation::EvCount& ev) {
     auto at = centerPosition();
     sfxWeapon = owner.addSoundHandle(WorldSound::T_Regular, "DRAWSOUND_BOW", at, 2500, false);
     }
-  dropTorch();
+  // [PATCHES] torchInFight: the hero keeps the torch in the left hand with a one-handed weapon
+  const bool keepTorch = isPlayer() && invent.currentShield()==nullptr &&
+                         (ev.weaponCh==zenkit::MdsFightMode::SINGLE_HANDED || ev.weaponCh==zenkit::MdsFightMode::NONE) &&
+                         ws!=WeaponState::W2H &&
+                         Gothic::settingsGetI("PATCHES","torchInFight")!=0;
+  if(!keepTorch)
+    dropTorch();
   visual.stopDlgAnim(*this);
   updateWeaponSkeleton();
   }

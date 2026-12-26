@@ -128,6 +128,7 @@ const QVector<Default>& Options::values() {
     {"flameLightLarge",      100     },
     {"fireRadius",           0       },
     {"npcTorches",           1       },
+    {"torchInFight",         1       },
     {"sprintLeftShift",      1       },
     {"npcPeaceRadius",       10      },
     {"npcTorchDawn",         60      },
@@ -272,6 +273,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Fackeln bei Nacht"), {
         {"npcTorches",      Kind::Switch, T("Fackeln bei Nacht"), T("Wer draußen ist, trägt nachts eine Fackel.")},
+        {"torchInFight",    Kind::Switch, T("Fackel im Kampf"), T("Mit einer Einhandwaffe bleibt die Fackel in der linken Hand.")},
         {"npcTorchLightDistance", Kind::Range, T("Keine Fackel am Licht"), T("So nah an einem Licht keine Fackel; bis 2,5-mal so weit tragen manche eine; 0: Lichter egal."), nullptr, {0,4,6,8,10,15,20,30}, T(" m")},
         {"npcTorchDawn",    Kind::Range,  T("Fackeln aus vor Sonnenaufgang"), T("So lange vor Sonnenaufgang werden die Fackeln weggesteckt."), nullptr, {0,30,45,60,75,90,120,180}, T(" min")},
         {"npcTorchDusk",    Kind::Range,  T("Fackeln an nach Sonnenuntergang"), T("So lange nach Sonnenuntergang werden Fackeln und Laternen angezündet."), nullptr, {0,15,30,45,60,75,90,120}, T(" min")},

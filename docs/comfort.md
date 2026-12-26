@@ -507,3 +507,15 @@ Beim Schwimmen taucht man mit C oder der Sprungtaste. Der steile Blick nach unte
 `[PATCHES] diveByLook=1` („Tauchen durch Blick“, Bewegung) gesetzt ist. **Nicht getestet.**
 
 Nachtrag: `lampsAtNight` gilt auch für feste Fackeln im Freien; unter Dach und Fels brennen sie weiter. **Nicht getestet.**
+
+Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter weiter hinein. **Nicht getestet.**
+
+## Feuer brennen nach
+
+Lagerfeuer (draußen und in Höhlen) brennen noch zwei Spielstunden, nachdem der letzte Bewohner weg oder tot ist;
+der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht getestet.**
+
+## Fackel im Kampf
+
+`[PATCHES] torchInFight` (an): Beim Ziehen einer Einhandwaffe behält der Held die Fackel in der linken Hand. Mit
+Zweihandwaffe, Bogen, Armbrust, Fäusten, Zauber oder Schild fällt sie wie im Original. **Nicht getestet.**
