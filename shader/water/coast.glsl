@@ -24,6 +24,7 @@ struct SeaWave {
   float trail; // left behind it
   float shore; // how much the shore rules these waves rather than the wind
   float wash;  // foam a crest pushes up a beach, on the thin water that runs back after it
+  float slap;  // white water at the foot of a shore the waves run against
   };
 
 // Foam of waves that break on open water
@@ -167,8 +168,10 @@ void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
     }
   }
 
+// How much of a crest has turned to white water: it starts to spill a little before the wave is as high as the
+// water lets it be, so the surf is a zone and not a line
 float breaking(float height, float limit) {
-  return smoothstep(0.75, 1.25, height/max(limit,1.0));
+  return smoothstep(0.6, 1.0, height/max(limit,1.0));
   }
 
 // Waves in shallow water: they slow down to sqrt(g*h), grow by Green's law (height ~ h^-1/4), get sharp crests and
@@ -217,15 +220,18 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const int   foamId  = ((int(floor(xf)) % coastWaveCount) + coastWaveCount) % coastWaveCount;
   const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(foamId*7.31, foamId*3.77));
   const float wet     = smoothstep(-60.0, 0.0, c.depth);
-  w.foam  = (smoothstep(0.93, 0.985, phaseF)*breaking(green*set, limit)*set +
-             (1.0-smoothstep(0.0, 0.05, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*carpet) * wet;
-  w.trail = exp(-3.5*phaseF)*breaking(green*carpet, limit)*carpet*wet;
+  w.foam  = (smoothstep(0.90, 0.975, phaseF)*breaking(green*set, limit)*(0.6 + 0.4*set) +
+             (1.0-smoothstep(0.0, 0.07, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)) * wet;
+  w.trail = exp(-2.6*phaseF)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)*wet;
+  // Against a shore the wave slaps and leaves white water at its foot until the next one comes: at rocks and quays,
+  // where the water is deep to the last step and nothing breaks before
+  w.slap  = (1.0 - smoothstep(0.25, 1.3, c.travelTime))*exp(-2.2*phaseF)*(0.5 + 0.5*carpet)*min(strength*0.5, 1.0)*wet;
   // Whether it broke or not, a wave that runs out on a beach leaves a seam of foam that thins as the water runs back
   w.wash  = exp(-1.6*phaseF)*(0.5 + 0.5*carpet)*min(strength, 1.0);
   }
 
 SeaWave seaWave(Coast c, vec2 pos, float minLength) {
-  SeaWave w = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0, 0.0);
+  SeaWave w = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0, 0.0, 0.0);
   if(c.sea<=0.0)
     return w;
   w.shore = coastWeight(c);
@@ -233,13 +239,14 @@ SeaWave seaWave(Coast c, vec2 pos, float minLength) {
   if(w.shore<1.0)
     windSwell(w, pos, minLength, strength*(1.0-w.shore)*smoothstep(0.0, 300.0, c.depth));
   if(w.shore>0.0) {
-    SeaWave s = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0, 0.0);
+    SeaWave s = SeaWave(0.0, vec2(0), 0.0, 0.0, 0.0, 0.0, 0.0);
     coastWaves(s, c, pos, minLength, max(strength, 0.15*c.sea*scene.seaState));
     w.height += s.height*w.shore;
     w.slope  += s.slope *w.shore;
     w.foam    = max(w.foam,  s.foam *w.shore);
     w.trail   = max(w.trail, s.trail*w.shore);
     w.wash    = s.wash*w.shore;
+    w.slap    = s.slap*w.shore;
     }
   return w;
   }
@@ -362,7 +369,7 @@ float foamLength(vec3 dx, vec3 dy) {
 // How much foam the breaking waves make, 0 to 1: most on the crest, less in what it leaves behind.
 // What that foam looks like is the business of the water shader (foamThickness in materials/main.frag)
 float breakerFoam(SeaWave w) {
-  return clamp(max(w.foam*1.3, min(pow(w.trail, 0.6)*0.9, 0.8))*scene.waterFoam, 0.0, 1.0);
+  return clamp(max(max(w.foam*1.3, w.slap), min(pow(w.trail, 0.6)*0.9, 0.8))*scene.waterFoam, 0.0, 1.0);
   }
 
 // Share of the aimless chop that is left between waves with a direction

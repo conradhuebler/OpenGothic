@@ -611,7 +611,7 @@ void CoastMap::pack(const Grid& g, const std::vector<float>& rawTime, const std:
   texels.resize(count);
   for(size_t i=0; i<count; ++i) {
     // Half of a straight coast is open
-    const float o = std::clamp((open[i]-0.15f)/0.3f, 0.f, 1.f);
+    const float o = std::clamp((open[i]-0.10f)/0.25f, 0.f, 1.f);
     // Behind land a third of the sea is left: what bends around it and what the wind raises there
     // Beyond the map the open sea is drawn at full strength, so the shelter ends before the rim, without a seam
     const int   rim = std::min(std::min(int(i)%w, int(i)/w), std::min(w-1-int(i)%w, h-1-int(i)/w));
