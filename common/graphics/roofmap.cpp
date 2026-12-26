@@ -198,6 +198,32 @@ float RoofMap::heightAt(float x, float z) const {
   return minY + float(height[size_t(cz*w+cx)])/65535.f*rangeY;
   }
 
+float RoofMap::sampleHeight(float x, float z) const {
+  if(height.empty())
+    return minY;
+  const float u  = (x-origin.x)/cellSize - 0.5f, v = (z-origin.y)/cellSize - 0.5f;
+  const int   i  = int(std::floor(u)),           j = int(std::floor(v));
+  const float a  = u-float(i),                   b = v-float(j);
+  auto code = [&](int cx, int cz) {
+    return float(height[size_t(std::clamp(cz,0,h-1)*w + std::clamp(cx,0,w-1))]);
+    };
+  const float top = (code(i,j)  *(1.f-a) + code(i+1,j)  *a)*(1.f-b) +
+                    (code(i,j+1)*(1.f-a) + code(i+1,j+1)*a)*b;
+  return minY + top/65535.f*rangeY;
+  }
+
+float RoofMap::sampleWater(float x, float z) const {
+  if(water.empty())
+    return minY;
+  const int i = int(std::floor((x-origin.x)/cellSize - 0.5f));
+  const int j = int(std::floor((z-origin.y)/cellSize - 0.5f));
+  uint16_t  top = 0;
+  for(int dz=0; dz<2; ++dz)
+    for(int dx=0; dx<2; ++dx)
+      top = std::max(top, water[size_t(std::clamp(j+dz,0,h-1)*w + std::clamp(i+dx,0,w-1))]);
+  return minY + float(top)/65535.f*rangeY;
+  }
+
 void RoofMap::buildLava(const zenkit::Mesh& mesh) {
   auto& idx = mesh.polygons.vertex_indices;
   auto& mat = mesh.polygons.material_indices;

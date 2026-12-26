@@ -940,6 +940,9 @@ void MoveAlgo::setState(State f) {
 
   if(isFlyLike(flags) && !isFlyLike(f)) {
     fall = VelocityEstimate();
+    // down again from a jump or a fall, on the feet
+    if(f==Run && (flags==InAir || flags==Falling || flags==Jump) && !npc.isDead())
+      npc.emitSoundLanding();
     }
 
   // Fall damage counts the height actually fallen: speed keeps growing while the body is stuck on an edge

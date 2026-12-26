@@ -747,3 +747,23 @@ Boden dort schon trocken bleibt. Das Regengeräusch richtet sich weiter allein n
 
 Die Spiegelung des Himmels auf nassen Flächen und das Weiß des Graupels folgen jetzt der Nachthelligkeit (bei 0
 bleibt vom Weiß ein Drittel). Das Mondlicht selbst ist unverändert. **Nicht getestet.**
+
+## Schritte bei Wetter 🤖
+
+`[PATCHES] weatherSteps` (an; *Mod-Optionen → Wind und Nässe*, beide Starter). Held und Figuren klingen bei Schritt,
+Lauf, Drehen, Schleichen und beim Aufkommen nach Sprung oder Sturz nach dem, was das Wetter hinterlassen hat. Weder das
+Spiel noch Velaya haben Klänge für Schnee oder Matsch, es werden nur vorhandene benutzt:
+
+| Boden | Klang | Bedingung |
+|---|---|---|
+| liegender Graupel | Sandschritt (`RUN_SAND`, `SNEAK_SAND`, `TURN_SAND`) | wo die Schicht gezeichnet wird |
+| Schnee der Welt (Materialgruppe `SNOW`) | ebenso | immer; bisher stumm, weil `RUN_SNOW` nirgends definiert ist |
+| Pfütze | Wasserschritt (`…_WATER`), etwas leiser | wo eine Pfütze steht |
+| durchnässte Erde | Erdschritt und leise ein Wasserschritt darunter | nasser Boden der Gruppe `EARTH` |
+
+- Unter Dach und Fels bleibt alles beim Alten; Waten in Wasserflächen (auch mit Seerosen) ebenfalls.
+- Die Orte von Pfützen und Graupel rechnet `common/world/weatherground.cpp` mit denselben Formeln wie die Shader
+  `wetness.glsl` und `hail.glsl` nach; wer dort etwas ändert, muss es hier nachziehen. Die Helligkeit der Textur
+  (sie verschiebt Pfützenränder ein wenig) kennt die CPU nicht.
+- Offline an Velaya geprüft (Höhle und Leuchtturm trocken, freier Boden mit Pfützen und Graupel).
+  **Im Spiel nicht getestet, nicht angehört.**

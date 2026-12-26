@@ -68,6 +68,8 @@ Much of it is checked in test runs only, not in long play.
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).
+- **Weather underfoot:** steps crunch on lying graupel and snow and splash in puddles and mud, with the game's own
+  sounds (AI-written, not tested by a person, [there](docs/weather-water.md#schritte-bei-wetter-)).
 - **Steaming land:** wet ground, puddles and roofs steam in warm sunshine early in the afternoon, thin wisps that rise
   and drift with the wind; the land dries a little sooner then (`steam`, percent; AI-written, checked in scripted runs
   only, [docs/weather-water.md](docs/weather-water.md)).

@@ -516,6 +516,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "hailLayer",         1);
   // Characters and animals leave their footprints in it
   defaults->set("PATCHES", "footprints",        1);
+  // Steps sound of the graupel, puddles and mud they fall on
+  defaults->set("PATCHES", "weatherSteps",      1);
   // percent of the steam that rises from wet land in warm sunshine, early in the afternoon; 0 for none
   defaults->set("PATCHES", "steam",             100);
   defaults->set("PATCHES", "fogStrength",       100);

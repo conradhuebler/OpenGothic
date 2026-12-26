@@ -513,6 +513,8 @@ class Npc final {
 
     void      emitSoundEffect(std::string_view sound, float range, bool freeSlot);
     void      emitSoundGround(std::string_view sound, float range, bool freeSlot);
+    // back on the ground after a jump or a fall: heard on graupel, snow, puddles and soaked earth only
+    void      emitSoundLanding();
     void      emitSoundSVM   (std::string_view sound);
 
     void      startEffect(Npc& to, const VisualFx& vfx);
@@ -520,6 +522,8 @@ class Npc final {
     void      runEffect  (Effect&& e);
 
   private:
+    // the sound of a step on what the weather left, or on the snow of the level; false: the usual one is wanted
+    bool      emitWeatherStep(std::string_view event, float range, bool freeSlot, float volume);
     struct Routine final {
       gtime            start;
       gtime            end;

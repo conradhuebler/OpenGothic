@@ -74,6 +74,7 @@ PATCHES = {
     "wetness": "Grafik: Regen macht das Land nass, mit Pfützen (nicht unter Dächern)",
     "hailLayer": "Wetter: Graupel aus Aprilschauern bleibt als dünne weiße Schicht liegen, bis er schmilzt",
     "footprints": "Wetter: Figuren und Tiere hinterlassen Spuren im Graupel",
+    "weatherSteps": "Ton: Schritte klingen nach Graupel, Schnee, Pfützen und Matsch",
     "rimBackFaces": "Grafik: dünner Fels zeigt von hinten Fels statt Himmel (wirkt beim Laden)",
     "rimSlopes": "Grafik: Hänge unter offenen Kanten ferner Berge ergänzen (wirkt beim Laden)",
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
@@ -135,7 +136,7 @@ GROUPS = {
                            "rimSlopes"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
-    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints"],
+    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints", "weatherSteps"],
     "Wetter": ["weather"],
 }
 

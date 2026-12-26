@@ -144,6 +144,8 @@ class World final {
     float                windExposure(const Tempest::Vec3& at);
     // Whether snow of the level lies within reach of a place
     bool                 snowNear(const Tempest::Vec3& at, float reach) const;
+    // The highest surface over each place, null for a level without one
+    const RoofMap*       roofMap() const { return roof.get(); }
     // Places on the lava of the level, see RoofMap
     auto                 lavaPlaces() const -> const std::vector<Tempest::Vec3>&;
     // The windows of the level, see WindowGlass

@@ -1140,6 +1140,14 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <source>Tage mit Morgennebel.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Schritte bei Wetter</source>
+        <translation>Weather underfoot</translation>
+    </message>
+    <message>
+        <source>Schritte knirschen auf Graupel und Schnee und platschen in Pfützen und Matsch.</source>
+        <translation>Steps crunch on graupel and snow and splash in puddles and mud.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

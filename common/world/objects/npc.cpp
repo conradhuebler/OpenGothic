@@ -17,6 +17,9 @@
 #include "world/objects/interactive.h"
 #include "world/objects/item.h"
 #include "world/world.h"
+#include "world/weatherground.h"
+#include "game/gamesession.h"
+#include "game/definitions/sounddefinitions.h"
 #include "ui/damagenumbers.h"
 #include "utils/versioninfo.h"
 #include "utils/fileext.h"
@@ -3921,7 +3924,57 @@ void Npc::emitSoundEffect(std::string_view sound, float range, bool freeSlot) {
   owner.addSound(WorldSound::T_Regular, sound, centerPosition(), range, freeSlot);
   }
 
+bool Npc::emitWeatherStep(std::string_view event, float range, bool freeSlot, float volume) {
+  if(Gothic::settingsGetI("PATCHES","weatherSteps")==0 || isSwim() || isDive())
+    return false;
+  const auto mat = mvAlgo.groundMaterial();
+  // wading stays as it is, with lily pads and all
+  if(mat==zenkit::MaterialGroup::WATER)
+    return false;
+
+  WeatherGround::Kind kind = WeatherGround::Dry;
+  if(mat==zenkit::MaterialGroup::SNOW) {
+    // the game names no sound for snow; a level or mod that does keeps it
+    if(Gothic::sfx().find(string_frm(event, "_SNOW"))!=nullptr)
+      return false;
+    kind = WeatherGround::Graupel;
+    } else {
+    const auto& weather = owner.gameSession().weather();
+    const WeatherGround::State s = {weather.wetness(), weather.puddles(), weather.wetnessStrength(), weather.hailCover()};
+    if(s.wetness<=0.f && s.puddles<=0.f && s.hail<=0.f)
+      return false;
+    const auto camera = Gothic::inst().camera();
+    const float dist  = camera!=nullptr ? (camera->originLwc()-position()).length() : 0.f;
+    kind = WeatherGround::at(owner.roofMap(), position(), mvAlgo.groundNormal(), dist, s);
+    }
+
+  if(kind==WeatherGround::Dry || (kind==WeatherGround::Soaked && mat!=zenkit::MaterialGroup::EARTH))
+    return false;
+
+  const std::string_view how = bool(walkMode() & WalkBit::WM_Sneak) ? std::string_view("SNEAK") : event;
+  // closest of the game's own sounds: sand crunches like graupel, a step in water for a puddle
+  const string_frm name(how, kind==WeatherGround::Graupel ? "_SAND" : "_WATER");
+  if(Gothic::sfx().find(name)==nullptr)
+    return false;
+  if(kind==WeatherGround::Soaked) {
+    // mud: the step on earth with a little water under it, there is no sound of its own
+    owner.addSound(WorldSound::T_Regular, string_frm(how, "_", Material::materialName(mat)), position(), range, freeSlot, volume);
+    owner.addSound(WorldSound::T_Regular, name, position(), range, freeSlot, 0.35f*volume);
+    return true;
+    }
+  if(kind==WeatherGround::Puddle)
+    volume *= 0.7f; // shallower than wading
+  owner.addSound(WorldSound::T_Regular, name, position(), range, freeSlot, volume);
+  return true;
+  }
+
+void Npc::emitSoundLanding() {
+  emitWeatherStep("RUN", 2500, false, 1.4f);
+  }
+
 void Npc::emitSoundGround(std::string_view sound, float range, bool freeSlot) {
+  if(emitWeatherStep(sound, range, freeSlot, 1.f))
+    return;
   auto mat = mvAlgo.groundMaterial();
   string_frm buf(sound, "_", Material::materialName(mat));
   owner.addSound(WorldSound::T_Regular, buf, position(), range, freeSlot);

@@ -36,6 +36,11 @@ class RoofMap final {
     // Height of the highest surface over a place, minY where the level has nothing
     float                 heightAt(float x, float z) const;
 
+    // The highest surface as the shaders read it: blended between the cells around a place
+    float                 sampleHeight(float x, float z) const;
+    // The highest water of the four cells around a place, as hailDryLand (shader/lighting/hail.glsl) asks it
+    float                 sampleWater (float x, float z) const;
+
     // Whether snow of the level lies within reach of a place, see Footprints
     bool                  snowNear(const Tempest::Vec3& pos, float reach) const;
 
