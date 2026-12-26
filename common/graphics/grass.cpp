@@ -132,6 +132,7 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
   if(list==nullptr)
     return;
 
+  const auto*    worn   = map->trampled(tile.x, tile.z);
   const RoofMap* roof   = world.roofMap();
   auto*          physic = world.physic();
 
@@ -353,13 +354,33 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
         if(blocked(at.x,s.y,at.y))
           continue;
 
+        // around camp fires, cooking places and benches the ground is trodden down
+        float tread = 1; // 0 in the middle of such a place, 1 outside
+        if(worn!=nullptr) {
+          const float edge = 0.8f + 0.4f*noise(at.x/90.f, at.y/90.f, 41);
+          for(const auto& w:*worn) {
+            // on this ground; torches up on walls and posts trample nothing
+            if(w.pos.y-s.y>110.f || s.y-w.pos.y>80.f)
+              continue;
+            const float d = std::sqrt((at.x-w.pos.x)*(at.x-w.pos.x) + (at.y-w.pos.z)*(at.y-w.pos.z));
+            tread = std::min(tread, smooth(0.6f, 1.f, d/(w.radius*edge)));
+            // nothing grows out of the fire itself
+            if(d<w.radius*0.22f)
+              tread = -1;
+            }
+          }
+        // no flowers and herbs there; the grass stays, thinner and shorter
+        if(tread<0.f || ((isFlower || isHerb) && tread<1.f) ||
+           (tread<1.f && hashF(gx,gz,salt+11)>0.4f+0.6f*tread))
+          continue;
+
         Vec3 nrm = Vec3::crossProduct(t.pos[1]-t.pos[0], t.pos[2]-t.pos[0]);
         nrm = Vec3::normalize(nrm);
         if(nrm.y<0)
           nrm = nrm*(-1.f);
 
         const float r      = hashF(gx,gz,salt+6);
-        float       height = (13.f+19.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*green);
+        float       height = (13.f+19.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*green)*(0.45f+0.55f*tread);
         if(isFlower)
           height = (24.f+20.f*lush)*(0.85f+0.3f*r);
         if(isHerb)

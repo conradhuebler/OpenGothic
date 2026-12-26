@@ -20,6 +20,9 @@ einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem
   (`PATH`, `WEG` im Namen) strenger, damit der Fahrweg frei bleibt und nur die Ränder bewachsen sind. Schnee ist weiß
   und bleibt kahl, der braune Boden dunkler Wälder fast ganz.
 - Nicht unter Fels, Dächern oder in Höhlen, nicht im Wasser, nicht, wo ein Objekt mit Kollision steht.
+- Plattgetreten: im Umkreis von 3 m um Lagerfeuerstellen (brennend oder nicht), 2 m um Kochstellen und 1,2 m um
+  Bänke des Levels wachsen keine Blumen, Brennnesseln, Löwenzahn und Johanniskraut, das Gras steht dort dünner und
+  kürzer; der Rand ist unregelmäßig. Per Skript nachträglich eingesetzte Objekte zählen nicht.
 - Objekte als Boden (Stege, Bretter ohne Kollision) und Häuser, die Objekte sind, werden nur über die Kollision
   erkannt.
 

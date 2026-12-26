@@ -35,7 +35,10 @@ static bool isGround(const zenkit::Material& m) {
   return m.group==zenkit::MaterialGroup::UNDEFINED && grassy;
   }
 
-MeadowMap::MeadowMap(const zenkit::Mesh& mesh) {
+MeadowMap::MeadowMap(const zenkit::Mesh& mesh, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs) {
+  for(auto& i:vobs)
+    if(i!=nullptr)
+      addTrampled(*i);
   auto& idx  = mesh.polygons.vertex_indices;
   auto& fidx = mesh.polygons.feature_indices;
   auto& mat  = mesh.polygons.material_indices;
@@ -178,4 +181,42 @@ bool MeadowMap::isPath(uint32_t texture) const {
 
 bool MeadowMap::isShaded(uint32_t texture) const {
   return textures[texture].find("DARKWOOD")!=std::string::npos;
+  }
+
+void MeadowMap::addTrampled(const zenkit::VirtualObject& vob) {
+  for(auto& i:vob.children)
+    if(i!=nullptr)
+      addTrampled(*i);
+  if(vob.visual==nullptr)
+    return;
+  std::string name = vob.visual->name;
+  for(auto& c:name)
+    c = char(std::toupper(uint8_t(c)));
+
+  auto has    = [&name](const char* s) { return name.find(s)!=std::string::npos; };
+  // Whether a camp fire burns or not: the place counts. Torches on walls show some of the same flames, but the
+  // height over the ground tells them apart where the plants are planted
+  float radius = 0;
+  if(has("LAMP"))
+    return; // lamp posts, some are called fire places
+  if(has("FIREPLACE") || has("CAMPFIRE") || (name.starts_with("FIRE") && name.ends_with(".PFX") && !has("SMOKE")))
+    radius = 300;
+  else if(name.starts_with("BSFIRE") || name.starts_with("BARBQ") || name.starts_with("CAULDRON") || name.starts_with("PAN_") || name.starts_with("STOVE"))
+    radius = 200;
+  else if(name.starts_with("BENCH"))
+    radius = 120;
+  if(radius<=0)
+    return;
+
+  const Trample t = {Vec3(vob.position.x, vob.position.y, vob.position.z), radius};
+  const float   r = radius*1.2f; // the edge is irregular
+  ++trampleSpots;
+  for(int z=int(std::floor((t.pos.z-r)/Tile)); z<=int(std::floor((t.pos.z+r)/Tile)); ++z)
+    for(int x=int(std::floor((t.pos.x-r)/Tile)); x<=int(std::floor((t.pos.x+r)/Tile)); ++x)
+      trampledTiles[tileKey(x,z)].push_back(t);
+  }
+
+const std::vector<MeadowMap::Trample>* MeadowMap::trampled(int x, int z) const {
+  auto it = trampledTiles.find(tileKey(x,z));
+  return it==trampledTiles.end() ? nullptr : &it->second;
   }

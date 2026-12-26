@@ -565,7 +565,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   auto meadow = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: meadow thread");
     SaveLoadProfile::Timer time("load/meadow-map-parallel");
-    return std::make_shared<const MeadowMap>(data->world.world_mesh);
+    return std::make_shared<const MeadowMap>(data->world.world_mesh, data->world.world_vobs);
     });
   auto windows = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: window thread");

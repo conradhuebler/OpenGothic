@@ -1,9 +1,11 @@
 #pragma once
 
 #include <zenkit/Mesh.hh>
+#include <zenkit/vobs/VirtualObject.hh>
 
 #include <Tempest/Vec>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -22,13 +24,23 @@ class MeadowMap final {
       uint32_t      texture = 0; // index in textures
       };
 
-    explicit MeadowMap(const zenkit::Mesh& mesh);
+    // Ground trodden down around a camp fire, a cooking place or a bench of the level: no flowers and herbs grow
+    // there, the grass is short and thin
+    struct Trample {
+      Tempest::Vec3 pos;
+      float         radius = 0;
+      };
+
+    explicit MeadowMap(const zenkit::Mesh& mesh, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs = {});
 
     bool   isEmpty() const { return triangles.empty(); }
     size_t byteSize() const;
 
     // indices into triangles of those reaching into the tile, nullptr for none
     auto   tile(int x, int z) const -> const std::vector<uint32_t>*;
+    // those reaching into the tile, nullptr for none
+    auto   trampled(int x, int z) const -> const std::vector<Trample>*;
+    size_t trampleCount() const { return trampleSpots; }
     // height of the highest rock, earth, wood, metal or snow of the level within a meter of a place
     float  solidHeight(float x, float z) const;
 
@@ -44,8 +56,11 @@ class MeadowMap final {
 
   private:
     void buildCover(const zenkit::Mesh& mesh);
+    void addTrampled(const zenkit::VirtualObject& vob);
 
     std::unordered_map<uint64_t,std::vector<uint32_t>> tiles;
+    std::unordered_map<uint64_t,std::vector<Trample>>  trampledTiles;
+    size_t                                             trampleSpots = 0;
 
     std::vector<float> cover;
     Tempest::Vec2      origin;
