@@ -539,7 +539,8 @@ Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahin
 
 ## Dünung vom offenen Meer, Schaumkronen und Schaum 🤖
 
-Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; **nicht getestet** von Menschen.
+Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von der KI im Spielfenster geprüft
+(Velaya, 26.12.2026, RTX 5070 Ti, 3440×1384); **nicht getestet** von Menschen.
 
 - **Dünung zum Festland:** Die Küstenwellen liefen bisher auf das jeweils nächste Ufer zu, um eine kleine Insel also
   ringförmig von allen Seiten. Jetzt kommt die Dünung je Welt aus einer Richtung: vom offenen Wasser zum größten
@@ -583,7 +584,24 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; **nic
   feste Nachtlicht ungekürzt, während das Land es mit `nightBrightness` skaliert bekommt. Dadurch war das Meer nachts
   heller als Land und Himmel, und Schaum stach bläulich weiß heraus. Jetzt gilt dieselbe Skalierung (eigene Commits
   auf dem Zweig `water-night`, auch ohne die Wellenarbeit nutzbar). Mondlicht auf Schaum und der gespiegelte Mond
-  hängen wie bisher an Mondstand, Phase und Bewölkung. **Nicht getestet.**
+  hängen wie bisher an Mondstand, Phase und Bewölkung. Von der KI an drei Nachtbildern angesehen, **nicht getestet**
+  von Menschen.
+- **Punktraster behoben:** Die Streifenrichtung des Schaums nahm die Wassertiefe aus dem Tiefenpuffer, der von
+  Bildpunkt zu Bildpunkt rauscht; aus der Nähe zerfiel der Schaum auf dem Meer in ein Raster aus Strichen. Auf dem
+  Meer kommt die Tiefe jetzt aus der Küstenkarte. Seen und Teiche nehmen weiter den Tiefenpuffer (nicht angesehen).
+- **Geprüft von der KI im Spielfenster** (freie Kamera, Seegang und Wind von Hand gesetzt, Standbilder und Folgen von
+  4 bis 8 Bildern bei stehender Kamera): Inseln beim Wrack vor Velaya von oben und schräg (Brandung nur an der
+  Seeseite, keine Ringe mehr); Brandung an einem Strand aus Augenhöhe und nah (Front läuft zum Ufer, Schaumsaum am
+  Wasserrand); offenes Meer bei Seegang 1,05, 2,0, 2,2 mit Wind 0,8 und 3 mit Wind 1 (keine, einzelne, viele, dichte
+  Schaumkronen; Zerfall über die Bildfolge); Abend 20:10 und Nacht 23:30 (Wasser und Schaum nachts so dunkel wie das
+  Land). Bilder: `wave-shots/` im Spielordner.
+- **Kosten** (GPU-Zeit je Bild, alle Durchläufe, `waterFoam=1` gegen `waterFoam=0`, je ein Lauf): Gewitter auf
+  offenem Meer +0,39 ms, dasselbe von oben +0,45 ms, Brandung am Strand +0,43 ms, Inseln von oben +0,38 ms, beim
+  Wrack +0,19 ms, ruhiger Tag auf offenem Meer +0,01 ms. Das ist aller Schaum, alter und neuer zusammen; der Stand
+  vor dieser Arbeit wurde nicht gegengemessen.
+- **Nicht geprüft:** von Menschen; bewegte Kamera (Flimmern beim Gehen und Schwenken); TAA, FSR, DLSS; GTX 1660;
+  Khorinis, Jharkendar und Dracheninsel im Spiel (nur die Karten außerhalb des Spiels); Schwimmen und `waveSwim`;
+  Regen; Mond im Wasser; Seen und Teiche.
 - **Speicher:** Die Küstenkarte hat 12 statt 8 Byte je Zelle (Velaya, Khorinis: 4,4 MB statt 2,9 MB). Aufbau der
   Karte beim Laden: etwa 80 ms statt 50 ms (ein Kern, Velaya).
 - Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
