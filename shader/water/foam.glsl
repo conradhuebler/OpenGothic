@@ -117,9 +117,11 @@ float foamThickness(float cover, float lay, vec2 at, float minLength, vec3 pos) 
   // Bubbles burst and leave holes, of three sizes; the eddies that tear the foam also push the bubbles out of line
   const vec2  p     = q + drift + warp*0.25 + vec2(0.10*n2 + 0.04*n3, 0.04*n2 - 0.10*n3);
   // Here more of the large ones, there more of the small
-  const float large = clamp(0.6 + 1.6*n1 + 0.8*n2, 0.15, 1.0);
+  // and fewer of any size in foam that is still being made
+  const float large = clamp(0.6 + 1.6*n1 + 0.8*n2, 0.15, 1.0)*(1.0 - 0.45*smoothstep(0.8, 1.0, cover));
   const float lodF  = FOAM_LOD(2.3);
-  const float hole0 = foamHoles(p*2.3,        time*0.25, lodF);
+  // pushed out of round
+  const float hole0 = foamHoles((p + vec2(0.24*n1 + 0.12*n2, 0.24*n0 - 0.12*n2))*2.3, time*0.25, lodF);
   const float hole1 = foamHoles(p*8.3  + 5.3, time*0.35, FOAM_LOD( 8.3));
   const float hole2 = foamHoles(p*21.0 + 9.1, time*0.50, FOAM_LOD(21.0));
   const float holes = max(max(large*hole0, 0.55*hole1), max(0.33*hole2, net));
@@ -166,7 +168,8 @@ vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos) {
   const float soft = clamp((dot(wave, scene.lightDir) + 0.4)/1.4, 0.0, 1.0);
   const float lit  = clamp(soft + 0.9*(dot(n, scene.lightDir) - dot(wave, scene.lightDir)), 0.0, 1.6);
   const vec3  sky  = texelFetch(irradiance, ivec2(1,1), 0).rgb;
-  const vec3  up   = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*n.y);
+  // by night no brighter than the player wants the night, like the land (ambientScale)
+  const vec3  up   = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * ((0.6 + 0.4*n.y)*scene.ambientScale);
   const vec3  sun  = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(pos));
   // Thin foam has less to scatter with, and the hollows between the heaps get less light
   const vec3  albedo = vec3(0.93,0.96,0.97) * (0.58 + 0.47*smoothstep(0.05, 0.9, thick));
