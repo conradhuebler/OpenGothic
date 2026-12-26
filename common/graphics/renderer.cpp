@@ -4717,6 +4717,7 @@ static float undergroundAt(World& world, const Vec3& eye) {
 void Renderer::updateCaveDark(WorldView& wview, const Vec3& eye) {
   const float strength = float(std::clamp(Gothic::settingsGetI("PATCHES","darkCaves"),0,100))*0.01f;
   auto        world    = Gothic::inst().world();
+  wview.setDarkRooms(strength);
   if(strength<=0 || world==nullptr) {
     cave = {};
     wview.setCaveDark(0);

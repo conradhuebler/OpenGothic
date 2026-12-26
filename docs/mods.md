@@ -101,6 +101,14 @@ und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum vers
 wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über
 einige Meter aus (`shader/lighting/cave_dark.glsl`, `Renderer::updateCaveDark`).
 
+Beim indirekten Licht Verfahren 4 gilt der Regler auch für geschlossene Räume (Treppenhaus im Leuchtturm): Jede
+Lichtsonde merkt sich, wie viel Himmel sie sieht; wo keine welchen sieht, gibt es kein Himmelslicht, zu Türen und
+Fenstern hin weich (`shader/lighting/microrendering/`).
+
+Ebenfalls ohne Schalter: Beim Verfahren 3 verschwindet das Licht einer weggesteckten Fackel nach etwa zwei Sekunden
+(vorher eine halbe Minute). Kaminfeuer, die ein Mod-Skript in ein Haus stellt, gehen aus, wenn niemand da ist, und ihr
+Licht hängt an der Flamme.
+
 Außerdem, ohne Schalter: Eine Wand dicht an einer Lampe oder einem Feuer hält deren Licht auf, und ein erleuchtetes
 Fenster wirft sein Licht höchstens 6,5 m weit (vorher bis über 14 m, als runder Fleck auf Nachbarhäusern).
 
