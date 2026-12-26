@@ -264,6 +264,7 @@ const Entry entries[] = {
   {"Original|Volume|Volume and flow", "Original|Volumen|Volumen und Strömung", nullptr, nullptr},
   {"Hot air wavers over flames and lava; 0 for none.", "Heiße Luft flimmert über Flammen und Lava; 0 schaltet das ab.", nullptr, nullptr},
   {"Stained glass", "Buntglas", nullptr, nullptr},
+  {"Set by the mod, not changeable while it runs.", "Von der Mod festgelegt, solange sie läuft nicht änderbar.", nullptr, nullptr},
   {"Church windows of mods glow and throw their colors into the room; 0 for none.", "Kirchenfenster von Mods leuchten farbig in den Raum; 0 für keine.", nullptr, nullptr},
   {"Rock from behind", "Fels von hinten", nullptr, nullptr},
   {"Thin rock shows rock from behind, not sky. Takes effect when a save is loaded.", "Dünner Fels zeigt von hinten Fels statt Himmel. Gilt ab dem Laden.", nullptr, nullptr},

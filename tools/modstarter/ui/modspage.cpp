@@ -332,6 +332,12 @@ void ModsPage::showMod() {
     icon ->setPixmap(modIcon(mod->icon,mod->title,72,devicePixelRatioF()));
     title->setText(mod->title);
     facts->setText(about.join("  ·  "));
+    if(!mod->forced.isEmpty()) {
+      QStringList held;
+      for(auto i=mod->forced.begin(); i!=mod->forced.end(); ++i)
+        held += (i.key()+"="+i.value()).toHtmlEscaped();
+      facts->setText(facts->text()+"<br>"+tr("Von der Mod festgelegt: %1").arg(held.join(", ")));
+      }
     text ->setText(Mods::description(*mod));
     }
   sync();

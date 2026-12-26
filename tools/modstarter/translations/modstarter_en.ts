@@ -415,6 +415,11 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
 <context>
     <name>ModsPage</name>
     <message>
+        <location filename="../ui/modspage.cpp" line="330"/>
+        <source>Von der Mod festgelegt: %1</source>
+        <translation>Set by the mod: %1</translation>
+    </message>
+    <message>
         <location filename="../ui/modspage.cpp" line="84"/>
         <source>Engine auswählen</source>
         <translation type="unfinished"></translation>

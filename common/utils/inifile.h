@@ -20,6 +20,8 @@ class IniFile final {
     void  set (std::string_view sec, std::string_view name, float fval);
 
     auto  getS(std::string_view sec, std::string_view name) -> std::string_view;
+    // names of the entries of a section, in the order of the file
+    auto  names(std::string_view sec) const -> std::vector<std::string_view>;
     void  set (std::string_view sec, std::string_view name, std::string_view sval);
 
   private:

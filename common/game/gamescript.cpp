@@ -146,6 +146,9 @@ GameScript::GameScript(GameSession &owner)
       vm.global_victim() == nullptr || vm.global_hero() == nullptr)
     throw std::runtime_error("Cannot find script symbol SELF, OTHER, ITEM, VICTIM, or HERO! Cannot proceed!");
 
+  // what the scripts of the session before held
+  Gothic::settingsReleaseScript();
+
   vmLang = Gothic::inst().settingsGetI("GAME", "language");
   vm.register_exception_handler([](zenkit::DaedalusVm& v, const zenkit::DaedalusScriptError& exc, const zenkit::DaedalusInstruction& instr) {
     const auto ret = zenkit::lenient_vm_exception_handler(v,exc,instr);
@@ -546,7 +549,23 @@ GameScript::~GameScript() {
   Gothic::inst().onSettingsChanged.ubind(this,&GameScript::initSettings);
   }
 
+// A mod declares these two with empty bodies, so that its scripts load anywhere; here they get theirs
+template<class F>
+static void overrideModFunc(zenkit::DaedalusVm& vm, std::string_view name, F hook) {
+  if(vm.find_symbol_by_name(name)==nullptr)
+    return;
+  try {
+    vm.override_function(name, hook);
+    }
+  catch(const std::exception& e) {
+    Tempest::Log::e("cannot bind ", name, ": ", e.what());
+    }
+  }
+
 void GameScript::initCommon() {
+  overrideModFunc(vm, "OG_FORCE", [](std::string_view key, int val) { Gothic::settingsForce(key,val); });
+  overrideModFunc(vm, "OG_RELEASE", [](std::string_view key) { Gothic::settingsRelease(key); });
+
   bindExternal("hlp_random",                     &GameScript::hlp_random);
   bindExternal("hlp_isvalidnpc",                 &GameScript::hlp_isvalidnpc);
   bindExternal("hlp_isvaliditem",                &GameScript::hlp_isvaliditem);

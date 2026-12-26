@@ -396,7 +396,7 @@ State ModOptions::read(const Option& opt) {
 
 void ModOptions::write(const Option& opt, State& state, int index) {
   index = std::clamp(index,0,int(state.values.size())-1);
-  if(index==state.index)
+  if(index==state.index || forced(opt))
     return;
   state.index = index;
   const int value = state.values[size_t(index)];
@@ -428,7 +428,13 @@ std::string ModOptions::valueText(const Option& opt, const State& state) {
   return std::to_string(state.values[size_t(state.index)])+std::string(UiText::tr(opt.unit));
   }
 
+bool ModOptions::forced(const Option& opt) {
+  return Gothic::settingsForced(opt.section,opt.key);
+  }
+
 std::string ModOptions::help(const Option& opt) {
+  if(forced(opt))
+    return std::string(UiText::tr("Set by the mod, not changeable while it runs."));
   if(opt.file!=nullptr && !Resources::hasFile(opt.file))
     return std::string(UiText::tr("Pictures missing: switch on, restart with the mod starter."));
   return std::string(UiText::tr(opt.help));

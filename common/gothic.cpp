@@ -589,6 +589,16 @@ Gothic::Gothic(GameModDescriptor desc) {
   }
 
   modFile    = std::move(desc.modFile);
+  if(modFile!=nullptr)
+    for(auto name:modFile->names("OPENGOTHIC_FORCE")) {
+      const auto value = modFile->getS("OPENGOTHIC_FORCE",name);
+      switch(modForce.setFromIni(name,value)) {
+        case ModForce::Result::Ok:       Log::i("mod holds [PATCHES] ",name,"=",value); break;
+        case ModForce::Result::Clamped:  Log::i("mod holds [PATCHES] ",name,"=",modForce.value(name),", ",value," is out of range"); break;
+        case ModForce::Result::Unknown:  Log::e("[OPENGOTHIC_FORCE]: \"",name,"\" is not a switch a mod may hold"); break;
+        case ModForce::Result::BadValue: Log::e("[OPENGOTHIC_FORCE]: \"",name,"=",value,"\" is not a whole number"); break;
+        }
+      }
   if(!desc.wrldDef.empty())
     wrldDef = std::move(desc.wrldDef);
   plDef      = std::move(desc.plDef);
@@ -1070,6 +1080,9 @@ void Gothic::cancelLoading() {
   }
 
 void Gothic::tick(uint64_t dt) {
+  if(forceChanged.exchange(false))
+    onSettingsChanged();
+
   if(pendingChapter){
     if(!isInDialog()) {
       onIntroChapter(chapter);
@@ -1313,6 +1326,42 @@ void Gothic::setupCommonScriptClasses(zenkit::DaedalusScript& sc) {
   registerIfExists("C_SNDSYS_CFG",   zenkit::ISoundSystem::register_);
   }
 
+// ini names know no case
+static bool isPatches(std::string_view sec) {
+  constexpr std::string_view p = "PATCHES";
+  return std::equal(sec.begin(),sec.end(),p.begin(),p.end(),[](char a, char b) {
+    return std::toupper(static_cast<unsigned char>(a))==b;
+    });
+  }
+
+std::string_view Gothic::forcedValue(std::string_view sec, std::string_view name) {
+  return isPatches(sec) ? instance->modForce.value(name) : std::string_view();
+  }
+
+bool Gothic::settingsForced(std::string_view sec, std::string_view name) {
+  return isPatches(sec) && instance->modForce.forced(name);
+  }
+
+void Gothic::settingsForce(std::string_view name, int val) {
+  const std::string before(instance->modForce.value(name));
+  if(instance->modForce.setFromScript(name,val)==ModForce::Result::Unknown) {
+    Log::e("OG_Force: \"",name,"\" is not a switch a mod may hold");
+    return;
+    }
+  if(before!=instance->modForce.value(name))
+    instance->forceChanged = true;
+  }
+
+void Gothic::settingsRelease(std::string_view name) {
+  if(instance->modForce.release(name))
+    instance->forceChanged = true;
+  }
+
+void Gothic::settingsReleaseScript() {
+  instance->modForce.releaseScript();
+  instance->forceChanged = true;
+  }
+
 bool Gothic::settingsHasSection(std::string_view sec) {
   if(instance->iniFile->has(sec))
     return true;
@@ -1325,6 +1374,8 @@ bool Gothic::settingsHasSection(std::string_view sec) {
 int Gothic::settingsGetI(std::string_view sec, std::string_view name) {
   if(name.empty())
     return 0;
+  if(auto v = forcedValue(sec,name); !v.empty())
+    return std::atoi(v.data());
   if(instance->iniFile->has(sec,name))
     return instance->iniFile->getI(sec,name);
   if(instance->baseIniFile->has(sec,name))
@@ -1335,6 +1386,8 @@ int Gothic::settingsGetI(std::string_view sec, std::string_view name) {
   }
 
 void Gothic::settingsSetI(std::string_view sec, std::string_view name, int val) {
+  if(settingsForced(sec,name))
+    return;
   instance->iniFile->set(sec,name,val);
   instance->onSettingsChanged();
   }
@@ -1342,6 +1395,8 @@ void Gothic::settingsSetI(std::string_view sec, std::string_view name, int val) 
 bool Gothic::settingsHas(std::string_view sec, std::string_view name) {
   if(name.empty())
     return false;
+  if(settingsForced(sec,name))
+    return true;
   return instance->iniFile->has(sec,name) || instance->baseIniFile->has(sec,name) || instance->defaults->has(sec,name);
   }
 
@@ -1362,6 +1417,8 @@ std::string_view Gothic::modSettingsGetS(std::string_view sec, std::string_view 
 std::string_view Gothic::settingsGetS(std::string_view sec, std::string_view name) {
   if(name.empty())
     return "";
+  if(auto v = forcedValue(sec,name); !v.empty())
+    return v;
   if(instance->iniFile->has(sec,name))
     return instance->iniFile->getS(sec,name);
   if(instance->baseIniFile->has(sec,name))
@@ -1372,6 +1429,8 @@ std::string_view Gothic::settingsGetS(std::string_view sec, std::string_view nam
   }
 
 void Gothic::settingsSetS(std::string_view sec, std::string_view name, std::string_view val) {
+  if(settingsForced(sec,name))
+    return;
   instance->iniFile->set(sec,name,val);
   instance->onSettingsChanged();
   }
@@ -1379,6 +1438,8 @@ void Gothic::settingsSetS(std::string_view sec, std::string_view name, std::stri
 float Gothic::settingsGetF(std::string_view sec, std::string_view name) {
   if(name.empty())
     return 0;
+  if(auto v = forcedValue(sec,name); !v.empty())
+    return float(std::atoi(v.data()));
   if(instance->iniFile->has(sec,name))
     return instance->iniFile->getF(sec,name);
   if(instance->baseIniFile->has(sec,name))
@@ -1389,6 +1450,8 @@ float Gothic::settingsGetF(std::string_view sec, std::string_view name) {
   }
 
 void Gothic::settingsSetF(std::string_view sec, std::string_view name, float val) {
+  if(settingsForced(sec,name))
+    return;
   instance->iniFile->set(sec,name,val);
   instance->onSettingsChanged();
   }

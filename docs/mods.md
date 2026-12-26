@@ -45,7 +45,8 @@ Einstellungen → *Mod-Optionen* (bei New Adventure *OpenGothic*): Komfortfunkti
 Schnellplündern auf `G`, Inventar-Reiter, Autosave, Kompass, Gegenstandsmarkierung auf `V` und andere), Bild, Licht,
 Wasser, Himmel und Wetter, auf Seiten nach Themen. Die Komfortfunktionen sind eigene Nachbauten in der Engine, nicht die Union-Plugins.
 
-Einzelheiten: [comfort.md](comfort.md).
+Einzelheiten: [comfort.md](comfort.md). Eine Mod kann Schalter für ihre Laufzeit festlegen: [mod-force.md](mod-force.md)
+(KI-erstellt, noch nicht von einem Menschen getestet).
 
 ## Grafik
 

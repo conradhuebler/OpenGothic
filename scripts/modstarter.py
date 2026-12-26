@@ -28,7 +28,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PATCHES = {
@@ -180,6 +180,7 @@ class Mod:
     ini: str = ""
     overlay: Path | None = None
     under: tuple = ()  # further copies of the Spine folder that fill the gaps of the overlay, lowest first
+    forced: dict = field(default_factory=dict)  # [OPENGOTHIC_FORCE] of the ini, keys in lower case
 
 
 def load_config():
@@ -300,6 +301,13 @@ def is_packed_archolos(game):
     return bool(child(game, "Data", "KM_Worlds.mod")) and not child(game, "System", "TheChroniclesOfMyrtana.ini")
 
 
+def forced_of(ini):
+    """The switches a mod holds while it runs."""
+    if not ini.has_section("OPENGOTHIC_FORCE"):
+        return {}
+    return {k: (v or "").split(";")[0].strip() for k, v in ini.items("OPENGOTHIC_FORCE")}
+
+
 def find_mods(cfg):
     mods = {}
     base = None
@@ -323,7 +331,8 @@ def find_mods(cfg):
         mods[key] = Mod(key, game.name, "", game)
         for path, ini in own:
             key = slug(path.stem)
-            mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), game, path.name)
+            mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), game, path.name,
+                            forced=forced_of(ini))
 
     if base is None:
         return list(mods.values())
@@ -332,7 +341,7 @@ def find_mods(cfg):
         if key in mods:
             key = f"{key}-{number}"
         mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
-                        path.name, folders[-1], tuple(folders[:-1]))
+                        path.name, folders[-1], tuple(folders[:-1]), forced_of(ini))
     return list(mods.values())
 
 
@@ -350,11 +359,11 @@ def write_section(path, section, values):
     path.write_text("\n".join(lines) + "\n", errors="surrogateescape")
 
 
-def patch_folders(cfg):
+def patch_folders(cfg, mod):
     """Spine patches whose files the engine uses: animations and pictures."""
     found = []
     for switch, numbers in PATCH_FILES.items():
-        if cfg["patches"].get(switch):
+        if mod.forced.get(switch.lower(), str(int(bool(cfg["patches"].get(switch))))) != "0":
             folders = (Path(spine) / number for number in numbers for spine in cfg["spine"])
             found += [next((f for f in folders if child(f, "Data")), None)]
     return [f for f in found if f]
@@ -496,7 +505,7 @@ def start(cfg, mod, extra=()):
     write_settings(work, ini_settings(cfg, mod))
     args = [str(binary), "-g", str(mod.game)]
     # the last overlay wins, so the mod comes after the patches
-    for folder in patch_folders(cfg):
+    for folder in patch_folders(cfg, mod):
         args += ["-overlay", str(folder)]
     for folder in [*mod.under, *([mod.overlay] if mod.overlay else [])]:
         args += ["-overlay", str(folder)]
@@ -557,6 +566,10 @@ def window(cfg):
         light.addItem(LIGHT[value], value)
     options.addWidget(light)
     layout.addLayout(options)
+    held = QtWidgets.QLabel()
+    held.setWordWrap(True)
+    held.hide()
+    layout.addWidget(held)
     tabs = QtWidgets.QTabWidget()
     boxes = {}
     numbers = {}
@@ -659,6 +672,9 @@ def window(cfg):
 
     def show_light(*_):
         mod = selected()
+        held.setVisible(bool(mod and mod.forced))
+        if mod and mod.forced:
+            held.setText("Von der Mod festgelegt: " + ", ".join(f"{k}={v}" for k, v in mod.forced.items()))
         if mod:
             value = light_of(cfg, mod)
             while light.count() > len(LIGHT_OFFERED):

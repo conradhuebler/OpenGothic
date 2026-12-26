@@ -118,6 +118,15 @@ std::string_view IniFile::getS(std::string_view s, std::string_view name) {
   return "";
   }
 
+std::vector<std::string_view> IniFile::names(std::string_view s) const {
+  std::vector<std::string_view> ret;
+  for(auto& i:sec)
+    if(compareNoCase(i.name,s))
+      for(auto& r:i.val)
+        ret.emplace_back(r.name);
+  return ret;
+  }
+
 void IniFile::set(std::string_view sec, std::string_view name, std::string_view sval) {
   if(sec.empty() || name.empty())
     return;
