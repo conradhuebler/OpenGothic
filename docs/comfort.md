@@ -570,3 +570,5 @@ Als Netz für alle anderen Ursachen: Hat der Held 2,5 s lang keinen Boden unter 
 dem Gelände), kommt er an den letzten sicheren Standort zurück; im Log steht dann `hero below the world at ...`.
 **Nicht von einem Menschen getestet.**
 
+
+Am 26.12. vom Nutzer im Spiel gesehen (Angriffstasten): „es kämpft sich besser“.
