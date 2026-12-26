@@ -139,3 +139,8 @@ Der Mod setzt beim Questbeginn 32 Goblin-Wachen ein, `B_RemoveGobbos` entfernt n
 bleiben stehen. Lücke im Mod, kein Engine-Fehler. Am 26.12. vom Nutzer entschieden: so lassen.
 
 Am 26.12. vom Nutzer im Spiel gesehen: die Geister kämpfen („klappt“).
+
+## Constantinos zweiter Trank
+
+`USEITPO_CONST_MANA` verlangt einen Raum ohne Besitzer, meldet aber „draußen trinken“. Ausnahme: Für diese Funktion zählt
+der freie Himmel als niemandes Raum (vom Nutzer: im Original ging es draußen). **Nicht getestet.**

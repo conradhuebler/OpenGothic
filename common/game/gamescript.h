@@ -614,6 +614,7 @@ class GameScript final {
     zenkit::DaedalusVm                                          vm;
     int32_t                                                     vmLang = -1;
     std::mt19937                                                randGen;
+    bool                                                        outdoorsIsNobodys = false; // see invokeItem
     NpcProcessPolicy                                            aiProcessPolicy = NpcProcessPolicy::AiNormal;
 
     std::unique_ptr<DirectMemory>                               dma;

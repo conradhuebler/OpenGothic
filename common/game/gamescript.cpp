@@ -1817,6 +1817,14 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
   if (functionSymbol == nullptr)
     return;
 
+  // Velaya: this potion is to be tried out of doors, but its use asks for a room that belongs to nobody, and under the
+  // open sky the engine answers "no room" (-1). The user knows it worked outside in the original
+  struct Outdoors {
+    bool& flag;
+    ~Outdoors() { flag = false; }
+    } outdoors{outdoorsIsNobodys};
+  outdoorsIsNobodys = functionSymbol->name()=="USEITPO_CONST_MANA";
+
   ScopeVar self(*vm.global_self(), npc->handlePtr());
   if(itm!=nullptr) {
     ScopeVar item(*vm.global_item(), itm->handlePtr());
@@ -2482,6 +2490,8 @@ int GameScript::wld_getplayerportalguild() {
   int32_t g = GIL_NONE;
   if(auto p = world().player())
     g = world().guildOfRoom(p->portalName());
+  if(g<0 && outdoorsIsNobodys)
+    g = GIL_NONE;
   return g;
   }
 
