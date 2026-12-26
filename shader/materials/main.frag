@@ -560,7 +560,7 @@ void mainWater(vec4 t) {
   const float   speed    = length(flow);
   const float   flowing  = smoothstep(3.0, 15.0, speed);
   const float   chop     = waveAmplitude(waveMaxAmplitude)*mix(seaChop(coast), 0.6, flowing);
-  Wave wx = wave(shInp.pos, minLength, waveIterationsHigh, chop);
+  Wave wx = wave(shInp.pos, minLength, waveIterationsHigh, chop, seaChopTurn(coast));
   addSeaWave(wx, sea);
 
   // The bottom is seen through all the water above it, which evens out the bend of the smallest ripples

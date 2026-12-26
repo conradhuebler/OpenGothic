@@ -54,7 +54,7 @@ void main() {
   const Coast   coast = openCoast(pos);
   const SeaWave sea   = seaWave(coast, pos.xz, minLength);
   const float   chop  = waveAmplitude(scene.openSea.z)*seaChop(coast);
-  Wave wx = wave(pos, minLength, waveIterationsHigh, chop);
+  Wave wx = wave(pos, minLength, waveIterationsHigh, chop, seaChopTurn(coast));
   addSeaWave(wx, sea);
 
   vec3 refrNormal = wx.normal;

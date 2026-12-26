@@ -569,6 +569,12 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   Schaum bleibt auf dem Wasser liegen, öffnet sich zum Netz, zerreißt und ist nach etwa zehn Sekunden weg. Ab starkem
   Wind kommen Schaumstreifen in Windrichtung dazu. Die Zeiten für Brechen und Zerfall sind nach Augenmaß gewählt,
   ohne Quelle. Im geschützten Wasser und im Flachen gibt es keine; dort bricht die Brandung.
+- **Schaum liegt am Kamm** (nach Rückmeldung aus dem Spiel, 26.12.): Eine Schaumkrone war bis 13 m breit, aber bis
+  38 m in Laufrichtung lang, lag also als Streifen quer zu den Kämmen. Jetzt bricht ein Kamm auf 12 bis 32 m Breite
+  über 7 bis 16 m Weg; das Band liegt am Kamm. Außerdem liefen die kurzen Wellen des Wassermaterials (die Züge, die
+  man am deutlichsten sieht) in festen Weltrichtungen, in Velaya der Dünung entgegen, auf der Dracheninsel quer zu
+  ihr. Auf dem Meer sind sie jetzt mit der Dünung gedreht (`seaChopTurn`, auch für die Höhe der Schwimmenden).
+  Seen und Teiche unverändert. Baut; im Spiel **nicht angesehen**.
 - **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
   Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
   Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.

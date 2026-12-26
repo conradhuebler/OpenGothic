@@ -47,7 +47,7 @@ void main() {
   if(waveMaxAmplitude>0) {
     // Same amplitude as the normals in main.frag and the waterline of the underwater pass
     const Coast coast = coastAt(shOut.pos);
-    Wave w = wave(shOut.pos, 0.0, waveIterationsLow, waveAmplitude(waveMaxAmplitude)*seaChop(coast));
+    Wave w = wave(shOut.pos, 0.0, waveIterationsLow, waveAmplitude(waveMaxAmplitude)*seaChop(coast), seaChopTurn(coast));
     addSeaWave(w, seaWave(coast, shOut.pos.xz, 0.0));
     pos          += scene.viewProject*vec4(w.offset,0);
     shOut.pos    += w.offset;
