@@ -611,7 +611,7 @@ void CoastMap::pack(const Grid& g, const std::vector<float>& rawTime, const std:
   texels.resize(count);
   for(size_t i=0; i<count; ++i) {
     // Half of a straight coast is open
-    const float o = std::clamp((open[i]-0.15f)/0.3f, 0.f, 1.f);
+    const float o = std::clamp((open[i]-0.10f)/0.25f, 0.f, 1.f);
     // Behind land a third of the sea is left: what bends around it and what the wind raises there
     // Beyond the map the open sea is drawn at full strength, so the shelter ends before the rim, without a seam
     const int   rim = std::min(std::min(int(i)%w, int(i)/w), std::min(w-1-int(i)%w, h-1-int(i)/w));
@@ -705,7 +705,7 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaSta
     const int   id     = ((int(std::floor(t+0.5f))%Count)+Count)%Count;
     const float set    = 0.45f + 0.55f*valueNoise(x*0.0007f+float(id)*7.31f, z*0.0007f+float(id)*3.77f);
     const float green  = 46.f*power*std::pow(400.f/std::clamp(depth,40.f,400.f), 0.25f);
-    const float limit  = 0.78f*depth*0.6f + 9.f*power;
+    const float limit  = 0.78f*depth*0.6f + 9.f*std::min(power, 3.f);
     const float beach  = smoothstep(-90.f, -10.f, c.depth);
     const float height = std::min(green*set, limit)*beach;
     const float level  = 0.35f*std::min(green*0.7f, limit)*beach;

@@ -138,7 +138,11 @@ float foamThickness(float cover, float lay, vec2 at, float minLength, vec3 pos) 
                             0.40*n2*FOAM_LOD(3.7) + 0.45*n1*FOAM_LOD(1.3) + 0.40*n0*FOAM_LOD(0.45), 0.10, 1.0);
   // Where a pixel holds froth and small holes alike, the rim of the foam is a veil
   // and where it holds whole meshes of the net, what is left of the foam is their average
-  const float thick = smoothstep(mix(-0.35, 0.0, FOAM_LOD(0.5)), mix(0.6, 0.3, lodF), dense - holes - 0.12*(1.0 - dome)) * heap;
+  const float close = smoothstep(mix(-0.35, 0.0, FOAM_LOD(0.5)), mix(0.6, 0.3, lodF), dense - holes - 0.12*(1.0 - dome)) * heap;
+  // Far off, where a pixel is half a step and more, a patch has no rim to draw: it is a haze that is whitest in its
+  // middle. Cut out by the tears alone it would be a flat white shape with a hard edge
+  const float soft  = 0.32*smoothstep(0.15, 0.95, cover)*(0.75 + 0.5*clamp(0.5 - tear + 0.5, 0.0, 1.0));
+  const float thick = mix(soft, close, FOAM_LOD(0.8));
   #undef FOAM_LOD
   return thick;
   }
