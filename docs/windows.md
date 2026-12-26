@@ -39,8 +39,8 @@ No holes are cut into the world: behind every one of these windows there is a so
 Matched textures, chosen by eye: `NW_CITY_RICH_WINDOW_01`,
 `OW_OLDCAMP_WINDOW_01..03`, `OW_OLDCAMP_WINDOWINSIDE_01`, `NW_MONASTERY_WINDOW_01`, `_10`, `_11`,
 `NW_SHIP_WALLWINDOWS_01` (walls only), and `OBJ_CITY_WINDOWSTONE_01` on the window frames. Only the glass part of a
-texture changes, painted frames and lead stay. Left alone on purpose: shutters and boards (`NW_CITY_WINDOW_01..03`,
-`_SMALL_02`, `_STONEWALL_WINDOW_01`), the bare hole in the stone base of the city houses
+texture changes, painted frames and lead stay. Left alone on purpose: boards and shutters (`NW_CITY_WINDOW_01..03`,
+`_SMALL_02`, `_STONEWALL_WINDOW_01`; for the shutters see below), the bare hole in the stone base of the city houses
 (`NW_CITY_FACHWERKBASEMENT_WINDOW_01`, about 30 cm, no glass; it was matched at first and looked like a lamp in the
 wall), the stone disc and column (`NW_MONASTERY_WINDOW_06`, `_09`), the cloth of the
 frames (`OBJ_CITY_WINDOWOODIN_01`), pictures (`BILD_KIRCHE`) and furniture that uses a wall texture.
@@ -87,6 +87,14 @@ bindless textures, the pane traces the view on from behind that wall.
 The names of the frames say it (`_IN_`, `_OUT_`), but some rooms have outer frames on both faces of their wall, the
 house of Lehmar among them: of such a pair, the face that sees no open sky while the other does is the inside. A picture
 of a window painted on a wall is no window if no sky at all is seen from before it (a wall between two rooms).
+
+## Shutters where the room has a window
+
+Some houses, the hotel of Khorinis among them, have inner window frames where the outer wall shows painted, closed
+shutters. With `realWindows` and ray query such a shutter is a window too: lattice and post over the whole field, the
+room behind it, lit at night like the others. A shutter counts if an inner frame without a window opposite is on the same
+stretch of wall (up to 2.5 m along, 0.8 m up or down). The level did not put the two at the same place, and neither is
+moved, so the view through them does not line up. All other shutters and boarded windows stay as they are.
 
 ## Openings (`realWindowsMode=1`)
 

@@ -26,11 +26,18 @@ struct Painted {
   float             u0, v0, u1, v1; // the glass in the texture, the painted frame stays outside
   };
 
-// Chosen by looking at the textures of the game. Not windows, although named so: closed or boarded shutters
-// (NW_CITY_WINDOW_01..03, _SMALL_02, _STONEWALL_WINDOW), the bare hole of about 30 cm in the stone base of the city
+// Chosen by looking at the textures of the game. Not windows, although named so: boarded windows (_SMALL_02), the bare hole of about 30 cm in the stone base of the city
 // houses (NW_CITY_FACHWERKBASEMENT_WINDOW_01: no glass, lit it looked like a lamp in the wall), the stone disc and
 // column of the monastery (_06, _09), the cloth of the window frames (OBJ_CITY_WINDOWOODIN) and pictures
 // (BILD_KIRCHE). Facades are on the outside of houses; where they face into a sector of a room, that must not turn them into windows of the room
+// Closed shutters: they stay as they are, except where the room behind has a window of its own, see WindowData::shutters
+const Painted shutterFields[] = {
+  {"NW_CITY_WINDOW_01",                  WindowData::Opening, WindowData::Outside, .386f,.194f, .664f,.550f},
+  {"NW_CITY_WINDOW_02",                  WindowData::Opening, WindowData::Outside, .230f,.180f, .750f,.630f},
+  {"NW_CITY_WINDOW_03",                  WindowData::Opening, WindowData::Outside, .230f,.180f, .754f,.630f},
+  {"NW_CITY_STONEWALL_WINDOW_01",        WindowData::Opening, WindowData::Outside, .408f,.326f, .580f,.606f},
+  };
+
 const Painted wallWindows[] = {
   {"NW_CITY_RICH_WINDOW_01",             WindowData::Leaded,  WindowData::Outside, .361f,.221f, .627f,.600f},
   {"OW_OLDCAMP_WINDOW_01",               WindowData::Opening, WindowData::Outside, .422f,.180f, .617f,.766f},
@@ -255,6 +262,11 @@ struct WindowData::Builder {
         add(c, normal, w, rect, m.texture, false, w.side!=Unknown ? w.side : side);
       ++rect;
       }
+    for(auto& w:shutterFields) {
+      if(name==w.texture)
+        add(c, normal, w, rect, m.texture, false, w.side);
+      ++rect;
+      }
     }
 
   void addWorldMesh(const zenkit::Mesh& mesh) {
@@ -264,6 +276,8 @@ struct WindowData::Builder {
       const auto name = baseName(m.texture);
       wanted[i] = isTranslucentGlass(m);
       for(auto& w:wallWindows)
+        wanted[i] |= (name==w.texture);
+      for(auto& w:shutterFields)
         wanted[i] |= (name==w.texture);
       }
     const auto& poly = mesh.polygons;
@@ -418,6 +432,16 @@ WindowData::WindowData(const zenkit::Mesh& mesh, const zenkit::World& world) : s
     b.addVob(*vob);
     }
   b.finish();
+  // the shutters are kept apart from the windows
+  std::erase_if(panes, [this](const Pane& p) {
+    const auto name = baseName(textures[p.texture]);
+    for(auto& w:shutterFields)
+      if(name==w.texture) {
+        shutters.push_back(p);
+        return true;
+        }
+    return false;
+    });
   for(auto& vob:world.world_vobs)
     stack.push_back(vob.get());
   while(!stack.empty()) {

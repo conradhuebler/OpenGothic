@@ -103,7 +103,7 @@ static bool hasCounterFrame(const WindowData& data, const WindowData::Pane& p) {
 // Whether the level has a room behind the wall of a painted window, or, for a window seen from a room, the open.
 // Rays of the physics see faces from their front only. The sectors of the level do not end exactly at the walls of a
 // house, so where the window has a frame on both sides (paired) they are not asked
-bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, bool paired, Behind& out) {
+bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, bool paired, Behind& out, float thickest) {
   Vec3 n(p.normal.x, 0, p.normal.z);
   if(n.length()<0.8f)
     return false;
@@ -122,7 +122,7 @@ bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, b
     if(!hit.hasCol)
       continue;
     const float t = Vec3::dotProduct(hit.v-p.center, into);
-    if(t>2.f && t<120.f) {
+    if(t>2.f && t<thickest) {
       wall = t;
       break;
       }
@@ -534,9 +534,80 @@ void WindowGlass::addInner(World& world) {
     state.push_back(st);
     inner.push_back(p);
     }
-  Log::i("windows: ",inner.size()-filters," of ",windows.size()," facade windows with a room get one on the inside; left out: ",
+  Log::i("windows: ",inner.size()-filters-shutters," of ",windows.size()," facade windows with a room get one on the inside; left out: ",
          counterpart," panes with a window there, ",notOutdoors," not from out of doors, ",thick," thick walls, ",
          uneven," uneven walls, ",occupied," with something in front, ",misfit," that do not fit");
+  }
+
+// Houses whose inner frames meet painted shutters outside (the hotel): there the shutters are a window too, over the
+// whole field, with the room behind, so that both faces of the wall agree. Where the level put the shutters is not where
+// it put the inner windows; neither is moved
+void WindowGlass::addShutters(World& world) {
+  auto isFrame = [this](const WindowData::Pane& p) {
+    return !p.glass && data->textures[p.texture].find("WINDOWSTONE")!=std::string::npos;
+    };
+  // whether b lies behind the wall of a, facing the other way, and how far along and up
+  auto behindOf = [](const WindowData::Pane& a, const WindowData::Pane& b, float depth, float along, float up) {
+    const Vec3 n = Vec3::normalize(Vec3(a.normal.x, 0, a.normal.z));
+    if(Vec3::dotProduct(n,b.normal)>-0.9f)
+      return false;
+    const Vec3  d = b.center - a.center;
+    const float z = -Vec3::dotProduct(d,n);
+    return z>2.f && z<depth && std::abs(Vec3::dotProduct(d, Vec3::crossProduct(Vec3(0,1,0),n)))<along && std::abs(d.y)<up;
+    };
+  // inner frames with no window on the other side of their wall
+  std::vector<const WindowData::Pane*> lone;
+  for(auto& a:data->panes) {
+    if(!isFrame(a) || a.side!=WindowData::Inside)
+      continue;
+    bool other = false;
+    for(auto& q:data->panes)
+      other = other || behindOf(a, q, 170.f, 120.f, 70.f);
+    if(!other)
+      lone.push_back(&a);
+    }
+
+  size_t unfit = 0;
+  for(auto& p:data->shutters) {
+    bool matched = false;
+    for(auto* a:lone)
+      matched = matched || behindOf(p, *a, 170.f, 250.f, 80.f);
+    if(!matched)
+      continue;
+    Behind b;
+    // the window of the room proves it, whatever the sectors say
+    if(!findRoom(world, p, Street, true, b, 170.f)) {
+      ++unfit;
+      continue;
+      }
+    const Vec3  n  = Vec3::normalize(Vec3(p.normal.x, 0, p.normal.z));
+    const float hw = std::abs(Vec3::dotProduct(p.u, Vec3::crossProduct(Vec3(0,1,0),n))) +
+                     std::abs(Vec3::dotProduct(p.v, Vec3::crossProduct(Vec3(0,1,0),n)));
+    const float hh = std::abs(p.u.y) + std::abs(p.v.y);
+
+    WindowData::Pane w = p;
+    w.center      = p.center + n*1.f;
+    w.normal      = n;
+    w.u           = Vec3::normalize(Vec3::crossProduct(Vec3(0,1,0), n))*hw;
+    w.v           = Vec3(0,-hh,0);
+    w.style       = WindowData::Inner;
+    w.firstVertex = uint32_t(innerVert.size());
+    w.vertexCount = 6;
+    for(auto& v:{w.center-w.u-w.v, w.center+w.u-w.v, w.center+w.u+w.v, w.center-w.u-w.v, w.center+w.u+w.v, w.center-w.u+w.v})
+      innerVert.push_back(v);
+    b.pane = uint32_t(data->panes.size() + inner.size());
+
+    State st;
+    st.kind   = Street;
+    const auto down = world.physic()->ray(w.center+n*150.f, w.center+n*150.f-Vec3(0,3000,0));
+    st.height = down.hasCol ? std::max(w.center.y-down.v.y, 0.f) : 400.f;
+    st.behind = int32_t(behind.size());
+    behind.push_back(b);
+    state.push_back(st);
+    inner.push_back(w);
+    ++shutters;
+    }
+  Log::i("windows: ",shutters," closed shutters are windows, as the room behind has one; ",unfit," more where no room fits");
   }
 
 // All windows of the level at once, when it is first looked at
@@ -621,6 +692,7 @@ void WindowGlass::findRooms(World& world) {
   Log::i("windows: ",traced," more panes seen from a room show what is behind their wall");
   Log::i("windows: ",painted," painted panes: a real room behind ",streetReal," of ",street," seen from outside, the real ",
          "outside behind ",innerReal," of ",fromRoom," seen from a room, ",Application::tickCount()-time," ms");
+  addShutters(world);
   addInner(world);
   }
 
@@ -668,6 +740,7 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     inner.clear();
     innerVert.clear();
     filters    = 0;
+    shutters   = 0;
     if(d!=nullptr && world.windowHoles()!=nullptr)
       addFilters(*world.windowHoles());
     roomsKnown = false;
@@ -695,7 +768,7 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     };
   std::vector<Item> items;
   const size_t count = !painted ? data->panes.size() :
-                       (roomsUsed && innerWindows ? paneCount() : data->panes.size()+filters);
+                       (roomsUsed && innerWindows ? paneCount() : data->panes.size()+filters+(roomsUsed ? shutters : 0));
   for(size_t i=0; i<count; ++i) {
     auto& p = pane(i);
     if(p.glass ? strength<=0 : !painted)

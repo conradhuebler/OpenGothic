@@ -49,6 +49,8 @@ class WindowData final {
     std::vector<Pane>          panes;
     std::vector<Tempest::Vec3> vertices; // triangles of the panes
     std::vector<std::string>   textures;
+    // closed shutters painted on facades: no windows by themselves, see WindowGlass::addShutters
+    std::vector<Pane>          shutters;
 
     // bounds of the objects placed near windows, triangle by triangle, so that nothing is put where one stands or hangs
     struct Box {
@@ -57,7 +59,7 @@ class WindowData final {
     std::vector<Box>           objects;
 
     size_t byteSize() const {
-      return panes.capacity()*sizeof(Pane) + vertices.capacity()*sizeof(Tempest::Vec3) + objects.capacity()*sizeof(Box);
+      return (panes.capacity()+shutters.capacity())*sizeof(Pane) + vertices.capacity()*sizeof(Tempest::Vec3) + objects.capacity()*sizeof(Box);
       }
 
   private:

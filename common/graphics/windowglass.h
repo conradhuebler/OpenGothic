@@ -132,11 +132,13 @@ class WindowGlass final {
     void findRooms(World& world);
     void addInner(World& world);
     void addFilters(const WindowHoles& holes);
+    void addShutters(World& world);
     // panes of the level, then those of addInner
     const WindowData::Pane& pane(size_t i) const;
     const Tempest::Vec3*    paneVertices(const WindowData::Pane& pane, size_t i) const;
     size_t                  paneCount() const { return data->panes.size() + inner.size(); }
-    static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, bool paired, Behind& out);
+    static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, bool paired, Behind& out,
+                         float thickest = 120.f);
     void findFigures(const WorldView& view, const Tempest::Vec3& camera);
     void chooseLamps(const WorldView& view, const WindowData::Pane& pane, Kind kind, Behind& b) const;
     void upload(uint8_t fId);
@@ -146,7 +148,8 @@ class WindowGlass final {
     std::vector<State>         state;
     std::vector<Behind>        behind;
     std::vector<WindowData::Pane> inner;       // first the glass over the openings, then those of addInner
-    size_t                     filters = 0;
+    size_t                     filters = 0;   // then those of addShutters, then those of addInner
+    size_t                     shutters = 0;
     std::vector<Tempest::Vec3> innerVert;
     bool                       roomsKnown = false;
     bool                       roomsUsed  = false;

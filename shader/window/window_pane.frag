@@ -426,8 +426,9 @@ void main() {
       return;
       }
 #if defined(RAY_QUERY)
-    const vec3  behind = realStreet(p, inPos, view)*vec3(0.78,0.86,0.76)*tone;
-    outColor = vec4(behind*(1.0-fresnel)*g, mix(0.88, 1.0, g))*clamp(amp,0.0,1.0);
+    // on the inner face the street, over closed shutters the room
+    const vec3  behind = (kind==WinStreet ? realRoom(p, inPos, view) : realStreet(p, inPos, view))*vec3(0.78,0.86,0.76)*tone;
+    outColor = vec4((behind*(1.0-fresnel) + mirror*fresnel)*g, mix(0.88, 1.0, g))*clamp(amp,0.0,1.0);
     return;
 #else
     discard;
