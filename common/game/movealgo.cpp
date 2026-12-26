@@ -718,10 +718,13 @@ bool MoveAlgo::testSlide(const Tempest::Vec3& pos, const Tempest::Vec3& norm, Dy
   return true;
   }
 
-// The ground under pos rises on a vob that is steeper than the hero can walk, and goes on rising ahead. The second
-// look keeps stairs walkable: behind the edge of a step comes the flat tread
+// The ground under pos rises on a vob that is steeper than the hero can walk, goes on rising ahead, and the vob is high.
+// The second look keeps stairs walkable: behind the edge of a step comes the flat tread. The height keeps what lies in
+// the ways walkable (stone piles, stepping stones, logs), while tree trunks and boulders stay shut
 bool MoveAlgo::isSteepObject(const Tempest::Vec3& pos, const Tempest::Vec3& dp) const {
-  static const float look = 20;
+  static const float look   = 20;
+  static const float reach  = 150;
+  static const float height = 110; // of the vob above the feet, within reach
 
   rayMain(pos);
   // only the ground of the landscape has a normal
@@ -734,7 +737,16 @@ bool MoveAlgo::isSteepObject(const Tempest::Vec3& pos, const Tempest::Vec3& dp) 
   const float threshold = npc.physic.groundOffset() + 1.f;
   const auto  from      = Tempest::Vec3(pos.x+dp.x*look/len, cache.v.y+threshold, pos.z+dp.z*look/len);
   const auto  ahead     = npc.world().physic()->landRay(from,threshold+100);
-  return ahead.hasCol && ahead.v.y>cache.v.y && std::fabs(ahead.surfaceNormal.y)<slideBegin;
+  if(!ahead.hasCol || ahead.v.y<=cache.v.y || std::fabs(ahead.surfaceNormal.y)>=slideBegin)
+    return false;
+  for(float d=10; d<=reach; d+=10) {
+    const auto top = Tempest::Vec3(pos.x+dp.x*d/len, pos.y+300, pos.z+dp.z*d/len);
+    const auto hit = npc.world().physic()->landRay(top,500);
+    // only vobs, the landscape behind has its own slope limit
+    if(hit.hasCol && hit.n==Tempest::Vec3() && hit.v.y-pos.y>height)
+      return true;
+    }
+  return cache.v.y-pos.y>height;
   }
 
 bool MoveAlgo::hasHeadroom(const Tempest::Vec3& pos, float lift) const {

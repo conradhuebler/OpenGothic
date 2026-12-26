@@ -123,7 +123,7 @@ Much of it is checked in test runs only, not in long play.
 - **Character movement:** eased transitions, feet on slopes and stairs, leaning into turns and starts, heads turning to
   speakers and the hero, drawn only, gameplay unchanged (`smoothAnims`, `footIk`, `moveLean`, `lookAtPeople`, on; checked
   by scripted runs, not tested by a person, [docs/animation.md](docs/animation.md)).
-- **No walking up trees and boulders:** the slope limit now holds on placed objects too; walking backwards the hero
+- **No walking up trees and boulders:** the slope limit now holds on high placed objects too; walking backwards the hero
   went up tree trunks (checked by a harness, not tested by a person,
   [docs/comfort.md](docs/comfort.md#keine-b%C3%A4ume-und-felsen-mehr-hochlaufen-)).
 - **Climbing under an overhang:** where a cornice blocked the way straight up, the hero now takes off from a short step

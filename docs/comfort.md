@@ -544,9 +544,10 @@ Der Held kam Baumstämme und Felsblöcke hinauf, vor allem rückwärts. Die Hang
 Bodenstrahl liefert für aufgestellte Objekte keine Flächennormale, also wurde jeder Schritt unter der Stufenhöhe
 (60 cm) angenommen, egal wie steil. Jetzt bleibt der Held stehen, wenn der Boden auf einem Objekt steiler ansteigt als
 50° (die Grenze des Skripts) und 20 cm weiter noch immer steil ansteigt. Treppen bleiben begehbar, weil hinter der
-Kante die flache Stufe kommt. Das gilt nur für den Helden und in alle Richtungen. Auch auf Fässer, Kisten, Grabsteine
-und Baumstümpfe kommt man so nicht mehr zu Fuß, nur noch mit Sprung oder Klettern. Geprüft in einem Testprogramm mit
-der Welt von Velaya, **nicht von einem Menschen getestet**.
+Kante die flache Stufe kommt. Das gilt nur für den Helden und in alle Richtungen. Er bleibt außerdem nur stehen, wenn das Objekt innerhalb von 1,5 m in Laufrichtung mehr als 110 cm über die Füße aufragt: Steinhaufen,
+Trittsteine, umgestürzte Stämme und Feuerstellen auf den Wegen bleiben begehbar. Die erste Fassung ohne diese Höhe
+versperrte sie. Geprüft in einem Testprogramm, das alle Wege der Welt von Velaya in beide Richtungen abläuft,
+**nicht von einem Menschen getestet**.
 
 ## Klettern unter einem Vorsprung 🤖
 
