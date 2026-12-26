@@ -288,6 +288,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "diveAngle",       65);
   defaults->set("PATCHES", "diveByLook",       0);
   defaults->set("PATCHES", "logColor",        "FFC040");
+  defaults->set("PATCHES", "questNeeds",       0);
   defaults->set("PATCHES", "bloom",           0);
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);

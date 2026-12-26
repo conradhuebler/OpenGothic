@@ -20,6 +20,7 @@
 #include "game/constants.h"
 #include "game/aistate.h"
 #include "game/questlog.h"
+#include "game/questneeds.h"
 #include "game/damagecalculator.h"
 
 class GameSession;
@@ -291,6 +292,8 @@ class GameScript final {
     std::string_view spellCastAnim(Npc& npc, Item&  fn);
     std::string_view messageFromSvm(std::string_view id,int voice) const;
     std::string_view messageByName (std::string_view id) const;
+    /// [PATCHES] questNeeds: what the hero still has to bring for a running quest, lines for the journal
+    std::string      questNeedsText(const QuestLog::Quest& quest);
     uint32_t         messageTime   (std::string_view id) const;
     auto             messageSound  (std::string_view id, bool sync = false) const -> std::shared_ptr<const Tempest::Sound>;
 
@@ -623,6 +626,8 @@ class GameScript final {
     std::vector<std::string>                                    invCategoryNames;
     bool                                                        invCategoryNamesInit = false;
     std::vector<std::shared_ptr<zenkit::IInfo>>                 dialogsInfo;
+    std::unique_ptr<QuestNeeds>                                 questNeeds;
+    std::unordered_map<uint32_t,std::string>                    questItemNames;
     zenkit::CutsceneLibrary                                     dialogs;
     AsyncSpeech                                                 speech;
     std::unordered_map<size_t,AiState>                          aiStates;

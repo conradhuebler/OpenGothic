@@ -1373,6 +1373,11 @@ void GameMenu::showQuest() {
       if(entry>0) text+="\n---\n";
       text+=quest.entry[entry];
       }
+    if(auto* world=Gothic::inst().world()) {
+      const auto needs = world->script().questNeedsText(quest);
+      if(!needs.empty())
+        text += "\n---\n"+needs;
+      }
     log->markRead(quest.name);
     journalContent=content;
     journalContentWasVisible=content->visible;

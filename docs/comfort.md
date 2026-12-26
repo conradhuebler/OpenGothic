@@ -11,7 +11,7 @@ solange dieser aus ist.
 
 | Spalte | Seite | Inhalt |
 |---|---|---|
-| Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog |
+| Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
 | Spielen | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
 | Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe |
 | Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
@@ -572,3 +572,23 @@ dem Gelände), kommt er an den letzten sicheren Standort zurück; im Log steht d
 
 
 Am 26.12. vom Nutzer im Spiel gesehen (Angriffstasten): „es kämpft sich besser“.
+## Quest-Gegenstände im Logbuch (`questNeeds`, aus) 🤖
+
+Öffnet man eine laufende Quest, steht unter den Einträgen, was noch zu bringen ist, zum Beispiel „Noch zu besorgen:
+Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwähntes*, *alles*.
+
+- Die Angaben kommen aus den kompilierten Skripten, für jeden Mod. Die Bedingungs- und Antwortfunktionen der Dialoge
+  werden von einem eigenen Interpreter durchlaufen, der nichts schreibt und keine Aktion ausführt
+  (`common/game/questneeds.cpp`).
+- Eine Zeile erscheint nur, wenn ein Zweig mit den Gegenständen die Quest voranbringt (Abschluss, Abgabe oder neuer
+  Eintrag) und kein Zweig ohne sie dasselbe tut, und wenn der Dialog bis auf die Gegenstände jetzt möglich ist. Dauerhafte
+  Angebote (Händler, Lehrer) zählen nur, wenn sie die Quest abschließen oder die Gegenstände abnehmen. Der Dialog, der die
+  Quest vergibt, zählt nicht. Was der Interpreter nicht verfolgen kann, ergibt nichts.
+- *nur Erwähntes*: Der Name des Gegenstands (Mehrzahlendungen und Umlaute egal) steht in einem Eintrag dieser Quest oder
+  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“.
+- Mit „oder“ verbundene Gegenstände sind Alternativen; mehrere Zeilen sind verschiedene Abgaben.
+- Grenzen: nur Gegenstände, nicht Gegner oder Gespräche; nur was Dialoge verlangen, nicht Truhen, Mobs oder Auslöser.
+  Ein Eintrag, den eine andere Quest nebenbei bei einer Quest hinterlässt, kann deren Gegenstände dort mit anzeigen
+  (Velaya: „Bessere Preise“).
+- Geprüft offline mit den Skripten von Velaya und Gothic II und einem Spielstand, Stichproben gegen die Skripte.
+  **Nicht im Spiel gesehen, nicht von einem Menschen getestet.**
