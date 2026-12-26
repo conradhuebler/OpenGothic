@@ -355,7 +355,7 @@ const Entry entries[] = {
   {"Grass", "Gras", nullptr, nullptr},
   {"Dense grass and nettles on the meadows, made by the engine; 0 for none.", "Dichtes Gras und Brennnesseln auf den Wiesen, von der Engine erzeugt; 0 für aus.", nullptr, nullptr},
   {"Flowers", "Blumen", nullptr, nullptr},
-  {"Daisies, poppies, cornflowers, buttercups, bellflowers, dandelions and St John's wort on the meadows; 0 for none.", "Gänseblümchen, Mohn, Kornblumen, Butterblumen, Glockenblumen, Löwenzahn und Johanniskraut auf den Wiesen; 0 für aus.", nullptr, nullptr},
+  {"Daisies, poppies, cornflowers, buttercups, bellflowers, clover, yarrow, dandelions and more on the meadows; 0 for none.", "Gänseblümchen, Mohn, Kornblumen, Butterblumen, Glockenblumen, Klee, Schafgarbe, Löwenzahn und mehr auf den Wiesen; 0 für aus.", nullptr, nullptr},
   {"Thinning far away", "Ausdünnung in der Ferne", nullptr, nullptr},
   {"Fewer plants far off, drawn wider for it: more is faster. 100 % is the usual, 0 none.", "Weniger Pflanzen in der Ferne, dafür breiter gezeichnet: mehr ist schneller. 100 % ist üblich, 0 ohne.", nullptr, nullptr},
   {"Grass view distance", "Sichtweite des Grases", nullptr, nullptr},

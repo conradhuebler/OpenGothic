@@ -35,18 +35,27 @@ Löwenzahn und Johanniskraut dem Blumen-Regler.
   gezähnter Blätter bis fast zum Boden, blasse Blütenrispen in den Blattachseln. Dichte Bestände an Fels und Wänden des
   Weltmeshs und am Wasser (nur auf grünem Boden), auf dem dunklen Waldboden nahe am Grün, seltener an Weg- und
   Wiesenrändern. Ställe zählen nur, soweit ihre Wände Teil des Weltmeshs sind.
-- **Löwenzahn:** flache Rosette gezackter Blätter, kahle Stiele mit je einem dichten Kopf, einige schon Pusteblumen.
+- **Löwenzahn** (häufig): große, leicht aufgestellte Rosette gezackter Blätter in dort kürzerem Gras, kahle Stiele mit je einem dichten Kopf, einige schon Pusteblumen.
   In Wiesen und an Wegrändern, mehr wo das Gras kurz ist.
-- **Johanniskraut** (55-75 cm): aufrechter Stängel mit vielen kleinen gegenständigen Blättern, oben verzweigt, eine
+- **Johanniskraut** (55-75 cm, selten, nur in kleinen Flecken): aufrechter Stängel mit vielen kleinen gegenständigen Blättern, oben verzweigt, eine
   flache Dolde aus kleinen fünfzähligen Sternen mit weit herausragenden Staubfäden. An trockenen Weg- und
   Wiesenrändern.
 - Kein Schaden und kein eigenes Geräusch. Ein Rascheln beim Durchlaufen wäre möglich: Die Pflanzen liegen auch auf der
   CPU vor, abzufragen wie beim Schritt-Geräusch des Wetters (`weatherSteps`); offen ist, welcher Klang passt.
 
+## Ferne Blüten als Farbtupfer
+
+**Noch nicht im Spiel gesehen.** Ab einer Entfernung wird aus jedem Blütenkopf (Blumen, Löwenzahn, Johanniskraut) ein
+kleiner, der Kamera zugewandter Fleck in seiner Farbe, mindestens 1,6 Pixel breit; dafür vergrößerte Flecken nehmen
+mehr Bodenfarbe an. Jede Pflanze wechselt bei einer eigenen Entfernung mit weicher Überblendung: bei
+`grassThinning` 100 zwischen 30 und 40 m, bei 200 zwischen 16 und 22 m, bei 0 gar nicht. Blüten werden zudem weniger
+stark ausgedünnt als Gras, so bleibt die Farbe weiter sichtbar.
+
 ## Aussehen
 
 - Büschel aus bis zu elf Halmen, in dichten und lichten Flecken, in der Farbe des Bodens, zur Spitze heller.
-- Gänseblümchen, Mohn, Kornblumen, Butterblumen, Glockenblumen in Gruppen; bei Regen und nachts halb geschlossen.
+- Gänseblümchen, Mohn, Kornblumen, Butterblumen, Glockenblumen, Rot- und Weißklee, Schafgarbe und Wiesenschaumkraut
+  in gemischten Flecken; bei Regen und nachts halb geschlossen.
   Form und Farbe sind berechnet, keine fremden Dateien.
 - Wind wie bei den übrigen Pflanzen, Ausweichen vor Figuren (`grassBend`), nass und unter Graupel wie alles andere,
   Graupel drückt das Gras nieder. Nachthelligkeit wirkt wie überall.
@@ -89,6 +98,10 @@ Alle Pflanzen, 200 % / 200 % / 100 m:
 100 % / 40 m ohne Kräuter lag bei 0,03-0,05 ms. Die Abschnittswerte kommen von Zeitmarken innerhalb eines
 Zeichendurchgangs und sind eher eine Größenordnung. Die Zeit zum Füllen ist die Summe der CPU-Zeit über die ersten
 300 Bilder; je Bild sind es höchstens 1,5 ms, bei kahlem Boden 12 ms.
+
+Farbtupfer (nur **geschätzt**, mit den Zahlen des Codes und angenommenen Pflanzen je Kachel, 200 % / 200 % / 100 m):
+etwa ein Fünftel weniger Eckpunkte als mit ganzen Blüten (Ausdünnung 100: 5,0 auf 4,0 Millionen, 200: 2,4 auf 1,9
+Millionen), dafür etwa 4-6 MB mehr Puffer, weil Blüten in der Ferne nun weniger ausgedünnt werden.
 
 ## Geprüft und nicht geprüft
 

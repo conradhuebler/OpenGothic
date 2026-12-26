@@ -335,7 +335,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Wiesen und Pflanzen"), {
         {"grassDensity",  Kind::Range,  T("Gras"), T("Dichtes Gras und Brennnesseln auf den Wiesen, von der Engine erzeugt; 0 für aus."), nullptr, steps(0,200,25), T(" %")},
-        {"flowerDensity", Kind::Range,  T("Blumen"), T("Gänseblümchen, Mohn, Kornblumen, Butterblumen, Glockenblumen, Löwenzahn und Johanniskraut auf den Wiesen; 0 für aus."), nullptr, steps(0,200,25), T(" %")},
+        {"flowerDensity", Kind::Range,  T("Blumen"), T("Gänseblümchen, Mohn, Kornblumen, Butterblumen, Glockenblumen, Klee, Schafgarbe, Löwenzahn und mehr auf den Wiesen; 0 für aus."), nullptr, steps(0,200,25), T(" %")},
         {"grassDistance", Kind::Range,  T("Sichtweite des Grases"), T("Wie weit dieses Gras und die Blumen gezeichnet werden; weiter kostet etwas Leistung."), nullptr, steps(20,100,10), T(" m")},
         {"grassThinning", Kind::Range,  T("Ausdünnung in der Ferne"), T("Weniger Pflanzen in der Ferne, dafür breiter gezeichnet: mehr ist schneller. 100 % ist üblich, 0 ohne."), nullptr, steps(0,300,25), T(" %")},
         {"windAllTrees", Kind::Switch, T("Alle Bäume im Sturm"), T("Im Sturm schwanken alle Bäume und Büsche, nicht nur manche.")},

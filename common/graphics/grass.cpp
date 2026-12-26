@@ -20,7 +20,12 @@ static constexpr float Tile          = MeadowMap::Tile;
 static constexpr float GrassSpacing  = 30; // cm between two clumps at 100 %
 static constexpr float FlowerSpacing = 55;
 static constexpr float HerbSpacing   = 48; // nettles and St John's wort
-static constexpr int   Species       = 5;  // as in materials/grass.vert
+static constexpr int   Species       = 9;  // as in materials/grass.vert
+// how often the flowers lead a patch: daisy, poppy, cornflower, buttercup, bellflower, red and white clover, yarrow,
+// lady's smock
+static constexpr float SpeciesWeight[Species] = {1.f, 0.9f, 0.85f, 1.f, 0.85f, 1.f, 1.f, 0.9f, 0.85f};
+// flowers and yellow herbs are thinned less than grass, as materials/grass.vert does
+static constexpr float BloomThin     = 0.6f;
 // Nothing is to appear in sight: tiles are planted this far beyond the view distance, and get their finer version
 // this long before it is needed; what comes late all the same grows in
 static constexpr float  PlantAhead = 1200; // cm
@@ -39,6 +44,11 @@ static uint32_t rankAt(float d, float range, float thin) {
   k *= 1.f + (0.4f-1.f)*smooth(3000.f, 7000.f, d);
   const float share = std::min(std::pow(k,thin)*1.3f, std::clamp((range-d)/(0.2f*range), 0.f, 1.f));
   return std::min(256u, uint32_t(std::ceil(share*256.f)));
+  }
+
+// Beyond this a flower is a speck of colour; each between this and 1.35 times this, as materials/grass.vert
+static float speckStart(float thin) {
+  return thin>0.f ? std::max(3000.f/thin, 1600.f) : std::numeric_limits<float>::max()*0.5f;
   }
 
 static uint32_t hashU(int x, int z, uint32_t salt) {
@@ -125,6 +135,7 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
   tile.flower = 0;
   tile.herb   = 0;
   tile.nettle = 0;
+  tile.wort   = 0;
   tile.minY   =  std::numeric_limits<float>::max();
   tile.maxY   = -std::numeric_limits<float>::max();
 
@@ -223,7 +234,7 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
       for(int j=j0; j<=j1; ++j)
         for(int i=i0; i<=i1; ++i) {
           // the herbs look at their neighbours
-          if(!isHerb && rank[size_t(j*n+i)]>=cls.rank)
+          if(!isHerb && rank[size_t(j*n+i)]>=(isFlower ? cls.bloom : cls.rank))
             continue;
           const Vec2  p = place(i,j);
           const float px = p.x-ax, pz = p.y-az;
@@ -256,7 +267,8 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
     for(int j=0; j<n; ++j)
       for(int i=0; i<n; ++i) {
         const auto& s = spots[size_t(j*n+i)];
-        if(s.tri==uint32_t(-1) || rank[size_t(j*n+i)]>=cls.rank)
+        const uint32_t most = (isFlower || isHerb) ? cls.bloom : cls.rank;
+        if(s.tri==uint32_t(-1) || rank[size_t(j*n+i)]>=most)
           continue;
         const auto& t  = map->triangles[s.tri];
         const Vec2  at = place(i,j);
@@ -307,16 +319,21 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
           const float stand  = smooth(0.50f,0.66f, noise(at.x/330.f, at.y/330.f, 31));
           const float nettle = (damp ? 0.9f : ((verge || edge) && green>0.2f ? 0.45f : 0.f))*stand*
                                float(grassPercent)/float(percent);
-          const float patch  = smooth(0.54f,0.70f, noise(at.x/470.f, at.y/470.f, 33));
-          const float wort   = (!damp && !wall && !wet && green>0.25f && (verge || edge) ? 0.55f*patch+0.03f : 0.f)*
+          // St John's wort is rare: small patches here and there on dry verges
+          const float patch  = smooth(0.68f,0.76f, noise(at.x/300.f, at.y/300.f, 33));
+          const float wort   = (!damp && !wall && !wet && green>0.25f && (verge || edge) ? 0.35f*patch : 0.f)*
                                float(flowerPercent)/float(percent);
           // dandelions anywhere in the meadow, more where the grass is short and along the paths
           const float yellow = smooth(0.48f,0.66f, noise(at.x/380.f, at.y/380.f, 35));
-          const float dandy  = (!damp && green>0.25f ? (0.3f*yellow+0.025f+(verge ? 0.1f : 0.f))*(1.f-0.5f*lush) : 0.f)*
+          const float dandy  = (!damp && green>0.25f ? (0.5f*yellow+0.09f+(verge ? 0.15f : 0.f))*(1.f-0.35f*lush) : 0.f)*
                                float(flowerPercent)/float(percent);
           const float pick   = hashF(gx,gz,salt+3);
-          if(pick<nettle)
+          if(pick<nettle) {
+            // nettles are thinned as the grass is: one too many is left out, not taken for another herb
+            if(rank[size_t(j*n+i)]>=cls.rank)
+              continue;
             species = 1;
+            }
           else if(pick<nettle+wort)
             species = 0;
           else if(pick<nettle+wort+dandy)
@@ -333,13 +350,14 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
             continue;
           float best = -1;
           for(int k=0; k<Species; ++k) {
-            const float v = noise(at.x/1100.f, at.y/1100.f, uint32_t(20+k));
+            const float v = SpeciesWeight[k]*noise(at.x/1100.f, at.y/1100.f, uint32_t(20+k));
             if(v>best) {
               best    = v;
               species = uint32_t(k);
               }
             }
-          if(hashF(gx,gz,salt+4)<0.1f)
+          // a meadow is mixed: now and then another one
+          if(hashF(gx,gz,salt+4)<0.25f)
             species = hashU(gx,gz,salt+5)%Species;
           } else {
           if(hashF(gx,gz,salt+3) > green*(0.35f+0.65f*lush))
@@ -381,8 +399,13 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
 
         const float r      = hashF(gx,gz,salt+6);
         float       height = (13.f+19.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*green)*(0.45f+0.55f*tread);
-        if(isFlower)
-          height = (24.f+20.f*lush)*(0.85f+0.3f*r);
+        // where dandelions are many the grass is short, so their leaves show
+        if(!isFlower && !isHerb && flowerPercent>0)
+          height *= 1.f-0.4f*smooth(0.48f,0.66f, noise(at.x/380.f, at.y/380.f, 35));
+        if(isFlower) {
+          static constexpr float Tall[Species] = {1.f,1.f,1.f,1.f,1.f, 0.8f,0.6f,1.35f,1.f};
+          height = (24.f+20.f*lush)*(0.85f+0.3f*r)*Tall[species];
+          }
         if(isHerb)
           // a stand of nettles is highest in its middle
           height = species==1 ? (50.f+35.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*smooth(0.50f,0.72f, noise(at.x/330.f, at.y/330.f, 31)))
@@ -406,9 +429,12 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
     // by rank, so drawing the first part of them thins a tile evenly
     std::stable_sort(dst, dst+count, [](const Clump& a, const Clump& b) { return ((a.info>>16)&0xFF)<((b.info>>16)&0xFF); });
     if(isHerb) {
-      // the nettles first, they are drawn with more vertices; both parts stay in the order of their rank
+      // by kind, each is drawn with vertices of its own: nettles, St John's wort, dandelions; every part stays in
+      // the order of its rank
       auto mid = std::stable_partition(dst, dst+count, [](const Clump& a) { return (a.info>>24)==1; });
+      auto end = std::stable_partition(mid, dst+count, [](const Clump& a) { return (a.info>>24)==0; });
       tile.nettle = uint32_t(mid-dst);
+      tile.wort   = uint32_t(end-mid);
       }
     if(isHerb)
       tile.herb   = count;
@@ -442,10 +468,11 @@ void Grass::setup() {
     cl       = Class();
     cl.from  = i==0 ? 0.f : From[i];
     cl.rank  = std::max(rank, 4u);
-    auto room = [&](uint32_t cap) { return std::min(cap, uint32_t((uint64_t(cap)*cl.rank+255)/256)+(cap>0 ? 1u : 0u)); };
-    cl.grass  = room(grassCap);
-    cl.flower = room(flowerCap);
-    cl.herb   = room(herbCap);
+    cl.bloom = i==0 ? 256u : std::max(rankAt(From[i], std::numeric_limits<float>::max(), thin*BloomThin), cl.rank);
+    auto room = [&](uint32_t cap, uint32_t r) { return std::min(cap, uint32_t((uint64_t(cap)*r+255)/256)+(cap>0 ? 1u : 0u)); };
+    cl.grass  = room(grassCap,  cl.rank);
+    cl.flower = room(flowerCap, cl.bloom);
+    cl.herb   = room(herbCap,   cl.bloom);
     }
 
   size_t slots = 0, total = 0;
@@ -572,15 +599,18 @@ void Grass::schedule(const World& world, const Vec3& camera, double now) {
     t.cls      = uint8_t(cls);
     t.limit    = 0;
     t.used     = true;
-    t.born     = now;
-    t.fromRank = 0;
+    t.born      = now;
+    t.fromRank  = 0;
+    t.fromBloom = 0;
     if(j.old!=None) {
       // only what the old one did not have grows in
       const auto& o = tiles[j.old];
-      t.fromRank = cls<o.cls ? classes[o.cls].rank : 256u;
+      t.fromRank  = cls<o.cls ? classes[o.cls].rank  : 256u;
+      t.fromBloom = cls<o.cls ? classes[o.cls].bloom : 256u;
       if(now-o.born<GrowTime) {
-        t.born     = o.born;
-        t.fromRank = std::min(t.fromRank, o.fromRank);
+        t.born      = o.born;
+        t.fromRank  = std::min(t.fromRank,  o.fromRank);
+        t.fromBloom = std::min(t.fromBloom, o.fromBloom);
         }
       }
     buf.resize(classes[cls].stride());
@@ -667,30 +697,52 @@ void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frus
     if(frustrum.testBbox(min,max)==Frustrum::T_Invisible)
       continue;
     const uint32_t limit = rankAt(d,range,thin);
+    const uint32_t bloom = rankAt(d,range,thin*BloomThin);
     const float    grow  = std::clamp(float((now-t.born)/GrowTime), 0.f, 1.f);
     const auto&    cl    = classes[t.cls];
     const size_t   at    = offset(i);
     // the plants of a part of the slot are sorted by rank
-    auto part = [&](size_t from, uint32_t n) {
+    auto part = [&](size_t from, uint32_t n, uint32_t below) {
       const auto* p = clumps.data()+at+from;
-      return uint32_t(std::partition_point(p, p+n, [limit](const Clump& c) { return ((c.info>>16)&0xFF)<limit; })-p);
+      return uint32_t(std::partition_point(p, p+n, [below](const Clump& c) { return ((c.info>>16)&0xFF)<below; })-p);
       };
     const size_t herbAt = size_t(cl.grass)+cl.flower;
-    const size_t from[4]  = {0, cl.grass, herbAt, herbAt+t.nettle};
-    const uint32_t all[4] = {t.grass, t.flower, t.nettle, t.herb-t.nettle};
-    if(limit!=t.limit) {
+    // grass, flowers, nettles, wort, dandelions
+    const size_t from[5]  = {0, cl.grass, herbAt, herbAt+t.nettle, herbAt+t.nettle+t.wort};
+    const uint32_t all[5] = {t.grass, t.flower, t.nettle, t.wort, t.herb-t.nettle-t.wort};
+    auto blooms = [](int k) { return k==1 || k>=3; };
+    if(limit!=t.limit || bloom!=t.bloom) {
       t.limit = limit;
-      for(int k=0; k<4; ++k)
-        t.shown[k] = all[k]>0 ? part(from[k],all[k]) : 0;
+      t.bloom = bloom;
+      for(int k=0; k<5; ++k)
+        t.shown[k] = all[k]>0 ? part(from[k], all[k], blooms(k) ? bloom : limit) : 0;
       }
-    const uint32_t vertices[4] = {(d<3600.f ? Blades : (d<6500.f ? 6u : 3u))*BladeVertices,
-                                  (d<3600.f ? Heads : 1u)*HeadVertices,
-                                  (d<3600.f ? Stems : 1u)*NettleVertices,
-                                  (d<3000.f ? Stems : 1u)*StemVertices};
-    for(int k=0; k<4; ++k)
+    auto add = [&](int k, uint32_t vertices, uint32_t kind) {
+      const uint32_t first = blooms(k) ? t.fromBloom : t.fromRank;
       if(t.shown[k]>0)
-        draws.push_back(Draw{uint32_t(at+from[k]), t.shown[k], vertices[k], uint32_t(std::min(k,2)), d,
-                             grow, grow<1.f ? float(t.fromRank)/256.f : 1.f});
+        draws.push_back(Draw{uint32_t(at+from[k]), t.shown[k], vertices, kind, d,
+                             grow, grow<1.f ? float(first)/256.f : 1.f});
+      };
+    // whole flowers as far as some of the tile still are, specks from where the first become one
+    const float dots  = speckStart(thin);
+    const bool  whole = d<dots*1.35f+200.f;
+    const bool  far   = d+Tile*1.5f>dots-200.f;
+    const uint32_t heads = d<3600.f ? Heads : 1u;
+    const uint32_t stems = d<3000.f ? Stems : 1u;
+    add(0, (d<3600.f ? Blades : (d<6500.f ? 6u : 3u))*BladeVertices, 0);
+    if(whole)
+      add(1, heads*HeadVertices, 1);
+    if(far)
+      add(1, heads*6, 3);
+    add(2, (d<3600.f ? Stems : 1u)*NettleVertices, 2);
+    if(whole) {
+      add(3, stems*StemVertices,  2);
+      add(4, stems*DandyVertices, 2);
+      }
+    if(far) {
+      add(3, stems*6, 4);
+      add(4, stems*6, 4);
+      }
     }
   // near to far: what is hidden is not shaded
   std::sort(draws.begin(), draws.end(), [](const Draw& a, const Draw& b) { return a.dist<b.dist; });
