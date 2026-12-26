@@ -519,3 +519,5 @@ der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht 
 
 `[PATCHES] torchInFight` (an): Beim Ziehen einer Einhandwaffe behält der Held die Fackel in der linken Hand. Mit
 Zweihandwaffe, Bogen, Armbrust, Fäusten, Zauber oder Schild fällt sie wie im Original. **Nicht getestet.**
+
+Eine liegende Fackel hat ihr Licht jetzt eine Handbreit über dem Boden (vorher im Boden: kein Schein). **Nicht getestet.**
