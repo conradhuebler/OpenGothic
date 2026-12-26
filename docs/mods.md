@@ -78,7 +78,7 @@ vorher, Lagerfeuer stärker und reichen weiter, Fackeln und Laternen etwa wie vo
   und ein Teil jedes Lichts kommt ohne Schatten an, als Ersatz für das Streulicht vom Boden.
 - Regler unter *Mod-Optionen → Feuer*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
   Feuer“ (`flameLightLarge`), je 0 bis 300 %, und „Mindesthelligkeit“ (`minBrightness`, Standard 0): Licht, das jede
-  Fläche mindestens bekommt (Seite *Tage und Nächte*), damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
+  Fläche mindestens bekommt (Seite *Licht und Dunkelheit*), damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
 
 Geprüft von der KI im Spielfenster (Velaya und Hauptspiel, 3440x1384, RTX 5070 Ti, Software-Strahlenschatten,
 indirektes Licht Verfahren 4): Lagerfeuer nachts bei klarem Himmel und im Regen sowie mittags; Zimmer mit Kerzen nachts

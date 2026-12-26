@@ -57,6 +57,9 @@ Much of it is checked in test runs only, not in long play.
 - **Archolos 2.0** (the release as a game of its own) loads from its untouched folder.
 - **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
+- **Light settings in one place:** the page *Licht und Dunkelheit* holds night, moon, indirect light and the length of
+  day and dusk; the log names settings of `Gothic.ini` that are no longer read (AI-written, not seen in the game,
+  [docs/comfort.md](docs/comfort.md)).
 - **Quality presets** *Niedrig*, *Mittel*, *Hoch* in the mod options and both starters set everything that costs speed
   at once (AI-written, scripted runs only, [docs/comfort.md](docs/comfort.md#qualitätsstufen)).
 - **Graphics:** bloom, depth of field, sharpening, swell running from the open sea to the land, whitecaps in wind,

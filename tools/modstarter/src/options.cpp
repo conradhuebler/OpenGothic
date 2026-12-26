@@ -254,11 +254,15 @@ const QVector<Page>& Options::pages() {
         {"sharpen",         Kind::Switch, T("Nachschärfen"), T("Schärft das Bild nach, aber nicht zusammen mit TAA, FSR oder DLSS.")},
         {"sharpenStrength", Kind::Range,  T("Schärfe"), T("So stark wird das Bild nachgeschärft."), "sharpen", percent, T(" %")},
         }},
-      {T("Tage und Nächte"), {
+      {T("Licht und Dunkelheit"), {
         {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Licht in der Nacht: 200 % ist halb so viel wie im Spiel, weniger macht dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},
         {"minBrightness",   Kind::Range, T("Mindesthelligkeit"), T("Dunkler werden Nächte und Keller nie; 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         {"moonPhases",   Kind::Switch, T("Mondphasen"), T("Der Mond nimmt zu und ab; schmaler Mond heißt dunklere Nacht.")},
         {"moonLight",    Kind::Range,  T("Mondlicht"), T("Stärke von Licht und Schatten des Mondes."), "moonPhases", steps(0,200,10), T(" %")},
+        {"dayLength",    Kind::Range,  T("Tageslänge"), T("Stunden von Sonnenaufgang bis Sonnenuntergang."), nullptr, steps(8,16,1), T(" h")},
+        {"duskLength",      Kind::Range, T("Dauer der Dämmerung"), T("Wie lange der Himmel zum Dunkel- und Hellwerden braucht; 100 % wie im Spiel."), nullptr, steps(100,300,25), T(" %")},
+        }},
+      {T("Fackeln bei Nacht"), {
         {"npcTorches",      Kind::Switch, T("Fackeln bei Nacht"), T("Wer draußen ist, trägt nachts eine Fackel.")},
         {"npcTorchLightDistance", Kind::Range, T("Keine Fackel am Licht"), T("So nah an einem Licht keine Fackel; bis 2,5-mal so weit tragen manche eine; 0: Lichter egal."), nullptr, {0,4,6,8,10,15,20,30}, T(" m")},
         {"npcTorchDawn",    Kind::Range,  T("Fackeln aus vor Sonnenaufgang"), T("So lange vor Sonnenaufgang werden die Fackeln weggesteckt."), nullptr, {0,30,45,60,75,90,120,180}, T(" min")},
@@ -303,13 +307,11 @@ const QVector<Page>& Options::pages() {
         {"cloudSoft",    Kind::Range,  T("Weiche Wolken"), T("3D-Wolken mit weichen Rändern, weniger weiß und näher an der Himmelsfarbe; 0 für aus."), "clouds3d", steps(0,100,10), T(" %")},
         {"fleeceClouds", Kind::Range,  T("Schäfchenwolken"), T("Eine hohe Schicht vieler kleiner Wolken an manchen Tagen; 0 für keine."), nullptr, steps(0,100,10), T(" %")},
         {"lowClouds",    Kind::Range,  T("Tiefe Wolken"), T("Wolken über Tälern und am Horizont; 0 für keine."), nullptr, steps(0,200,10), T(" %")},
-        {"duskLength",      Kind::Range, T("Dauer der Dämmerung"), T("Wie lange der Himmel zum Dunkel- und Hellwerden braucht; 100 % wie im Spiel."), nullptr, steps(100,300,25), T(" %")},
         {"hazeStrength", Kind::Range,  T("Dunst in der Ferne"), T("Stärke des bläulichen Dunsts in der Ferne."), nullptr, steps(0,200,10), T(" %")},
         {"fogStrength",  Kind::Range,  T("Nebeldichte"), T("Dichte von Nebel und Regendunst; 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"groundFog",    Kind::Range,  T("Bodennebel"), T("Nebel in Senken am Morgen und nach Regen; 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"sunRays",      Kind::Range,  T("Sonnenstrahlen"), T("Lichtstrahlen durch Bäume, Türen und Lücken; 0 für keine."), nullptr, steps(0,300,25), T(" %")},
         {"sunRayStep",     Kind::Range,  T("Strahlenschritt"), T("Feineinstellung: Kleinere Werte bewegen die Strahlen flüssiger."), nullptr, steps(1,20,1), T("")},
-        {"dayLength",    Kind::Range,  T("Tageslänge"), T("Stunden von Sonnenaufgang bis Sonnenuntergang."), nullptr, steps(8,16,1), T(" h")},
         }},
       {T("Wind und Nässe"), {
         {"windStrength", Kind::Range,  T("Windstärke"), T("Wie stark der Wind weht; 0 für Windstille."), nullptr, steps(0,200,10), T(" %")},

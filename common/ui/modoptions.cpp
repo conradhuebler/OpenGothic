@@ -172,14 +172,19 @@ const std::vector<Page>& ModOptions::pages() {
       under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
       {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
       under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
-      {"giMethod",        E, Kind::Choice, "Indirect light",    "Needs ray tracing; Default follows GI in the graphics menu.", {-1,0,1,2,3,4}, "",
-       "Default|Off|Method 1|Method 2|Method 3|Method 4"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Days and nights", "Days, nights, moonlight and torches at night.", {
+    // everything that says how light or dark the world is without a lamp; the lamps are on the page of the fires
+    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and darkness", "Nights, moonlight, indirect light and the length of the day.", {
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night; 200 % is half of what the game has, less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
+      {"giMethod",        E, Kind::Choice, "Indirect light",    "Light of the sky by place; 1 to 3 need ray tracing. Default: GI in the graphics menu.", {-1,0,1,2,3,4}, "",
+       "Default|Off|1 Traced probes|2 Surfels|3 Probe grid|4 Screen probes"},
+      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
+      {"duskLength",      P, Kind::Range,  "Length of dusk and dawn", "How long the sky takes to get dark and light; 100 % is the game.", steps(100,300,25), " %"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_TORCHES", 0, "Torches at night", "Who carries a torch at night, and when.", {
       {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
       under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Torches out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
       under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Torches lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),
@@ -215,13 +220,11 @@ const std::vector<Page>& ModOptions::pages() {
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Haze, fog and sun.", {
-      {"duskLength",      P, Kind::Range,  "Length of dusk and dawn", "How long the sky takes to get dark and light; 100 % is the game.", steps(100,300,25), " %"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
       {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
       {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
       under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
-      {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       }},
     {"OPENGOTHIC_MODOPTIONS_WIND", 1, "Wind and wetness", "Wind, swaying plants and wet land.", {
       {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},
