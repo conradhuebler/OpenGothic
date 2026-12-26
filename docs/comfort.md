@@ -457,3 +457,4 @@ Höhle, vom Nutzer gesehen). Lichter ohne Flamme behalten ihn. **Nicht getestet.
 
 Nachtrag: Um Fackeln blieb ein farbiger Hof. Jetzt bekommt kein warmes Licht und kein einzeln gesetzter Linsenschein
 (außer denen der Tempel) mehr einen Schein; kalte Kristall- und Magielichter behalten ihn. **Nicht getestet.**
+\nKaminfeuer (offene Feuerstelle in einem Raum) brennen nur noch, wenn jemand in einem Raum höchstens 10 m entfernt ist;\nwer draußen steht oder vorbeigeht, zählt dafür nicht. **Nicht getestet.**\n
