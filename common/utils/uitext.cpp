@@ -264,6 +264,8 @@ const Entry entries[] = {
   {"Original|Volume|Volume and flow", "Original|Volumen|Volumen und Strömung", nullptr, nullptr},
   {"Hot air wavers over flames and lava; 0 for none.", "Heiße Luft flimmert über Flammen und Lava; 0 schaltet das ab.", nullptr, nullptr},
   {"Stained glass", "Buntglas", nullptr, nullptr},
+  {"Fire burns", "Feuer brennt", nullptr, nullptr},
+  {"Flames hurt the hero, and others while they fight; armor against fire protects.", "Flammen verletzen den Helden und Kämpfende; Feuerschutz der Rüstung hilft.", nullptr, nullptr},
   {"Hiding in the dark", "Verstecken im Dunkeln", nullptr, nullptr},
   {"Enemies and witnesses see less far into the dark; 0 as in the game.", "Gegner und Zeugen sehen im Dunkeln weniger weit; 0 wie im Spiel.", nullptr, nullptr},
   {"Set by the mod, not changeable while it runs.", "Von der Mod festgelegt, solange sie läuft nicht änderbar.", nullptr, nullptr},

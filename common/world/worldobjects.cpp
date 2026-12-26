@@ -5,6 +5,7 @@
 
 #include "game/serialize.h"
 #include "world/objects/itemtorchburning.h"
+#include "world/fires.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
@@ -287,6 +288,7 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
     i->tick(dt);
 
   tickTriggers(dt);
+  owner.fires().burn(dt);
 
   bullets.remove_if([](Bullet& b){
     return b.isFinished();

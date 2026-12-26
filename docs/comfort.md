@@ -673,3 +673,28 @@ Beim Schleichen zeigt ein Balken unten in der Mitte, auf welchen Anteil der Sich
 sehen würde: voll wie am Tag, kurz im Dunkeln.
 
 Das Licht einer Figur wird höchstens alle 0,3 s neu bestimmt.
+
+## Feuer brennt (`fireDamage`, aus)
+
+KI-erstellt, die Regeln mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
+
+*Mod-Optionen → Menschen*. Mods können den Schalter festlegen, siehe [mod-force.md](mod-force.md)
+(`fireDamage=1` unter `[OPENGOTHIC_FORCE]`).
+
+Wer in Flammen steht oder hindurchläuft, verliert alle 0,5 s bis zu 10 Lebenspunkte, abzüglich seines Feuerschutzes
+(`PROT_FIRE`; wer immun ist, nimmt nichts). Dazu kommen der Brandeffekt des Spiels (`VOB_MAGICBURN`) und ein Schrei.
+
+- Es brennen die Flammen-Partikel der Welt: `FIRE`, `FIRE_HOT`, `FIRE_SWAMP`, `FIREFLOOR`, `CAMPFIRE…` und jeder
+  Effekt, dessen Name mit `FIRE` beginnt oder `BURN` enthält; auch solche, die ein Skript gesetzt hat. Größere
+  Effekte reichen weiter. Rauch, Funken, Kerzen, kleine Flammen (`FIRE_MEDIUM`), Fackeln, Waffen und Zauber zählen
+  nicht. Ein mit `Wld_PlayEffect` abgespielter Effekt zählt nicht, für ein brennendes Haus braucht die Mod
+  Partikel-Objekte in der Welt.
+- Nur solange das Feuer brennt: ein ruhendes (`campfiresRest`) oder verlassenes (`fireRadius`) Feuer tut nichts.
+- Der Held brennt, außer er benutzt gerade etwas (Kochen, Braten), sitzt, liegt oder spricht.
+- Andere brennen nur, während sie kämpfen (Kampfzustand oder gezogene Waffe). Tagesabläufe am Feuer verletzen nie.
+- Menschen außer dem Helden werden bewusstlos statt zu sterben, damit kein Quest am Feuer endet. Der Held und Tiere
+  können sterben.
+- Das Wegenetz umgeht Flammen nicht.
+
+Schadenszonen der Welt (`oCTouchDamage`) sind davon unabhängig. In dieser Engine *erhöhen* sie die Lebenspunkte
+(`TouchDamage::takeDamage`, ein Fehler im Bestand, hier nicht geändert).

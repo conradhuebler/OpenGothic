@@ -503,6 +503,10 @@ class Npc final {
     bool      visibleInDark(const Npc& oth) const;
     // the light on this character, looked up a few times a second
     float     lightExposure() const;
+    // [PATCHES] fireDamage, not saved: next hit, next cry, end of the flames on the body (0: none)
+    uint64_t  burnNext  = 0;
+    uint64_t  burnShout = 0;
+    uint64_t  burnUntil = 0;
     auto      eyes() const -> Visibility::Eyes;
     auto      canSenseNpc(const Tempest::Vec3 pos, bool freeLos, bool isNoisy, float extRange=0.f) const -> SensesBit;
 

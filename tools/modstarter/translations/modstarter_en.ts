@@ -594,6 +594,16 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
 <context>
     <name>Options</name>
     <message>
+        <location filename="../src/options.cpp" line="232"/>
+        <source>Flammen verletzen den Helden und Kämpfende; Feuerschutz der Rüstung hilft.</source>
+        <translation>Flames hurt the hero, and others while they fight; armor against fire protects.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="232"/>
+        <source>Feuer brennt</source>
+        <translation>Fire burns</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="233"/>
         <source>Gegner und Zeugen sehen im Dunkeln weniger weit; 0 wie im Spiel.</source>
         <translation>Enemies and witnesses see less far into the dark; 0 as in the game.</translation>

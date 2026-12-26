@@ -45,6 +45,9 @@ Much of it is checked in test runs only, not in long play.
 - **Hiding in the dark:** enemies and witnesses see less far into the dark, by sun, moon, clouds, roofs, caves, lamps,
   fires and torches; sneaking adds to it (`darkSight`, off; AI-written, offline test only, never seen in the game, not
   tested by a person, [docs/comfort.md](docs/comfort.md#verstecken-im-dunkeln-darksight-aus)).
+- **Fire burns:** walking or fighting in the flames of a fire hurts, less with armor against fire (`fireDamage`, off;
+  AI-written, offline test only, never seen in the game, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#feuer-brennt-firedamage-aus)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   A Python version with the same files is in `scripts/modstarter.py`.

@@ -9,6 +9,7 @@
 // the other sections of the ini, and everything that names a file or a program
 static const ModForce::Key allowed[] = {
   {"darkSight", 0, 100},
+  {"fireDamage", 0, 1},
   {"xpBar", 0, 1},
   {"stats", 0, 1},
   {"compass", 0, 1},
