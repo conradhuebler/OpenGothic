@@ -155,6 +155,7 @@ class World final {
     uint64_t             tickCount() const;
     void                 setDayTime(int32_t h,int32_t min);
     gtime                time() const;
+    bool                 isLampNight() const;
 
     Focus                validateFocus(const Focus& def);
     Focus                findFocus(const Npc& pl, const Focus &def, bool unarmed = false);

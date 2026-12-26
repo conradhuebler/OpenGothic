@@ -592,6 +592,18 @@ gtime World::time() const {
   return game.time();
   }
 
+// The night of the lights people make: torches, lanterns and camp fires, and the silence of the birds. The sky is
+// light before the sun is up and long after it is down, so it begins [PATCHES] npcTorchDusk minutes after sunset and
+// ends npcTorchDawn minutes before sunrise; the sun as in sky.cpp
+bool World::isLampNight() const {
+  const int  hours = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
+  const auto clock = time().timeInDay().toInt();
+  const auto noon  = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
+  const auto dawn  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
+  const auto dusk  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDusk"),0,240)).toInt();
+  return clock<noon-half-dawn || clock>=noon+half+dusk;
+  }
+
 Focus World::validateFocus(const Focus &def) {
   Focus ret = def;
   ret.npc         = wobj.validateNpc(ret.npc);

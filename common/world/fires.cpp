@@ -227,13 +227,7 @@ void Fires::decide(float r) {
     std::sort(people.begin(), people.end(), [](const Vec3& a, const Vec3& b) { return a.x<b.x; });
     }
 
-  const int   hours = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
-  const auto  time  = world.time().timeInDay().toInt();
-  const auto  noon  = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
-  const auto  early = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
-  // the sky stays light long after sunset
-  const auto  late  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDusk"),0,240)).toInt();
-  const bool  night = time<noon-half-early || time>=noon+half+late;
+  const bool  night = world.isLampNight();
   // the lights of a house burn for who is at home, not for somebody at the other end of the land
   static const float indoorReach = 2000.f;
   // a pan or spit left alone is cold unless somebody stands about it; the hero who cooks there lights it
