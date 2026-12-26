@@ -594,6 +594,31 @@ void WindowGlass::findRooms(World& world) {
       break;
       }
     }
+  // A window seen from a room shows what the level has behind its wall, also where the probe could not tell the open from
+  // a room, as with the sectors of a house that reach out under its eaves. Without this, windows side by side showed
+  // the street and a made up sky and ground. The faces of the wall are seen from behind from here and let the ray pass,
+  // so it only has to start beyond the inner one
+  size_t traced = 0;
+  for(size_t i=0; i<data->panes.size(); ++i) {
+    auto& p = data->panes[i];
+    auto& s = state[i];
+    if(p.glass || p.style==WindowData::Stained || s.kind!=Room || s.behind>=0)
+      continue;
+    Vec3 n(p.normal.x, 0, p.normal.z);
+    if(n.length()<0.8f)
+      continue;
+    const Vec3 into = Vec3::normalize(n)*(-1.f);
+    Behind b;
+    b.pane  = uint32_t(i);
+    b.found = true;
+    const auto hit = world.physic()->ray(p.center + into*150.f, p.center);
+    b.wall  = hit.hasCol ? std::clamp(Vec3::dotProduct(hit.v-p.center, into), 10.f, 80.f) : 40.f;
+    b.out   = p.center + into*(b.wall+40.f);
+    s.behind = int32_t(behind.size());
+    behind.push_back(b);
+    ++traced;
+    }
+  Log::i("windows: ",traced," more panes seen from a room show what is behind their wall");
   Log::i("windows: ",painted," painted panes: a real room behind ",streetReal," of ",street," seen from outside, the real ",
          "outside behind ",innerReal," of ",fromRoom," seen from a room, ",Application::tickCount()-time," ms");
   addInner(world);

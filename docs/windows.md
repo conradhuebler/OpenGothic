@@ -77,6 +77,9 @@ bindless textures, the pane traces the view on from behind that wall.
   are drawn a second time for the windows, see below.
 - **Not shown:** particles (fire, smoke), rain, ghosts and other see-through materials.
 - **Fallback:** without ray query, with `realRooms=0`, or where there is no room, the computed room below is shown.
+- **Every window seen from a room** shows the traced level behind its wall, also where the probe above could not tell
+  outdoors from a room (the sectors of some houses reach out under the eaves). Else windows side by side showed the
+  street and a flat made up sky and ground.
 - **Traced scene:** if nothing else needed it, it is now built for the windows.
 
 ## Which face is inside
