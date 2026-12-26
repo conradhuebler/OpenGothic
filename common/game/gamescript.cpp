@@ -1288,7 +1288,7 @@ void GameScript::saveSym(Serialize &fout, zenkit::DaedalusSymbol& i) {
   fout.write(uint32_t(zenkit::DaedalusDataType::VOID));
   }
 
-void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
+void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias, bool sameSide) {
   auto& dyn  = *world().physic();
   auto  pos0 = npc.position();
 
@@ -1319,6 +1319,9 @@ void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
         p.y = ray.v.y;
         if(pass==0 && std::abs(p.y-ground0)>60.f)
           continue;
+        // after a climb: not to the other side of a wall or a floor
+        if(sameSide && (p.y<pos0.y-150.f || (d>0 && dyn.ray(pos0+Vec3(0,110,0),p+Vec3(0,110,0)).hasCol)))
+          continue;
         npc.setPosition(p);
         if(!npc.hasCollision()) {
           npc.updateTransform();
@@ -1332,7 +1335,9 @@ void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
       }
     }
 
-  // npc.setPosition(pos0);
+  // nothing on this side: stay where the climb ends, not at the last spot that was tried
+  if(sameSide)
+    npc.setPosition(pos0);
   }
 
 void GameScript::eventPlayAni(Npc& npc, std::string_view ani) {

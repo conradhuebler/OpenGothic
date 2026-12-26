@@ -129,6 +129,9 @@ Much of it is checked in test runs only, not in long play.
 - **Climbing under an overhang:** where a cornice blocked the way straight up, the hero now takes off from a short step
   back (checked by a harness, not tested by a person,
   [docs/comfort.md](docs/comfort.md#klettern-unter-einem-vorsprung-)).
+- **Not under the world:** a body stuck in a wall no longer walks through it, and a hero who falls out of the world is
+  put back where he last stood (checked by a harness in part, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#nicht-unter-die-welt-fallen-)).
 - **Events of combined animations:** mining ore is heard and sparks again (checked without the game window, not tested
   by a person, [docs/animation.md](docs/animation.md#ger%C3%A4usche-und-funken-beim-erzhacken-anicomb-)).
 - **Ways of characters:** the way net now gives the shortest way. Optional: cut corners where the straight walk is free

@@ -5740,11 +5740,26 @@ Npc::JumpStatus Npc::tryJump() {
   auto&       dyn  = *owner.physic();
   const float top  = dyn.landRay(pos0 + fwd*MoveAlgo::climbMove + Vec3(0,float(owner.script().guildVal().jumpup_height[guild()]
                                  + owner.script().guildVal().jumplow_height[guild()]),0)).v.y;
+  // The step back is a jump in position: only from free to free, with a free body all along the way and nothing in
+  // between from either side, also below the body shape (railings, low walls). Not higher: the overhang itself reaches
+  // behind him
+  DynamicWorld::CollisionTest info;
+  if(!physic.isFree(pos0,info))
+    return ret;
+  float checked = 0;
   for(float back=10; back<=50; back+=10) {
     const Vec3 pos = pos0 - fwd*back;
-    DynamicWorld::CollisionTest info;
-    if(!physic.testMove(pos,pos0,info))
-      break;
+    for(; checked<back; ) {
+      checked = std::min(checked+4.f, back);
+      if(!physic.isFree(pos0 - fwd*checked,info))
+        return ret;
+      }
+    for(float h=30; h<=150; h+=30) {
+      const Vec3 a = pos0 + Vec3(0,h,0);
+      const Vec3 b = a - fwd*(back+15.f);
+      if(dyn.ray(a,b).hasCol || dyn.ray(b,a).hasCol)
+        return ret;
+      }
     // there has to be a floor to take off from
     const auto floor = dyn.landRay(pos + Vec3(0,step,0), 2.f*step);
     if(!floor.hasCol)

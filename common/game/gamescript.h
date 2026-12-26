@@ -305,7 +305,7 @@ class GameScript final {
     BodyState schemeToBodystate(std::string_view sc);
 
     void      onWldItemRemoved(const Item& itm);
-    void      fixNpcPosition(Npc& npc, float angle0, float distBias);
+    void      fixNpcPosition(Npc& npc, float angle0, float distBias, bool sameSide=false);
     Npc*      insertNpc(size_t npcInstance, std::string_view spawnpoint);
     Npc*      findNpcById(size_t id);
 

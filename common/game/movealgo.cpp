@@ -141,7 +141,7 @@ void MoveAlgo::tickJumpup(uint64_t dt) {
 void MoveAlgo::tickClimb(uint64_t dt) {
   if(npc.bodyStateMasked()!=BS_CLIMB) {
     //NOTE: climb allows npc to violate collision detection, need to readjust
-    npc.owner.script().fixNpcPosition(npc, 0, 0);
+    npc.owner.script().fixNpcPosition(npc, 0, 0, npc.isPlayer());
     setState(Run);
 
     Tempest::Vec3 p={}, v={0,0,climbMove};
@@ -187,7 +187,10 @@ void MoveAlgo::tick(uint64_t dt, MvFlags moveFlg) {
   if(npc.isPlayer() && Gothic::inst().isFlyMode())
     return;
 
-  if(!implTick(dt,moveFlg))
+  const bool moved = implTick(dt,moveFlg);
+  if(npc.isPlayer())
+    guardVoid();
+  if(!moved)
     return;
 
   if(cache.sector!=nullptr && portal!=cache.sector) {
@@ -198,6 +201,83 @@ void MoveAlgo::tick(uint64_t dt, MvFlags moveFlg) {
       w.sendImmediatePerc(npc,npc,npc,PERC_ASSESSENTERROOM);
       }
     }
+  }
+
+// Whatever let him through: a hero with no floor of the world below him goes back to where he stood last
+void MoveAlgo::guardVoid() {
+  static const uint64_t interval  = 200;
+  static const uint64_t patience  = 2500; // of falling with nothing below
+  static const uint64_t again     = 10000;
+  static const float    spacing   = 150;
+
+  auto&          world = npc.world();
+  const uint64_t now   = world.tickCount();
+  if(rescue.world!=&world) {
+    rescue       = Rescue();
+    rescue.world = &world;
+    }
+  if(now<rescue.next || npc.isDead())
+    return;
+  rescue.next = now+interval;
+
+  auto&      dyn    = *world.physic();
+  const auto pos    = npc.position();
+  const auto ground = dyn.landRay(pos + Tempest::Vec3(0,npc.physic.groundOffset()+1.f,0), 0);
+  if(ground.hasCol) {
+    rescue.voidSince = 0;
+    if(flags!=Run || std::fabs(pos.y-ground.v.y)>10.f)
+      return;
+    DynamicWorld::CollisionTest info;
+    if(!npc.physic.isFree(pos,info))
+      return;
+    if(rescue.count>0 && (rescue.safe[rescue.count-1]-pos).length()<spacing)
+      return;
+    if(rescue.count==rescue.safe.size()) {
+      std::move(rescue.safe.begin()+1, rescue.safe.end(), rescue.safe.begin());
+      --rescue.count;
+      }
+    rescue.safe[rescue.count++] = pos;
+    return;
+    }
+
+  // Nothing below. A fall says so by itself; in water under the world the ground is overhead and seen from beneath:
+  // the face faces up, unlike the roof of a cave
+  if(flags!=InAir && flags!=Falling) {
+    const auto above = dyn.rayLand(pos+Tempest::Vec3(0,200,0), pos+Tempest::Vec3(0,100000,0));
+    if(!above.hasCol || !dyn.ray(above.v+Tempest::Vec3(0,10,0), above.v-Tempest::Vec3(0,10,0)).hasCol) {
+      rescue.voidSince = 0;
+      return;
+      }
+    }
+  if(rescue.voidSince==0)
+    rescue.voidSince = now;
+  if(now-rescue.voidSince<patience)
+    return;
+
+  // fallen again right away: that spot was no good, take the one before
+  if(rescue.last!=0 && now-rescue.last<again && rescue.count>1)
+    --rescue.count;
+  Tempest::Vec3 to;
+  if(rescue.count>0) {
+    to = rescue.safe[rescue.count-1];
+    }
+  else if(auto wp = world.findWayPoint(pos)) {
+    to = wp->groundPos;
+    }
+  else {
+    return;
+    }
+  Tempest::Log::i("hero below the world at ",int(pos.x)," ",int(pos.y)," ",int(pos.z),
+                  ", put back to ",int(to.x)," ",int(to.y)," ",int(to.z));
+  rescue.voidSince = 0;
+  rescue.last      = now;
+  clearSpeed();
+  if(flags==Dive)
+    setState(InWater);
+  setState(Run);
+  clearSpeed();
+  npc.setPosition(to);
+  npc.setAnim(Npc::Anim::Idle);
   }
 
 bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {

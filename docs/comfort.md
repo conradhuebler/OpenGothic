@@ -559,3 +559,14 @@ von einem Menschen getestet**. Ob das Original dort klettern lässt, ist nicht g
 
 
 Klostermauer am 26.12. vom Nutzer im Spiel gesehen: „kloster geht“.
+
+## Nicht unter die Welt fallen 🤖
+
+Beim Klettern aufs Klosterdach fiel der Held unter die Texturen. Der Sturz selbst ließ sich im Testprogramm nicht
+nachstellen. Geschlossen sind zwei Lücken, die auch OpenGothic selbst hat: Ein Körper, der schon in einer Wand steckt,
+geht nicht mehr durch sie hindurch (nur noch heraus), und die Positionskorrektur nach dem Klettern setzt den Helden
+nicht mehr hinter eine Wand oder tief nach unten. Der Rückschritt unter Vorsprüngen verlangt jetzt freien Weg.
+Als Netz für alle anderen Ursachen: Hat der Held 2,5 s lang keinen Boden unter sich (beim Fallen, oder im Wasser unter
+dem Gelände), kommt er an den letzten sicheren Standort zurück; im Log steht dann `hero below the world at ...`.
+**Nicht von einem Menschen getestet.**
+

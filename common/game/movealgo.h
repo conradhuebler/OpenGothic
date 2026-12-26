@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <limits>
 
@@ -113,6 +114,7 @@ class MoveAlgo final {
     void    tickClimb (uint64_t dt);
     void    tickJumpup(uint64_t dt);
     bool    implTick  (uint64_t dt, MvFlags fai);
+    void    guardVoid ();
 
     bool    tryMove   (float x, float y, float z);
     bool    tryMove   (float x, float y, float z, DynamicWorld::CollisionTest& out);
@@ -173,7 +175,18 @@ class MoveAlgo final {
       float         count = 0;
       };
 
+    // where the hero stood last, see guardVoid. Not saved
+    struct Rescue {
+      const World*                world     = nullptr;
+      std::array<Tempest::Vec3,8> safe      = {};
+      size_t                      count     = 0;
+      uint64_t                    next      = 0;
+      uint64_t                    voidSince = 0;
+      uint64_t                    last      = 0;
+      };
+
     Npc&                npc;
+    Rescue              rescue;
     mutable CacheLand   cache;
     mutable CacheWater  cacheW;
 
