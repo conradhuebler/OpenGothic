@@ -108,6 +108,8 @@ class MdlVisual final {
     const Animation::Sequence*     startAnimAndGet(Npc& npc, std::string_view      name, uint8_t comb, BodyState bs);
     const Animation::Sequence*     startAnimAndGet(Npc& npc, AnimationSolver::Anim    a, uint8_t comb, WeaponState st, WalkBit wlk);
 
+    /// A sequence of an overlay that is not put on, as the acrobatic jump for the dive into water
+    bool                           startOverlayAnim(Npc& npc, const Animation::Sequence* sq, BodyState bs);
     bool                           startAnim      (Npc& npc, WeaponState st);
     const Animation::Sequence*     startAnimItem  (Npc& npc, std::string_view scheme, int state);
     const Animation::Sequence*     startAnimSpell (Npc& npc, std::string_view scheme, bool invest);

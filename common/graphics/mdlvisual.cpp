@@ -750,6 +750,10 @@ const Animation::Sequence* MdlVisual::startAnimAndGet(std::string_view name, uin
   return nullptr;
   }
 
+bool MdlVisual::startOverlayAnim(Npc& npc, const Animation::Sequence* sq, BodyState bs) {
+  return skInst->startAnim(solver,sq,0,bs,Pose::Force,npc.world().tickCount());
+  }
+
 const Animation::Sequence* MdlVisual::startAnimAndGet(Npc &npc, std::string_view name, uint8_t comb, BodyState bs) {
   const Animation::Sequence* sq  = solver.solveFrm(name);
   if(skInst->startAnim(solver,sq,comb,bs,Pose::NoHint,npc.world().tickCount()))

@@ -287,6 +287,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "rtShadows", 0);
   defaults->set("PATCHES", "diveAngle",       65);
   defaults->set("PATCHES", "diveByLook",       0);
+  // A jump that ends in deep water goes head first, without the acrobatics talent
+  defaults->set("PATCHES", "headerDive",       1);
   defaults->set("PATCHES", "logColor",        "FFC040");
   defaults->set("PATCHES", "questNeeds",       0);
   defaults->set("PATCHES", "bloom",           0);

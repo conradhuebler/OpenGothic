@@ -1467,6 +1467,10 @@ bool Npc::isInWater() const {
   return mvAlgo.isInWater();
   }
 
+bool Npc::isHeaderDive() const {
+  return mvAlgo.isHeaderDive();
+  }
+
 bool Npc::isDive() const {
   return mvAlgo.isDive();
   }
@@ -6292,8 +6296,15 @@ Matrix4x4 Npc::mkPositionMatrix() const {
   mt.identity();
   mt.translate(x,y+seaBob,z);
   mt.rotateOY(90-angle);
-  if(angY!=0)
+  float tilt = 0, pivot = 0;
+  if(mvAlgo.headerTilt(tilt,pivot)) {
+    mt.translate(0,pivot,0);
+    mt.rotateOX(-tilt);
+    mt.translate(0,-pivot,0);
+    }
+  else if(angY!=0) {
     mt.rotateOX(-angY);
+    }
   if(isPlayer() && !align) {
     mt.rotateOZ(runAng);
     }

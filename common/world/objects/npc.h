@@ -251,6 +251,7 @@ class Npc final {
     bool       isSwim() const;
     bool       isInWater() const;
     bool       isDive() const;
+    bool       isHeaderDive() const;
     bool       isCasting() const;
 
     void       setTalentSkill(Talent t,int32_t lvl);

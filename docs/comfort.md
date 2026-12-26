@@ -592,3 +592,14 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwäh
   (Velaya: „Bessere Preise“).
 - Geprüft offline mit den Skripten von Velaya und Gothic II und einem Spielstand, Stichproben gegen die Skripte.
   **Nicht im Spiel gesehen, nicht von einem Menschen getestet.**
+
+## Hechtsprung ins Wasser (`headerDive`, an) 🤖
+
+Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik. Die Flugbahn bleibt
+wie sie ist: in der Luft wechselt nur die Haltung auf den Sprung des Akrobatik-Sets und kippt kopfvor. Im Wasser gleitet
+er 1,4 s unter der Oberfläche voran (in der Zeit ohne Steuerung) und taucht wieder auf; weiter tauchen wie sonst mit C.
+Ausgelöst wird nur, wenn die berechnete Bahn frei ist, das Wasser mindestens etwa 2 m tief ist und davor tief bleibt. Die
+Haltung wechselt erst, wenn die Absprung-Animation vorbei ist; bei sehr niedrigem Ufer bleibt es deshalb beim normalen
+Sprung. Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem Testprogramm mit der Welt von Velaya geprüft, das
+Aussehen **nicht, und nichts von einem Menschen getestet**.
+
