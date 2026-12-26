@@ -547,3 +547,12 @@ Bodenstrahl liefert für aufgestellte Objekte keine Flächennormale, also wurde 
 Kante die flache Stufe kommt. Das gilt nur für den Helden und in alle Richtungen. Auch auf Fässer, Kisten, Grabsteine
 und Baumstümpfe kommt man so nicht mehr zu Fuß, nur noch mit Sprung oder Klettern. Geprüft in einem Testprogramm mit
 der Welt von Velaya, **nicht von einem Menschen getestet**.
+
+## Klettern unter einem Vorsprung 🤖
+
+Unter einem Gesims (am Kloster von Velaya) sprang der Held nur in die Luft oder blieb stehen, obwohl die Kante in
+Reichweite war: `tryJump` hebt ihn zur Probe senkrecht auf Kantenhöhe, und dabei stößt er an den Vorsprung. Das Verhalten
+ist dasselbe wie in OpenGothic selbst. Jetzt nimmt der Held in diesem Fall bis zu 50 cm Abstand und springt von dort an
+dieselbe Kante; der Rückschritt geschieht ohne Animation. Geprüft in einem Testprogramm am gespeicherten Ort, **nicht
+von einem Menschen getestet**. Ob das Original dort klettern lässt, ist nicht geprüft.
+

@@ -803,7 +803,15 @@ bool Npc::isPlayer() const {
 bool Npc::startClimb(JumpStatus jump) {
   setPosition(physic.position());
   visual.setAnimRotate(*this,0);
-  return mvAlgo.startClimb(jump);
+  const Vec3 pos0 = position();
+  if(jump.back>0.f) {
+    const float rot = rotationRad();
+    setPosition(pos0 - Vec3(std::cos(rot),0,std::sin(rot))*jump.back);
+    }
+  if(mvAlgo.startClimb(jump))
+    return true;
+  setPosition(pos0);
+  return false;
   }
 
 void Npc::checkHealth(bool allowUnconscious, HitSound sndMask) {
@@ -5717,7 +5725,46 @@ bool Npc::isWalledIn(float dist) {
   return true;
   }
 
+// Under an overhang (the cornices of the monastery of Velaya) the way straight up to the ledge is blocked, although
+// the ledge is in reach from a short step further back: the hero takes off from there
 Npc::JumpStatus Npc::tryJump() {
+  const Vec3 pos0     = physic.position();
+  bool       overhang = false;
+  JumpStatus ret      = implTryJump(pos0,overhang);
+  if(!overhang || !isPlayer() || mvAlgo.isJumpUp())
+    return ret;
+
+  const float rot  = rotationRad();
+  const Vec3  fwd  = Vec3(std::cos(rot),0,std::sin(rot));
+  const float step = float(owner.script().guildVal().step_height[guild()]);
+  auto&       dyn  = *owner.physic();
+  const float top  = dyn.landRay(pos0 + fwd*MoveAlgo::climbMove + Vec3(0,float(owner.script().guildVal().jumpup_height[guild()]
+                                 + owner.script().guildVal().jumplow_height[guild()]),0)).v.y;
+  for(float back=10; back<=50; back+=10) {
+    const Vec3 pos = pos0 - fwd*back;
+    DynamicWorld::CollisionTest info;
+    if(!physic.testMove(pos,pos0,info))
+      break;
+    // there has to be a floor to take off from
+    const auto floor = dyn.landRay(pos + Vec3(0,step,0), 2.f*step);
+    if(!floor.hasCol)
+      break;
+    bool       blocked = false;
+    JumpStatus jump    = implTryJump(pos,blocked);
+    if(blocked || jump.noClimb || jump.anim==Anim::Jump || jump.anim==Anim::Idle)
+      continue;
+    // the same ledge, not another one further down or up
+    const auto ledge = dyn.landRay(pos + fwd*MoveAlgo::climbMove + Vec3(0,float(owner.script().guildVal().jumpup_height[guild()]
+                                   + owner.script().guildVal().jumplow_height[guild()]),0));
+    if(std::fabs(ledge.v.y-top)>30.f)
+      continue;
+    jump.back = back;
+    return jump;
+    }
+  return ret;
+  }
+
+Npc::JumpStatus Npc::implTryJump(const Vec3& pos0, bool& overhang) {
   float len = MoveAlgo::climbMove;
   float rot = rotationRad();
   float s   = std::sin(rot), c = std::cos(rot);
@@ -5735,8 +5782,6 @@ Npc::JumpStatus Npc::tryJump() {
   const float jumpLow = float(g.jumplow_height[gl]);
   const float jumpMid = float(g.jumpmid_height[gl]);
   const float jumpUp  = float(g.jumpup_height[gl]);
-
-  auto pos0 = physic.position();
 
   JumpStatus ret;
   DynamicWorld::CollisionTest info;
@@ -5762,7 +5807,8 @@ Npc::JumpStatus Npc::tryJump() {
     return ret;
     }
 
-  if(!physic.testMove(pos1,pos0,info) ||
+  overhang = !physic.testMove(pos1,pos0,info);
+  if(overhang ||
      !physic.testMove(pos2,pos1,info)) {
     // check approximate path of climb failed
     ret.anim    = Anim::JumpUp;

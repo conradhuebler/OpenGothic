@@ -26,6 +26,7 @@ class MoveAlgo final {
       AnimationSolver::Anim anim    = AnimationSolver::Anim::Jump;
       float                 height  = 0;
       bool                  noClimb = false;
+      float                 back    = 0; // step back before the take-off, see Npc::tryJump
       };
 
     enum MvFlags {
