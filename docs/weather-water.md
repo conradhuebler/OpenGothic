@@ -742,3 +742,8 @@ weiter, diesseits nicht. Nasse und weiße Flächen und Dampf fragten die Karte s
 das Weltmesh (keine VOBs) und eine Höhe je Meter; unter Baumkronen aus dem Weltmesh fällt nun auch nichts, so wie der
 Boden dort schon trocken bleibt. Das Regengeräusch richtet sich weiter allein nach den Räumen des Levels.
 **Nicht von einem Menschen getestet, auch kein Testlauf im Spiel.**
+
+## Graupel und Nässe bei Nacht
+
+Die Spiegelung des Himmels auf nassen Flächen und das Weiß des Graupels folgen jetzt der Nachthelligkeit (bei 0
+bleibt vom Weiß ein Drittel). Das Mondlicht selbst ist unverändert. **Nicht getestet.**

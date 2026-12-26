@@ -43,5 +43,7 @@ void main() {
     discard;
   // standing water swallows the grains
   cover *= 1.0 - wetnessAt(pos, norm, length(rel), 0.0, code).puddle;
-  outColor = vec4(cover*vec3(0.74, 0.77, 0.82), 0.0);
+  // by night the white stands out under the moon far more than the ground does: take it back with the night brightness
+  const float white = mix(0.35, 1.0, clamp(scene.ambientScale, 0.0, 1.0));
+  outColor = vec4(cover*white*vec3(0.74, 0.77, 0.82), 0.0);
   }

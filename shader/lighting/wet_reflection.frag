@@ -210,7 +210,8 @@ void main() {
     vec3        sky = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*scene.GSunIntensity;
     // Still water shows the sun as a round spot, not as a wide gleam
     sky += scene.lightColor*(sunHighlight(view, n, 0.015)*sun);
-    sky *= scene.exposure;
+    // the sky in the wet ground goes with the night brightness, as the sky in the sea does
+    sky *= scene.exposure*scene.ambientScale;
     sky += moonMirrored(refl, min(sun, 1.0))*scene.exposure;
 
     const vec3 mirror = reflection(vec3(ndc, z), pos, refl, sky);
@@ -233,13 +234,13 @@ void main() {
     const float up   = smoothstep(-0.1, 0.25, refl.y);
     refl = normalize(mix(normal, refl, 0.6));
     refl = normalize(vec3(refl.x, max(refl.y, 0.05), refl.z));
-    vec3 light = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*(scene.GSunIntensity*0.35*up);
+    vec3 light = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), refl, scene.sunDir)*(scene.GSunIntensity*0.35*up*scene.ambientScale);
     light += scene.lightColor*(sunHighlight(view, normal, plant ? 0.2 : 0.32)*sun);
     color += light*(f*film*scene.exposure);
     if(plant) {
       const float drop = leafDrops(pos, px, film);
       if(drop>0.0) {
-        const vec3 sky = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), vec3(0,1,0), scene.sunDir)*scene.GSunIntensity;
+        const vec3 sky = textureSkyLUT(skyLUT, vec3(0,RPlanet,0), vec3(0,1,0), scene.sunDir)*(scene.GSunIntensity*scene.ambientScale);
         color += (sky*0.15 + scene.lightColor*(0.05*sun))*(drop*scene.exposure);
         }
       }
