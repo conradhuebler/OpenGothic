@@ -400,7 +400,16 @@ Wolken ohne Zungen. Die Flamme ist seitdem neu gebaut (`shader/fire/flame.glsl`)
 **Nicht geprüft:** im Spiel mit Laufen und Rennen (der Test dreht und versetzt den Helden ohne Laufanimation), Wind und
 Sturm im Spiel (nur im Prüfstand), Tageslicht, Regen, Ausgehen der Feuer bei `fireRadius`, Speichern und Laden mit
 eingeschalteter Option, Wasser, TAA/DLSS/FSR, GTX 1660, Gothic 1, Android, andere Mods. Vulkan-Validierung stand nicht
-zur Verfügung. Die Kosten sind nach dem Umbau noch nicht neu gemessen.
+zur Verfügung. **Kosten** (RTX 5070 Ti, 3440x1384, ein Testfenster allein): Mit Lagerfeuer und Fackel im Bild, auch mit der Kamera
+mitten im Lagerfeuer, blieb das Bild in Stufe 1 und 2 bei den 60 Bildern je Sekunde der Begrenzung; wie viel Reserve
+bleibt, ist damit nicht gemessen. Eine Schätzung durch 21-faches Zeichnen (0,3 ms für das Lagerfeuer aus 2,5 m, 1,3 ms
+für die Fackel bildfüllend aus 1,7 m) lief, während andere Testfenster dieselbe Grafikkarte benutzten, und ist nur ein
+Anhalt. Die Kosten wachsen mit der Fläche der Flamme im Bild; eine GTX 1660 ist nicht gemessen.
+
+**Absicherung:** Die Zahl der Schritte je Strahl ist fest begrenzt (72, mit Gitter 96, im Fenster 32), auch wenn eine
+Rechnung keine Zahl ergibt; Flammen mit unbrauchbaren Werten werden nicht gezeichnet; das Gitter wirft solche Werte
+weg. Anlass waren Hänger der Grafikkarte (Xid 109) bei Tests mit mehreren Spielfenstern zugleich; sie traten auch ohne
+diese Änderung auf, eine Ursache im Feuer ist nicht belegt.
 
 
 Geister (`NPC_FLAG_GHOST`) zählen bei „Feuer nur bei Leuten“ nicht mehr als Bewohner. **Nicht getestet.**

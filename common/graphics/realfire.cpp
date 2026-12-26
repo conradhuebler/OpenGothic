@@ -232,6 +232,9 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     lean.y = std::clamp(lean.y, -0.4f*i.height, 0.4f*i.height);
     i.lean = lean;
 
+    // nothing that is not a number goes to the shaders
+    if(!std::isfinite(i.pos.x+i.pos.y+i.pos.z+i.lean.x+i.lean.y+i.lean.z+i.radius+i.height+i.flicker) || i.height<=0 || i.radius<=0)
+      continue;
     {
       Instance w = i;
       w.intensity = std::min(1.f, src.full*1.5f);

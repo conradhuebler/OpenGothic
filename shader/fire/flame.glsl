@@ -21,7 +21,7 @@ const float FlameCandle = 0.0;
 const float FlameTorch  = 1.0;
 const float FlameFire   = 2.0;
 #ifndef FlameStir
-#define FlameStir 0.6
+#define FlameStir 0.45
 #endif
 
 vec4 flameNoise4(vec3 p) {
@@ -159,6 +159,7 @@ vec4 flameGlow(const FireInstance f, vec3 v) {
 // Walks the ray from t0 to t1 (cm from `cam` along `dir`) through flame f. rgb: light to be added,
 // a: part of the light behind that the soot holds back
 vec4 flameMarch(const FireInstance f, vec3 cam, vec3 dir, float t0, float t1, int steps, float jitter, float time) {
+  steps = clamp(steps, 1, 96); // never more, whatever the caller worked out
   const float ds   = (t1 - t0)/float(steps);
   const bool  grid = f.sim>=0 && f.simMix>0.0;
   const vec3  gridInv = 1.0/(vec3(FireGrid)*max(f.cell, 0.01));
@@ -177,7 +178,10 @@ vec4 flameMarch(const FireInstance f, vec3 cam, vec3 dir, float t0, float t1, in
       const vec4 g = fireGridAt(f.sim, (at - f.boxMin)*gridInv);
       if(f.kind>1.5) {
         // a fire of logs stays where it is, and its grid knows no wind: the flow only stirs what the rule has bent
-        drift += g.yz*(FlameStir*f.simMix);
+        // not farther than the box of the walk reaches (fireBox)
+        const vec2  d   = g.yz*(FlameStir*f.simMix);
+        const float far = length(d);
+        drift += far>0.9*f.radius ? d*(0.9*f.radius/far) : d;
         } else {
         drift = mix(drift, g.yz, f.simMix);
         // no flame in air that the hot gas has not reached

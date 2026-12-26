@@ -112,12 +112,19 @@ void main() {
     vel.y = mix(vel.y, push.gas.z, m*0.5);
     vel.xz += (vec2(n.g, n.b) - 0.5)*(push.shape2.y*push.gas.z*m*min(dt*30.0, 1.0));
     }
-  imageStore(velocityOut, at, vec4(vel, 0.0));
   // air that was never part of the flame forgets
   drift *= exp(-dt*5.0*(1.0 - smoothstep(0.0, 0.12, heat)));
   const float far = length(drift);
   if(far>push.shape2.x)
     drift *= push.shape2.x/far;
+  // a number that is none would spread over the grid with the flow
+  if(isnan(heat) || isinf(heat))
+    heat = 0.0;
+  if(any(isnan(drift)) || any(isinf(drift)))
+    drift = vec2(0.0);
+  if(any(isnan(vel)) || any(isinf(vel)))
+    vel = push.windCell.xyz;
+  imageStore(velocityOut, at, vec4(vel, 0.0));
   imageStore(heatOut,     at, vec4(heat, drift, 0.0));
 
 #elif defined(CURL)

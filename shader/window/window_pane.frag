@@ -229,7 +229,7 @@ vec4 flamesBehind(vec3 start, vec3 dir, float maxDist) {
   const vec3  inv    = 1.0/(dir + vec3(equal(dir, vec3(0.0)))*1e-5);
   for(int i=0; i<FireMaxFlames; ++i) {
     const FireInstance f = flame[i];
-    if(f.height<=0.0)
+    if(!(f.height>0.0))
       break;
     vec3 lo, hi;
     fireBox(f, lo, hi);
@@ -239,11 +239,12 @@ vec4 flamesBehind(vec3 start, vec3 dir, float maxDist) {
     const vec3  mx = max(a, b);
     const float t0 = max(max(mn.x, mn.y), max(mn.z, 0.0));
     const float t1 = min(min(min(mx.x, mx.y), mx.z), maxDist);
-    if(t1<=t0)
+    if(!(t1>t0))
       continue;
     const float pixels = abs(scene.project[1][1])*0.5*float(scene.screenRes.y)*f.height/max(toPane + t0, 50.0);
     const float finest = f.kind<0.5 ? 0.25*f.radius : 0.16*f.radius;
-    const int   steps  = int(clamp(min(pixels*0.3, (t1 - t0)/finest), 8.0, 32.0));
+    const float wanted = min(pixels*0.3, (t1 - t0)/finest);
+    const int   steps  = wanted>8.0 ? int(min(wanted, 32.0)) : 8;
     const vec4  c      = flameMarch(f, start, dir, t0, t1, steps, jitter, time);
     ret = vec4(ret.rgb*(1.0 - c.a) + c.rgb, ret.a + (1.0 - ret.a)*c.a);
     }
