@@ -42,6 +42,7 @@ class PackedMesh {
       size_t           iboOffset = 0;
       size_t           iboLength = 0;
       Lod              lod[MaxLods];
+      uint8_t          rim = 0; // RimMesh::Flag of geometry the level does not have itself, else 0
       };
 
     struct Cluster final {
@@ -91,6 +92,9 @@ class PackedMesh {
     PackedMesh(const zenkit::MultiResolutionMesh& mesh, PkgType type);
     PackedMesh(const zenkit::Mesh& mesh, PkgType type);
     PackedMesh(const zenkit::SoftSkinMesh& mesh);
+
+    // PK_VisualLnd: adds the triangles of RimMesh to the drawn level, marked with their flag
+    void appendRim(const zenkit::Mesh& mesh, uint8_t flag);
 
     void debug(std::ostream &out) const;
 

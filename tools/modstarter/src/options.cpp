@@ -59,6 +59,8 @@ const QVector<Default>& Options::patches() {
     {"wetness",        true },
     {"hailLayer",      true },
     {"footprints",     true },
+    {"rimBackFaces",   false},
+    {"rimSlopes",      false},
     {"realWindows",    false},
     {"innerWindows",   false},
     {"smoothAnims",    true },
@@ -281,6 +283,8 @@ const QVector<Page>& Options::pages() {
         {"darkCaves",       Kind::Range, T("Dunkle Höhlen und Räume"), T("Höhlen und geschlossene Räume bekommen kein Himmelslicht, nur das Licht, das da ist; 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         }},
       {T("Fenster und Relief"), {
+        {"rimBackFaces",    Kind::Switch, T("Fels von hinten"), T("Dünner Fels zeigt von hinten Fels statt Himmel; gilt ab dem nächsten Laden.")},
+        {"rimSlopes",       Kind::Switch, T("Ergänzte Hänge"), T("Hänge unter offenen Kanten ferner Berge; gilt ab dem nächsten Laden.")},
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen Zimmer und leuchten nachts.")},
         {"realWindowsMode", Kind::Range, T("Fensterart"), T("0 gerechnet, 1 Loch mit Scheibe; gilt ab dem nächsten Laden."), "realWindows", {0,1}, T("")},
         {"innerWindows",    Kind::Switch, T("Fenster auch innen"), T("Räume bekommen ein Fenster, wo nur die Fassade eines hat; braucht Raytracing."), "realWindows"},

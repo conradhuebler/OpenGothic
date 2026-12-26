@@ -427,6 +427,16 @@ PackedMesh::PackedMesh(const zenkit::Mesh& mesh, PkgType type) {
     }
   }
 
+void PackedMesh::appendRim(const zenkit::Mesh& mesh, uint8_t flag) {
+  if(mesh.polygons.material_indices.empty())
+    return;
+  const size_t first = subMeshes.size();
+  packMeshletsLnd(mesh);
+  // the bounds stay those of the level: sky, fog and shadows are laid out by them
+  for(size_t i=first; i<subMeshes.size(); ++i)
+    subMeshes[i].rim = flag;
+  }
+
 PackedMesh::PackedMesh(const zenkit::MultiResolutionMesh& mesh, PkgType type) {
   subMeshes.resize(mesh.sub_meshes.size());
   /* NOTE: some mods do have corrupted content description,

@@ -13,6 +13,7 @@ struct WorldData {
   const zenkit::VfsNode* source = nullptr;
   zenkit::GameVersion version = zenkit::GameVersion::GOTHIC_2;
   bool softwareRayTracing = false;
+  uint8_t rim = 0; // RimMesh::Flag that visual was built with
   zenkit::World world;
   std::unique_ptr<const PackedMesh> visual;
   std::shared_ptr<const DynamicWorld::Landscape> landscape;

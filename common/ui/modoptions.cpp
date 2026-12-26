@@ -193,7 +193,9 @@ const std::vector<Page>& ModOptions::pages() {
       under("npcTorches", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
                                {0,4,6,8,10,15,20,30}, " m"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass and relief.", {
+    {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass, relief and gaps in the rock.", {
+      {"rimBackFaces",    P, Kind::Switch, "Rock from behind",  "Thin rock shows rock from behind, not sky. Takes effect when a save is loaded."},
+      {"rimSlopes",       P, Kind::Switch, "Added slopes",      "Slopes below open edges of far mountains. Takes effect when a save is loaded."},
       {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
       under("realWindows", {"realWindowsMode", P, Kind::Choice, "Kind of window", "Takes effect when a save is loaded.", {0,1}, "", "Computed|Hole with pane"}),
       under("realWindows", {"innerWindows", P, Kind::Switch, "Windows inside too", "Rooms get a window where only the facade has one. Needs ray tracing."}),

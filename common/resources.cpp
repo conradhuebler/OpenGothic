@@ -25,6 +25,7 @@
 #include "graphics/mesh/protomesh.h"
 #include "graphics/mesh/animation.h"
 #include "graphics/mesh/attachbinder.h"
+#include "graphics/rimmesh.h"
 #include "physics/physicmeshshape.h"
 #include "graphics/material.h"
 #include "graphics/shaders.h"
@@ -476,6 +477,21 @@ const VdfsIndex& Resources::vdfsIndex() {
   return inst->assetIndex;
   }
 
+void Resources::appendRim(PackedMesh& visual, const zenkit::Mesh& level, const zenkit::WayNet* ways, uint8_t rim) {
+  if(rim&RimMesh::BackFaces) {
+    SaveLoadProfile::Timer time("load/rim-back-faces");
+    RimMesh::Stats st;
+    visual.appendRim(RimMesh::backFaces(level,&st), RimMesh::BackFaces);
+    Log::i("rim: back faces of the rock, triangles ",st.triangles);
+    }
+  if(rim&RimMesh::Slopes) {
+    SaveLoadProfile::Timer time("load/rim-slopes");
+    RimMesh::Stats st;
+    visual.appendRim(RimMesh::slopes(level,ways,&st), RimMesh::Slopes);
+    Log::i("rim: slopes at open edges ",st.keptEdges," of ",st.openEdges,", triangles ",st.triangles);
+    }
+  }
+
 std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zenkit::GameVersion version) {
   std::lock_guard<std::mutex> guard(inst->syncWorld);
   const auto* source = vdfsIndex().find(name);
@@ -486,8 +502,11 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   // openings are cut out of the raw mesh while the world is built ([PATCHES] realWindowsMode 1)
   const bool keepMesh = Gothic::settingsGetI("PATCHES","realWindows")!=0 &&
                         Gothic::settingsGetI("PATCHES","realWindowsMode")==1;
+  // [PATCHES] rimBackFaces, rimSlopes: built with the level only while switched on
+  const uint8_t rim = uint8_t((Gothic::settingsGetI("PATCHES","rimBackFaces")!=0 ? RimMesh::BackFaces : 0) |
+                              (Gothic::settingsGetI("PATCHES","rimSlopes")!=0    ? RimMesh::Slopes    : 0));
   auto& cache = inst->worldCache;
-  if(cache && cache->source==source && cache->version==version &&
+  if(cache && cache->source==source && cache->version==version && (cache->rim&rim)==rim &&
      (!keepMesh || !cache->world.world_mesh.polygons.material_indices.empty()) &&
      cache->softwareRayTracing==softwareRayTracing && cache->cacheBytes<=budget) {
     if(SaveLoadProfile::enabled())
@@ -550,7 +569,10 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     });
   {
     SaveLoadProfile::Timer time("load/landscape-pack");
-    data->visual = std::make_unique<PackedMesh>(data->world.world_mesh,PackedMesh::PK_VisualLnd);
+    auto visual = std::make_unique<PackedMesh>(data->world.world_mesh,PackedMesh::PK_VisualLnd);
+    appendRim(*visual, data->world.world_mesh, data->world.way_net.get(), rim);
+    data->rim    = rim;
+    data->visual = std::move(visual);
     }
   data->landscape = physics.get();
   data->coast     = coast.get();
