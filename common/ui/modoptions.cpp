@@ -204,7 +204,7 @@ const std::vector<Page>& ModOptions::pages() {
       }},
     {"OPENGOTHIC_MODOPTIONS_WATER", 1, "Water", "Waves, foam and ripples.", {
       {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
-      {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,200,10), " %"},
+      {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,300,10), " %"},
       {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},

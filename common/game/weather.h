@@ -59,7 +59,7 @@ class Weather final {
     // The storm cloud: where it stands, in meters from the camera (x, z), and how much of it is left to see (1..0).
     // It starts at a place of the sky drawn for the storm and goes with the wind from there
     auto  stormCell() const -> Tempest::Vec3;
-    // Height of the waves of the sea: 1 on a calm day, at most 2. Only partly the weather, some days bring a swell from afar
+    // Height of the waves of the sea: 2 on a calm day at 100 % of seaStrength, at most 6. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
     bool  isRaining() const { return rainNow()>0.3f; }
     // The shower cloud of April weather (shader/sky/cloud_deck.glsl): where it is, in meters from the camera (x, z),

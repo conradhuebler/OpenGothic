@@ -725,3 +725,8 @@ Wänden gleitet statt zu springen. **Nicht getestet.**
 
 Die Vogelklänge der Welt (`bird_*`, `crow_*`, „Birds“-Schleifen) schweigen von der Zeit, zu der die Fackeln angehen, bis
 zum Morgengrauen; Eulen und anderes bleiben. **Nicht getestet.**
+
+## Stärkerer Seegang
+
+`seaStrength` reicht jetzt bis 300 %, und 100 % sind so hoch wie früher 200 % (oben genannte Werte dieses Schlüssels
+sind nach der alten Skala). **Nicht getestet.**

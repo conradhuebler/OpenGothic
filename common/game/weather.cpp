@@ -93,7 +93,7 @@ void Weather::setupSettings() {
   const float speed = Gothic::settingsGetF("PATCHES","weatherPace");
   changeSpeed = std::isfinite(speed) && speed>0.f ? std::clamp(speed, 10.f, 200.f)*0.01f : 0.5f;
   const float strength = Gothic::settingsGetF("PATCHES","seaStrength");
-  seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 200.f)*0.01f : 1.f;
+  seaStrength = std::isfinite(strength) ? std::clamp(strength, 0.f, 300.f)*0.02f : 2.f;
   const float wet = Gothic::settingsGetF("PATCHES","wetnessStrength");
   wetStrength = Gothic::settingsGetI("PATCHES","wetness")!=0 && std::isfinite(wet) ? std::clamp(wet, 0.f, 200.f)*0.01f : 0.f;
   hailLayer = Gothic::settingsGetI("PATCHES","hailLayer")!=0;
@@ -561,7 +561,7 @@ void Weather::tick(GameSession& game, uint64_t dt) {
 
   const float wind = 0.15f*cur.clouds + 0.15f*cur.rain + 0.9f*cur.wind*windStrength;
   // the slider scales the whole sea, so it shows on a calm day too
-  sea = std::min(seaStrength*(1.f + wind + swell(game.time())), 3.f);
+  sea = std::min(seaStrength*(1.f + wind + swell(game.time())), 6.f);
 
   // distant flashes already from the towers, before the first drop
   if(storm && (cur.rain>0.6f || cur.tower>0.5f))

@@ -558,7 +558,7 @@ def window(cfg):
         show_preset()
 
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
-             "seaStrength": ("Seegang durch Wetter und Dünung:", 0, 200, 1, " %"),
+             "seaStrength": ("Seegang durch Wetter und Dünung:", 0, 300, 1, " %"),
              "interfaceSize": ("Oberflächengröße:", 70, 250, 10, " %"),
              "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),
              "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
