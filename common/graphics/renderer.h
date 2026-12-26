@@ -150,6 +150,7 @@ class Renderer final {
     void drawHeatHaze(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview);
     void drawFire    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview);
     void stepFire    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, size_t sim);
+    void prepareFire (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId);
     void drawTaa          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawFsr2         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview, const Camera& camera, Tempest::Size display);
     void drawDof          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Camera& camera);
@@ -365,6 +366,7 @@ class Renderer final {
 
     struct Fire {
       Tempest::StorageBuffer     instances[Resources::MaxFramesInFlight];
+      Tempest::StorageBuffer     seen[Resources::MaxFramesInFlight]; // RealFire::seen, for the panes of windows
       Tempest::StorageImage      noise;
       bool                       noiseReady = false;
       struct Grid {
