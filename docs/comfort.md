@@ -405,3 +405,6 @@ getestet.**
 
 Fackeln bei Nacht im Spiel gesehen (vom Nutzer, 26.12.2026): Fellan lief nachts mit Fackel von der Stadt zu Sekobs
 Hof und war unterwegs weithin zu verfolgen. Die übrigen Fackelregeln sind damit nicht geprüft.
+
+Höhlen (Fels oder Dach darüber) gelten für Laternen und ruhende Lagerfeuer nicht als freier Himmel: Dort brennt auch bei
+Tag, wer bewohnt. Und beim Handeln folgt die Seite des Händlers wieder dem gewählten Reiter. **Nicht getestet.**
