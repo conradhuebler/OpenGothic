@@ -556,3 +556,5 @@ ist dasselbe wie in OpenGothic selbst. Jetzt nimmt der Held in diesem Fall bis z
 dieselbe Kante; der Rückschritt geschieht ohne Animation. Geprüft in einem Testprogramm am gespeicherten Ort, **nicht
 von einem Menschen getestet**. Ob das Original dort klettern lässt, ist nicht geprüft.
 
+
+Klostermauer am 26.12. vom Nutzer im Spiel gesehen: „kloster geht“.
