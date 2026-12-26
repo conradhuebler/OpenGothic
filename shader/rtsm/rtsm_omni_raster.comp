@@ -165,6 +165,9 @@ bool isPrimitiveVisible(vec3 a, vec3 b, vec3 c) {
   return false;
   }
 
+#include "lighting/relief_bound.glsl"
+vec3 flatNormal = vec3(0); // of the pixel, without its relief
+
 // ray related
 vec3 rayOrigin(ivec2 frag, float depth, vec3 normal) {
   const vec2 fragCoord = ((frag.xy+0.5)*scene.screenResInv)*2.0 - vec2(1.0);
@@ -185,8 +188,8 @@ vec2 lightIntensity(const vec3 normal, const float distance, const vec3 ldir, co
     return vec2(0);
 
   float falloff = squareFalloffAttenuation(distance, 1.0/lightRange, nearCap);
-  float lambert = max(0.0,-dot(ldir,normal));
-  float wrap    = 0.5 - 0.5*dot(ldir,normal);
+  float lambert = reliefLambert(-ldir, normal, flatNormal);
+  float wrap    = 0.5 - 0.5*dot(ldir,flatNormal); // the part without a shadow is soft light, it shows no relief
 
   return vec2(lambert, wrap*wrap*FillLight) * falloff * 0.25;
   }
@@ -343,6 +346,7 @@ void processAll(const uint tilePtr, const bool valid) {
   const vec3  normal = valid ? normalFetch(gbufNormal, fragCoord) : vec3(0); //6
   const float z      = valid ? texelFetch(depth, fragCoord, 0).x  : 1.0;
   const vec3  wpos   = rayOrigin(fragCoord.xy, z, normal);
+  flatNormal = valid ? reliefFlatNormal(fragCoord, normal) : normal;
 
   float lightPower    = 0;
   setupLight(tilePtr, wpos, normal, lightPower);

@@ -39,6 +39,8 @@ layout(location = 1) in vec3      color;
 layout(location = 2) in flat uint lightId;
 layout(location = 3) in flat float nearCap;
 
+#include "lighting/relief_bound.glsl"
+
 bool isShadow(vec3 rayOrigin, vec3 direction, float R) {
 #if defined(RAY_QUERY)
   {
@@ -118,7 +120,8 @@ void main() {
 
   const vec3 normal = normalFetch(gbufNormal, ivec2(gl_FragCoord.xy));
 
-  float lambert = max(0.0,-dot(normalize(ldir),normal));
+  const vec3  flatN = reliefFlatNormal(ivec2(gl_FragCoord.xy), normal);
+  float lambert = reliefLambert(-normalize(ldir), normal, flatN);
   float light   = lambert*lightFalloff(factor, nearCap);
   if(light<=0.0)
     discard;
