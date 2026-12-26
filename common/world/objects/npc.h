@@ -608,6 +608,7 @@ class Npc final {
     bool      implWhirlTo(const Npc& oth, uint64_t dt);
     void      implCutCorners();
     void      implSkipUnseenWalk();
+    bool      implFarRoutine();
     void      implWayToNpc(uint64_t dt);
     bool      isWayOpenTo(const Npc& to) const;
     bool      implCarryUnseen(const Tempest::Vec3& to);
@@ -761,6 +762,8 @@ class Npc final {
     uint64_t                       cutCornerTime = 0; // next test of a shortcut on the way net
     uint64_t                       skipWalkTime  = 0; // next test whether the way can be skipped unseen
     uint64_t                       unseenSince   = 0; // 0 while the player can see the character
+    uint64_t                       farRtnSince   = 0; // on a far walk of the routine since then
+    uint64_t                       farRtnLast    = 0; // last tick of that walk
     bool                           cutTaken      = false; // a shortcut was taken on the current way
     uint64_t                       cutOffUntil   = 0;     // no shortcuts after one that led nowhere
     struct {                                              // walk to a character, see implWayToNpc

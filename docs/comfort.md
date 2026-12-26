@@ -343,6 +343,17 @@ ganze Welt 58 statt 24 µs.
 **Nicht von einem Menschen getestet.** Nicht abgedeckt: Lava ohne Schadenszone, Auslöser, die eine Figur auf dem
 ausgelassenen Stück berührt hätte.
 
+## Ferne Figuren stehen am Ziel ihrer Routine (immer an) 🤖
+
+Das Original nimmt Figuren fern vom Helden aus der Welt und setzt sie am Punkt ihrer Tagesroutine wieder ein. Skripte und
+Welten rechnen damit (Velayas Brahim kommt zu Fuß nicht von seinem Berg). Hier bleiben alle aktiv. Wer mehr als 60 m vom
+Helden entfernt zum Punkt seiner Routine läuft, wird deshalb dorthin versetzt: nach 3 s, sobald der Spieler weder die
+Figur noch das Ziel sieht, spätestens nach 20 s. Ausgenommen sind Begleiter, Kämpfende, Sprechende und Zustände mit
+`FOLLOW`, `GUIDE`, `ESCORT`, `FLEE`, `ATTACK` im Namen. Der Aktivradius des Originals ist nicht belegt; genommen sind die
+60 m, ab denen OpenGothic eine Figur als fern führt.
+
+**Nicht getestet.**
+
 ## Ungesehene Wege abkürzen (`skipUnseenWalk`, aus) 🤖
 
 Seite *Bewegung*. Läuft eine Figur im Tagesablauf oder auf Befehl eines Skripts einen längeren Weg und kann der Spieler

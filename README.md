@@ -143,7 +143,8 @@ Much of it is checked in test runs only, not in long play.
   (`pathShortcuts`, off) and move characters ahead on long ways that nobody sees (`skipUnseenWalk`, off); scripted runs
   only, not tested by a person ([docs/comfort.md](docs/comfort.md#ecken-abk%C3%BCrzen-pathshortcuts-aus-)).
   A character sent to another one takes the way net where the straight walk cannot work, and stuck ones are moved on
-  (not tested).
+  (not tested). As in Gothic, a character far from the hero is found at the destination of its daily routine
+  (always on, not tested).
 - **Fires only near people:** camp fires, hearths, torches, lamps and candles burn only while a person, orc or goblin
   is close (`fireRadius`, off; checked by scripted runs, not by a person,
   [docs/comfort.md](docs/comfort.md#feuer-nur-bei-leuten-fireradius-aus)).

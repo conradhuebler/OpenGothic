@@ -2185,6 +2185,8 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       mvAlgo.tick(dt);
       return true;
       }
+    if(implFarRoutine())
+      return true;
     implSkipUnseenWalk();
     implCutCorners();
     if(go2.flag==GT_Way && go2.npc!=nullptr)

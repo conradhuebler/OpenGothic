@@ -7,6 +7,8 @@
 #include <cmath>
 #include <vector>
 
+#include <Tempest/Log>
+
 #include "camera.h"
 #include "gothic.h"
 #include "graphics/dynamic/frustrum.h"
@@ -50,6 +52,48 @@ bool Npc::isSeenByPlayer(const Vec3& feet) const {
       if(!owner.physic()->rayLand(eye,feet+side*s+Vec3(0,h,0)).hasCol)
         return true;
   return false;
+  }
+
+// Gothic takes the people far from the hero out of the world and inserts them again at the point of their routine; the
+// scripts and worlds count on it (Velaya's Brahim has no walkable way down from his mountain). Here they stay and walk,
+// so whoever is that far away is moved to the end of the walk
+bool Npc::implFarRoutine() {
+  constexpr uint64_t wait    = 3000;  // ms, then as soon as nobody looks
+  constexpr uint64_t waitMax = 20000; // ms, then in any case
+  if(isPlayer() || processPolicy()!=NpcProcessPolicy::AiFar2 || go2.flag!=GT_Way || go2.wp==nullptr ||
+     currentTarget!=nullptr || routines.empty())
+    return false;
+  const WayPoint* to = wayPath.size()>0 ? wayPath.last() : go2.wp;
+  if(to!=currentTaPoint() || !isInDailyRoutine())
+    return false;
+  if(isDown() || isTalk() || interactive()!=nullptr)
+    return false;
+  const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(hnpc->aivar[AIV_PARTYMEMBER]!=0)
+    return false;
+  const std::string_view state = aiState.hint;
+  for(auto i:{"FOLLOW","GUIDE","ESCORT","FLEE","ATTACK"})
+    if(state.find(i)!=std::string_view::npos)
+      return false;
+
+  const uint64_t now = owner.tickCount();
+  if(farRtnSince==0 || now-farRtnLast>1000)
+    farRtnSince = now;
+  farRtnLast = now;
+  if(now-farRtnSince<wait)
+    return false;
+  if(now-farRtnSince<waitMax && (isSeenByPlayer(position()) || isSeenByPlayer(to->position())))
+    return false;
+
+  Log::i("[",displayName().data(),"] is far from the hero, placed at ",to->name);
+  farRtnSince = 0;
+  attachToPoint(to);
+  clearGoTo();
+  wayPath.clear();
+  placeAt(to->position());
+  setDirection(to->direction());
+  mvAlgo.clearSpeed();
+  return true;
   }
 
 void Npc::implSkipUnseenWalk() {
