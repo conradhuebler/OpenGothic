@@ -303,6 +303,7 @@ bool Pose::stopAnim(std::string_view name) {
 
 void Pose::layerInfo(std::vector<LayerInfo>& out, uint64_t tickCount) const {
   out.clear();
+  tickCount = modelTime(tickCount);
   for(auto& i:lay) {
     LayerInfo l;
     l.seq     = i.seq;

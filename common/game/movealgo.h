@@ -116,10 +116,14 @@ class MoveAlgo final {
     // head first into deep water, see movealgo.cpp
     enum Header : uint8_t {
       H_None,
+      H_Takeoff,
       H_Air,
       H_Water,
       };
-    bool    willHitDeepWater() const;
+    bool    willHitDeepWater(const Animation::Sequence* takeoff, uint64_t at) const;
+    bool    startHeaderPose(std::string_view name);
+    void    tickHeaderPose();
+    void    startHeaderTakeoff(uint64_t dt);
     void    tickHeaderAir(uint64_t dt);
     void    startHeaderGlide(float water);
     void    tickHeader(uint64_t dt);
@@ -210,6 +214,9 @@ class MoveAlgo final {
     float               headerFrom  = 0;
     float               headerSpeed = 0;
     Tempest::Vec3       headerDir   = {};
+    const Animation::Sequence* takeoffSeq  = nullptr; // of the plain jump
+    uint64_t                   takeoffTime = 0;
+    uint64_t                   poseUntil   = 0;
     mutable CacheLand   cache;
     mutable CacheWater  cacheW;
 

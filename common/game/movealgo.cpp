@@ -181,6 +181,7 @@ void MoveAlgo::tick(uint64_t dt, MvFlags moveFlg) {
     }
 
   if(header!=H_None && (npc.isDown() || npc.interactive()!=nullptr || (header==H_Air && flags!=InAir && flags!=Falling) ||
+                        (header==H_Takeoff && flags!=Jump) ||
                         (header==H_Water && flags!=Dive)))
     endHeader();
 
@@ -286,82 +287,156 @@ void MoveAlgo::guardVoid() {
   npc.setAnim(Npc::Anim::Idle);
   }
 
-// [PATCHES] headerDive: a jump or a drop that ends in deep water goes head first, without the acrobatics talent. The
-// flight itself stays as it is: only the pose (the jump of the acrobatics overlay, stretched out) and the tilt change.
-// Under water the hero glides on for a moment and comes up again
+// [PATCHES] headerDive: a jump or a drop that ends in deep water goes head first, without the acrobatics talent. One
+// motion from the take-off to the water, in the clips of the acrobatics set: the body tips over and stretches with the
+// arms ahead (T_RUNL_2_JUMP), stays so (S_JUMP), tips further as the fall steepens and goes under like that. Where the
+// hero travels is still the plain jump: its clip is read for the movement while the other one is shown
 static const float headerPivot = 80.f; // the body turns about its hips
+static const float headerLean  = 11.f; // degrees the stretched pose itself points down
 
-// The flight from here, as the fall computes it, ends in water deep enough to dive into, with nothing in the way
-bool MoveAlgo::willHitDeepWater() const {
-  static const float step = 25.f; // ms
+static const Animation::Sequence* acrobatics(std::string_view name) {
+  auto sk = Resources::loadSkeleton("HUMANS_ACROBATIC.MDS");
+  return (sk!=nullptr && sk->animation()!=nullptr) ? sk->animation()->sequence(name) : nullptr;
+  }
 
-  VelocityEstimate tmp = fall;
-  Tempest::Vec3    v   = tmp.resolve();
-  const float      hor = Tempest::Vec2(v.x,v.z).length();
-  if(hor<0.1f) // straight down goes feet first
-    return false;
+// The flight from here ends in water deep enough to dive into, with nothing in the way. With takeoff the first part of
+// the path is what is left of that clip, from at on, and the fall follows as the jump computes it
+bool MoveAlgo::willHitDeepWater(const Animation::Sequence* takeoff, uint64_t at) const {
+  static const uint64_t step = 25; // ms
 
   auto&       dyn   = *npc.world().physic();
-  const auto  fwd   = Tempest::Vec3(v.x/hor,0,v.z/hor);
   const float chest = waterDepthChest();
   const float depth = chest+80.f;
   const auto  from  = npc.position();
-  auto        deep  = [&](const Tempest::Vec3& at, float surface) {
-    const auto bed = dyn.landRay(Tempest::Vec3(at.x,surface,at.z),0);
+  auto        deep  = [&](const Tempest::Vec3& pos, float surface) {
+    const auto bed = dyn.landRay(Tempest::Vec3(pos.x,surface,pos.z),0);
     return !bed.hasCol || surface-bed.v.y>=depth;
     };
-
-  auto p = from;
-  for(float t=0; t<3000.f; t+=step) {
-    const auto q = p + v*step;
-    v.y -= gravity*step;
-    for(float h:{0.f,50.f,100.f,160.f})
+  // one stretch of the path: -1 no dive, 1 into deep water, 0 goes on
+  auto        move  = [&](Tempest::Vec3& p, const Tempest::Vec3& q, const Tempest::Vec3& fwd, float low) {
+    for(float h:{low,50.f,100.f,160.f})
       if(dyn.ray(p+Tempest::Vec3(0,h,0), q+Tempest::Vec3(0,h,0)).hasCol)
-        return false;
+        return -1;
     p = q;
-
     const auto bed = dyn.landRay(p+Tempest::Vec3(0,100,0),0);
     if(!bed.hasCol)
-      return false;
+      return -1;
     const auto water = dyn.waterRay(bed.v,stepHeight());
-    if(!water.hasCol || p.y+chest>water.wdepth) {
-      if(p.y<=bed.v.y)
-        return false; // on the ground
-      continue;
-      }
+    if(!water.hasCol || p.y+chest>water.wdepth)
+      return p.y<=bed.v.y && low<=0.f ? -1 : 0; // on the ground
     if(from.y-water.wdepth<30.f || water.wdepth-bed.v.y<depth)
-      return false;
+      return -1;
     // and where the dive carries on
     const float surface = water.wdepth;
     const auto  under   = Tempest::Vec3(p.x,surface-60.f,p.z);
-    return deep(p+fwd*150.f,surface) && deep(p+fwd*300.f,surface) && !dyn.ray(under,under+fwd*300.f).hasCol;
+    return deep(p+fwd*150.f,surface) && deep(p+fwd*300.f,surface) && !dyn.ray(under,under+fwd*300.f).hasCol ? 1 : -1;
+    };
+
+  auto          p = from;
+  Tempest::Vec3 v = {};
+  if(takeoff!=nullptr) {
+    const uint64_t total = uint64_t(takeoff->totalTime());
+    Tempest::Vec3  sum   = {};
+    uint64_t       time  = 0;
+    for(uint64_t t=at; t<total; t+=step) {
+      Tempest::Vec3 d;
+      applyRotation(d,takeoff->speed(t,step));
+      sum  += d;
+      time += step;
+      // the feet leave the ground of the take-off: look for walls a bit higher
+      const float len = Tempest::Vec2(d.x,d.z).length();
+      const int   r   = move(p, p+d, len>0.f ? Tempest::Vec3(d.x/len,0,d.z/len) : Tempest::Vec3(), 30.f);
+      if(r!=0)
+        return r>0;
+      }
+    if(time==0)
+      return false;
+    v = sum*(1.f/float(time));
+    v.y = std::min(v.y,0.f);
+    const float run = npc.visual.runSpeed();
+    const float hor = Tempest::Vec2(v.x,v.z).length();
+    if(run>0 && hor>run) {
+      v.x *= run/hor;
+      v.z *= run/hor;
+      }
+    }
+  else {
+    VelocityEstimate tmp = fall;
+    v = tmp.resolve();
+    }
+
+  const float hor = Tempest::Vec2(v.x,v.z).length();
+  if(hor<0.1f) // straight down goes feet first
+    return false;
+  const auto fwd = Tempest::Vec3(v.x/hor,0,v.z/hor);
+  for(uint64_t t=0; t<3000; t+=step) {
+    const auto q = p + v*float(step);
+    v.y -= gravity*float(step);
+    const int r = move(p,q,fwd,0.f);
+    if(r!=0)
+      return r>0;
     }
   return false;
   }
 
+// The take-off clip of the acrobatics set; false if there is none
+bool MoveAlgo::startHeaderPose(std::string_view name) {
+  auto sq = acrobatics(name);
+  if(sq==nullptr || acrobatics("S_JUMP")==nullptr || !npc.visual.startOverlayAnim(npc,sq,BS_JUMP))
+    return false;
+  npc.setAnimRotate(0);
+  poseUntil = npc.world().tickCount() + uint64_t(std::max(0.f,sq->totalTime()-60.f)/npc.modelTimeScale());
+  return true;
+  }
+
+// The clip would go on with the plain jump pose: take the stretched one of its own set just before it ends
+void MoveAlgo::tickHeaderPose() {
+  if(poseUntil==0 || npc.world().tickCount()<poseUntil)
+    return;
+  poseUntil = 0;
+  npc.visual.startOverlayAnim(npc,acrobatics("S_JUMP"),BS_JUMP);
+  }
+
+void MoveAlgo::startHeaderTakeoff(uint64_t dt) {
+  if(header!=H_None || !npc.isPlayer() || npc.isDead() || canFlyOverWater() || npc.owner.gameSession().version().game==1 ||
+     Gothic::settingsGetI("PATCHES","headerDive")==0 || !npc.hasSwimAnimations())
+    return;
+  std::vector<Pose::LayerInfo> layers;
+  npc.visual.pose().layerInfo(layers,npc.world().tickCount());
+  for(auto& l:layers) {
+    if(l.seq==nullptr || l.bs!=BS_JUMP || !l.seq->name.ends_with("_2_JUMP"))
+      continue;
+    if(!willHitDeepWater(l.seq,l.elapsed) || !startHeaderPose(l.seq->name))
+      return;
+    header      = H_Takeoff;
+    takeoffSeq  = l.seq;
+    takeoffTime = l.elapsed + uint64_t(float(dt)*npc.modelTimeScale()); // the step of this tick is already taken from it
+    return;
+    }
+  }
+
 void MoveAlgo::tickHeaderAir(uint64_t dt) {
   if(header==H_None) {
+    // a drop off a ledge: the same motion, from where he is
     const auto bs  = npc.bodyStateMasked();
     const auto now = npc.world().tickCount();
     if(now<headerTime || (bs!=BS_JUMP && bs!=BS_FALL && bs!=BS_RUN && bs!=BS_SPRINT && bs!=BS_STAND))
       return;
     headerTime = now+100;
-    if(Gothic::settingsGetI("PATCHES","headerDive")==0 || canFlyOverWater() || !npc.hasSwimAnimations() || !willHitDeepWater())
+    if(Gothic::settingsGetI("PATCHES","headerDive")==0 || canFlyOverWater() || !npc.hasSwimAnimations() ||
+       !willHitDeepWater(nullptr,0) || !startHeaderPose("T_RUNL_2_JUMP"))
       return;
-    auto sk = Resources::loadSkeleton("HUMANS_ACROBATIC.MDS");
-    auto sq = (sk!=nullptr && sk->animation()!=nullptr) ? sk->animation()->sequence("S_JUMP") : nullptr;
-    if(sq==nullptr || !npc.visual.startOverlayAnim(npc,sq,BS_JUMP))
-      return;
-    npc.setAnimRotate(0);
     setState(InAir); // a dive, not a deep fall
     header = H_Air;
     }
+  tickHeaderPose();
 
   // nose down as the fall gets steeper
   VelocityEstimate tmp  = fall;
   const auto       v    = tmp.resolve();
-  const float      want = std::clamp(std::atan2(v.y, Tempest::Vec2(v.x,v.z).length())*180.f/float(M_PI), -55.f, 0.f);
-  setHeaderPitch(headerPitch + std::clamp(want-headerPitch, -0.15f*float(dt), 0.15f*float(dt)));
+  const float      path = std::atan2(v.y, Tempest::Vec2(v.x,v.z).length())*180.f/float(M_PI);
+  const float      want = std::clamp(path+headerLean, -45.f, 0.f);
+  setHeaderPitch(headerPitch + std::clamp(want-headerPitch, -0.1f*float(dt), 0.1f*float(dt)));
   }
 
 void MoveAlgo::startHeaderGlide(float water) {
@@ -376,6 +451,9 @@ void MoveAlgo::startHeaderGlide(float water) {
   npc.setDirection(std::atan2(headerDir.z,headerDir.x)*180.f/float(M_PI));
   setState(Swim); // puts weapon and torch away
   setState(Dive);
+  // under water first as he flew in, arms ahead
+  npc.visual.startOverlayAnim(npc,acrobatics("S_JUMP"),BS_DIVE);
+  poseUntil  = 0;
   header     = H_Water;
   headerTime = npc.world().tickCount();
   headerFrom = npc.position().y;
@@ -384,6 +462,7 @@ void MoveAlgo::startHeaderGlide(float water) {
 void MoveAlgo::tickHeader(uint64_t dt) {
   static const float duration = 1400.f;
   static const float dip      = 120.f;
+  static const float stroke   = 0.35f; // of the glide: from here on he swims
 
   auto&       dyn   = *npc.world().physic();
   const auto  pos   = npc.position();
@@ -408,9 +487,12 @@ void MoveAlgo::tickHeader(uint64_t dt) {
     endHeader();
     return;
     }
-  npc.playAnimByName("S_DIVEF",BS_DIVE);
-  // down, level, up
-  setHeaderPitch(std::clamp(headerPitch + std::clamp(-45.f+90.f*k - headerPitch, -0.2f*float(dt), 0.2f*float(dt)), -55.f, 35.f));
+  if(k>=stroke)
+    npc.playAnimByName("S_DIVEF",BS_DIVE);
+  // where the body points: down, up and level again
+  const float body = k<0.6f ? -45.f+70.f*(k/0.6f) : 25.f*(1.f-(k-0.6f)/0.4f);
+  const float want = k<stroke ? body+headerLean : body;
+  setHeaderPitch(headerPitch + std::clamp(want-headerPitch, -0.15f*float(dt), 0.15f*float(dt)));
   }
 
 void MoveAlgo::endHeader() {
@@ -466,6 +548,12 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   const auto bs    = npc.bodyStateMasked();
   const auto pos0  = npc.position();
   auto       dp    = (!grav && state!=Slide) ? npcMoveSpeed(dt,moveFlg) : npcFallSpeed(dt);
+  if(header==H_Takeoff) {
+    // the way of the plain jump, while the body shows the other one
+    const uint64_t step = uint64_t(float(dt)*npc.modelTimeScale());
+    applyRotation(dp,takeoffSeq->speed(takeoffTime,step));
+    takeoffTime += step;
+    }
   if(swim && npc.isPlayer())
     dp *= waveSwimFactor(dp);
   if(bs==BS_SIT && state==Run && !npc.isPlayer())
@@ -555,6 +643,7 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   // jump animation (lift off)
   // A jump that ended against a steep slope keeps its animation while sliding down
   if(bs==BS_JUMP && (npc.isFlyAnim() || npc.isJumpAnim()) && state!=InAir && state!=Jump && state!=JumpUp && state!=Slide) {
+    startHeaderTakeoff(dt);
     setState(Jump);
     return true;
     }
@@ -574,7 +663,16 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       setState(Run);
       }
 
-    if(npc.isJumpAnim()) {
+    if(header==H_Takeoff) {
+      tickHeaderPose();
+      // a low bank: the water comes before the take-off is over
+      if(ground+chest<water && pos.y+chest<=water && !dead) {
+        fall.add(dp, float(dt));
+        startHeaderGlide(water);
+        return true;
+        }
+      }
+    if(header==H_Takeoff ? takeoffTime<uint64_t(takeoffSeq->totalTime()) : npc.isJumpAnim()) {
       fall.add(dp, float(dt));
       }
     else if(!dead) {
@@ -591,6 +689,8 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
         }
       fall.set(speed);
       setState(InAir);
+      if(header==H_Takeoff)
+        header = H_Air;
       }
     return true;
     }
