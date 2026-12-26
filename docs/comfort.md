@@ -487,3 +487,5 @@ sonst blieb sie nach dem Laden oder Teleportieren dort stumm. **Nicht getestet.*
 
 Nachtrag: Wer im selben Raum wie der Kamin ist, zählt bis 20 m (große Halle auf Onars Hof ging sonst aus), in anderen
 Räumen weiter bis 10 m. **Nicht getestet.**
+
+Feuer und Rauch: am 26.12. vom Nutzer im Spiel gesehen („viel besser“).
