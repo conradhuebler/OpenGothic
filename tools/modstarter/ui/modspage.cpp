@@ -217,9 +217,10 @@ QWidget* ModsPage::makeDetails() {
   lastSave = new QCheckBox(tr("Letzten Spielstand laden"));
   window   = new QCheckBox(tr("Im Fenster"));
   devmode  = new QCheckBox(tr("Marvin-Modus (Konsole)"));
-  const QStringList methods = {tr("Standard, wie GI im Grafikmenü"), tr("Aus"), tr("Verfahren 1"), tr("Verfahren 2"), tr("Verfahren 3"), tr("Verfahren 4")};
-  for(int i=0; i<methods.size(); ++i)
-    light->addItem(methods[i],i-1);
+  // the probe grid is the method that is kept up; another one a mod already has is added for it in showMod
+  light->addItem(tr("Standard, wie GI im Grafikmenü"),-1);
+  light->addItem(tr("Aus"),0);
+  light->addItem(tr("Sondengitter"),3);
   light->setToolTip(tr("Raytracing für das indirekte Licht, braucht eine passende Grafikkarte"));
   rows->setContentsMargins(14,12,14,12);
   rows->setHorizontalSpacing(20);
@@ -354,7 +355,12 @@ void ModsPage::sync() {
   start->setText(running ? tr("Läuft …") : tr("Starten"));
   history->setText(log.exists() ? tr("Zuletzt gespielt: %1\n%2").arg(locale().toString(log.lastModified(),QLocale::ShortFormat),count)
                                 : tr("Noch nicht gespielt"));
-  light   ->setCurrentIndex(light->findData(store.config().light(mod->key)));
+  const int method = store.config().light(mod->key);
+  while(light->count()>3)
+    light->removeItem(light->count()-1);
+  if(light->findData(method)<0)
+    light->addItem(tr("Verfahren %1 (nur noch hier gesetzt)").arg(method),method);
+  light   ->setCurrentIndex(light->findData(method));
   lastSave->setChecked(store.local().value(mod->key+"/lastSave").toBool());
   window  ->setChecked(store.local().value(mod->key+"/window").toBool());
   devmode ->setChecked(store.local().value(mod->key+"/devmode").toBool());

@@ -151,7 +151,7 @@ const QVector<Preset>& Options::presets() {
     {"lowClouds",         {0,    100,  100}, true},
     {"groundFog",         {0,    100,  100}, true},
     {"steam",             {0,    100,  100}, true},
-    {"giMethod",          {0,    0,    4  }},
+    {"giMethod",          {0,    0,    3  }},
     {"zCloudShadowScale", {0,    1,    1  }},
     {"bloom",             {0,    1,    1  }},
     {"sharpen",           {0,    1,    1  }},
@@ -257,6 +257,7 @@ const QVector<Page>& Options::pages() {
       {T("Licht und Dunkelheit"), {
         {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Licht in der Nacht: 200 % ist halb so viel wie im Spiel, weniger macht dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},
         {"minBrightness",   Kind::Range, T("Mindesthelligkeit"), T("Dunkler werden Nächte und Keller nie; 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
+        {"darkCaves",       Kind::Range, T("Dunkle Höhlen"), T("Unter der Erde fällt das Licht von überall weg, Lampen und Feuer bleiben; 0 lässt es, wie es ist."), nullptr, percent, T(" %")},
         {"moonPhases",   Kind::Switch, T("Mondphasen"), T("Der Mond nimmt zu und ab; schmaler Mond heißt dunklere Nacht.")},
         {"moonLight",    Kind::Range,  T("Mondlicht"), T("Stärke von Licht und Schatten des Mondes."), "moonPhases", steps(0,200,10), T(" %")},
         {"dayLength",    Kind::Range,  T("Tageslänge"), T("Stunden von Sonnenaufgang bis Sonnenuntergang."), nullptr, steps(8,16,1), T(" h")},
@@ -278,7 +279,6 @@ const QVector<Page>& Options::pages() {
         {"lampReach",      Kind::Range, T("Reichweite von Kerzen und Lampen"), T("Wie weit Kerzen, Öllampen und Laternen leuchten; weiter kostet etwas Leistung."), nullptr, steps(50,200,10), T(" %")},
         {"fireRadius",      Kind::Range, T("Feuer nur bei Leuten"), T("Feuer brennen nur, wenn jemand so nah ist; bei 0 brennen sie immer."), nullptr, {0,5,10,15,20,25,30,40,50,60,80,100}, T(" m")},
         {"heatHaze",        Kind::Range, T("Hitzeflimmern"), T("Heiße Luft flimmert über Flammen und Lava; 0 schaltet das ab."), nullptr, steps(0,200,10), T(" %")},
-        {"darkCaves",       Kind::Range, T("Dunkle Höhlen und Räume"), T("Höhlen und geschlossene Räume bekommen kein Himmelslicht, nur das Licht, das da ist; 0 lässt sie, wie sie sind."), nullptr, percent, T(" %")},
         }},
       {T("Fenster und Relief"), {
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen Zimmer und leuchten nachts.")},

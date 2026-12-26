@@ -139,7 +139,7 @@ GROUPS = {
 # Quality presets as in the mod options of the game, see docs/performance.md: low, medium, high
 PRESETS = {
     "drawDistance": (100, 300, 500), "clouds3d": (0, 0, 1), "sunRays": (0, 100, 100), "lowClouds": (0, 100, 100),
-    "groundFog": (0, 100, 100), "steam": (0, 100, 100), "giMethod": (0, 0, 4), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
+    "groundFog": (0, 100, 100), "steam": (0, 100, 100), "giMethod": (0, 0, 3), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
     "sharpen": (0, 1, 1), "heatHaze": (0, 100, 100), "bumpMapping": (0, 1, 1), "normalMaps": (0, 1, 1),
     "stainedGlass": (0, 100, 100),
 }
@@ -150,8 +150,11 @@ STRENGTHS = {"sunRays", "lowClouds", "groundFog", "steam", "heatHaze", "stainedG
 UNSET = {"zCloudShadowScale": 1}
 
 # Ray traced indirect light (-gi), selectable per mod
-LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1",
-         2: "Licht: Verfahren 2", 3: "Licht: Verfahren 3", 4: "Licht: Verfahren 4"}
+LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: Verfahren 1 (nur noch hier gesetzt)",
+         2: "Licht: Verfahren 2 (nur noch hier gesetzt)", 3: "Licht: Sondengitter",
+         4: "Licht: Verfahren 4 (nur noch hier gesetzt)"}
+# The probe grid is the method that is kept up. Another one a mod already has stays listed for it, nobody is switched
+LIGHT_OFFERED = (None, 0, 3)
 LIGHT_DEFAULTS = {}
 
 # What the starter wrote into the Gothic.ini of a working folder: whatever differs later was changed in the game
@@ -542,8 +545,8 @@ def window(cfg):
     quality.setToolTip("Stellt alles, was Leistung kostet, auf einmal ein; danach einzeln änderbar.")
     options.addWidget(quality)
     light = QtWidgets.QComboBox()
-    for value, text in LIGHT.items():
-        light.addItem(text, value)
+    for value in LIGHT_OFFERED:
+        light.addItem(LIGHT[value], value)
     options.addWidget(light)
     layout.addLayout(options)
     tabs = QtWidgets.QTabWidget()
@@ -644,12 +647,17 @@ def window(cfg):
     def show_light(*_):
         mod = selected()
         if mod:
-            light.setCurrentIndex(list(LIGHT).index(light_of(cfg, mod)))
+            value = light_of(cfg, mod)
+            while light.count() > len(LIGHT_OFFERED):
+                light.removeItem(light.count() - 1)
+            if value not in LIGHT_OFFERED:
+                light.addItem(LIGHT[value], value)
+            light.setCurrentIndex(light.findData(value))
 
     def set_light(index):
         mod = selected()
         if mod:
-            cfg["light"][mod.key] = list(LIGHT)[index]
+            cfg["light"][mod.key] = light.itemData(index)
             save()
 
     def show_settings():

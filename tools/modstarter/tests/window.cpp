@@ -133,7 +133,7 @@ void WindowTest::qualityPreset() {
   QCOMPARE(quality->currentIndex(),3);
   QVERIFY(bloom->isChecked());
   QCOMPARE(saved("values","sunRays").toInt(),150);
-  QCOMPARE(saved("light","*").toInt(),4);
+  QCOMPARE(saved("light","*").toInt(),3);
   bloom->click();
   QCOMPARE(quality->currentIndex(),0);
   }

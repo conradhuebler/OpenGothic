@@ -95,13 +95,15 @@ Schatten scheint schwach durch dünne Wände.
 
 ### Dunkle Höhlen und Licht durch Wände
 
-`[PATCHES] darkCaves` (*Mod-Optionen → Feuer*, „Dunkle Höhlen“, 0 bis 100 %, Standard 0) nimmt unter der Erde das Licht
+`[PATCHES] darkCaves` (*Mod-Optionen → Licht und Dunkelheit*, „Dunkle Höhlen“, 0 bis 100 %, Standard 0) nimmt unter der Erde das Licht
 von allen Seiten weg. Es stammt vom Himmel: Das indirekte Licht weiß nichts vom Fels über einer Höhle. Lampen, Feuer
 und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum verstellt ist; benannte Räume zählen nur,
 wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über
 einige Meter aus (`shader/lighting/cave_dark.glsl`, `Renderer::updateCaveDark`).
 
-Beim indirekten Licht Verfahren 4 gilt der Regler auch für geschlossene Räume (Treppenhaus im Leuchtturm): Jede
+Das Verfahren 4 wird nicht weiter gepflegt und ist nur noch über die `Gothic.ini` wählbar (siehe
+[comfort.md](comfort.md)); dort lässt der Regler in der Molerat-Höhle unter der Brücke graue Flecken (von Conrad
+am 26.12.2026 im Spiel gesehen). Beim indirekten Licht Verfahren 4 gilt der Regler auch für geschlossene Räume (Treppenhaus im Leuchtturm): Jede
 Lichtsonde merkt sich, wie viel Himmel sie sieht; wo keine welchen sieht, gibt es kein Himmelslicht, zu Türen und
 Fenstern hin weich (`shader/lighting/microrendering/`).
 
