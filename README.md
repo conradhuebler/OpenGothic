@@ -78,7 +78,7 @@ Much of it is checked in test runs only, not in long play.
   person).
 - **Meadows with grass and flowers:** the engine grows dense grass with daisies, poppies, cornflowers, buttercups and
   bellflowers on green ground, with its own view distance (`grassDensity`, `flowerDensity`, `grassDistance`; off until
-  switched on; AI-written, not tested by a person, not yet run in the game window;
+  switched on; AI-written, checked by the AI in scripted runs, not tested by a person;
   [docs/meadows.md](docs/meadows.md)).
 - **Grass gives way:** grass, ferns and bushes bend away from characters walking through them (`grassBend`, on;
   seen in scripted runs by the AI, not played by a person).

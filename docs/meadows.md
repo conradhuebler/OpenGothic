@@ -1,7 +1,7 @@
 # Wiesen mit Gras und Blumen 🤖
 
 Die Engine setzt dichtes Gras mit Blumen auf grünen Boden. Die Grasbüschel der Welt bleiben. Alles ist aus, bis man es
-einschaltet. **Noch nie im Spiel gelaufen:** gebaut und offline geprüft, siehe unten.
+einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem Menschen getestet**.
 
 ## Einstellungen (`[PATCHES]`, Menü *Mod-Optionen → Wiesen und Pflanzen*, beide Starter)
 
@@ -40,9 +40,25 @@ einschaltet. **Noch nie im Spiel gelaufen:** gebaut und offline geprüft, siehe 
   Puffer gehalten; `shader/materials/grass.vert` erzeugt die Halme und Blüten und zeichnet in den G-Buffer.
 - Puffer je Bild in Arbeit, bei 100 %: etwa 3 MB bei 40 m, 14 MB bei 100 m; bei 200 % und 100 m etwa 28 MB.
 
+## Kosten (RTX 5070 Ti, 3440x1384, 60 fps begrenzt, eine Ansicht am Weg beim ersten Hof)
+
+| Einstellung | GPU-Abschnitt `Grass` | CPU je Bild | Halmbüschel und Blumen im Bild |
+|---|---|---|---|
+| aus | entfällt | unter 0,001 ms | 0 |
+| 100 %, 40 m | 0,03-0,05 ms | 0,012 ms | 7 800 |
+| 100 %, 100 m | 0,04-0,05 ms | 0,05 ms | 8 500-12 900 |
+| 200 %, 100 m | 0,07-0,09 ms | 0,05 ms | 16 700 |
+
+Die gesamte GPU-Zeit je Bild (3,6-4,5 ms) änderte sich nicht messbar, weil sie stärker schwankt als das Gras kostet.
+Der Abschnittswert kommt von Zeitmarken innerhalb eines Zeichendurchgangs und ist eher eine Größenordnung. Nach dem
+Laden oder Umstellen dauert ein Bild einmalig 12-26 ms länger.
+
 ## Geprüft und nicht geprüft
 
-- Offline an Velaya: Draufsicht der Bewuchsregel auf echtem Mesh und Texturen; Aussehen mit einem Nachbau des
-  Vertex-Shaders in Python (nicht der Shader selbst). Shader übersetzt und mit `spirv-val` geprüft, Starter-Tests
-  bestanden.
-- **Nicht geprüft:** im Spiel überhaupt; GPU- und CPU-Kosten; TAA/FSR/DLSS; Stabilität; andere Welten; von Menschen.
+- Offline an Velaya: Draufsicht der Bewuchsregel auf echtem Mesh und Texturen.
+- Im Spiel (KI, Bilder in `~/Games/opengothic/grass-shots/`): Wiese und Wegränder bei den Höfen, Nacht, Regen,
+  Sturm, Ausweichen vor der Figur (Differenz zweier Bilder mit und ohne `grassBend`).
+- Belastung: 8 Läufe mit je zwei Neuladungen im Spiel, Umstellen von Dichte (0, 100, 200) und Sichtweite (20 bis
+  100 m) und Ortssprüngen; keine neuen Xid-Meldungen, keine Abstürze.
+- **Nicht geprüft:** von Menschen; bewegte Bildfolgen (Flimmern, Aufploppen beim Laufen); die Bewegung im Sturm;
+  Graupel; TAA, FSR, DLSS; andere Welten und Mods; Innenräume und Höhleneingänge.

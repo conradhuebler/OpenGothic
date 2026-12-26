@@ -174,26 +174,26 @@ void main() {
       t = 1.0;
       // shy of rain and night
       const float shut = clamp(max(scene.weather.x*1.5, scene.isNight*0.8), 0.0, 1.0);
-      float size  = 3.0;
+      float size  = 4.3;
       vec3  petal = vec3(0.80, 0.79, 0.72);
       vec3  heart = vec3(0.74, 0.57, 0.12);
       if(kind==1u) {        // poppy
-        size  = 4.3;
+        size  = 6.2;
         petal = vec3(0.63, 0.15, 0.08);
         heart = vec3(0.10, 0.07, 0.07);
         }
       else if(kind==2u) {   // cornflower
-        size  = 3.0;
+        size  = 4.4;
         petal = vec3(0.26, 0.33, 0.64);
         heart = vec3(0.19, 0.15, 0.37);
         }
       else if(kind==3u) {   // buttercup
-        size  = 2.3;
+        size  = 3.4;
         petal = vec3(0.78, 0.63, 0.10);
         heart = vec3(0.60, 0.43, 0.06);
         }
       else if(kind==4u) {   // bellflower
-        size  = 2.4;
+        size  = 3.5;
         petal = vec3(0.40, 0.30, 0.58);
         heart = petal*0.8;
         }

@@ -218,8 +218,8 @@ void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
           if(green<0.35f || lush<0.15f)
             continue;
           // flowers stand in clumps, few of them alone
-          const float patch = smooth(0.52f,0.72f, noise(at.x/420.f, at.y/420.f, 9));
-          if(hashF(gx,gz,salt+3) > green*(0.75f*patch+0.02f))
+          const float patch = smooth(0.48f,0.68f, noise(at.x/420.f, at.y/420.f, 9));
+          if(hashF(gx,gz,salt+3) > green*(0.9f*patch+0.04f))
             continue;
           float best = -1;
           for(int k=0; k<Species; ++k) {
@@ -252,7 +252,7 @@ void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
         const float r      = hashF(gx,gz,salt+6);
         float       height = (13.f+19.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*green);
         if(isFlower)
-          height = (16.f+18.f*lush)*(0.85f+0.3f*r);
+          height = (24.f+20.f*lush)*(0.85f+0.3f*r);
 
         Clump cl;
         cl.x     = at.x;
