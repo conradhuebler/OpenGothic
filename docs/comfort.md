@@ -537,3 +537,13 @@ Geister tragen keine Fackeln mehr, und der Friedensradius gilt nicht für Kämpf
 **Nicht getestet.**
 
 Rundumschläge treffen keine Geister mehr, außer sie greifen den Helden an. **Nicht getestet.**
+
+## Keine Bäume und Felsen mehr hochlaufen 🤖
+
+Der Held kam Baumstämme und Felsblöcke hinauf, vor allem rückwärts. Die Hanggrenze galt nur für die Landschaft: der
+Bodenstrahl liefert für aufgestellte Objekte keine Flächennormale, also wurde jeder Schritt unter der Stufenhöhe
+(60 cm) angenommen, egal wie steil. Jetzt bleibt der Held stehen, wenn der Boden auf einem Objekt steiler ansteigt als
+50° (die Grenze des Skripts) und 20 cm weiter noch immer steil ansteigt. Treppen bleiben begehbar, weil hinter der
+Kante die flache Stufe kommt. Das gilt nur für den Helden und in alle Richtungen. Auch auf Fässer, Kisten, Grabsteine
+und Baumstümpfe kommt man so nicht mehr zu Fuß, nur noch mit Sprung oder Klettern. Geprüft in einem Testprogramm mit
+der Welt von Velaya, **nicht von einem Menschen getestet**.

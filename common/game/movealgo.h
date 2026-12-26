@@ -144,6 +144,7 @@ class MoveAlgo final {
     void    onGravityFailed(const DynamicWorld::CollisionTest& info, uint64_t dt);
 
     float   stepHeight()  const;
+    bool    isSteepObject(const Tempest::Vec3& pos, const Tempest::Vec3& dp) const;
     bool    hasHeadroom(const Tempest::Vec3& pos, float lift) const;
     float   slideAngle()  const;
     float   slideAngle2() const;
