@@ -143,6 +143,8 @@ const std::vector<Page>& ModOptions::pages() {
       {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
                           {0,5,8,10,15,20,30,50}, " m"},
+      {"darkSight",       P, Kind::Range,  "Hiding in the dark", "Enemies and witnesses see less far into the dark; 0 as in the game.",
+                          {0,25,50,75,100}, " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},

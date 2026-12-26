@@ -119,7 +119,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkCaves": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -128,7 +128,7 @@ GROUPS = {
     "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
-    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "generatedMap", "pathShortcuts", "skipUnseenWalk"],
+    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "generatedMap", "pathShortcuts", "skipUnseenWalk", "darkSight"],
     "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
                              "moveLean", "lookAtPeople"],
     "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],
@@ -582,6 +582,7 @@ def window(cfg):
         show_preset()
 
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
+             "darkSight": ("Verstecken im Dunkeln (0: wie im Spiel):", 0, 100, 25, " %"),
              "grassDensity": ("Gras und Brennnesseln (0: aus):", 0, 200, 25, " %"),
              "flowerDensity": ("Blumen und Johanniskraut (0: aus):", 0, 200, 25, " %"),
              "grassDistance": ("Sichtweite von Gras und Blumen:", 20, 100, 10, " m"),

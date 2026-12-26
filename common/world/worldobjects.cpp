@@ -1287,6 +1287,10 @@ void WorldObjects::passivePerceptionProcess(PerceptionMsg& msg, Npc& npc, Npc& p
     //return;
     }
 
+  // [PATCHES] darkSight: a thief in the dark is not witnessed
+  if((msg.what==PERC_ASSESSTHEFT || msg.what==PERC_ASSESSUSEMOB) && msg.other->isPlayer() && !npc.visibleInDark(*msg.other))
+    return;
+
   if(msg.item!=size_t(-1) && msg.other!=nullptr)
     owner.script().setInstanceItem(*msg.other,msg.item);
   npc.perceptionProcess(*msg.other,msg.victim,distance,PercType(msg.what));

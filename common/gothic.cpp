@@ -381,6 +381,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "moveLean",        1);
   defaults->set("PATCHES", "lookAtPeople",    1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
+  // NPCs and monsters see less far into the dark, percent of the full effect; 0 as in the game
+  defaults->set("PATCHES", "darkSight",        0);
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "darkCaves",       0);
   defaults->set("PATCHES", "nightBrightness", 100);

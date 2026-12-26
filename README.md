@@ -42,6 +42,9 @@ Much of it is checked in test runs only, not in long play.
 - **Switches held by a mod:** `[OPENGOTHIC_FORCE]` in the ini of a mod, or `OG_Force` from its scripts, sets
   `[PATCHES]` keys while it runs, without touching the player's settings (AI-written, offline test only, not tested by a
   person, [docs/mod-force.md](docs/mod-force.md)).
+- **Hiding in the dark:** enemies and witnesses see less far into the dark, by sun, moon, clouds, roofs, caves, lamps,
+  fires and torches; sneaking adds to it (`darkSight`, off; AI-written, offline test only, never seen in the game, not
+  tested by a person, [docs/comfort.md](docs/comfort.md#verstecken-im-dunkeln-darksight-aus)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   A Python version with the same files is in `scripts/modstarter.py`.

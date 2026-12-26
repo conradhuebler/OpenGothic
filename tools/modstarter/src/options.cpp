@@ -139,6 +139,7 @@ const QVector<Default>& Options::values() {
     {"npcTorchShadowRadius", 15      },
     {"npcTorchLightDistance", 8      },
     {"heatHaze",             100     },
+    {"darkSight",            0       },
     {"darkCaves",            0       },
     {"realFire",             0       },
     {"realWindowsMode",      0       },
@@ -229,6 +230,7 @@ const QVector<Page>& Options::pages() {
         {"pathShortcuts",  Kind::Switch, T("Ecken abkürzen"), T("Figuren lassen eine Ecke ihres Weges aus, wenn der gerade Weg dorthin frei ist.")},
         {"skipUnseenWalk", Kind::Switch, T("Ungesehene Wege abkürzen"), T("Wen man nicht sieht, der wird auf seinem Weg ein Stück vorgerückt.")},
         {"npcPeaceRadius",  Kind::Range,  T("Friedensradius"), T("Leute lassen fernere Tiere in Ruhe, die niemanden angreifen; 0 wie im Spiel."), nullptr, {0,5,8,10,15,20,30,50}, T(" m")},
+        {"darkSight",       Kind::Range,  T("Verstecken im Dunkeln"), T("Gegner und Zeugen sehen im Dunkeln weniger weit; 0 wie im Spiel."), nullptr, {0,25,50,75,100}, T(" %")},
         }},
       }},
     {"play", T("Spiel"), T("Bewegung, Figuren und Kampf."), {

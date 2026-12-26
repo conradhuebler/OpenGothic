@@ -594,6 +594,16 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
 <context>
     <name>Options</name>
     <message>
+        <location filename="../src/options.cpp" line="233"/>
+        <source>Gegner und Zeugen sehen im Dunkeln weniger weit; 0 wie im Spiel.</source>
+        <translation>Enemies and witnesses see less far into the dark; 0 as in the game.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="233"/>
+        <source>Verstecken im Dunkeln</source>
+        <translation>Hiding in the dark</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="83"/>
         <source>Anzeige</source>
         <translation type="unfinished"></translation>

@@ -144,6 +144,8 @@ class World final {
     std::string_view     roomAt(const Tempest::Vec3& arr);
     // How much of the wind of the weather reaches a place: 0 in rooms, caves and under roofs, 1 under the open sky
     float                windExposure(const Tempest::Vec3& at);
+    // Light on a place, 0 none to 1 as by day: sky, lamps, fires, torches (world/lightestimate.cpp)
+    float                lightAt(const Tempest::Vec3& at);
     // Whether snow of the level lies within reach of a place
     bool                 snowNear(const Tempest::Vec3& at, float reach) const;
     // The highest surface over each place, null for a level without one

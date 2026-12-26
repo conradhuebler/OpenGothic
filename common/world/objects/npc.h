@@ -7,6 +7,7 @@
 #include "game/gametime.h"
 #include "game/movealgo.h"
 #include "game/inventory.h"
+#include "game/visibility.h"
 #include "game/fightalgo.h"
 #include "game/gamescript.h"
 #include "physics/dynamicworld.h"
@@ -497,6 +498,12 @@ class Npc final {
     bool      canRayHitPoint(const Tempest::Vec3 self, const Tempest::Vec3 pos, float angOverride, float extRange=0.f) const;
 
     auto      canSenseNpc(const Npc& oth, bool freeLos, float extRange=0.f) const -> SensesBit;
+    // [PATCHES] darkSight, for noticing enemies and thieves only: canSenseNpc without sight where the dark hides
+    auto      canDetectNpc(const Npc& oth, bool freeLos) const -> SensesBit;
+    bool      visibleInDark(const Npc& oth) const;
+    // the light on this character, looked up a few times a second
+    float     lightExposure() const;
+    auto      eyes() const -> Visibility::Eyes;
     auto      canSenseNpc(const Tempest::Vec3 pos, bool freeLos, bool isNoisy, float extRange=0.f) const -> SensesBit;
 
     void      setTarget(Npc* t);
@@ -795,6 +802,8 @@ class Npc final {
     Npc*                           currentLookAtNpc=nullptr;
     Npc*                           currentTarget  =nullptr;
     Npc*                           nearestEnemy   =nullptr;
+    mutable float                  exposure       =1.f;
+    mutable uint64_t               exposureAt     =0;
     AiOuputPipe*                   outputPipe     =nullptr;
 
     Tempest::Vec3                  moveMobCacheKey={};

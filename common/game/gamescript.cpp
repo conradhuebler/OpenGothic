@@ -3309,7 +3309,7 @@ bool GameScript::npc_getnexttarget(std::shared_ptr<zenkit::INpc> npcRef) {
     dist*=dist;
 
     world().detectNpc(npc->position(),float(npc->handle().senses_range),[&,npc](Npc& oth){
-      if(&oth!=npc && !oth.isDown() && oth.isEnemy(*npc) && npc->canSenseNpc(oth,true)!=SensesBit::SENSE_NONE && !npc->leavesInPeace(oth)){
+      if(&oth!=npc && !oth.isDown() && oth.isEnemy(*npc) && npc->canDetectNpc(oth,true)!=SensesBit::SENSE_NONE && !npc->leavesInPeace(oth)){
         float qd = oth.qDistTo(*npc);
         if(qd<dist){
           dist=qd;
