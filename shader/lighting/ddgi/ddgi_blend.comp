@@ -69,7 +69,12 @@ void main() {
   const vec4  old = imageLoad(atlas, at);
   vec4 val = sum.w>0 ? vec4(sum.rgb/sum.w, 1) : old;
 #if defined(IRRADIANCE)
-  const float hysteresis = (isNew || push.reset!=0) ? 0.0 : 0.97;
+  // a slow blend hides the noise of the few rays, but a light that is gone or has moved stayed in the probes for
+  // many seconds. Where the light changed by much, the old one counts less
+  const float lumNew = dot(val.rgb, vec3(0.2125, 0.7154, 0.0721));
+  const float lumOld = dot(old.rgb, vec3(0.2125, 0.7154, 0.0721));
+  const float change = abs(lumNew-lumOld)/max(max(lumNew,lumOld), 1e-6);
+  const float hysteresis = (isNew || push.reset!=0) ? 0.0 : mix(0.97, 0.7, smoothstep(0.2, 0.6, change));
 #else
   const float hysteresis = (isNew || push.reset!=0) ? 0.0 : 0.95;
 #endif
