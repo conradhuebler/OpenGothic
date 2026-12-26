@@ -19,7 +19,7 @@ solange dieser aus ist.
 | Spielen | *Feuer* | echtes Feuer, Helligkeit der Flammen, Feuer nur bei Leuten, Hitzeflimmern |
 | Spielen | *Fackeln bei Nacht* | wer nachts eine Fackel trägt, wann, mit Schatten bis wie weit |
 | Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen |
-| Bild und Welt | *Licht und Dunkelheit* | Nachthelligkeit, Mindesthelligkeit, Mond, indirektes Licht, Tageslänge, Dämmerung |
+| Bild und Welt | *Licht und Dunkelheit* | Nachthelligkeit, Mindesthelligkeit, dunkle Höhlen, Mond, indirektes Licht, Tageslänge, Dämmerung |
 | Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
 | Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
 | Bild und Welt | *Himmel* | Wolken (mit *Verdeckte Wolken sparen*), Dunst, Nebel, Sonnenstrahlen |
@@ -31,9 +31,13 @@ solange dieser aus ist.
 - 🤖 Seit dem 26.12.2026 steht alles, was ohne Lampe hell oder dunkel macht, auf *Licht und Dunkelheit*: dazu kamen
   „Indirektes Licht“ (vorher *Bild*), „Tageslänge“ und „Dauer der Dämmerung“ (vorher *Himmel*). Die Fackeln der Leute
   haben die eigene Seite *Fackeln bei Nacht*. Kein Schlüssel der `Gothic.ini` wurde umbenannt, kein Wert geändert.
-- 🤖 „Indirektes Licht“ nennt die Verfahren: 1 Strahlsonden, 2 Surfel, 3 Sondengitter (alle drei brauchen
-  Raytracing), 4 Bildsonden (ohne Raytracing, das Verfahren der Qualitätsstufe „hoch“). Die Zahl ist der Wert von
-  `[ENGINE] giMethod`.
+- 🤖 „Indirektes Licht“ bietet *Aus* und *Sondengitter* (`[ENGINE] giMethod=3`, braucht Raytracing). Conrad hat am
+  26.12.2026 im Spiel gesehen, dass nur dieses Verfahren die Molerat-Höhle unter der Brücke richtig dunkel lässt; es ist
+  das Verfahren, das gepflegt wird, und das der Qualitätsstufe „hoch“. Die anderen (1 Strahlsonden, 2 Surfel,
+  4 Bildsonden) bleiben über die `Gothic.ini` und `-gi` erreichbar. Wer eines davon eingestellt hat, behält es: Es steht
+  als weiterer Eintrag in der Auswahl, bis etwas anderes gewählt wird. Die Starter halten es genauso.
+- 🤖 „Dunkle Höhlen“ (`darkCaves`) steht auf *Licht und Dunkelheit*, nicht mehr bei den Feuern. Der Regler wirkt ohne
+  indirektes Licht und mit jedem Verfahren, auch mit dem Sondengitter.
 - 🤖 Beim Start nennt das Log Einträge aus `[PATCHES]`, die nichts mehr liest (`flameReach`, `npcTorchRadius`,
   `rainNow`), mit dem Nachfolger. Die Einträge bleiben in der Datei stehen.
 - 🤖 „RT shadows“ im Grafikmenü wirkt nur mit Schattenkarten. Mit den Software-Raytracing-Schatten, die eine Karte mit
@@ -50,7 +54,7 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 |---|---|---|---|
 | `drawDistance` | 100 | 300 | 500 |
 | `clouds3d` | 0 | 0 | 1 |
-| `giMethod` | 0 | 0 | 4 |
+| `giMethod` | 0 | 0 | 3 |
 | `zCloudShadowScale` (SSAO) | 0 | 1 | 1 |
 | `bloom`, `sharpen`, `normalMaps`, `bumpMapping` | aus | an | an |
 | `sunRays`, `lowClouds`, `groundFog`, `steam`, `heatHaze`, `stainedGlass` | aus | an | an |

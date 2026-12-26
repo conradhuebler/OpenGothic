@@ -185,7 +185,7 @@ void main() {
 
   vec3 luminance  = vec3(0);
   luminance += colorSum.rgb;
-  luminance += (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
+  luminance += ambientNight(norm);
 
   vec3 color = linear;
   color *= luminance;

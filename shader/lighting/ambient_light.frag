@@ -83,7 +83,7 @@ vec3 luminance(ivec2 fragCoord, vec3 norm) {
   vec3 ret  = vec3(0);
   ret += ambient*room;
   ret += indirect*0.8;
-  ret += (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert * room;
+  ret += ambientNight(norm) * room;
   return ret;
 #endif
   }
@@ -109,7 +109,7 @@ void main() {
 #endif
   color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
-  color += linear*ao*(norm.y*0.25+0.75)*scene.minBrightness;
+  color += ambientLeast(linear, norm, ao);
 
   color = caveDarken(color, linear, norm, ao);
 

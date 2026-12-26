@@ -32,7 +32,7 @@ static const struct { const char* section; const char* key; int value[3]; bool s
   {"PATCHES", "lowClouds",            {0,    100,    100}, true},
   {"PATCHES", "groundFog",            {0,    100,    100}, true},
   {"PATCHES", "steam",                {0,    100,    100}, true},
-  {"ENGINE",  "giMethod",             {0,    0,      4  }},
+  {"ENGINE",  "giMethod",             {0,    0,      3  }},
   {"ENGINE",  "zCloudShadowScale",    {0,    1,      1  }}, // SSAO, in the graphics menu of the game
   {"PATCHES", "bloom",                {0,    1,      1  }},
   {"PATCHES", "sharpen",              {0,    1,      1  }},
@@ -161,7 +161,6 @@ const std::vector<Page>& ModOptions::pages() {
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
       {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
-      {"darkCaves",       P, Kind::Range,  "Dark caves and rooms",        "Caves and closed rooms get no light from the sky, only what is there; 0 leaves them as they are.", percent, " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
       {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},
@@ -177,10 +176,12 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and darkness", "Nights, moonlight, indirect light and the length of the day.", {
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night; 200 % is half of what the game has, less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
+      {"darkCaves",       P, Kind::Range,  "Dark caves",        "Underground the light from all around goes, lamps and fires stay; 0 leaves it as it is.", percent, " %"},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
-      {"giMethod",        E, Kind::Choice, "Indirect light",    "Light of the sky by place; 1 to 3 need ray tracing. Default: GI in the graphics menu.", {-1,0,1,2,3,4}, "",
-       "Default|Off|1 Traced probes|2 Surfels|3 Probe grid|4 Screen probes"},
+      // the probe grid is the method that is kept up; the others are left to Gothic.ini and -gi, see giOther
+      {"giMethod",        E, Kind::Choice, "Indirect light",    "Light of the sky by place, needs ray tracing. Other methods only by Gothic.ini.", {0,3}, "",
+       "Off|Probe grid"},
       {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       {"duskLength",      P, Kind::Range,  "Length of dusk and dawn", "How long the sky takes to get dark and light; 100 % is the game.", steps(100,300,25), " %"},
       }},
@@ -297,6 +298,18 @@ bool ModOptions::isMenu(std::string_view menu) {
   return menu==MenuName || find(menu)!=nullptr;
   }
 
+// The methods of indirect light the menu does not offer. One of them that is set stays listed until another is
+// picked, so that opening the menu switches nobody
+static const char* giOther(int method) {
+  switch(method) {
+    case -1: return "Default";
+    case 1:  return "1 Traced probes";
+    case 2:  return "2 Surfels";
+    case 4:  return "4 Screen probes";
+    }
+  return nullptr;
+  }
+
 static int readColor(const Option& opt) {
   const auto hex = Gothic::settingsGetS(opt.section,opt.key);
   int        rgb = 0;
@@ -325,6 +338,14 @@ State ModOptions::read(const Option& opt) {
       ret.values = opt.values;
       ret.text   = UiText::tr(opt.names);
       value      = std::clamp(Gothic::settingsGetI(opt.section,opt.key),opt.values.front(),opt.values.back());
+      if(std::string_view(opt.key)=="giMethod") {
+        value = std::clamp(Gothic::settingsGetI(opt.section,opt.key),-1,int(GiMethod::Count)-1);
+        if(auto name = giOther(value)) {
+          ret.values.push_back(value);
+          ret.text += "|";
+          ret.text += UiText::tr(name);
+          }
+        }
       break;
     case Kind::Preset: {
       // custom is only listed while no preset matches

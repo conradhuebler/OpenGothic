@@ -131,7 +131,7 @@ def main(binary):
     assert b"autosaveMinutes=20" in files_b["work/na/Gothic.ini"]
     levels = [out.strip() for command, _, out in text_b if command == "preset"]
     assert levels == ["low", "low", "high", "high", "medium", "medium", "custom", "high"], levels
-    assert b"sunRays=150" in files_b["work/na/Gothic.ini"] and b"giMethod=4" in files_b["work/na/Gothic.ini"]
+    assert b"sunRays=150" in files_b["work/na/Gothic.ini"] and b"giMethod=3" in files_b["work/na/Gothic.ini"]
     assert files_b["work/ren/arguments.txt"].decode().split("-overlay\n")[-2:] == \
         ["<root>/mods/538\n", "<root>/mods/mods/538\n-game:Ren.INI\n"]
     assert files_b["work/na/arguments.txt"].decode().count("mods/600") == 1

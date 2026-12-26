@@ -4,6 +4,8 @@
 // [PATCHES] darkCaves: takes away the light from all around underground. It comes from the sky: the probes of the
 // indirect light know nothing of the rock over a cave. Lamps, fires and torches are drawn by other passes.
 // For the fragment shaders of that light, after scene.glsl, common.glsl and tonemapping.glsl
+#include "lighting/ambient.glsl"
+
 layout(binding = 10) uniform sampler2D caveRoof;  // RoofMap: the highest surface of the level over each place
 layout(binding = 11) uniform texture2D caveDepth;
 
@@ -33,7 +35,7 @@ vec3 caveDarken(vec3 color, vec3 albedo, vec3 norm, float ao) {
   cover /= 9.0;
 
   const float keep = 1.0 - scene.caveDark*cover;
-  const vec3  least = albedo*ao*(norm.y*0.25+0.75)*scene.minBrightness;
+  const vec3  least = ambientLeast(albedo, norm, ao);
   return color*keep + least*(1.0-keep);
   }
 

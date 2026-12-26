@@ -13,6 +13,7 @@
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
   };
+#include "lighting/ambient.glsl"
 layout(binding = 1, std430) readonly buffer Panes {
   WindowPane pane[];
   };
@@ -153,8 +154,8 @@ bool isBlocked(vec3 pos, vec3 dir, float len) {
 
 // A surface behind a window, lit as the ambient and lamp passes light what is seen directly
 vec3 litSurface(const WindowPane p, vec3 pos, vec3 nr, vec3 albedo) {
-  vec3 ambient = scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert;
-  vec3 ret     = ambient*scene.exposure*scene.ambientScale + vec3((nr.y*0.25+0.75)*scene.minBrightness);
+  vec3 ambient = ambientLight(nr, skyIrradiance(nr));
+  vec3 ret     = ambient*scene.exposure*scene.ambientScale + ambientLeast(vec3(1), nr, 1.0);
   // there is no light bounced off walls in this engine; a room somebody has lit is warm at night, as the made up one is
   if(int(p.center.w)==WinStreet) {
     const float night = 1.0 - smoothstep(-0.04, 0.16, scene.sunDir.y);

@@ -527,13 +527,9 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
   // under his eyes. Far ones only give light, the near ones cast shadows
   const float radius = Gothic::settingsGetI("PATCHES","npcTorches")!=0 ? 20000.f : 0.f;
   const float exact  = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchShadowRadius"),0,100))*100.f;
-  const int   hours  = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
   const auto  time   = owner.time().timeInDay().toInt();
-  const auto  noon   = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
-  // the sky is light well before the sun is up: the torches are put away that much earlier, lit when it sets
-  const auto  early  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
-  const auto  late   = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDusk"),0,240)).toInt();
-  const bool  night  = time<noon-half-early || time>=noon+half+late; // the sun as in sky.cpp
+  const auto  noon   = gtime(13,0).toInt();
+  const bool  night  = owner.isLampNight();
 
   // [PATCHES] npcTorchLightDistance, meters: nobody needs a torch this close to a burning light that stays in its
   // place; up to two and a half times as far it is a toss of the coin, the same for a person the whole night

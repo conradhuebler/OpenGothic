@@ -57,7 +57,7 @@ void main() {
   const float z    = texelFetch(depth, fragCoord, 0).x;
 
   vec3 luminance = resolveHalf(fragCoord, linearDepth(z, scene.clipInfo));
-  luminance += (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
+  luminance += ambientNight(norm);
 
   vec3 color = textureAlbedo(diff);
   color *= luminance;
@@ -65,7 +65,7 @@ void main() {
   color *= scene.exposure;
   color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
-  color += textureAlbedo(diff)*textureLod(ssao, uv, 0).r*(norm.y*0.25+0.75)*scene.minBrightness;
+  color += ambientLeast(textureAlbedo(diff), norm, textureLod(ssao, uv, 0).r);
   color = caveDarken(color, textureAlbedo(diff), norm, textureLod(ssao, uv, 0).r);
   outColor = vec4(color, 1);
   }

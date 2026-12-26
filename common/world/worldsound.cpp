@@ -393,12 +393,7 @@ void WorldSound::tick(Npc& player) {
   game.updateListenerPos(cx);
 
   // birds are up with the first light and quiet once the dusk is over, as the lights of the night are
-  const int   hours = std::clamp(Gothic::settingsGetI("PATCHES","dayLength"),8,16);
-  const auto  clock = owner.time().timeInDay().toInt();
-  const auto  noon  = gtime(13,0).toInt(), half = gtime(hours,0).toInt()/2;
-  const auto  dawn  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDawn"),0,240)).toInt();
-  const auto  dusk  = gtime(0,std::clamp(Gothic::settingsGetI("PATCHES","npcTorchDusk"),0,240)).toInt();
-  const bool  night = clock<noon-half-dawn || clock>=noon+half+dusk;
+  const bool  night = owner.isLampNight();
 
   for(auto& i:worldEff) {
     if(!i.current.isEmpty())
