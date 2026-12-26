@@ -1157,6 +1157,18 @@ void MainWindow::mouseWheelEvent(MouseEvent &event) {
     camera->changeZoom(event.delta);
   }
 
+// [PATCHES] sprintLeftShift: sprinting on the left shift key, and what the game has there, walking, on the right one.
+// For the game only, menus and text see the keys as they are
+static void swapShifts(KeyEvent& e) {
+  if(Gothic::settingsGetI("PATCHES","sprint")==0 || Gothic::settingsGetI("PATCHES","sprintLeftShift")==0)
+    return;
+  auto& key = const_cast<Event::KeyType&>(e.key); // the event is ours, the field is only closed to widgets
+  if(key==Event::K_LShift)
+    key = Event::K_RShift;
+  else if(key==Event::K_RShift)
+    key = Event::K_LShift;
+  }
+
 void MainWindow::keyDownEvent(KeyEvent &event) {
   onDesktopInput();
   if(!dialogs.wantsText())
@@ -1221,6 +1233,7 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
     }
   uiKeyUp=nullptr;
 
+  swapShifts(event);
   auto act     = keycodec.tr(event);
   auto mapping = keycodec.mapping(event);
 #if defined(__ANDROID__)
@@ -1304,7 +1317,7 @@ void MainWindow::keyRepeatEvent(KeyEvent& event) {
 
 void MainWindow::keyUpEvent(KeyEvent &event) {
   dmaKeyUp(KeyCodec::keyToScanCode(event.key));
-  if(event.key==Event::K_RShift)
+  if(event.key==(Gothic::settingsGetI("PATCHES","sprintLeftShift")!=0 ? Event::K_LShift : Event::K_RShift))
     player.setSprint(false);
   if(uiKeyUp==&video){
     video.keyUpEvent(event);
@@ -1337,6 +1350,7 @@ void MainWindow::keyUpEvent(KeyEvent &event) {
     }
 
 
+  swapShifts(event);
   auto act     = keycodec.tr(event);
   auto mapping = keycodec.mapping(event);
 #if defined(__ANDROID__)

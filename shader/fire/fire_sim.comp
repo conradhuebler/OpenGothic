@@ -11,6 +11,9 @@
 //   DIVERGE, JACOBI, PROJECT  make the flow free of sources, as Stam does, with an open border
 // Velocities are cm per second against the ground. The grid moves with its flame: `shift` is how far, so that the gas
 // stays behind a flame that is carried, and the air that is not in the grid moves with the wind.
+// Next to its heat the gas carries how far the flow has moved it sideways since it left the fuel, seen from the foot
+// of the flame. fire.frag draws the flame of flame.glsl that far aside: the flow bends, stirs and trails the flame,
+// its tongues and wisps are finer than the cells of this grid could ever hold.
 
 #include "fire/fire.glsl"
 
@@ -23,6 +26,7 @@ layout(push_constant, std140) uniform Push {
   vec4 gas;      // x: buoyancy, y: cooling per second, z: speed of the gas at the source, w: time
   vec4 shape;    // x: 1 to start anew, y: strength of the eddies given back, z: how patchy the gas cools,
                  // w: a fire burns in separate spots above this value of the noise, 0 for one source that flickers
+  vec4 shape2;   // x: the farthest the gas is drawn from its place, cm, y: how hard the source pushes the gas about
   } push;
 
 #if defined(ADVECT)
@@ -64,16 +68,20 @@ void main() {
   const float cell = push.windCell.w;
 
 #if defined(ADVECT)
-  vec3  vel  = push.windCell.xyz;
-  float heat = 0.0;
+  vec3  vel   = push.windCell.xyz;
+  float heat  = 0.0;
+  vec2  drift = vec2(0.0);
   if(push.shape.x==0.0) {
     const vec3 pos  = vec3(at) + 0.5 + push.shiftDt.xyz; // where this cell was before the box moved
     const vec3 here = all(greaterThan(pos, vec3(0.0))) && all(lessThan(pos, vec3(FireGrid))) ?
                       textureLod(velocityIn, pos/vec3(FireGrid), 0.0).xyz : push.windCell.xyz;
     const vec3 back = pos - here*(dt/cell);
     if(all(greaterThan(back, vec3(0.0))) && all(lessThan(back, vec3(FireGrid)))) {
-      vel  = textureLod(velocityIn, back/vec3(FireGrid), 0.0).xyz;
-      heat = textureLod(heatIn,     back/vec3(FireGrid), 0.0).r;
+      vel   = textureLod(velocityIn, back/vec3(FireGrid), 0.0).xyz;
+      const vec4 gas = textureLod(heatIn, back/vec3(FireGrid), 0.0);
+      heat  = gas.r;
+      // moved by the flow, and the other way by the flame that walks off
+      drift = gas.yz + here.xz*dt - push.shiftDt.xz*cell;
       }
     }
   // cooled unevenly, by the cold air that the flame draws in: that tears it into tongues
@@ -100,11 +108,24 @@ void main() {
       burn = clamp(4.0*n.r - 1.5 + 0.5*k.r, 0.0, 1.0);
       }
     heat  = max(heat, m*burn*1.1);
+    drift *= 1.0 - m;
     vel.y = mix(vel.y, push.gas.z, m*0.5);
-    vel.xz += (vec2(n.g, n.b) - 0.5)*(2.6*push.gas.z*m*min(dt*30.0, 1.0));
+    vel.xz += (vec2(n.g, n.b) - 0.5)*(push.shape2.y*push.gas.z*m*min(dt*30.0, 1.0));
     }
+  // air that was never part of the flame forgets
+  drift *= exp(-dt*5.0*(1.0 - smoothstep(0.0, 0.12, heat)));
+  const float far = length(drift);
+  if(far>push.shape2.x)
+    drift *= push.shape2.x/far;
+  // a number that is none would spread over the grid with the flow
+  if(isnan(heat) || isinf(heat))
+    heat = 0.0;
+  if(any(isnan(drift)) || any(isinf(drift)))
+    drift = vec2(0.0);
+  if(any(isnan(vel)) || any(isinf(vel)))
+    vel = push.windCell.xyz;
   imageStore(velocityOut, at, vec4(vel, 0.0));
-  imageStore(heatOut,     at, vec4(heat));
+  imageStore(heatOut,     at, vec4(heat, drift, 0.0));
 
 #elif defined(CURL)
   const vec3 xm = texelFetch(velocityIn, inside(at - ivec3(1,0,0)), 0).xyz;

@@ -107,6 +107,9 @@ void Sky::updateLight(const gtime gameTime) {
   const int64_t midnight     = gtime(1,0,0).toInt();
   const float   shadowLength = 0.56f;
 
+  // [PATCHES] duskLength in percent: dawn and dusk take that much longer than the game lets them
+  const float dusk = float(std::clamp(Gothic::settingsGetI("PATCHES","duskLength"),100,300))*0.01f;
+
   float pulse = 0.f;
   if(rise<=now && now<meridian){
     pulse =  0.f + float(now-rise)/float(meridian-rise);
@@ -116,10 +119,10 @@ void Sky::updateLight(const gtime gameTime) {
     }
   else if(set<=now){
     // the sun leaves the horizon as slowly as it came to it, the dusk lasts
-    pulse = -std::pow(float(now-set)/float(midnight-set), 1.7f);
+    pulse = -std::pow(float(now-set)/(float(midnight-set)*dusk), 1.7f);
     }
   else if(now<rise){
-    pulse = -1.f + (float(now)/float(rise));
+    pulse = -(1.f - float(now)/float(rise))/dusk;
     }
 
   /**
@@ -204,8 +207,8 @@ void Sky::updateLight(const gtime gameTime) {
   // light it replaces is dark. Without moonlight the direction stays that of the sun, and nothing is drawn or traced
   moonClr = Vec3();
   if(Gothic::settingsGetI("PATCHES","moonPhases")!=0) {
-    // 200 % is what the user found the brightest a moon should be, and was the 100 % of before
-    const float percent = float(std::clamp(Gothic::settingsGetI("PATCHES","moonLight"),0,200))*0.005f;
+    // the user likes dark nights: halved twice, 200 % is half of what 100 % was at the start
+    const float percent = float(std::clamp(Gothic::settingsGetI("PATCHES","moonLight"),0,200))*0.0025f;
     const float share   = 0.5f - 0.5f*std::cos(2.f*float(M_PI)*phase);
     const float fade    = smoothstep(0.f, 0.1f, -sun.dir().y) * smoothstep(0.02f, 0.2f, moonDir.y);
     // a moon of partial phase gives much less than its lit share: the ground of the moon throws the light back towards

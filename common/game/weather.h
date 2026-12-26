@@ -131,8 +131,8 @@ class Weather final {
     void  soakFromDay(gtime time);
     float swell(gtime time) const;
     void  setupSettings();
-    void  tickSound(GameSession& game);
-    void  tickWindSound(GameSession& game);
+    void  tickSound(GameSession& game, float sec);
+    void  tickWindSound(GameSession& game, float sec);
     void  tickLightning(uint64_t dt, bool overhead);
     void  lowFogOf(gtime time, bool dry);
 
@@ -181,6 +181,8 @@ class Weather final {
     std::minstd_rand     rnd;
     Tempest::SoundEffect rainSound;
     Tempest::SoundEffect windSound;
+    float                windVolume = 0; // as heard now, following what the weather asks for
+    float                rainVolume = 0;
     bool                 windSoundMissing = false;
     bool                 fogNow      = false; // fog started from the menu
     float                fogStrength = 1;

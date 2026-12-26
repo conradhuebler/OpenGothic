@@ -607,6 +607,71 @@ static bool hasBodyMarker(World& world, const Inventory& inv) {
   return coin!=size_t(-1) && inv.itemCount(coin)>0;
   }
 
+// Puts the character on a way point. A fall ends here: the speed it has gathered would take him through the floor of
+// the new place in one step
+void Npc::placeAt(const Tempest::Vec3& pos) {
+  setPosition(pos);
+  stopFall();
+  }
+
+void Npc::stopFall() {
+  if(mvAlgo.stopFall() && !isDead())
+    visual.stopAnim(*this,"");
+  }
+
+// Who has dropped this far will not land anywhere: he fell out of the world. There he stays alive, talks and is heard,
+// but is not seen (Velaya's Irrer, many kilometers deep)
+void Npc::rescueFromVoid() {
+  if(isPlayer() || isDead() || mvAlgo.fallHeight()<FallOutOfWorld)
+    return;
+  const WayPoint* at = currentTaPoint();
+  if(at==nullptr)
+    at = currentFp!=nullptr ? currentFp : owner.findWayPoint(Vec3(x,0,z));
+  if(at==nullptr)
+    return;
+  Log::i("[",displayName().data(),"] fell out of the world at ",x," ",y," ",z,", he is put back to ",at->name);
+  placeAt(at->position());
+  setDirection(at->direction());
+  clearGoTo();
+  wayPath.clear();
+  }
+
+// Cheap test for a character that ought to be on screen but cannot be drawn where he is; nullptr if nothing is wrong
+const char* Npc::drawTrouble() const {
+  if(visual.visualSkeleton()==nullptr)
+    return nullptr;
+  if(visual.bodyMissing())
+    return "no body mesh";
+  const auto& m  = visual.transform();
+  const Vec3  at = {m.at(3,0), m.at(3,1), m.at(3,2)};
+  if(!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z))
+    return "transform is not a number";
+  if((at-position()).quadLength()>300.f*300.f)
+    return "model is drawn away from the character";
+  if(visual.pose().boneCount()>0) {
+    const auto& b = visual.pose().bone(0);
+    const Vec3  d = Vec3{b.at(3,0), b.at(3,1), b.at(3,2)} - position();
+    if(!(d.quadLength()<1000.f*1000.f))
+      return "bones are away from the character";
+    }
+  return nullptr;
+  }
+
+// Writes it down once, when it lasted two looks: the evidence for a character that was not seen
+void Npc::logDrawTrouble() {
+  const char* t = drawTrouble();
+  if(t==nullptr) {
+    if(drawTroubleCount<2)
+      drawTroubleCount = 0;
+    return;
+    }
+  if(drawTroubleCount>=2 || ++drawTroubleCount<2)
+    return;
+  const auto& m = visual.transform();
+  Log::i("[",displayName().data(),"] near and in view but not drawn: ",t," (at ",x," ",y," ",z,", model at ",
+         m.at(3,0)," ",m.at(3,1)," ",m.at(3,2),", policy ",int(aiPolicy),", torch ",isUsingTorch(),")");
+  }
+
 bool Npc::resetPositionToTA(bool timeSkip) {
   const bool g2       = owner.version().game==2;
   const bool isDragon = (g2 && guild()==GIL_DRAGON);
@@ -646,7 +711,7 @@ bool Npc::resetPositionToTA(bool timeSkip) {
     if(p!=nullptr)
       at = p;
     }
-  setPosition (at->position() );
+  placeAt     (at->position() );
   setDirection(at->direction());
   owner.script().fixNpcPosition(*this,0,100);
 
@@ -1881,7 +1946,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
         Log::i("[",displayName().data(),"] has not moved for ",GO_STUCK_MAX/1000," seconds on the way to a way point, it is carried there (body state ",
                int(bodyStateMasked()),", waits: ani ",aniWaitTime>=owner.tickCount()," wait ",waitTime>=owner.tickCount()," out ",outWaitTime>owner.tickCount(),
                ", from ",position().x," ",position().y," ",position().z," to ",go2.wp->position().x," ",go2.wp->position().y," ",go2.wp->position().z,")");
-        setPosition(go2.wp->position());
+        placeAt(go2.wp->position());
         goStuckPos  = position();
         goStuckTime = 0;
         }
@@ -1904,7 +1969,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
     else if((goBestTime+=dt)>GO_NO_PROGRESS_MAX) {
       Log::i("[",displayName().data(),"] gets no nearer to the way point ",go2.wp->name,", he is carried there (from ",
              position().x," ",position().y," ",position().z,")");
-      setPosition(go2.wp->position());
+      placeAt(go2.wp->position());
       goBestWp = nullptr;
       }
     }
@@ -2635,6 +2700,21 @@ void Npc::takeFallDamage(const Vec3& fallSpeed, float fallHeight) {
   changeHitpoints(-dmg.value,false);
   }
 
+// [PATCHES] npcPeaceRadius, meters: people do not go hunting. An animal farther off than this that troubles nobody of
+// them is left alone; one that goes for them, for the hero or a companion is fought as ever
+bool Npc::leavesInPeace(Npc& animal) {
+  const float radius = float(std::clamp(Gothic::settingsGetI("PATCHES","npcPeaceRadius"),0,100))*100.f;
+  if(radius<=0 || isPlayer() || !isHuman() || !animal.isMonster())
+    return false;
+  const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(handle().aivar[AIV_PARTYMEMBER]!=0)
+    return false;
+  const Npc* prey = animal.currentTarget;
+  if(prey!=nullptr && (prey==this || prey->isPlayer() || prey->isHuman()))
+    return false;
+  return qDistTo(animal)>radius*radius;
+  }
+
 Npc *Npc::updateNearestEnemy() {
   if(aiPolicy!=NpcProcessPolicy::AiNormal)
     return nullptr;
@@ -2643,7 +2723,7 @@ Npc *Npc::updateNearestEnemy() {
   float dist = std::numeric_limits<float>::max();
   if(nearestEnemy!=nullptr &&
      (!nearestEnemy->isDown() && canSenseNpc(*nearestEnemy,true)!=SensesBit::SENSE_NONE) &&
-     owner.script().dmaEnemyCandidate(*this,*nearestEnemy)) {
+     owner.script().dmaEnemyCandidate(*this,*nearestEnemy) && !leavesInPeace(*nearestEnemy)) {
     ret  = nearestEnemy;
     dist = qDistTo(*ret);
     }
@@ -2653,7 +2733,7 @@ Npc *Npc::updateNearestEnemy() {
       return;
 
     float d = qDistTo(n);
-    if(d<dist && canSenseNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n)) {
+    if(d<dist && canSenseNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n) && !leavesInPeace(n)) {
       ret  = &n;
       dist = d;
       }
@@ -2856,7 +2936,7 @@ float Npc::modelTimeScale() const {
 
 // An interrupted meal never comes to the event of its animation that takes the food out of the hand
 void Npc::tickFoodInHand(uint64_t dt) {
-  if(isPlayer() || !invent.holdsFood() || visual.pose().hasState(BS_ITEMINTERACT)) {
+  if(isPlayer() || !invent.holdsUsedItem() || interactive()!=nullptr || visual.pose().hasState(BS_ITEMINTERACT)) {
     foodIdle = 0;
     return;
     }
@@ -2864,7 +2944,7 @@ void Npc::tickFoodInHand(uint64_t dt) {
   if(foodIdle<2000)
     return;
   foodIdle = 0;
-  invent.putFoodAway(*this);
+  invent.putUsedItemAway(*this);
   }
 
 void Npc::tick(uint64_t dt) {
@@ -2887,6 +2967,7 @@ void Npc::tick(uint64_t dt) {
   checkHealth(false,HS_NoSound);
 
   tickAnimationTags();
+  rescueFromVoid();
 
   if(!visual.pose().hasAnim())
     setAnim(AnimationSolver::Idle);
@@ -3389,7 +3470,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         }
       break;
     case AI_Teleport: {
-      setPosition (act.point->position() );
+      placeAt     (act.point->position() );
       setDirection(act.point->direction());
       if(isPlayer()) {
         updateTransform();

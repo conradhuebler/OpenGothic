@@ -54,8 +54,21 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 
 - Stadttor: Die Heldin geht erst zurück, wenn die Wache ausgesprochen hat (nicht getestet).
 
+- 🤖 **Vierergespräch mit den drei Goblin-Bossen im Dämonenturm:** Über den Untertiteln ihrer Sätze untereinander
+  stand der Name doppelt, weil der Mod ihn schon in den Satz schreibt. Die Engine setzt ihn dann nicht mehr darüber.
+  Gemeldet war nur, dass das Gespräch „nicht ordentlich läuft“. In einem Testlauf ab einem Spielstand davor lief es
+  bis zum Ende durch (Reihenfolge der Sätze, Kamerawechsel, Auswahl). **Offen:** was genau störte; Ton und das
+  Aussehen der Untertitel sind nicht geprüft.
+
 ## Offen oder gemeldet
 
+- Jägerhütte am See beim Großbauern, Sitzen und Schlafen 🤖 (Bildschirmfotos vom 25.12., 22:42 und 22:43):
+  - **Schlafen auf dem Boden ist so vorgesehen.** Die Tagesabläufe von Buster und dem Söldner lassen beide nachts
+    neben den Bänken schlafen (`TA_SLEEP_GROUND`); Erol hat das Bett in der Hütte.
+  - **Neben der Bank sitzender Söldner: nicht nachgestellt, Ursache offen.** Ab 20 Uhr steht er laut Tagesablauf und
+    isst. Auf dem Bild hat er an der Stelle, an der er dann steht, die Sitzhaltung der Bank und Käse in der Hand.
+    Testläufe mit vielen Zeitsprüngen (`set time`), nah und fern, ergaben nur richtige Plätze. Gebraucht wird ein
+    Spielstand (F5), während er so sitzt.
 - Schlafende: Zwei Söldner knien auf ihren Betten mit dem Gesicht zur Wand, mit Waffen auf dem Rücken (Bildschirmfoto
   vom 23.12., nach einem Schnellladen). **Nicht nachgestellt:** In den geladenen Spielständen liegen die Söldner an den
   Betten `VEL_BED_MERCENARY` richtig (Bett im Zustand 1); knien sah man nur kurz beim Hinlegen und Aufstehen. Ursache
@@ -64,9 +77,17 @@ Stand 24.12.2026. „Gesehen“ heißt: im Spiel von einem Menschen bestätigt. 
 - Taste `M` bricht das Intro ab (Funktion der Mod).
 - Sterbelaut von Velaya klang männlich (gemeldet, Stand nicht vermerkt).
 - Der „Irre“ (`VEL_21_IRRER`) sprach die Heldin beim ersten Mal unsichtbar an, beim nächsten Mal war er zu sehen
-  (gemeldet 25.12.). **Nicht nachgestellt:** Am Wegpunkt `NW_CITY_TO_FOREST_11` wird er gezeichnet. Seine Gespräche sind
-  die der Mod (`DIA_VEL_IRRER_QUATSCHEN`, sechs Orte nacheinander). Vermutung: Die Dialogkamera stand hinter Stamm oder
-  Laub. Gebraucht wird ein Bildschirmfoto oder ein Spielstand kurz davor.
+  (gemeldet 25.12.). **Ursache vermutlich:** In den Spielständen der Nacht vom 25. auf den 26.12. fällt er ohne Ende
+  unter die Welt (bis 700 000 m tief, zuerst nahe `NW_TROLLAREA_PATH_70`). Beim Versetzen an einen Wegpunkt blieb die
+  Fallgeschwindigkeit erhalten, er ging am neuen Ort sofort wieder durch den Boden. Jetzt beendet jedes Versetzen
+  (`AI_Teleport`, Tagesablauf, Befreien Festhängender) den Fall, und wer 200 m tief gefallen ist, kommt an seinen
+  Wegpunkt zurück (`log.txt`: „fell out of the world“). Auch alte Spielstände werden so geheilt. Warum er das erste Mal
+  durchfiel, ist offen. **Nicht getestet.**
+- Wache am Marktplatz fehlte, nur ein gelblicher Lichtfleck (Bildschirmfoto 26.12., 00:46). **Nicht nachgestellt.**
+  In den Spielständen davor und danach stehen alle Wachen an richtigen Plätzen; die Wache mit `FP_STAND_GUARDING_MARKT_01`
+  geht eine Streife zwischen `NW_CITY_MERCHANT_PATH_36` und `_27`. Für das nächste Mal schreibt `log.txt` einmal je
+  Person „near and in view but not drawn“, wenn jemand nahe und im Bild ist, aber kein Körpermodell hat oder sein Modell
+  nicht bei ihm liegt. Fehler erst in der Grafikkarte (Verdeckungsprüfung) erfasst diese Zeile nicht.
 - Ältere Mod: Ein Teil der Bäume hat keine Windbewegung in den Daten; dafür gibt es eine zuschaltbare Option.
 
 ## Feuer, Rauch und Hitze 🤖

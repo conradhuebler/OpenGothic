@@ -245,10 +245,14 @@ float rasterBatch(const vec3 dir, const float tMin, const float tMax, float opac
     const vec3  rt = rayTriangleTest(dir, a, e1, e2);
 
     const float t  = rt.x;
-    if(!(tMin<t && t<tMax))
+    if(!(t<tMax))
       continue;
 #if TRANSLUCENCY
     const uint flags = primitiveBucket[id/3];
+    // what is close to the light is left out, for the housing of a lamp. The walls of the level are not: else a lamp
+    // or a fire close to one shines out behind it
+    if(!(tMin<t) && !(t>2.0 && (flags & BK_SOLID)!=0 && (flags & RTSM_TRI_LEVEL)!=0))
+      continue;
     if((flags & BK_SOLID)!=0) {
       opacity = 0;
       if((flags & RTSM_TRI_LEVEL)!=0)
@@ -268,6 +272,8 @@ float rasterBatch(const vec3 dir, const float tMin, const float tMax, float opac
     if(opacity<=minOpacity && fillOpen<=0)
       break;
 #else
+    if(!(tMin<t))
+      continue;
     opacity = 0;
     break;
 #endif

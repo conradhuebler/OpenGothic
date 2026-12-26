@@ -531,7 +531,8 @@ void PfxBucket::classifyFlame(std::string_view name) {
   if(decl.isDecal()) {
     // the animated flame of candles
     if(n.starts_with("FIRE_COMPLETE") && decl.visSizeStart.y>0 && decl.visSizeStart.y<60.f)
-      set(PfxObjects::FlameKind::Candle, 0.2f*decl.visSizeStart.x, 0.6f*decl.visSizeStart.y);
+      // the picture has its flame in the lower third, on the wick (measured against the sprite on the screen)
+      set(PfxObjects::FlameKind::Candle, 0.125f*decl.visSizeStart.x, 0.36f*decl.visSizeStart.y);
     return;
     }
   if(n=="TORCH" || n=="FIRE_MEDIUM")

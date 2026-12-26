@@ -193,7 +193,7 @@ layout(binding = L_Roof    )         uniform sampler2D roofMap;
 #endif
 
 #if defined(COAST_MAP)
-layout(binding = L_Coast,    std430) readonly buffer CoastBuf { uvec2 coastMap[]; };
+layout(binding = L_Coast,    std430) readonly buffer CoastBuf { CoastTexel coastMap[]; };
 #endif
 
 #if defined(VIRTUAL_SHADOW)

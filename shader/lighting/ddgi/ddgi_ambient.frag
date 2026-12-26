@@ -16,6 +16,8 @@ layout(binding = 3) uniform sampler2D  giHalf; // rgb: irradiance/PI, a: linear 
 layout(binding = 4) uniform sampler2D  ssao;
 layout(binding = 5) uniform sampler2D  depth;
 
+#include "lighting/cave_dark.glsl"
+
 layout(location = 0) out vec4 outColor;
 
 // Same depth-aware 3x3 resolve as the half-resolution SSAO
@@ -64,5 +66,6 @@ void main() {
   color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
   color += textureAlbedo(diff)*textureLod(ssao, uv, 0).r*(norm.y*0.25+0.75)*scene.minBrightness;
+  color = caveDarken(color, textureAlbedo(diff), norm, textureLod(ssao, uv, 0).r);
   outColor = vec4(color, 1);
   }

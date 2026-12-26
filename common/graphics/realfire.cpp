@@ -37,6 +37,7 @@ struct Candidate {
 
 void RealFire::clear(WorldView* view) {
   instances.clear();
+  seen.clear();
   for(auto& i:sim)
     i = Sim();
   state.clear();
@@ -48,8 +49,13 @@ void RealFire::clear(WorldView* view) {
 
 void RealFire::update(World& world, WorldView& view, const Vec3& camera, int level) {
   instances.clear();
-  active = true;
+  seen.clear();
+  if(level<=0 && active)
+    view.particles().resetFlameShares();
+  active = level>0;
   ++frame;
+  for(auto& s:sim)
+    s.due = false;
 
   const uint64_t tick = world.tickCount();
   dt       = lastTick!=0 && tick>lastTick ? std::min(float(tick-lastTick)*0.001f, 1.f/30.f) : 0.f;
@@ -89,7 +95,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
         break;
         }
       }
-    if(c.head<0 && c.weight>0)
+    if(c.head<0)
       heads.push_back(int(i));
     }
   std::sort(heads.begin(), heads.end(), [&](int a, int b) { return items[size_t(a)].dist<items[size_t(b)].dist; });
@@ -162,6 +168,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     gustPhase = game->weather().gustPhase();
     }
 
+  std::vector<LightGroup::Near> near;
   for(auto it = heads.rbegin(); it!=heads.rend(); ++it) {
     auto&       c   = items[size_t(*it)];
     const auto& src = c.src;
@@ -189,11 +196,30 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
 
     const float grow = std::sqrt(src.full);
     Instance i;
-    i.pos       = src.pos - Vec3(0, src.kind==Kind::Candle ? 0.45f*src.height : 0.3f*c.radius, 0);
+    i.pos       = src.pos - Vec3(0, src.kind==Kind::Candle ? 1.21f*src.height : 0.3f*c.radius, 0);
     i.radius    = c.radius*(0.5f+0.5f*grow);
     i.height    = src.height*grow;
     i.intensity = c.weight*std::min(1.f, src.full*1.5f);
     i.seed      = float((src.id*2654435761u)%997u)/997.f;
+    i.kind      = src.kind==Kind::Candle ? 0.f : (src.kind==Kind::Torch ? 1.f : 2.f);
+
+    // the flame rises and sinks with the light that it throws
+    if(st.light<0 || frame-st.lightAt>120u) {
+      near.clear();
+      view.lights().lightsNear(src.pos, 1.5f*c.radius+90.f, near);
+      float best = -1;
+      st.light   = -1;
+      for(auto& l:near) {
+        const float d = (l.pos-src.pos).quadLength();
+        if(l.flame && l.lit && (best<0 || d<best)) {
+          best     = d;
+          st.light = int64_t(l.id);
+          }
+        }
+      // not every frame, and not all flames in the same one
+      st.lightAt = st.light>=0 ? frame : frame-90u-uint32_t(src.id%30u);
+      }
+    i.flicker = st.light>=0 ? view.lights().flameFlicker(uint32_t(st.light)) : 1.f;
 
     // the air as the flame feels it; the flame rises with about that speed
     Vec3        air  = wind - st.velocity*(src.kind==Kind::Candle ? 0.f : 0.8f);
@@ -206,36 +232,69 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     lean.y = std::clamp(lean.y, -0.4f*i.height, 0.4f*i.height);
     i.lean = lean;
 
+    // nothing that is not a number goes to the shaders
+    if(!std::isfinite(i.pos.x+i.pos.y+i.pos.z+i.lean.x+i.lean.y+i.lean.z+i.radius+i.height+i.flicker) || i.height<=0 || i.radius<=0)
+      continue;
+    {
+      Instance w = i;
+      w.intensity = std::min(1.f, src.full*1.5f);
+      seen.push_back(w);
+    }
+    if(level<=0 || c.weight<=0)
+      continue;
+
     if(c.sim>=0) {
       auto&       s    = sim[size_t(c.sim)];
       const bool  fire = src.kind==Kind::Fire;
       s.cell     = fire ? 4.5f : 2.4f;
       // the foot stands a fifth above the floor of the box
-      const Vec3 boxMin = i.pos - Vec3(float(GridX)*0.5f, float(GridY)*0.18f, float(GridZ)*0.5f)*s.cell;
-      s.shift    = s.reset ? Vec3() : boxMin-s.boxMin;
-      if(s.shift.quadLength()>100.f*100.f) {
+      const Vec3 boxNow = i.pos - Vec3(float(GridX)*0.5f, float(GridY)*0.18f, float(GridZ)*0.5f)*s.cell;
+      Vec3       shift  = s.reset ? Vec3() : boxNow-s.boxMin;
+      if(shift.quadLength()>100.f*100.f) {
         s.reset = true;
-        s.shift = Vec3();
+        shift   = Vec3();
         }
-      // a running hero would blow the flame thin and out of its box: faster moves count for less
-      const float fastest = 120.f*std::max(dt, 1.f/240.f);
-      if(s.shift.length()>fastest)
-        s.shift *= fastest/s.shift.length();
-      s.boxMin   = boxMin;
-      s.wind     = wind;
+      // The flow is stepped 60 times a second at most. Every step blurs the gas a little, and with more steps a
+      // second the heat would not get as far up as the flame is high. Between steps the box stays where it is
+      s.pending  = s.reset ? 0.f : s.pending+dt;
+      s.step     = 0;
+      if(s.reset || s.pending>=1.f/60.f-0.0005f) {
+        s.step = s.reset ? 0.f : std::min(s.pending, 1.f/30.f);
+        // a running hero would blow the flame thin and out of its box: faster moves count for less
+        const float fastest = 120.f*std::max(s.step, 1.f/240.f);
+        if(shift.length()>fastest)
+          shift *= fastest/shift.length();
+        s.shift   = shift;
+        s.boxMin  = boxNow;
+        s.pending = 0;
+        s.due     = true;
+        } else {
+        s.due     = false;
+        }
+      const Vec3 boxMin = s.boxMin;
+      // The grid of a fire of logs knows no wind: a flame that is blown over leaves so small a box. Its flow only
+      // stirs the flame, the wind bends it by the rule of level 1 (flameMarch in shader/fire/flame.glsl)
+      s.wind     = fire ? Vec3() : wind;
       s.source   = (i.pos-boxMin)*(1.f/s.cell) + Vec3(0, fire ? 0.5f : 1.f, 0);
-      s.radius   = std::max(3.5f, (fire ? 1.f : 0.8f)*i.radius/s.cell);
+      s.radius   = std::max(3.5f, 1.1f*i.radius/s.cell);
       s.buoyancy = fire ? 700.f : 1600.f;
-      s.cooling  = (fire ? 0.22f : 0.85f)/std::max(0.5f, grow);
+      // the gas stays warm far above the flame: fire.frag asks the grid where the flame has gone, up to its tips
+      s.cooling  = (fire ? 0.22f : 0.3f)/std::max(0.5f, grow);
       s.speed    = fire ? 140.f : 130.f;
-      s.confinement = fire ? 12.f : 14.f;
+      s.confinement = fire ? 12.f : 8.f;
       s.patchy   = fire ? 3.f : 4.f;
       s.spots    = fire ? 0.36f : 0.f;
-      s.age      = s.reset ? 0.f : s.age+dt;
+      s.stir     = 0.6f;
+      s.maxDrift = 1.5f*i.height;
+      s.age      = s.reset ? 0.f : s.age+s.step;
       i.sim      = c.sim;
       i.boxMin   = boxMin;
       i.cell     = s.cell;
-      i.simMix   = std::clamp((s.age-0.25f)/0.6f, 0.f, 1.f);
+      i.simMix   = std::clamp((s.age-0.4f)/0.8f, 0.f, 1.f);
+      // a gale blows the gas of a torch out of its box: then the rule bends the flame. The motion of the hand is
+      // no reason, the grid takes only 1.2 m/s of it
+      if(!fire)
+        i.simMix *= 1.f - std::clamp((wind.length()/rise-0.6f)/0.4f, 0.f, 1.f);
       // a flame that dies is fed less
       s.radius  *= grow;
       }
@@ -244,7 +303,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
   std::erase_if(state, [this](const auto& s) { return s.second.seen!=frame; });
 
   // sprites give way as far as the volume takes over, also those of the parts of a fire
-  for(auto& c:items) {
+  if(level>0) for(auto& c:items) {
     const auto& head  = c.head<0 ? c : items[size_t(c.head)];
     const bool  drawn = std::find(heads.begin(), heads.end(), c.head<0 ? int(&c-items.data()) : c.head)!=heads.end();
     view.particles().setFlameShare(c.src, drawn ? 1.f-head.weight : 1.f);

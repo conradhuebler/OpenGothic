@@ -8,6 +8,7 @@
 #include "scene.glsl"
 #include "common.glsl"
 #include "window/window.glsl"
+#include "fire/fire.glsl"
 
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -26,6 +27,11 @@ layout(binding = 12) uniform texture2D irradiance;
 layout(binding = 13) uniform texture2D  figureAlbedo;
 layout(binding = 14) uniform utexture2D figureNormal;
 layout(binding = 15) uniform texture2D  figureDistance;
+// the flames of the world, see common/graphics/realfire.h; the list ends with one that has no height
+layout(binding = 16, std430) readonly buffer Flames {
+  FireInstance flame[];
+  };
+layout(binding = 17) uniform sampler3D fireNoise;
 #endif
 
 layout(location = 0) in vec3     inPos;
@@ -205,20 +211,67 @@ vec4 traceLevel(const WindowPane p, vec3 start, vec3 dir, float maxDist, bool ou
   return vec4(ret, rayT);
   }
 
-// Candles and torches are particles and not part of the traced scene: a small flame where their light is
+#define fireNoiseTex fireNoise
+vec4 fireGridAt(int id, vec3 uvw) {
+  return vec4(0.0); // the flow of level 2 is not looked at through a window
+  }
+#include "fire/flame.glsl"
+
+// Flames are particles and not part of the traced scene. The flames of candles, torches and fires between `start`
+// and what the ray hits after maxDist are walked through as fire.frag does it, with fewer steps.
+// rgb: their light, a: what they hide of what is behind
+vec4 flamesBehind(vec3 start, vec3 dir, float maxDist) {
+  vec4        ret    = vec4(0.0);
+  const float time   = float(scene.tickCount32 % 1048576u)*0.001;
+  const float jitter = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) +
+                             0.61803399*float(scene.tickCount32 % 16u));
+  const float toPane = length(start - scene.camPos);
+  const vec3  inv    = 1.0/(dir + vec3(equal(dir, vec3(0.0)))*1e-5);
+  for(int i=0; i<FireMaxFlames; ++i) {
+    const FireInstance f = flame[i];
+    if(!(f.height>0.0))
+      break;
+    vec3 lo, hi;
+    fireBox(f, lo, hi);
+    const vec3  a  = (lo - start)*inv;
+    const vec3  b  = (hi - start)*inv;
+    const vec3  mn = min(a, b);
+    const vec3  mx = max(a, b);
+    const float t0 = max(max(mn.x, mn.y), max(mn.z, 0.0));
+    const float t1 = min(min(min(mx.x, mx.y), mx.z), maxDist);
+    if(!(t1>t0))
+      continue;
+    const float pixels = abs(scene.project[1][1])*0.5*float(scene.screenRes.y)*f.height/max(toPane + t0, 50.0);
+    const float finest = f.kind<0.5 ? 0.25*f.radius : 0.16*f.radius;
+    const float wanted = min(pixels*0.3, (t1 - t0)/finest);
+    const int   steps  = wanted>8.0 ? int(min(wanted, 32.0)) : 8;
+    const vec4  c      = flameMarch(f, start, dir, t0, t1, steps, jitter, time);
+    ret = vec4(ret.rgb*(1.0 - c.a) + c.rgb, ret.a + (1.0 - ret.a)*c.a);
+    }
+  return ret;
+  }
+
+// A lamp too far from the camera to have its flame worked out: a small glow where the light is
 vec3 lampFlames(const WindowPane p, vec3 start, vec3 dir, float maxDist) {
   vec3 ret = vec3(0);
   for(int i=0; i<4; ++i) {
     if(p.lamps[i]<0.0 || fract(p.lamps[i])<0.25)
       continue;
-    const LightSource l  = lights[int(p.lamps[i])];
-    const float       at = dot(l.pos-start, dir);
-    if(l.range<=0.0 || at<=0.0 || at>maxDist+10.0)
+    const LightSource l   = lights[int(p.lamps[i])];
+    const float       at  = dot(l.pos-start, dir);
+    const float       far = smoothstep(0.85, 1.0, length(l.pos - scene.camPos)/FireFarthest);
+    if(l.range<=0.0 || at<=0.0 || at>maxDist+10.0 || far<=0.0)
       continue;
     const vec3 hue = l.color/max(max(l.color.r, max(l.color.g, l.color.b)), 1e-4);
-    ret += hue*(2.0*smoothstep(6.0, 1.5, length(l.pos-start-dir*at)));
+    ret += hue*(2.0*far*smoothstep(6.0, 1.5, length(l.pos-start-dir*at)));
     }
   return ret;
+  }
+
+// what is seen along the ray, with the flames in front of it
+vec3 withFlames(const WindowPane p, vec3 seen, vec3 start, vec3 dir, float maxDist) {
+  const vec4 f = flamesBehind(start, dir, maxDist);
+  return seen*(1.0 - f.a) + f.rgb + lampFlames(p, start, dir, maxDist);
   }
 
 // Something that moves between the pane and what the level has along the ray: furniture of the room hides it, the wall
@@ -269,14 +322,14 @@ vec3 realRoom(const WindowPane p, vec3 pos, vec3 view) {
 
   const vec4 hit = traceLevel(p, pos + view*skip, view, tBox, false);
   const vec4 fig = figureAt(p, pos, view, skip + (hit.w>=0.0 ? hit.w : tBox), false);
+  const vec3 start = pos + view*skip;
   if(fig.w>=0.0)
-    return fig.rgb + lampFlames(p, pos + view*skip, view, fig.w - length(pos + view*skip - scene.camPos));
-  const vec3 lit = lampFlames(p, pos + view*skip, view, hit.w>=0.0 ? hit.w : tBox);
+    return withFlames(p, fig.rgb, start, view, fig.w - length(start - scene.camPos));
   if(hit.w>=0.0)
-    return hit.rgb + lit;
+    return withFlames(p, hit.rgb, start, view, hit.w);
   // a gap: a wall of the box stands for what is missing
   const vec3 nb = t3.x<=min(t3.y,t3.z) ? side*(-sign(d.x)) : (t3.y<=t3.z ? vec3(0,-sign(d.y),0) : n);
-  return litSurface(p, pos + view*(skip+tBox), nb, plaster) + lit;
+  return withFlames(p, litSurface(p, pos + view*(skip+tBox), nb, plaster), start, view, tBox);
   }
 
 // What stands before the outer side of the wall, seen from the room
@@ -285,11 +338,18 @@ vec3 realStreet(const WindowPane p, vec3 pos, vec3 view) {
   const float skip = (p.boxLo.w+2.0)/max(-dot(view,n), 0.1);
   const vec4  hit  = traceLevel(p, pos + view*skip, view, 100000.0, true);
   const vec4  fig  = figureAt(p, pos, view, skip + (hit.w>=0.0 ? hit.w : 100000.0), true);
-  if(fig.w>=0.0)
-    return fig.rgb;
+  // torches that lie or stand in the street, and the fires there
+  const vec3  start = pos + view*skip;
+  vec3 seen;
+  if(fig.w>=0.0) {
+    const vec4 f = flamesBehind(start, view, fig.w - length(start - scene.camPos));
+    return fig.rgb*(1.0 - f.a) + f.rgb;
+    }
   if(hit.w<0.0)
-    return view.y>-0.02 ? skyColor(view) : skyColor(vec3(0,1,0))*0.15;
-  return mix(skyColor(vec3(view.x, 0, view.z)), hit.rgb, exp(-hit.w/30000.0));
+    seen = view.y>-0.02 ? skyColor(view) : skyColor(vec3(0,1,0))*0.15; else
+    seen = mix(skyColor(vec3(view.x, 0, view.z)), hit.rgb, exp(-hit.w/30000.0));
+  const vec4 f = flamesBehind(start, view, hit.w>=0.0 ? hit.w : 100000.0);
+  return seen*(1.0 - f.a) + f.rgb;
   }
 #endif
 

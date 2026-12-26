@@ -46,7 +46,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   nachgerechnet. Von Hand gestartetes Wetter geht dabei nicht ein.
 - Zwei Vollbilddurchläufe (`shader/lighting/wet_surface.frag`, `wet_reflection.frag`); bei trockenem Land läuft
   keiner.
-- **Meer** (`waterCoast=1`): Wellen laufen auf die Küste zu und brechen, Schaum mit Löchern, Höhe nach Wetter
+- **Meer** (`waterCoast=1`): Dünung läuft vom offenen Meer zum Festland und bricht an der Küste, Schaumkronen bei
+  Wind (Abschnitt „Dünung vom offenen Meer“), Schaum mit Löchern, Höhe nach Wetter
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 Below 100 % the setting works with its cube (50 % is an eighth of the full haze), above it linearly; not tested.
 
@@ -536,6 +537,75 @@ Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahin
   Meeresspiegel oder unter Wasser. Meere, die aus Objekten statt aus dem Weltmesh bestehen, werden nicht erkannt.
 - Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
 
+## Dünung vom offenen Meer, Schaumkronen und Schaum 🤖
+
+Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von der KI im Spielfenster geprüft
+(Velaya, 26.12.2026, RTX 5070 Ti, 3440×1384); **nicht getestet** von Menschen.
+
+- **Dünung zum Festland:** Die Küstenwellen liefen bisher auf das jeweils nächste Ufer zu, um eine kleine Insel also
+  ringförmig von allen Seiten. Jetzt kommt die Dünung je Welt aus einer Richtung: vom offenen Wasser zum größten
+  zusammenhängenden Land der Welt (`CoastMap::findSwell`, Schwerpunkt des Landes gegen Schwerpunkt des uferfernen
+  Wassers). Liegt das Meer rundum (Abstand der Schwerpunkte unter 8 % der Kartendiagonale), bleibt die bisherige feste
+  Windrichtung. Laufrichtung in Weltkoordinaten (x, z): Velaya und Khorinis (0,89; −0,46), Jharkendar (0,91; −0,40),
+  Dracheninsel (−0,15; 0,99). Das Minental hat stehendes Meer und damit weiterhin keine Küstenwellen.
+- **Ankunftszeit statt Uferabstand:** Für jede Zelle der Küstenkarte wird gelöst, wann eine gerade Wellenfront, die
+  an der Luvseite der Karte startet, dort ankommt (Eikonalgleichung wie bisher, Zhao 2005, jetzt von der See her;
+  `CoastMap::arrival`). Land lässt nichts durch. Die Front biegt daher um Inseln und Landspitzen, schließt sich
+  dahinter wieder und dreht im Flachen zum Ufer, weil sie dort langsamer läuft. Ein Wellenkamm liegt dort, wo Uhr
+  minus Ankunftszeit ein Vielfaches der Periode ist. Brechen, Schaumfront und Höhe hängen wie bisher an der Tiefe.
+- **Windschatten:** Hinter Land ist die See ruhiger (`CoastMap::exposure`): Schatten gegen die Dünungsrichtung und
+  je 15° und 30° daneben, der sich über 1,5 km offenes Wasser wieder füllt; im Schatten bleibt ein Drittel der
+  Wellenhöhe. Vor dem Kartenrand läuft der Schatten aus, damit zum angefügten offenen Meer keine Naht entsteht.
+- **Seen, Flüsse, Teiche:** unverändert. Wasser auf Meereshöhe, das keine Welle von außen erreicht (Becken hinter
+  einer Barre), behält die alten Wellen zum nächsten Ufer.
+- **Kräuselwellen und lange Dünung** laufen mit der neuen Richtung (die Kräuselwellen in der nächsten von acht festen
+  Richtungen). Der Schub beim Schwimmen (`waveSwim`) folgt denselben Wellen (`CoastMap::wave`).
+- **Schaumkronen** (`whitecaps` in `shader/water/coast.glsl`): Windgetrieben. Die Windstärke wird aus Seegang und
+  Wetterwind geschätzt (2 m/s an einem ruhigen Tag bis etwa 20 m/s im Sturm; eigene Annahme, nicht gemessen). Der
+  Anteil weißer Fläche folgt W = 3,84·10⁻⁶·U^3,41 (U Wind in m/s; Monahan & O'Muircheartaigh 1980,
+  doi:10.1175/1520-0485(1980)010<2094:OPLDOO>2.0.CO;2, Titel und Formel an Crossref und der Zusammenfassung geprüft),
+  hier mit dem Faktor 4, weil auch der zerfallende Schaum mitzählt. An einem ruhigen Tag ab Werk gibt es keine; mit
+  `seaStrength=200` einzelne; im Sturm viele. Ein Kamm bricht auf einigen Metern Breite für einige Sekunden; der
+  Schaum bleibt auf dem Wasser liegen, öffnet sich zum Netz, zerreißt und ist nach etwa zehn Sekunden weg. Ab starkem
+  Wind kommen Schaumstreifen in Windrichtung dazu. Die Zeiten für Brechen und Zerfall sind nach Augenmaß gewählt,
+  ohne Quelle. Im geschützten Wasser und im Flachen gibt es keine; dort bricht die Brandung.
+- **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
+  Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
+  Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.
+- **Schaum als Stoff:** frischer Schaum ist geschlossen und dick; älterer öffnet sich in ein Netz mit Maschen von ein
+  bis drei Metern, darunter Löcher geplatzter Blasen in drei Größen; zwischen den Löchern häuft er sich zu Wülsten.
+  Aus der Dicke entsteht eine Neigung, an der das Licht hängt, dazu kleine Glanzpunkte; dünner Schaum ist grauer und
+  durchscheinend. Unter frischem Schaum ist das Wasser milchig grün (untergemischte Luft). Spiegelung bleibt unter
+  Schaum aus wie bisher. Schräg gesehene Flächen behalten ihre Struktur länger (bisher wurde Schaum schon wenige
+  Schritte entfernt zum gleichmäßigen Schleier).
+- **Am Strand:** Auf der letzten Handbreit Wasser liegt nach jedem Kamm ein Schaumsaum, der dünner wird, während das
+  Wasser zurückläuft. Schaum, der auf trockenem Sand liegen bleibt, gibt es nicht: gezeichnet wird nur auf Wasser.
+- **Nacht:** Schaum, das Eigenleuchten des Wassers (gestreutes Licht) und im Wasser gespiegeltes Land nahmen das
+  feste Nachtlicht ungekürzt, während das Land es mit `nightBrightness` skaliert bekommt. Dadurch war das Meer nachts
+  heller als Land und Himmel, und Schaum stach bläulich weiß heraus. Jetzt gilt dieselbe Skalierung (eigene Commits
+  auf dem Zweig `water-night`, auch ohne die Wellenarbeit nutzbar). Mondlicht auf Schaum und der gespiegelte Mond
+  hängen wie bisher an Mondstand, Phase und Bewölkung. Von der KI an drei Nachtbildern angesehen, **nicht getestet**
+  von Menschen.
+- **Punktraster behoben:** Die Streifenrichtung des Schaums nahm die Wassertiefe aus dem Tiefenpuffer, der von
+  Bildpunkt zu Bildpunkt rauscht; aus der Nähe zerfiel der Schaum auf dem Meer in ein Raster aus Strichen. Auf dem
+  Meer kommt die Tiefe jetzt aus der Küstenkarte. Seen und Teiche nehmen weiter den Tiefenpuffer (nicht angesehen).
+- **Geprüft von der KI im Spielfenster** (freie Kamera, Seegang und Wind von Hand gesetzt, Standbilder und Folgen von
+  4 bis 8 Bildern bei stehender Kamera): Inseln beim Wrack vor Velaya von oben und schräg (Brandung nur an der
+  Seeseite, keine Ringe mehr); Brandung an einem Strand aus Augenhöhe und nah (Front läuft zum Ufer, Schaumsaum am
+  Wasserrand); offenes Meer bei Seegang 1,05, 2,0, 2,2 mit Wind 0,8 und 3 mit Wind 1 (keine, einzelne, viele, dichte
+  Schaumkronen; Zerfall über die Bildfolge); Abend 20:10 und Nacht 23:30 (Wasser und Schaum nachts so dunkel wie das
+  Land). Bilder: `wave-shots/` im Spielordner.
+- **Kosten** (GPU-Zeit je Bild, alle Durchläufe, `waterFoam=1` gegen `waterFoam=0`, je ein Lauf): Gewitter auf
+  offenem Meer +0,39 ms, dasselbe von oben +0,45 ms, Brandung am Strand +0,43 ms, Inseln von oben +0,38 ms, beim
+  Wrack +0,19 ms, ruhiger Tag auf offenem Meer +0,01 ms. Das ist aller Schaum, alter und neuer zusammen; der Stand
+  vor dieser Arbeit wurde nicht gegengemessen.
+- **Nicht geprüft:** von Menschen; bewegte Kamera (Flimmern beim Gehen und Schwenken); TAA, FSR, DLSS; GTX 1660;
+  Khorinis, Jharkendar und Dracheninsel im Spiel (nur die Karten außerhalb des Spiels); Schwimmen und `waveSwim`;
+  Regen; Mond im Wasser; Seen und Teiche.
+- **Speicher:** Die Küstenkarte hat 12 statt 8 Byte je Zelle (Velaya, Khorinis: 4,4 MB statt 2,9 MB). Aufbau der
+  Karte beim Laden: etwa 80 ms statt 50 ms (ein Kern, Velaya).
+- Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
+
 ## Schäfchenwolken regelbar, ab Werk aus 🤖
 
 `[PATCHES] fleeceClouds` (0 bis 100 %, Voreinstellung 0), Seite *Himmel*. Die hohe Schicht kleiner Tupfen wirkte auf
@@ -623,3 +693,23 @@ den früheren 100 %. **Nicht getestet.**
 
 Ebenso ist die Skala der Nachthelligkeit halbiert: 200 % entspricht der Nacht des Spiels (früher 100 %). 0 % bleibt 0.
 **Nicht getestet.**
+
+Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 % ist die Hälfte dessen, was anfangs
+100 % waren. **Nicht getestet.**
+
+## Längere Dämmerung, keine Sonne im Wasser vor ihrem Aufgang 🤖
+
+`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Himmel*: Dämmerung und Morgengrauen dauern so viel
+länger. Und das Wasser spiegelt die Sonne nur noch, solange sie über dem Horizont steht (orange Flecken vor dem
+Aufgang, vom Nutzer gesehen). **Nicht getestet.**
+
+Regen, Wolken, Wind und Gewitter klingen jetzt zweieinhalbmal so langsam ab, wie sie aufziehen (vom Nutzer nach einem
+Gewitter gewünscht). **Nicht getestet.**
+
+Wind- und Regengeräusch werden über etwa drei Sekunden ein- und ausgeblendet; die Dämpfung der Weltgeräusche hinter
+Wänden gleitet statt zu springen. **Nicht getestet.**
+
+## Keine Vögel bei Nacht 🤖
+
+Die Vogelklänge der Welt (`bird_*`, `crow_*`, „Birds“-Schleifen) schweigen von der Zeit, zu der die Fackeln angehen, bis
+zum Morgengrauen; Eulen und anderes bleiben. **Nicht getestet.**

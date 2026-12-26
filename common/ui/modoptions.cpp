@@ -120,11 +120,10 @@ const std::vector<Page>& ModOptions::pages() {
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
-      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
-      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
-      {"sprint",         P, Kind::Switch, "Sprint",             "Hold the right shift key to run faster, and companions keep up."},
+      {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},
+      under("sprint", {"sprintLeftShift", P, Kind::Switch, "Sprint on left shift", "Sprinting on the left shift key, walking on the right one."}),
       under("sprint", {"sprintStrength", P, Kind::Range, "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)}),
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
       {"diveAngle",      P, Kind::Range,  "Angle to dive",      "The hero dives when you look down steeper than this.", steps(20,85,5), " degrees"},
@@ -132,7 +131,13 @@ const std::vector<Page>& ModOptions::pages() {
       {"smoothAnims",    P, Kind::Switch, "Smooth animations",  "Animations blend into each other instead of jumping."},
       {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
       {"moveLean",       P, Kind::Switch, "Lean while moving",  "Characters lean into turns, when setting off and when braking."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_PEOPLE", 0, "People", "How the people of the world behave.", {
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
+      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
+      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
+      {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
+                          {0,5,8,10,15,20,30,50}, " m"},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
@@ -156,6 +161,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
       {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
+      {"darkCaves",       P, Kind::Range,  "Dark caves",        "Deep in caves, mines and crypts only the light that is there; 0 leaves them as they are.", percent, " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
       {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},
@@ -170,7 +176,7 @@ const std::vector<Page>& ModOptions::pages() {
        "Default|Off|Method 1|Method 2|Method 3|Method 4"},
       }},
     {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Days and nights", "Days, nights, moonlight and torches at night.", {
-      {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night, where 200 % is the game and less makes darker nights.", steps(0,200,10), " %"},
+      {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night; 200 % is half of what the game has, less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
@@ -209,6 +215,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Haze, fog and sun.", {
+      {"duskLength",      P, Kind::Range,  "Length of dusk and dawn", "How long the sky takes to get dark and light; 100 % is the game.", steps(100,300,25), " %"},
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
       {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
       {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},

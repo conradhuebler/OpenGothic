@@ -173,13 +173,17 @@ vec2 rippleSlopes(vec2 pos, float minLength, float strength, float turn) {
   return ret;
   }
 
-// On a coast the ripples follow the waves to the shore. Turning them point by point would tear them, so this blends
-// between eight fixed directions
+// On the sea the ripples go with the swell, and on a coast they follow the waves to the shore. Turning them point
+// by point would tear them, so this blends between eight fixed directions
 vec2 seaRipples(Coast c, vec2 pos, float minLength, float strength) {
   const float shore = coastWeight(c);
-  if(shore<=0.0)
+  if(c.sea<=0.0)
     return rippleSlopes(pos, minLength, strength, 0.0);
-  const vec2  d    = mix(seaWind, normalize(c.dir), shore) + vec2(1e-4,0);
+  if(shore<=0.0)
+    return rippleSlopes(pos, minLength, strength, scene.seaSwell.w);
+  const float cs   = cos(scene.seaSwell.w), sn = sin(scene.seaSwell.w);
+  const vec2  wind = vec2(seaWind.x*cs - seaWind.y*sn, seaWind.x*sn + seaWind.y*cs);
+  const vec2  d    = mix(wind, normalize(c.dir + vec2(1e-5)), shore) + vec2(1e-4,0);
   const float turn = atan(seaWind.x*d.y - seaWind.y*d.x, dot(seaWind,d))/(0.25*M_PI);
   const float k    = smoothstep(0.2, 0.8, fract(turn))*0.5*M_PI;
   // Waves of different directions add up like noise: the squares of the shares make one

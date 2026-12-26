@@ -92,7 +92,7 @@ vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
   if(sun>0.0 && isSunBlocked(pos + nr*2.0))
     sun = 0.0;
 
-  const vec3 ambient = scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert;
+  const vec3 ambient = (scene.ambient + skyIrradiance(nr)*0.8 + (nr.y*0.25+0.75)*NightAmbient*Fd_Lambert)*scene.ambientScale;
   const vec3 lit     = albedo*(scene.lightColor*(sun*Fd_Lambert*cloudSunLocal(pos))*waterCaustics(pos, scene.waterLevel) + ambient)*scene.exposure;
   // Far land fades into the air, roughly as the haze does with what is seen directly
   return underWater ? waterFog(lit, rayT) : mix(mirrorAir, lit, exp(-rayT/30000.0));
@@ -392,9 +392,9 @@ void main() {
     const float night = mix(1.0, clamp(scene.ambientScale, 0.0, 1.0), scene.isNight);
     mirrorAir = sky*scene.exposure*night;
     if(scene.waterRipples>0.0)
-      sky += sunGlitter(spot, view, normal, visible);
+      sky += sunGlitter(spot, view, normal, visible)*smoothstep(0.0, 0.04, scene.lightDir.y);
     else
-      sky += sunBloom(refl) * scene.sunColor * min(visible, 1.0);
+      sky += sunBloom(refl) * scene.sunColor * min(visible, 1.0)*smoothstep(-0.005, 0.03, scene.sunDir.y);
     sky *= scene.exposure;
     // The moon is a thing of its own
     sky *= night;

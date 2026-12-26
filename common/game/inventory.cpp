@@ -804,20 +804,21 @@ void Inventory::putToSlot(Npc& owner, size_t cls, std::string_view slot) {
   owner.setSlotItem(std::move(vitm),slot);
   }
 
-static bool isFood(const Item* it) {
-  return it!=nullptr && (uint32_t(it->mainFlag()) & (ITM_CAT_FOOD | ITM_CAT_POTION))!=0;
+// an item that has an animation of being used, food, a broom, a brush: what is held only while it is used
+static bool isUsed(const Item* it) {
+  return it!=nullptr && !it->handle().scheme_name.empty() && (uint32_t(it->mainFlag()) & (ITM_CAT_NF | ITM_CAT_FF | ITM_CAT_RUNE))==0;
   }
 
-bool Inventory::holdsFood() const {
+bool Inventory::holdsUsedItem() const {
   for(auto& i:mdlSlots)
-    if(isFood(i.item))
+    if(isUsed(i.item) && i.slot.find("HAND")!=std::string::npos)
       return true;
-  return isFood(stateSlot.item);
+  return isUsed(stateSlot.item);
   }
 
-void Inventory::putFoodAway(Npc& owner) {
+void Inventory::putUsedItemAway(Npc& owner) {
   for(size_t i=0;i<mdlSlots.size();) {
-    if(!isFood(mdlSlots[i].item)) {
+    if(!isUsed(mdlSlots[i].item) || mdlSlots[i].slot.find("HAND")==std::string::npos) {
       ++i;
       continue;
       }
@@ -825,7 +826,7 @@ void Inventory::putFoodAway(Npc& owner) {
     mdlSlots[i] = mdlSlots.back();
     mdlSlots.pop_back();
     }
-  if(isFood(stateSlot.item))
+  if(isUsed(stateSlot.item))
     implPutState(owner,0,stateSlot.slot);
   }
 

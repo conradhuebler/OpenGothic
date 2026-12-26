@@ -495,14 +495,18 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     frontNow = approach(frontNow,  1.f, sec*changeSpeed/6.f);
   else if(cloudsTo<cur.clouds)
     frontNow = approach(frontNow, -1.f, sec*changeSpeed/6.f);
-  cur.clouds = approach(cur.clouds, cloudsTo, pace/75.f);
-  cur.dark   = approach(cur.dark,   to.dark,   pace/75.f);
+  // weather comes on faster than it goes: what was stirred up takes its time to settle
+  const auto ease = [pace](float value, float target, float time) {
+    return approach(value, target, pace/(target<value ? time*2.5f : time));
+    };
+  cur.clouds = ease(cur.clouds, cloudsTo, 75.f);
+  cur.dark   = ease(cur.dark,   to.dark,  75.f);
   // Rain falls from a closed sky only, and stops before the sky has opened again
-  cur.rain   = approach(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, pace/40.f);
+  cur.rain   = ease(cur.rain,   cur.clouds>=0.9f ? to.rain : 0.f, 40.f);
   cur.rain   = std::min(cur.rain,   std::clamp((cur.clouds-0.5f)/0.4f, 0.f, 1.f));
   cur.fog    = approach(cur.fog,    to.fog,    pace/90.f);
-  cur.storm  = approach(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, pace/60.f);
-  cur.wind   = approach(cur.wind,   to.wind,   pace/60.f);
+  cur.storm  = ease(cur.storm,  cur.rain>0.3f ? to.storm : 0.f, 60.f);
+  cur.wind   = ease(cur.wind,   to.wind,   60.f);
   // the fields form and dissolve where they are, over a quarter of an hour
   cur.fleece = approach(cur.fleece, to.fleece, pace/400.f);
   // April weather comes and goes within a quarter of a minute; its showers keep their own times
@@ -574,8 +578,8 @@ void Weather::tick(GameSession& game, uint64_t dt) {
     thunder.erase(thunder.begin()+std::ptrdiff_t(i));
     Gothic::inst().emitGlobalSoundWav("NEARTHUNDER.WAV");
     }
-  tickSound(game);
-  tickWindSound(game);
+  tickSound(game,sec);
+  tickWindSound(game,sec);
   }
 
 void Weather::lowFogOf(gtime time, bool dry) {
@@ -670,12 +674,19 @@ static void shortenWav(std::vector<uint8_t>& data, float seconds) {
     }
   }
 
-void Weather::tickWindSound(GameSession& game) {
+// no sound starts or ends at once: a full swing takes about three seconds
+static float fadeTo(float value, float target, float sec) {
+  return value + std::clamp(target-value, -sec/3.f, sec/3.f);
+  }
+
+void Weather::tickWindSound(GameSession& game, float sec) {
   // Heard from a fresh wind on, swelling and falling with the gusts, muffled under a roof
   const float t      = float(windTime);
   const float gust   = 0.75f + 0.15f*std::sin(t*0.61f) + 0.1f*std::sin(t*1.57f + 1.f);
-  const float volume = std::clamp((wind()-0.25f)/0.75f, 0.f, 1.f)*gust*(0.4f + 0.6f*outdoor);
-  if(volume<=0.01f || windSoundMissing) {
+  const float wanted = std::clamp((wind()-0.25f)/0.75f, 0.f, 1.f)*gust*(0.4f + 0.6f*outdoor);
+  windVolume = fadeTo(windVolume, wanted>0.01f ? wanted : 0.f, sec);
+  const float volume = windVolume;
+  if(volume<=0.f || windSoundMissing) {
     windSound = SoundEffect();
     return;
     }
@@ -694,6 +705,7 @@ void Weather::tickWindSound(GameSession& game) {
     try {
       MemReader rd(data);
       windSound = game.loadSound(Tempest::Sound(rd));
+      windSound.setVolume(volume);
       windSound.play();
       }
     catch(...) {
@@ -705,10 +717,12 @@ void Weather::tickWindSound(GameSession& game) {
   windSound.setVolume(volume);
   }
 
-void Weather::tickSound(GameSession& game) {
+void Weather::tickSound(GameSession& game, float sec) {
   // Muffled under a roof
-  const float volume = rainNow()*(0.35f + 0.65f*outdoor);
-  if(volume<=0.01f) {
+  const float wanted = rainNow()*(0.35f + 0.65f*outdoor);
+  rainVolume = fadeTo(rainVolume, wanted>0.01f ? wanted : 0.f, sec);
+  const float volume = rainVolume;
+  if(volume<=0.f) {
     rainSound = SoundEffect();
     return;
     }
@@ -717,6 +731,7 @@ void Weather::tickSound(GameSession& game) {
   if(rumble!=soundRumbles) {
     soundRumbles = rumble;
     rainSound    = SoundEffect();
+    rainVolume   = 0.f; // the other recording comes in from silence
     }
   if(rainSound.isEmpty() || rainSound.isFinished()) {
     try {
@@ -727,6 +742,7 @@ void Weather::tickSound(GameSession& game) {
         shortenWav(data,8.f);
       MemReader rd(data);
       rainSound = game.loadSound(Tempest::Sound(rd));
+      rainSound.setVolume(volume);
       rainSound.play();
       }
     catch(...) {

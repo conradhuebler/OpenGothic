@@ -10,7 +10,8 @@ const vec3 WaterScatter = vec3(0.03, 0.08, 0.10);
 vec3 waterHaze() {
   // A white surface facing up, lit the same way the ambient and sun passes light the bottom
   const vec3 sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
-  const vec3 up  = scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert;
+  // by night no brighter than the player wants the night, like the land (ambientScale)
+  const vec3 up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert)*scene.ambientScale;
   const vec3 sun = scene.lightColor * max(scene.lightDir.y, 0.0) * Fd_Lambert;
   return (up + sun) * WaterScatter * scene.exposure;
   }

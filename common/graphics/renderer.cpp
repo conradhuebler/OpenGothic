@@ -566,9 +566,10 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   // [PATCHES] nightBrightness in percent: the light from all around at night, over an hour of dusk and dawn
-  // 200 % is the night of the game, what 100 % was before: the user wanted every step half as bright
-  const float night = float(std::clamp(Gothic::settingsGetI("PATCHES","nightBrightness"),0,200))*0.005f;
+  // halved twice, the user likes dark nights: 200 % is half of the night of the game
+  const float night = float(std::clamp(Gothic::settingsGetI("PATCHES","nightBrightness"),0,200))*0.0025f;
   wview.setAmbientScale(1.f + (night-1.f)*wview.sky().isNight());
+  updateCaveDark(wview, camera.originLwc());
   if(auto game = Gothic::inst().gameSession()) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
@@ -611,10 +612,13 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   if(auto world = Gothic::inst().world(); world!=nullptr && settings.heatHaze>0 && !camera.isInWater())
     heatHaze.update(*world, wview, camera.originLwc(), settings.heatHaze); else
     heatHaze.clear();
-  if(auto world = Gothic::inst().world(); world!=nullptr && settings.realFire>0 && !camera.isInWater() &&
-     !settings.pathTraceEnabled && Resources::device().properties().hasSamplerFormat(zBufferFormat))
-    realFire.update(*world, wview, camera.originLwc(), settings.realFire); else
+  {
+  // windows show the flames behind them at any level, as volumes: the traced view has no sprites
+  const bool volumes = settings.realFire>0 && !settings.pathTraceEnabled && Resources::device().properties().hasSamplerFormat(zBufferFormat);
+  if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater() && (volumes || hasRealRooms()))
+    realFire.update(*world, wview, camera.originLwc(), volumes ? settings.realFire : 0); else
     realFire.clear(&wview);
+  }
   if(auto world = Gothic::inst().world(); world!=nullptr && !camera.isInWater())
     windowGlass.update(*world, wview, camera.originLwc(), settings.stainedGlass, settings.realWindows, hasRealRooms(), settings.innerWindows); else
     windowGlass.clear();
@@ -1082,10 +1086,14 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     windowGlass.drawFigures(cmd, wview, windowFigures);
     }
 
+  const bool flamesInPanes = hasRealRooms() && !windowGlass.isEmpty();
+  if(flamesInPanes)
+    prepareFire(cmd, fId);
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("Sun&Moon");
   drawSunMoon(cmd, wview);
   windowGlass.drawPanes(cmd, fId, wview.sceneGlobals(), sky.viewCldLut, sky.irradianceLut, windowFigures,
+                        flamesInPanes ? &fire.seen[fId] : nullptr, flamesInPanes ? &fire.noise : nullptr,
                         sceneLinear, zbuffer);
   cmd.setDebugMarker("Translucent");
   wview.drawTranslucent(cmd, fId);
@@ -1665,13 +1673,15 @@ void Renderer::stepFire(Encoder<CommandBuffer>& cmd, size_t id) {
     Vec4     source;
     Vec4     gas;
     Vec4     shape;
+    Vec4     shape2;
     } push;
   const Vec3 shift = s.shift*(1.f/s.cell);
-  push.shiftDt  = Vec4(shift.x, shift.y, shift.z, realFire.dt);
+  push.shiftDt  = Vec4(shift.x, shift.y, shift.z, s.step);
   push.windCell = Vec4(s.wind.x, s.wind.y, s.wind.z, s.cell);
   push.source   = Vec4(s.source.x, s.source.y, s.source.z, s.radius);
   push.gas      = Vec4(s.buoyancy, s.cooling, s.speed, realFire.time + float(id)*17.3f);
   push.shape    = Vec4(s.reset ? 1.f : 0.f, s.confinement, s.patchy, s.spots);
+  push.shape2   = Vec4(s.maxDrift, s.stir, 0, 0);
 
   const auto    smp = Sampler::bilinear(ClampMode::ClampToEdge);
   const uint8_t a   = g.now, b = uint8_t(1-g.now);
@@ -1726,6 +1736,28 @@ void Renderer::stepFire(Encoder<CommandBuffer>& cmd, size_t id) {
   g.now = b;
   }
 
+// what the panes of windows need of the flames: the noise, and the list of all flames with an end mark
+void Renderer::prepareFire(Encoder<CommandBuffer>& cmd, uint8_t fId) {
+  auto& noise = usesImage3d(fire.noise, TextureFormat::RGBA8, 64, 64, 64);
+  if(!fire.noiseReady) {
+    cmd.setFramebuffer({});
+    cmd.setDebugMarker("Fire noise");
+    cmd.setBinding(0, noise);
+    cmd.setPipeline(shaders.fireNoise);
+    cmd.dispatchThreads(64, 64, 64);
+    fire.noiseReady = true;
+    }
+  auto& ssbo = fire.seen[fId];
+  if(ssbo.isEmpty())
+    ssbo = Resources::device().ssbo(BufferHeap::Upload, Tempest::Uninitialized, (RealFire::MaxFlames+1)*sizeof(RealFire::Instance));
+  auto& src = realFire.seen;
+  const size_t count = std::min(src.size(), RealFire::MaxFlames);
+  if(count>0)
+    ssbo.update(src.data(), 0, count*sizeof(src[0]));
+  RealFire::Instance end;
+  ssbo.update(&end, count*sizeof(end), sizeof(end));
+  }
+
 void Renderer::drawFire(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldView& wview) {
   auto& src = realFire.instances;
   if(src.empty())
@@ -1747,7 +1779,7 @@ void Renderer::drawFire(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldVie
       // the three textures of the march are bound whether in use or not
       usesImage3d(fire.grid[i].heat[fire.grid[i].now], TextureFormat::RGBA16F,
                   RealFire::GridX, RealFire::GridY, RealFire::GridZ);
-      if(realFire.sim[i].active && (realFire.dt>0 || realFire.sim[i].reset))
+      if(realFire.sim[i].active && realFire.sim[i].due)
         stepFire(cmd, i);
       }
     }
@@ -3189,7 +3221,7 @@ void Renderer::freeUnusedImages() {
     }
   if(settings.heatHaze<=0 && !heat.scene.isEmpty())
     Resources::recycle(std::move(heat.scene));
-  if(settings.realFire<1 && !fire.noise.isEmpty()) {
+  if(settings.realFire<1 && !hasRealRooms() && !fire.noise.isEmpty()) {
     Resources::recycle(std::move(fire.noise));
     fire.noiseReady = false;
     }
@@ -4611,6 +4643,9 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
   cmd.setBinding(0, view.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, gbufDiffuse, Sampler::nearest());
   cmd.setBinding(2, gbufNormal,  Sampler::nearest());
+  // [PATCHES] darkCaves, see lighting/cave_dark.glsl
+  cmd.setBinding(10, view.sceneGlobals().roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+  cmd.setBinding(11, zbuffer, Sampler::nearest());
   if(settings.giMethod==GiMethod::IrrC && settings.zCloudShadowScale) {
     cmd.setBinding(3, surf.irrImage, Sampler::nearest(ClampMode::ClampToEdge));
     cmd.setBinding(4, ssao.ssaoBlur, Sampler::nearest(ClampMode::ClampToEdge)); //TODO: remove once splatting is working
@@ -4651,6 +4686,55 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
     cmd.setPipeline(shaders.ambientLight);
     }
   cmd.draw(nullptr, 0, 3);
+  }
+
+// Whether the eye is in a cave, a mine or a crypt: under the ground, with the sky shut off on nearly all sides.
+// The rooms of the level with another name are the houses, they stay as they are
+static float undergroundAt(World& world, const Vec3& eye) {
+  const auto room = world.roomAt(eye);
+  if(!room.empty()) {
+    bool cave = false;
+    for(auto i:{"CAVE","DUNGEON","MINE","CEMENT","CRYPT","GRUFT","HOEHLE"})
+      cave |= room.find(i)!=std::string_view::npos;
+    if(!cave)
+      return 0;
+    }
+  static const float reach = 6000;
+  int shut = 0, rays = 0;
+  auto look = [&](const Vec3& dir) {
+    ++rays;
+    shut += world.physic()->ray(eye, eye+dir*reach).hasCol ? 1 : 0;
+    };
+  look(Vec3(0,1,0));
+  for(int i=0; i<8; ++i) {
+    const float a = float(i)*float(M_PI)/4.f;
+    look(Vec3(std::cos(a)*0.5f,   0.866f, std::sin(a)*0.5f));
+    look(Vec3(std::cos(a)*0.866f, 0.5f,   std::sin(a)*0.866f));
+    }
+  return smoothstep(0.65f, 0.95f, float(shut)/float(rays));
+  }
+
+void Renderer::updateCaveDark(WorldView& wview, const Vec3& eye) {
+  const float strength = float(std::clamp(Gothic::settingsGetI("PATCHES","darkCaves"),0,100))*0.01f;
+  auto        world    = Gothic::inst().world();
+  if(strength<=0 || world==nullptr) {
+    cave = {};
+    wview.setCaveDark(0);
+    return;
+    }
+  const uint64_t now = Application::tickCount();
+  if(cave.looked==0 || now-cave.looked>=100) {
+    cave.target = undergroundAt(*world, eye);
+    // a loaded game or a jump of the camera starts where it is
+    if(cave.looked==0 || now-cave.looked>1000)
+      cave.now = cave.target;
+    cave.looked = now;
+    }
+  const float dt = cave.time==0 ? 0.f : std::min(float(now-cave.time)*0.001f, 0.1f);
+  cave.time = now;
+  cave.now += (cave.target-cave.now)*std::min(dt*1.5f, 1.f);
+  cave.dark = strength*cave.now;
+  wview.setCaveDark(cave.dark);
   }
 
 Tempest::Attachment Renderer::screenshoot(uint8_t frameId, Tempest::Size size) {

@@ -580,6 +580,19 @@ void MoveAlgo::clearSpeed() {
   fall = VelocityEstimate();
   }
 
+bool MoveAlgo::stopFall() {
+  if(flags!=InAir && flags!=Falling)
+    return false;
+  setState(Run);
+  return true;
+  }
+
+float MoveAlgo::fallHeight() const {
+  if(flags!=InAir && flags!=Falling)
+    return 0;
+  return fallTop-npc.position().y;
+  }
+
 bool MoveAlgo::accessDamFly(float dx, float dz, char hitType) {
   if(flags!=Run && flags!=Falling && flags!=InAir)
     return false;

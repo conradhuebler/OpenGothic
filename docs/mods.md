@@ -93,6 +93,25 @@ Schatten bleiben hart); andere Mods; Android. Grenzen: Die Flamme selbst (Partik
 Lichter Flammen sind, folgt aus Namen; ein Mod mit anderen Namen behält dort das alte Verhalten. Der Anteil ohne
 Schatten scheint schwach durch dünne Wände.
 
+### Dunkle Höhlen und Licht durch Wände
+
+`[PATCHES] darkCaves` (*Mod-Optionen → Feuer*, „Dunkle Höhlen“, 0 bis 100 %, Standard 0) nimmt unter der Erde das Licht
+von allen Seiten weg. Es stammt vom Himmel: Das indirekte Licht weiß nichts vom Fels über einer Höhle. Lampen, Feuer
+und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum verstellt ist; benannte Räume zählen nur,
+wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über
+einige Meter aus (`shader/lighting/cave_dark.glsl`, `Renderer::updateCaveDark`).
+
+Außerdem, ohne Schalter: Eine Wand dicht an einer Lampe oder einem Feuer hält deren Licht auf, und ein erleuchtetes
+Fenster wirft sein Licht höchstens 6,5 m weit (vorher bis über 14 m, als runder Fleck auf Nachbarhäusern).
+
+Geprüft von der KI im Spielfenster (Velaya, 3440x1384, RTX 5070 Ti, indirektes Licht Verfahren 4): Waldhöhle am
+Tag bei 0, 70 und 100 %, Sagittas Höhle mit brennenden Lampen, ein Höhleneingang, ein Turmzimmer und die Stadt am Tag
+(unverändert); der Kamin im Turm und der Fleck an der Hauswand vorher und nachher.
+
+Nicht geprüft: von Menschen; Minen und Grüfte; der Übergang in Bewegung; die Verfahren 1 bis 3 des indirekten Lichts;
+der Regler im Menü selbst; andere Mods; Android. Grenzen: Beim Verfahren 3 wird mit dem Himmelslicht auch das von
+Lampen zurückgeworfene Licht gedämpft. Spiegelndes Wasser in Höhlen bleibt unverändert.
+
 ## Bekannte Grenzen
 
 - Spielstände des Originalspiels lassen sich nicht laden.

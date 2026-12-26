@@ -323,6 +323,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "fireRadius",      0);
   // people out of doors carry a torch at night
   defaults->set("PATCHES", "npcTorches",     1);
+  // sprint with the left shift key, walk with the right one
+  defaults->set("PATCHES", "sprintLeftShift", 1);
+  // meters: people leave animals alone that are farther off and trouble nobody; 0 as in the game
+  defaults->set("PATCHES", "npcPeaceRadius", 10);
   // lamps and lanterns out of doors are lit from sunset to shortly before sunrise
   defaults->set("PATCHES", "lampsAtNight",   1);
   // camp fires without a kettle or a spit only glow and smoke by day
@@ -331,6 +335,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "npcTorchDawn",   60);
   // minutes after sunset at which they are lit
   defaults->set("PATCHES", "npcTorchDusk",   45);
+  // percent: how long dawn and dusk take
+  defaults->set("PATCHES", "duskLength",     200);
   // percent: how far candles and lamps light
   defaults->set("PATCHES", "lampReach",     100);
   // of those, the ones this close cast shadows with their torches; farther ones only give light
@@ -357,6 +363,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "lookAtPeople",    1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   defaults->set("PATCHES", "minBrightness",   0);
+  defaults->set("PATCHES", "darkCaves",       0);
   defaults->set("PATCHES", "nightBrightness", 100);
   defaults->set("PATCHES", "speedFreakMultiplier", 3);
   defaults->set("PATCHES", "splashEnemies",   2);

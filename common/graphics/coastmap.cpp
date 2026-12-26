@@ -26,6 +26,9 @@ struct CoastMap::Grid final {
   std::vector<float>   ceiling; // closest surface above the water
   std::vector<uint8_t> buried;  // that surface is ground, not the underside of a bridge or a cave
   std::vector<uint8_t> kind;
+
+  // No wave gets through: land, and what lies under a rock or a bridge without being water
+  bool isBlocked(size_t i) const { return kind[i]==Land || (kind[i]==Void && ceiling[i]!=NoCeiling); }
   };
 
 static bool isSeaMaterial(const zenkit::Material& m) {
@@ -68,6 +71,11 @@ static float waveSpeed(float depth) {
   return std::sqrt(981.f*std::clamp(depth, 20.f, 500.f));
   }
 
+static float smoothstep(float a, float b, float v) {
+  const float t = std::clamp((v-a)/(b-a), 0.f, 1.f);
+  return t*t*(3.f-2.f*t);
+  }
+
 CoastMap::CoastMap(const zenkit::Mesh& mesh) {
   // The islands of some mods stand in water that never moves. It gets no coast, but an open sea all the same
   const bool waves = findSea(mesh, true);
@@ -79,9 +87,12 @@ CoastMap::CoastMap(const zenkit::Mesh& mesh) {
   if(!waves)
     return;
   dropSmallIslands(g);
-  std::vector<float> time;
+  std::vector<float> time, exposed, lit, arrive;
   travelTime(g, time);
-  pack(g, time);
+  findSwell(g, time);
+  exposure(g, exposed, lit);
+  arrival(g, time, lit, arrive);
+  pack(g, time, exposed, arrive);
   }
 
 static bool isWater(const zenkit::Material& m, bool waves) {
@@ -320,6 +331,228 @@ void CoastMap::travelTime(const Grid& g, std::vector<float>& time) const {
     }
   }
 
+// The swell comes in from the open sea and runs to the land: from where the water lies to where the largest piece of
+// land does. A sea all around its island has no such side, there the swell keeps the direction of the wind
+void CoastMap::findSwell(const Grid& g, const std::vector<float>& time) {
+  std::vector<uint8_t> seen(g.kind.size(), 0);
+  std::vector<int>     land, largest;
+  for(int start=0; start<w*h; ++start) {
+    if(g.kind[size_t(start)]!=Grid::Land || seen[size_t(start)]!=0)
+      continue;
+    land.assign(1,start);
+    seen[size_t(start)] = 1;
+    for(size_t i=0; i<land.size(); ++i) {
+      const int x = land[i]%w, z = land[i]/w;
+      if(x==0 || z==0 || x==w-1 || z==h-1)
+        continue;
+      for(int next:{land[i]-1, land[i]+1, land[i]-w, land[i]+w}) {
+        if(g.kind[size_t(next)]!=Grid::Land || seen[size_t(next)]!=0)
+          continue;
+        seen[size_t(next)] = 1;
+        land.push_back(next);
+        }
+      }
+    if(land.size()>largest.size())
+      largest.swap(land);
+    }
+  if(largest.empty())
+    return;
+
+  double lx = 0, lz = 0;
+  for(int i:largest) {
+    lx += double(i%w);
+    lz += double(i/w);
+    }
+  lx /= double(largest.size());
+  lz /= double(largest.size());
+
+  // Water far from any shore counts for more than a bay
+  double sx = 0, sz = 0, sum = 0;
+  for(size_t i=0; i<g.kind.size(); ++i) {
+    if(g.kind[i]!=Grid::Sea)
+      continue;
+    const double k = double(std::clamp(time[i], 0.f, 20.f));
+    sx  += k*double(int(i)%w);
+    sz  += k*double(int(i)/w);
+    sum += k;
+    }
+  if(sum<=0)
+    return;
+  const Vec2  d = Vec2(float(lx-sx/sum), float(lz-sz/sum));
+  const float l = d.length();
+  if(l<0.08f*std::sqrt(float(w)*float(w) + float(h)*float(h)))
+    return;
+  swellDir = d/l;
+  }
+
+// How much of the swell gets to each place: all of it where the way to the open sea is clear, none right behind land.
+// The swell does not come from one direction only, so a shadow fills up behind an island, and over a long stretch of
+// water the wind raises new waves. exposed: 0..1; lit: 1 where the way straight against the swell is clear
+void CoastMap::exposure(const Grid& g, std::vector<float>& exposed, std::vector<float>& lit) const {
+  const size_t count = size_t(w)*size_t(h);
+  exposed.assign(count, 0.f);
+  lit    .assign(count, 0.f);
+
+  std::vector<float> s(count);
+  auto sweep = [&](float turn, float regrow) {
+    const float co = std::cos(turn), si = std::sin(turn);
+    const Vec2  u  = {swellDir.x*co - swellDir.y*si, swellDir.x*si + swellDir.y*co};
+    const bool  alongX = std::abs(u.x)>=std::abs(u.y);
+    const float major  = alongX ? u.x : u.y;
+    const float slope  = (alongX ? u.y : u.x)/std::abs(major);
+    const float gain   = regrow*std::sqrt(1.f+slope*slope)*cellSize;
+    const int   n      = alongX ? w : h, m = alongX ? h : w;
+    for(int a=0; a<n; ++a) {
+      const int line = major>0.f ? a : n-1-a;
+      const int prev = major>0.f ? line-1 : line+1;
+      for(int b=0; b<m; ++b) {
+        const size_t id = alongX ? size_t(b*w+line) : size_t(line*w+b);
+        if(g.isBlocked(id)) {
+          s[id] = 0.f;
+          continue;
+          }
+        float up = 1.f;
+        if(a>0) {
+          // the cell the swell came through, one line back
+          const float fb = float(b)-slope;
+          const int   b0 = int(std::floor(fb));
+          const float f  = fb-float(b0);
+          auto at = [&](int i) {
+            if(i<0 || i>=m)
+              return 1.f;
+            return s[alongX ? size_t(i*w+prev) : size_t(prev*w+i)];
+            };
+          up = at(b0)*(1.f-f) + at(b0+1)*f;
+          }
+        s[id] = std::min(1.f, up+gain);
+        }
+      }
+    };
+
+  sweep(0.f, 0.f);
+  lit = s;
+  // Full again after a kilometer and a half of open water
+  static const float turn[5] = {0.f, -0.26f, 0.26f, -0.52f, 0.52f}, share[5] = {0.30f, 0.22f, 0.22f, 0.13f, 0.13f};
+  for(int i=0; i<5; ++i) {
+    sweep(turn[i], 1.f/150000.f);
+    for(size_t r=0; r<count; ++r)
+      exposed[r] += share[i]*s[r];
+    }
+  }
+
+// When a wave that comes in from the open sea gets to each place: |grad T| = 1/speed again, but started as a straight
+// front on the side of the map the swell comes from. Land lets nothing through, so the front bends around islands and
+// headlands and closes behind them (first arrival), and turns to the shore where shallow water slows it down
+void CoastMap::arrival(const Grid& g, const std::vector<float>& time, const std::vector<float>& lit, std::vector<float>& arrive) const {
+  static constexpr float Far = 1e9f;
+  const size_t count = size_t(w)*size_t(h);
+  const float  deep  = waveSpeed(1e6f);
+
+  std::vector<float>   slow(count);
+  std::vector<uint8_t> blocked(count), fixed(count,0);
+  for(size_t i=0; i<count; ++i) {
+    blocked[i] = g.isBlocked(i) ? 1 : 0;
+    slow[i]    = cellSize/waveSpeed(blocked[i]!=0 ? 0.f : level-g.ground[i]);
+    }
+
+  arrive.assign(count,Far);
+  auto plane = [&](int x, int z) {
+    return (float(x)*swellDir.x + float(z)*swellDir.y)*cellSize/deep;
+    };
+  size_t seeds = 0;
+  for(int z=0; z<h; ++z)
+    for(int x=0; x<w; ++x) {
+      const size_t i = size_t(z*w+x);
+      if(blocked[i]!=0)
+        continue;
+      const float ux = float(x)-2.f*swellDir.x, uz = float(z)-2.f*swellDir.y;
+      if(ux>=0.f && uz>=0.f && ux<=float(w-1) && uz<=float(h-1))
+        continue;
+      arrive[i] = plane(x,z);
+      fixed [i] = 1;
+      ++seeds;
+      }
+  if(seeds==0) {
+    // Land all along that side: the front starts in the middle of the sea
+    float far = 0;
+    for(size_t i=0; i<count; ++i)
+      if(blocked[i]==0)
+        far = std::max(far,time[i]);
+    for(int z=0; z<h; ++z)
+      for(int x=0; x<w; ++x) {
+        const size_t i = size_t(z*w+x);
+        if(blocked[i]!=0 || lit[i]<0.999f || time[i]<0.5f*far)
+          continue;
+        arrive[i] = plane(x,z);
+        fixed [i] = 1;
+        }
+    }
+  float first = Far;
+  for(size_t i=0; i<count; ++i)
+    first = std::min(first,arrive[i]);
+  if(first==Far) {
+    arrive.assign(count,0.f);
+    return;
+    }
+  for(size_t i=0; i<count; ++i)
+    if(fixed[i]!=0)
+      arrive[i] -= first;
+
+  // Around a headland the front needs more than one round of sweeps
+  auto solve = [&](bool land, int rounds) {
+    bool changed = false;
+    for(int pass=0; pass<rounds*4; ++pass) {
+      const bool fx = (pass&1)!=0, fz = (pass&2)!=0;
+      if((pass&3)==0)
+        changed = false;
+      for(int iz=1; iz+1<h; ++iz)
+        for(int ix=1; ix+1<w; ++ix) {
+          const size_t i = size_t((fz ? h-1-iz : iz)*w + (fx ? w-1-ix : ix));
+          if(fixed[i]!=0 || (blocked[i]!=0)!=land)
+            continue;
+          const float a = std::min(arrive[i-1],         arrive[i+1]);
+          const float b = std::min(arrive[i-size_t(w)], arrive[i+size_t(w)]);
+          if(std::min(a,b)>=Far)
+            continue;
+          const float s = slow[i];
+          const float d = std::abs(a-b);
+          const float t = d>=s ? std::min(a,b)+s : 0.5f*(a+b+std::sqrt(2.f*s*s-d*d));
+          if(t<arrive[i]-1e-4f) {
+            arrive[i] = t;
+            changed   = true;
+            }
+          }
+      if(!changed && (pass&3)==3)
+        break;
+      }
+    };
+  // Land is no way for a wave: it comes last and only takes its times from the sea, for the water that runs up a beach
+  solve(false, 24);
+
+  float last = 0;
+  for(size_t i=0; i<count; ++i)
+    if(arrive[i]<Far)
+      last = std::max(last,arrive[i]);
+  // Water at the height of the sea that no wave from outside gets to, a pool behind a bar: there the waves run to the
+  // nearest shore, as on every sea before the swell had a direction
+  for(size_t i=0; i<count; ++i)
+    if(blocked[i]==0 && arrive[i]>=Far) {
+      arrive[i] = last + 60.f - time[i];
+      fixed [i] = 1;
+      }
+  solve(true, 4);
+  for(size_t i=0; i<count; ++i)
+    arrive[i] = std::min(arrive[i],last+70.f);
+  for(int x=0; x<w; ++x) {
+    arrive[size_t(x)]         = arrive[size_t(w+x)];
+    arrive[size_t((h-1)*w+x)] = arrive[size_t((h-2)*w+x)];
+    }
+  for(int z=0; z<h; ++z) {
+    arrive[size_t(z*w)]     = arrive[size_t(z*w+1)];
+    arrive[size_t(z*w+w-1)] = arrive[size_t(z*w+w-2)];
+    }
+  }
+
 // Box blur, the edge repeats beyond the grid
 void CoastMap::blur(std::vector<float>& v, int radius) const {
   std::vector<float> line(size_t(std::max(w,h)));
@@ -341,22 +574,25 @@ void CoastMap::blur(std::vector<float>& v, int radius) const {
     pass(size_t(x),size_t(w),h);
   }
 
-void CoastMap::pack(const Grid& g, const std::vector<float>& rawTime) {
+void CoastMap::pack(const Grid& g, const std::vector<float>& rawTime, const std::vector<float>& exposed, const std::vector<float>& rawArrive) {
   const size_t count = size_t(w)*size_t(h);
-  auto time = rawTime;
+  auto time = rawTime, arrive = rawArrive;
   blur(time,1);
   blur(time,1);
+  blur(arrive,1);
+  blur(arrive,1);
 
   std::vector<float> dirX(count,0.f), dirZ(count,0.f), depth(count), open(count);
   for(int z=1; z+1<h; ++z)
     for(int x=1; x+1<w; ++x) {
       const size_t i  = size_t(z*w+x);
-      const float  gx = time[i+1]-time[i-1], gz = time[i+size_t(w)]-time[i-size_t(w)];
+      // The waves run to where they arrive later
+      const float  gx = arrive[i+1]-arrive[i-1], gz = arrive[i+size_t(w)]-arrive[i-size_t(w)];
       const float  l  = std::sqrt(gx*gx+gz*gz);
       if(l<1e-5f)
         continue;
-      dirX[i] = -gx/l;
-      dirZ[i] = -gz/l;
+      dirX[i] = gx/l;
+      dirZ[i] = gz/l;
       }
   blur(dirX,2);
   blur(dirX,2);
@@ -376,13 +612,18 @@ void CoastMap::pack(const Grid& g, const std::vector<float>& rawTime) {
   for(size_t i=0; i<count; ++i) {
     // Half of a straight coast is open
     const float o = std::clamp((open[i]-0.15f)/0.3f, 0.f, 1.f);
+    // Behind land a third of the sea is left: what bends around it and what the wind raises there
+    // Beyond the map the open sea is drawn at full strength, so the shelter ends before the rim, without a seam
+    const int   rim = std::min(std::min(int(i)%w, int(i)/w), std::min(w-1-int(i)%w, h-1-int(i)/w));
+    const float e   = 1.f - (0.7f - 0.7f*std::clamp(exposed[i], 0.f, 1.f))*smoothstep(2.f, 60.f, float(rim));
     auto& t = texels[i];
     t.travelTime = uint16_t(quant((time[i]-MinTime)*1000.f, 65535.f));
     t.depth      = uint16_t(quant((depth[i]-MinDepth)*10.f, 65535.f));
     t.dirX       = int8_t(std::lround(dirX[i]*127.f));
     t.dirZ       = int8_t(std::lround(dirZ[i]*127.f));
-    t.open       = uint8_t(quant(o*o*(3.f-2.f*o)*255.f, 255.f));
+    t.open       = uint8_t(quant(o*o*(3.f-2.f*o)*e*255.f, 255.f));
     t.sea        = 255;
+    t.arrival    = arrive[i];
     }
   }
 
@@ -401,6 +642,7 @@ CoastMap::Sample CoastMap::sample(float x, float z) const {
     ret.dir        += Vec2(float(t.dirX),float(t.dirZ))*(k/127.f);
     ret.open       += k*float(t.open)/255.f;
     ret.sea        += k*float(t.sea)/255.f;
+    ret.arrival    += k*t.arrival;
     }
   return ret;
   }
@@ -425,17 +667,12 @@ static float valueNoise(float x, float z) {
   return a*(1.f-uz) + b*uz;
   }
 
-static float smoothstep(float a, float b, float v) {
-  const float t = std::clamp((v-a)/(b-a), 0.f, 1.f);
-  return t*t*(3.f-2.f*t);
-  }
-
 // Follows seaWave() in shader/water/coast.glsl line by line, keep both alike
 CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaState) const {
   static constexpr float Pi     = float(M_PI);
   static constexpr float Period = 512.f;
   static constexpr int   Count  = 96;
-  static const Vec2      wind   = {-0.825336f, -0.564642f};
+  const Vec2             wind   = swellDir;
 
   Wave ret;
   const auto c = sample(x,z);
@@ -463,7 +700,7 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaSta
     const float power  = std::max(strength, 0.15f*c.sea*seaState);
     const float depth  = std::max(c.depth, 0.f);
     const float bend   = 0.45f*valueNoise(x*0.00025f, z*0.00025f) + 0.12f*valueNoise(x*0.0009f+17.f, z*0.0009f+17.f);
-    const float t      = (time + c.travelTime)*float(Count)/Period + bend;
+    const float t      = (time - c.arrival)*float(Count)/Period + bend;
     const float phase  = t-std::floor(t);
     const int   id     = ((int(std::floor(t+0.5f))%Count)+Count)%Count;
     const float set    = 0.45f + 0.55f*valueNoise(x*0.0007f+float(id)*7.31f, z*0.0007f+float(id)*3.77f);

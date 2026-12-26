@@ -43,7 +43,8 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
   // the glow of a lens flare hangs as a white ball next to a carried torch, the original draws a corona there
   if((flags & Flags::Carried)!=Flags::None)
     light.setCarried();
-  else
+  else if(!seenFlame && (!(warm || warmFlicker) || flare.find("TEMPLE")==0))
+    // warm light has its flame somewhere close: no ring around it. Cold light of crystals and magic keeps its glow
     glow  = LensFlare::mkGlow(world, vob.lensflare_fx, transform());
   hasGlow = !glow.isEmpty();
 
@@ -147,6 +148,13 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
     }
   if(f!=Flame::None)
     light.setFlame(f, range);
+  if(f!=Flame::None && f!=Flame::Baked) {
+    // the glow of the lens flare stood as a ball or ring around the torches; the flame is light enough.
+    // Also for lights which only their preset or flare tells to be a flame
+    seenFlame = true;
+    glow      = PfxEmitter();
+    hasGlow   = false;
+    }
   if(byVisual && (f==Flame::Candle || f==Flame::Lamp)) {
     // hot air rises from the candle or lamp, not from where its light hangs
     const auto&         b = host.bbox;
