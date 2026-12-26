@@ -557,7 +557,8 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     const bool idle = npc.busyHandsAt==0 || now>npc.busyHandsAt+40000;
     // the torch is put out a little farther than it is lit, so that it does not come and go at the edge
     const float r    = npc.isUsingNightTorch() ? radius*1.2f : radius;
-    bool        want = night && free && idle && npc.isHuman() && !npc.isDown() && npc.portalName().empty() &&
+    // ghosts carry no torches
+    bool        want = night && free && idle && npc.isHuman() && (npc.handle().flags & 4u)==0 && !npc.isDown() && npc.portalName().empty() &&
                        npc.qDistTo(pl.position()) < r*r;
     if(want && std::find(barred.begin(),barred.end(),size_t(npc.handle().symbol_index()))!=barred.end())
       want = false;

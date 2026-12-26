@@ -521,3 +521,6 @@ der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht 
 Zweihandwaffe, Bogen, Armbrust, Fäusten, Zauber oder Schild fällt sie wie im Original. **Nicht getestet.**
 
 Eine liegende Fackel hat ihr Licht jetzt eine Handbreit über dem Boden (vorher im Boden: kein Schein). **Nicht getestet.**
+
+Geister tragen keine Fackeln mehr, und der Friedensradius gilt nicht für Kämpfe von oder gegen Geister und Orks.
+**Nicht getestet.**

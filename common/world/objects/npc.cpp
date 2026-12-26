@@ -2843,6 +2843,9 @@ bool Npc::leavesInPeace(Npc& animal) {
   const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
   if(handle().aivar[AIV_PARTYMEMBER]!=0)
     return false;
+  // only hunting is meant: ghosts (NPC_FLAG_GHOST) and orcs are foes to fight, whatever they are called
+  if(((handle().flags | animal.handle().flags) & 4u)!=0 || animal.guild()>GIL_SEPERATOR_ORC)
+    return false;
   const Npc* prey = animal.currentTarget;
   if(prey!=nullptr && (prey==this || prey->isPlayer() || prey->isHuman()))
     return false;
