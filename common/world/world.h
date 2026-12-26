@@ -15,6 +15,7 @@
 #include "game/gamescript.h"
 #include "physics/dynamicworld.h"
 #include "fires.h"
+#include "modworld.h"
 #include "worldobjects.h"
 #include "worldsound.h"
 #include "zonefog.h"
@@ -24,6 +25,7 @@
 class GameSession;
 class RoofMap;
 class MeadowMap;
+class WorldMap;
 class WindowData;
 class WindowHoles;
 class Focus;
@@ -143,12 +145,16 @@ class World final {
     std::string_view     roomAt(const Tempest::Vec3& arr);
     // How much of the wind of the weather reaches a place: 0 in rooms, caves and under roofs, 1 under the open sky
     float                windExposure(const Tempest::Vec3& at);
+    // Light on a place, 0 none to 1 as by day: sky, lamps, fires, torches (world/lightestimate.cpp)
+    float                lightAt(const Tempest::Vec3& at);
     // Whether snow of the level lies within reach of a place
     bool                 snowNear(const Tempest::Vec3& at, float reach) const;
     // The highest surface over each place, null for a level without one
     const RoofMap*       roofMap() const { return roof.get(); }
     // Ground that may carry generated grass, see Grass
     std::shared_ptr<const MeadowMap> meadowMap() const { return meadow; }
+    // what a top view of the level needs, see ui/generatedmap.h
+    std::shared_ptr<const WorldMap>  worldMap() const { return topView; }
     // Places on the lava of the level, see RoofMap
     auto                 lavaPlaces() const -> const std::vector<Tempest::Vec3>&;
     // The windows of the level, see WindowGlass
@@ -263,6 +269,13 @@ class World final {
     void                 registerVob  (std::string_view name, Vob* vob);
     void                 unregisterVob(std::string_view name, Vob* vob);
     size_t               setVobVisual (std::string_view name, bool show, bool collide);
+    // as above, with all that hangs at the vob
+    size_t               setVobTreeVisual(std::string_view name, bool show, bool collide);
+
+    /// What the scripts of a mod have done to this world (OG_ functions)
+    ModWorld&            modApi() { return modState; }
+    void                 setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks);
+    void                 setScriptedWeather(int kind);
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
@@ -295,6 +308,7 @@ class World final {
     std::unique_ptr<WorldView>            wview;
     std::shared_ptr<const RoofMap>        roof;
     std::shared_ptr<const MeadowMap>      meadow;
+    std::shared_ptr<const WorldMap>       topView;
     std::shared_ptr<const WindowData>     windows;
     std::shared_ptr<const WindowHoles>    holes;
     std::unique_ptr<GlobalEffects>        globFx;
@@ -302,6 +316,7 @@ class World final {
     WorldSound                            wsound;
     ZoneFog                               fogZones;
     WorldObjects                          wobj;
+    ModWorld                              modState{*this}; // after wobj: its vobs die first
     std::unique_ptr<Npc>                  lvlInspector;
 
     auto         roomAt(const zenkit::BspNode &node) -> std::string_view;

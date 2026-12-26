@@ -10,6 +10,8 @@
 #include "gamesession.h"
 #include "serialize.h"
 #include "gothic.h"
+#include "resources.h"
+#include "graphics/mesh/skeleton.h"
 
 const float   MoveAlgo::closeToPointThreshold = 40;
 const float   MoveAlgo::climbMove             = 55;
@@ -141,7 +143,7 @@ void MoveAlgo::tickJumpup(uint64_t dt) {
 void MoveAlgo::tickClimb(uint64_t dt) {
   if(npc.bodyStateMasked()!=BS_CLIMB) {
     //NOTE: climb allows npc to violate collision detection, need to readjust
-    npc.owner.script().fixNpcPosition(npc, 0, 0);
+    npc.owner.script().fixNpcPosition(npc, 0, 0, npc.isPlayer());
     setState(Run);
 
     Tempest::Vec3 p={}, v={0,0,climbMove};
@@ -178,6 +180,10 @@ void MoveAlgo::tick(uint64_t dt, MvFlags moveFlg) {
     setState(InAir);
     }
 
+  if(header!=H_None && (npc.isDown() || npc.interactive()!=nullptr || (header==H_Air && flags!=InAir && flags!=Falling) ||
+                        (header==H_Water && flags!=Dive)))
+    endHeader();
+
   if(npc.interactive()!=nullptr) {
     tickMobsi(dt);
     return;
@@ -187,7 +193,10 @@ void MoveAlgo::tick(uint64_t dt, MvFlags moveFlg) {
   if(npc.isPlayer() && Gothic::inst().isFlyMode())
     return;
 
-  if(!implTick(dt,moveFlg))
+  const bool moved = implTick(dt,moveFlg);
+  if(npc.isPlayer())
+    guardVoid();
+  if(!moved)
     return;
 
   if(cache.sector!=nullptr && portal!=cache.sector) {
@@ -200,7 +209,246 @@ void MoveAlgo::tick(uint64_t dt, MvFlags moveFlg) {
     }
   }
 
+// Whatever let him through: a hero with no floor of the world below him goes back to where he stood last
+void MoveAlgo::guardVoid() {
+  static const uint64_t interval  = 200;
+  static const uint64_t patience  = 2500; // of falling with nothing below
+  static const uint64_t again     = 10000;
+  static const float    spacing   = 150;
+
+  auto&          world = npc.world();
+  const uint64_t now   = world.tickCount();
+  if(rescue.world!=&world) {
+    rescue       = Rescue();
+    rescue.world = &world;
+    }
+  if(now<rescue.next || npc.isDead())
+    return;
+  rescue.next = now+interval;
+
+  auto&      dyn    = *world.physic();
+  const auto pos    = npc.position();
+  const auto ground = dyn.landRay(pos + Tempest::Vec3(0,npc.physic.groundOffset()+1.f,0), 0);
+  if(ground.hasCol) {
+    rescue.voidSince = 0;
+    if(flags!=Run || std::fabs(pos.y-ground.v.y)>10.f)
+      return;
+    DynamicWorld::CollisionTest info;
+    if(!npc.physic.isFree(pos,info))
+      return;
+    if(rescue.count>0 && (rescue.safe[rescue.count-1]-pos).length()<spacing)
+      return;
+    if(rescue.count==rescue.safe.size()) {
+      std::move(rescue.safe.begin()+1, rescue.safe.end(), rescue.safe.begin());
+      --rescue.count;
+      }
+    rescue.safe[rescue.count++] = pos;
+    return;
+    }
+
+  // Nothing below. A fall says so by itself; in water under the world the ground is overhead and seen from beneath:
+  // the face faces up, unlike the roof of a cave
+  if(flags!=InAir && flags!=Falling) {
+    const auto above = dyn.rayLand(pos+Tempest::Vec3(0,200,0), pos+Tempest::Vec3(0,100000,0));
+    if(!above.hasCol || !dyn.ray(above.v+Tempest::Vec3(0,10,0), above.v-Tempest::Vec3(0,10,0)).hasCol) {
+      rescue.voidSince = 0;
+      return;
+      }
+    }
+  if(rescue.voidSince==0)
+    rescue.voidSince = now;
+  if(now-rescue.voidSince<patience)
+    return;
+
+  // fallen again right away: that spot was no good, take the one before
+  if(rescue.last!=0 && now-rescue.last<again && rescue.count>1)
+    --rescue.count;
+  Tempest::Vec3 to;
+  if(rescue.count>0) {
+    to = rescue.safe[rescue.count-1];
+    }
+  else if(auto wp = world.findWayPoint(pos)) {
+    to = wp->groundPos;
+    }
+  else {
+    return;
+    }
+  Tempest::Log::i("hero below the world at ",int(pos.x)," ",int(pos.y)," ",int(pos.z),
+                  ", put back to ",int(to.x)," ",int(to.y)," ",int(to.z));
+  rescue.voidSince = 0;
+  rescue.last      = now;
+  clearSpeed();
+  if(flags==Dive)
+    setState(InWater);
+  setState(Run);
+  clearSpeed();
+  npc.setPosition(to);
+  npc.setAnim(Npc::Anim::Idle);
+  }
+
+// [PATCHES] headerDive: a jump or a drop that ends in deep water goes head first, without the acrobatics talent. The
+// flight itself stays as it is: only the pose (the jump of the acrobatics overlay, stretched out) and the tilt change.
+// Under water the hero glides on for a moment and comes up again
+static const float headerPivot = 80.f; // the body turns about its hips
+
+// The flight from here, as the fall computes it, ends in water deep enough to dive into, with nothing in the way
+bool MoveAlgo::willHitDeepWater() const {
+  static const float step = 25.f; // ms
+
+  VelocityEstimate tmp = fall;
+  Tempest::Vec3    v   = tmp.resolve();
+  const float      hor = Tempest::Vec2(v.x,v.z).length();
+  if(hor<0.1f) // straight down goes feet first
+    return false;
+
+  auto&       dyn   = *npc.world().physic();
+  const auto  fwd   = Tempest::Vec3(v.x/hor,0,v.z/hor);
+  const float chest = waterDepthChest();
+  const float depth = chest+80.f;
+  const auto  from  = npc.position();
+  auto        deep  = [&](const Tempest::Vec3& at, float surface) {
+    const auto bed = dyn.landRay(Tempest::Vec3(at.x,surface,at.z),0);
+    return !bed.hasCol || surface-bed.v.y>=depth;
+    };
+
+  auto p = from;
+  for(float t=0; t<3000.f; t+=step) {
+    const auto q = p + v*step;
+    v.y -= gravity*step;
+    for(float h:{0.f,50.f,100.f,160.f})
+      if(dyn.ray(p+Tempest::Vec3(0,h,0), q+Tempest::Vec3(0,h,0)).hasCol)
+        return false;
+    p = q;
+
+    const auto bed = dyn.landRay(p+Tempest::Vec3(0,100,0),0);
+    if(!bed.hasCol)
+      return false;
+    const auto water = dyn.waterRay(bed.v,stepHeight());
+    if(!water.hasCol || p.y+chest>water.wdepth) {
+      if(p.y<=bed.v.y)
+        return false; // on the ground
+      continue;
+      }
+    if(from.y-water.wdepth<30.f || water.wdepth-bed.v.y<depth)
+      return false;
+    // and where the dive carries on
+    const float surface = water.wdepth;
+    const auto  under   = Tempest::Vec3(p.x,surface-60.f,p.z);
+    return deep(p+fwd*150.f,surface) && deep(p+fwd*300.f,surface) && !dyn.ray(under,under+fwd*300.f).hasCol;
+    }
+  return false;
+  }
+
+void MoveAlgo::tickHeaderAir(uint64_t dt) {
+  if(header==H_None) {
+    const auto bs  = npc.bodyStateMasked();
+    const auto now = npc.world().tickCount();
+    if(now<headerTime || (bs!=BS_JUMP && bs!=BS_FALL && bs!=BS_RUN && bs!=BS_SPRINT && bs!=BS_STAND))
+      return;
+    headerTime = now+100;
+    if(Gothic::settingsGetI("PATCHES","headerDive")==0 || canFlyOverWater() || !npc.hasSwimAnimations() || !willHitDeepWater())
+      return;
+    auto sk = Resources::loadSkeleton("HUMANS_ACROBATIC.MDS");
+    auto sq = (sk!=nullptr && sk->animation()!=nullptr) ? sk->animation()->sequence("S_JUMP") : nullptr;
+    if(sq==nullptr || !npc.visual.startOverlayAnim(npc,sq,BS_JUMP))
+      return;
+    npc.setAnimRotate(0);
+    setState(InAir); // a dive, not a deep fall
+    header = H_Air;
+    }
+
+  // nose down as the fall gets steeper
+  VelocityEstimate tmp  = fall;
+  const auto       v    = tmp.resolve();
+  const float      want = std::clamp(std::atan2(v.y, Tempest::Vec2(v.x,v.z).length())*180.f/float(M_PI), -55.f, 0.f);
+  setHeaderPitch(headerPitch + std::clamp(want-headerPitch, -0.15f*float(dt), 0.15f*float(dt)));
+  }
+
+void MoveAlgo::startHeaderGlide(float water) {
+  VelocityEstimate tmp = fall;
+  auto             v   = tmp.resolve();
+  v.y = 0;
+  const float hor = v.length();
+  headerDir   = hor>0.f ? v*(1.f/hor) : Tempest::Vec3(std::cos(npc.rotationRad()),0,std::sin(npc.rotationRad()));
+  headerSpeed = std::clamp(hor,0.15f,0.45f);
+
+  emitWaterSplash(water);
+  npc.setDirection(std::atan2(headerDir.z,headerDir.x)*180.f/float(M_PI));
+  setState(Swim); // puts weapon and torch away
+  setState(Dive);
+  header     = H_Water;
+  headerTime = npc.world().tickCount();
+  headerFrom = npc.position().y;
+  }
+
+void MoveAlgo::tickHeader(uint64_t dt) {
+  static const float duration = 1400.f;
+  static const float dip      = 120.f;
+
+  auto&       dyn   = *npc.world().physic();
+  const auto  pos   = npc.position();
+  const float k     = float(npc.world().tickCount()-headerTime)/duration;
+  const auto  water = waterRay(pos);
+  if(k>=1.f || !std::isfinite(water)) {
+    endHeader();
+    return;
+    }
+
+  const float chest = waterDepthChest();
+  const float level = water-chest;
+  auto        next  = pos + headerDir*(headerSpeed + (0.1f-headerSpeed)*k)*float(dt);
+  // from the height of the splash down and up again to the surface
+  next.y = level + (headerFrom-level)*std::max(0.f,1.f-4.f*k) - dip*std::sin(float(M_PI)*k);
+  const auto bed = dyn.landRay(Tempest::Vec3(next.x,water,next.z),0);
+  if(bed.hasCol)
+    next.y = std::max(next.y, std::min(bed.v.y+20.f, level));
+
+  DynamicWorld::CollisionTest info;
+  if(!npc.tryTranslate(next,info)) {
+    endHeader();
+    return;
+    }
+  npc.playAnimByName("S_DIVEF",BS_DIVE);
+  // down, level, up
+  setHeaderPitch(std::clamp(headerPitch + std::clamp(-45.f+90.f*k - headerPitch, -0.2f*float(dt), 0.2f*float(dt)), -55.f, 35.f));
+  }
+
+void MoveAlgo::endHeader() {
+  const bool inWater = (header==H_Water && flags==Dive);
+  header     = H_None;
+  headerTime = 0;
+  setHeaderPitch(0);
+  if(!inWater)
+    return;
+  npc.setDirectionY(0);
+  setState(Swim);
+  const auto  pos   = npc.position();
+  const float water = waterRay(pos);
+  if(std::isfinite(water))
+    npc.tryTranslate(Tempest::Vec3(pos.x, water-waterDepthChest(), pos.z));
+  npc.setAnim(Npc::Anim::Idle);
+  }
+
+void MoveAlgo::setHeaderPitch(float a) {
+  if(a==headerPitch)
+    return;
+  headerPitch = a;
+  npc.durtyTranform |= Npc::TR_Rot;
+  }
+
+bool MoveAlgo::headerTilt(float& pitch, float& pivot) const {
+  if(header==H_None)
+    return false;
+  pitch = headerPitch;
+  pivot = headerPivot;
+  return true;
+  }
+
 bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
+  if(header==H_Water) {
+    tickHeader(dt);
+    return true;
+    }
   if(flags==ClimbUp) {
     tickClimb(dt);
     return true;
@@ -355,6 +603,9 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       }
     }
 
+  if(npc.isPlayer() && !dead && (state==InAir || state==Falling))
+    tickHeaderAir(dt);
+
   // blood-fly over water
   if(canFlyOverWater() && !dead && ground<water) {
     setState(Run);
@@ -376,6 +627,10 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       // setState(Dive);
       }
     else if(gpos + chest <= water+0.01f && npc.hasSwimAnimations()) {
+      if(header==H_Air) {
+        startHeaderGlide(water);
+        return true;
+        }
       if(state!=Swim && state!=Dive) {
         const bool splash = grav || fall.speed.quadLength() >= 1.f;
         setState(Swim);
@@ -441,7 +696,11 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       float fallTime = fall.speed.y/gravity;
       float height   = 0.5f*std::abs(gravity)*fallTime*fallTime;
 
-      if(height>h0) {
+      if(header==H_Air) {
+        // the head first pose stays, deep water is below
+        setState(InAir);
+        }
+      else if(height>h0) {
         npc.setAnim(AnimationSolver::FallDeep);
         npc.setAnimRotate(0);
         setState(Falling);

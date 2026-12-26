@@ -275,6 +275,11 @@ uint64_t Effect::effectPrefferedTime() const {
   return ret;
   }
 
+bool Effect::isEndless() const {
+  // only the effect's own: a child of life -1 ends with its parent
+  return gfx.isEndless();
+  }
+
 bool Effect::isAlive() const {
   if(pfx.isAlive())
     return true;

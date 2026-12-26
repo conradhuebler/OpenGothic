@@ -59,6 +59,8 @@ namespace ModOptions {
   std::string valueText(const Option& opt, const State& state);
   // The help of the option, or what is missing for it
   std::string help (const Option& opt);
+  // Held by the running mod: shown, but not to be changed
+  bool        forced(const Option& opt);
   // Whether the options this one needs are on
   bool        active(const Option& opt);
   // How many of them stand above it on its page

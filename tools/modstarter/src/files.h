@@ -2,6 +2,7 @@
 
 #include <QHash>
 #include <QJsonObject>
+#include <QMap>
 #include <QPair>
 #include <QStringList>
 #include <QVector>
@@ -13,6 +14,8 @@ namespace Files {
     public:
       bool    has  (const QString& section, const QString& key) const;
       QString value(const QString& section, const QString& key) const;
+      // all entries of a section, keys in lower case and sorted
+      QMap<QString,QString> entries(const QString& section) const;
 
       static Ini read(const QString& path);
 

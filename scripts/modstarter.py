@@ -28,7 +28,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PATCHES = {
@@ -51,6 +51,7 @@ PATCHES = {
     "moonPhases": "Mond nimmt zu und ab",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
+    "generatedMap": "Karten: Welt- und Stadtkarte aus der Welt selbst zeichnen, auf Pergament (aus: die Bilder des Spiels)",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
@@ -58,6 +59,7 @@ PATCHES = {
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
     "dofGameplay": "Grafik: Tiefenschärfe auch beim Spielen",
+    "fireDamage": "Feuer brennt (Flammen verletzen den Helden und Kämpfende)",
     "sharpen": "Grafik: Nachschärfen (ohne TAA, FSR und DLSS)",
     "weather": "Grafik: zufälliges Wetter (bedeckt, Regen, Gewitter, Sturm, Nebel, Aprilwetter)",
     "clouds3d": "Grafik: 3D-Wolken statt der flachen Wolkendecke (kostet Rechenzeit)",
@@ -91,10 +93,10 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
+OPTIONAL = {"generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes"}
+            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
@@ -104,7 +106,7 @@ SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENG
             "waterCoast": "ENGINE", "waveSwim": "ENGINE", "invMaxColumns": "GAME", "zCloudShadowScale": "ENGINE"}
 
 # Settings of the patches with their defaults
-VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "FFC040", "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
+VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "FFC040", "questNeeds": 0, "bloomStrength": 30, "dofStrength": 50, "sharpenStrength": 50,
           "normalMapStrength": 100,
           # every so many minutes, alternating over so many files, also after chapters and solved quests
           "speedFreakMultiplier": 3, "splashEnemies": 2, "splashDistance": 300, "meleeReach": 30, "aimSpread": 100,
@@ -118,16 +120,16 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkCaves": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
 # How the window arranges the switches and numbers, like the pages of the game menu
 GROUPS = {
-    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor"],
+    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
-    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "pathShortcuts", "skipUnseenWalk"],
+    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "generatedMap", "pathShortcuts", "skipUnseenWalk", "fireDamage", "darkSight"],
     "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
                              "moveLean", "lookAtPeople"],
     "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],
@@ -179,6 +181,7 @@ class Mod:
     ini: str = ""
     overlay: Path | None = None
     under: tuple = ()  # further copies of the Spine folder that fill the gaps of the overlay, lowest first
+    forced: dict = field(default_factory=dict)  # [OPENGOTHIC_FORCE] of the ini, keys in lower case
 
 
 def load_config():
@@ -299,6 +302,13 @@ def is_packed_archolos(game):
     return bool(child(game, "Data", "KM_Worlds.mod")) and not child(game, "System", "TheChroniclesOfMyrtana.ini")
 
 
+def forced_of(ini):
+    """The switches a mod holds while it runs."""
+    if not ini.has_section("OPENGOTHIC_FORCE"):
+        return {}
+    return {k: (v or "").split(";")[0].strip() for k, v in ini.items("OPENGOTHIC_FORCE")}
+
+
 def find_mods(cfg):
     mods = {}
     base = None
@@ -322,7 +332,8 @@ def find_mods(cfg):
         mods[key] = Mod(key, game.name, "", game)
         for path, ini in own:
             key = slug(path.stem)
-            mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), game, path.name)
+            mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), game, path.name,
+                            forced=forced_of(ini))
 
     if base is None:
         return list(mods.values())
@@ -331,7 +342,7 @@ def find_mods(cfg):
         if key in mods:
             key = f"{key}-{number}"
         mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
-                        path.name, folders[-1], tuple(folders[:-1]))
+                        path.name, folders[-1], tuple(folders[:-1]), forced_of(ini))
     return list(mods.values())
 
 
@@ -349,11 +360,11 @@ def write_section(path, section, values):
     path.write_text("\n".join(lines) + "\n", errors="surrogateescape")
 
 
-def patch_folders(cfg):
+def patch_folders(cfg, mod):
     """Spine patches whose files the engine uses: animations and pictures."""
     found = []
     for switch, numbers in PATCH_FILES.items():
-        if cfg["patches"].get(switch):
+        if mod.forced.get(switch.lower(), str(int(bool(cfg["patches"].get(switch))))) != "0":
             folders = (Path(spine) / number for number in numbers for spine in cfg["spine"])
             found += [next((f for f in folders if child(f, "Data")), None)]
     return [f for f in found if f]
@@ -495,7 +506,7 @@ def start(cfg, mod, extra=()):
     write_settings(work, ini_settings(cfg, mod))
     args = [str(binary), "-g", str(mod.game)]
     # the last overlay wins, so the mod comes after the patches
-    for folder in patch_folders(cfg):
+    for folder in patch_folders(cfg, mod):
         args += ["-overlay", str(folder)]
     for folder in [*mod.under, *([mod.overlay] if mod.overlay else [])]:
         args += ["-overlay", str(folder)]
@@ -556,6 +567,10 @@ def window(cfg):
         light.addItem(LIGHT[value], value)
     options.addWidget(light)
     layout.addLayout(options)
+    held = QtWidgets.QLabel()
+    held.setWordWrap(True)
+    held.hide()
+    layout.addWidget(held)
     tabs = QtWidgets.QTabWidget()
     boxes = {}
     numbers = {}
@@ -568,6 +583,7 @@ def window(cfg):
         show_preset()
 
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
+             "darkSight": ("Verstecken im Dunkeln (0: wie im Spiel):", 0, 100, 25, " %"),
              "grassDensity": ("Gras und Brennnesseln (0: aus):", 0, 200, 25, " %"),
              "flowerDensity": ("Blumen und Johanniskraut (0: aus):", 0, 200, 25, " %"),
              "grassDistance": ("Sichtweite von Gras und Blumen:", 20, 100, 10, " m"),
@@ -577,6 +593,7 @@ def window(cfg):
              "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),
              "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
              "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %"),
+             "questNeeds": ("Quest-Gegenstände (0 aus, 1 nur Erwähntes, 2 alles):", 0, 2, 1, ""),
              "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, ""),
              "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, "")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
@@ -657,6 +674,9 @@ def window(cfg):
 
     def show_light(*_):
         mod = selected()
+        held.setVisible(bool(mod and mod.forced))
+        if mod and mod.forced:
+            held.setText("Von der Mod festgelegt: " + ", ".join(f"{k}={v}" for k, v in mod.forced.items()))
         if mod:
             value = light_of(cfg, mod)
             while light.count() > len(LIGHT_OFFERED):

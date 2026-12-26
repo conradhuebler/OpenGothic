@@ -7,6 +7,7 @@
 #include "game/gametime.h"
 #include "game/movealgo.h"
 #include "game/inventory.h"
+#include "game/visibility.h"
 #include "game/fightalgo.h"
 #include "game/gamescript.h"
 #include "physics/dynamicworld.h"
@@ -251,6 +252,7 @@ class Npc final {
     bool       isSwim() const;
     bool       isInWater() const;
     bool       isDive() const;
+    bool       isHeaderDive() const;
     bool       isCasting() const;
 
     void       setTalentSkill(Talent t,int32_t lvl);
@@ -485,6 +487,8 @@ class Npc final {
     auto      currentTaPoint() const -> const WayPoint*;
     void      attachToPoint(const WayPoint* p);
     GoToHint  moveHint() const { return go2.flag; }
+    // on the way to this point (OG_GroupMarch)
+    bool      isWalkingTo(const WayPoint& to) const { return go2.flag==GoToHint::GT_Way && (go2.wp==&to || wayPath.last()==&to); }
     void      clearGoTo();
     void      stopWalking();
 
@@ -496,6 +500,16 @@ class Npc final {
     bool      canRayHitPoint(const Tempest::Vec3 self, const Tempest::Vec3 pos, float angOverride, float extRange=0.f) const;
 
     auto      canSenseNpc(const Npc& oth, bool freeLos, float extRange=0.f) const -> SensesBit;
+    // [PATCHES] darkSight, for noticing enemies and thieves only: canSenseNpc without sight where the dark hides
+    auto      canDetectNpc(const Npc& oth, bool freeLos) const -> SensesBit;
+    bool      visibleInDark(const Npc& oth) const;
+    // the light on this character, looked up a few times a second
+    float     lightExposure() const;
+    // [PATCHES] fireDamage, not saved: next hit, next cry, end of the flames on the body (0: none)
+    uint64_t  burnNext  = 0;
+    uint64_t  burnShout = 0;
+    uint64_t  burnUntil = 0;
+    auto      eyes() const -> Visibility::Eyes;
     auto      canSenseNpc(const Tempest::Vec3 pos, bool freeLos, bool isNoisy, float extRange=0.f) const -> SensesBit;
 
     void      setTarget(Npc* t);
@@ -607,6 +621,7 @@ class Npc final {
     bool      implWhirlTo(const Npc& oth, uint64_t dt);
     void      implCutCorners();
     void      implSkipUnseenWalk();
+    bool      implFarRoutine();
     void      implWayToNpc(uint64_t dt);
     bool      isWayOpenTo(const Npc& to) const;
     bool      implCarryUnseen(const Tempest::Vec3& to);
@@ -682,6 +697,8 @@ class Npc final {
     WalkBit                        wlkMode                 =WalkBit::WM_Run;
     std::optional<bool>            walkOverride;
     bool                           walkStopChasmEnabled     =true;
+    // endless effects of a loaded game, started at the first tick: the world's screen effects are loaded after the characters
+    std::vector<std::string>       restoreEffects;
     int32_t                        compatDiveLimit          =-1;
     int32_t                        compatDiveRemaining      =0;
 
@@ -760,6 +777,8 @@ class Npc final {
     uint64_t                       cutCornerTime = 0; // next test of a shortcut on the way net
     uint64_t                       skipWalkTime  = 0; // next test whether the way can be skipped unseen
     uint64_t                       unseenSince   = 0; // 0 while the player can see the character
+    uint64_t                       farRtnSince   = 0; // on a far walk of the routine since then
+    uint64_t                       farRtnLast    = 0; // last tick of that walk
     bool                           cutTaken      = false; // a shortcut was taken on the current way
     uint64_t                       cutOffUntil   = 0;     // no shortcuts after one that led nowhere
     struct {                                              // walk to a character, see implWayToNpc
@@ -791,6 +810,8 @@ class Npc final {
     Npc*                           currentLookAtNpc=nullptr;
     Npc*                           currentTarget  =nullptr;
     Npc*                           nearestEnemy   =nullptr;
+    mutable float                  exposure       =1.f;
+    mutable uint64_t               exposureAt     =0;
     AiOuputPipe*                   outputPipe     =nullptr;
 
     Tempest::Vec3                  moveMobCacheKey={};

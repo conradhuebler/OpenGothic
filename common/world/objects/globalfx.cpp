@@ -32,6 +32,11 @@ void GlobalFx::setOrigin(Npc* npc) {
     effect->origin.reset();
   }
 
+bool GlobalFx::isEndless() const {
+  // not the quakes: scripts play FX_EarthQuake (life -1) and never stop it
+  return h!=nullptr && h->timeLen==uint64_t(-1) && std::dynamic_pointer_cast<GlobalEffects::Quake>(h)==nullptr;
+  }
+
 uint64_t GlobalFx::effectPrefferedTime() const {
   if(h==nullptr)
     return 0;

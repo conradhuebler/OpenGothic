@@ -70,6 +70,8 @@ class MdlVisual final {
     void                           startEffect (World& owner, Effect&& pfx, int32_t slot, bool noSlot);
     void                           stopEffect  (const VisualFx& vfx);
     void                           stopEffect  (int32_t slot);
+    // names of the running effects which last until Wld_StopEffect
+    std::vector<std::string>       endlessEffects() const;
     bool                           isSpellActive(int32_t spell, uint64_t now) const;
     uint64_t                       spellRemainingTime(int32_t spell, uint64_t now) const;
     void                           restoreLightSpell(World& world, Npc& npc, int32_t spell, uint64_t remaining);
@@ -108,6 +110,8 @@ class MdlVisual final {
     const Animation::Sequence*     startAnimAndGet(Npc& npc, std::string_view      name, uint8_t comb, BodyState bs);
     const Animation::Sequence*     startAnimAndGet(Npc& npc, AnimationSolver::Anim    a, uint8_t comb, WeaponState st, WalkBit wlk);
 
+    /// A sequence of an overlay that is not put on, as the acrobatic jump for the dive into water
+    bool                           startOverlayAnim(Npc& npc, const Animation::Sequence* sq, BodyState bs);
     bool                           startAnim      (Npc& npc, WeaponState st);
     const Animation::Sequence*     startAnimItem  (Npc& npc, std::string_view scheme, int state);
     const Animation::Sequence*     startAnimSpell (Npc& npc, std::string_view scheme, bool invest);

@@ -19,5 +19,6 @@ class StaticObj : public Vob {
     ObjVisual   visual;
     std::string scheme;
     bool        isFire = false;
+    bool        isBlaze = false;
   };
 

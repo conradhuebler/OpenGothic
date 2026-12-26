@@ -1,6 +1,9 @@
 #include "staticobj.h"
 
 #include "resources.h"
+#include "game/firehazard.h"
+#include "graphics/pfx/particlefx.h"
+#include "gothic.h"
 #include "graphics/windowholes.h"
 #include <Tempest/Log>
 
@@ -21,7 +24,16 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
 
   scheme = vob.visual->name;
 
-  const auto role = (flags & Flags::Carried)==Flags::None ? Fires::visualRole(scheme) : Fires::NoFire;
+  if((flags & Flags::Carried)==Flags::None && visual.isParticles()) {
+    const auto* pfx  = Gothic::inst().loadParticleFx(scheme,true);
+    const float size = pfx!=nullptr ? std::max(pfx->shpDim.x, pfx->shpDim.z) : 0.f;
+    if(const float r = FireHazard::radius(scheme,size); r>0) {
+      world.fires().addBlaze(*this,r);
+      isBlaze = true;
+      }
+    }
+
+  const auto role = (flags & (Flags::Carried|Flags::Scripted))==Flags::None ? Fires::visualRole(scheme) : Fires::NoFire;
   if(role!=Fires::NoFire && visual.isParticles()) {
     std::string name(scheme);
     for(auto& c:name)
@@ -39,6 +51,8 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
   }
 
 StaticObj::~StaticObj() {
+  if(isBlaze)
+    world.fires().delBlaze(*this);
   if(isFire)
     world.fires().del(*this);
   }
@@ -46,6 +60,8 @@ StaticObj::~StaticObj() {
 void StaticObj::setFire(bool burns, float level) {
   // particles die out by themselves, a decal has no fade
   const bool decal = visual.isDecalParticles();
+  if(isBlaze)
+    world.fires().setBlazing(*this,burns);
   visual.setDoused(decal ? level<0.5f : !burns, world, viewTransform());
   }
 

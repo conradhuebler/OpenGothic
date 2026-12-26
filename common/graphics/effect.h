@@ -45,6 +45,8 @@ class Effect final {
     bool     isActiveSpell(int32_t id) const { return root!=nullptr && spellAssigned && active && splId==id; }
 
     uint64_t effectPrefferedTime() const;
+    // a time or screen effect of life -1: it lasts until Wld_StopEffect
+    bool     isEndless() const;
     bool     isAlive() const;
     void     setPhysicsDisable();
 

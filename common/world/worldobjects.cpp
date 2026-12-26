@@ -5,6 +5,7 @@
 
 #include "game/serialize.h"
 #include "world/objects/itemtorchburning.h"
+#include "world/fires.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
@@ -287,6 +288,7 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
     i->tick(dt);
 
   tickTriggers(dt);
+  owner.fires().burn(dt);
 
   bullets.remove_if([](Bullet& b){
     return b.isFinished();
@@ -546,6 +548,8 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
   for(auto& i:npcArr) {
     Npc& npc = *i;
     if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
+      continue;
+    if(owner.modApi().holdsTorch(npc))
       continue;
     const auto bs    = npc.bodyStateMasked();
     const bool free  = npc.weaponState()==WeaponState::NoWeapon && npc.interactive()==nullptr &&
@@ -1286,6 +1290,10 @@ void WorldObjects::passivePerceptionProcess(PerceptionMsg& msg, Npc& npc, Npc& p
      ((SensesBit(npc.handle().senses) & SensesBit::SENSE_HEAR)==SensesBit::SENSE_NONE)) {
     //return;
     }
+
+  // [PATCHES] darkSight: a thief in the dark is not witnessed
+  if((msg.what==PERC_ASSESSTHEFT || msg.what==PERC_ASSESSUSEMOB) && msg.other->isPlayer() && !npc.visibleInDark(*msg.other))
+    return;
 
   if(msg.item!=size_t(-1) && msg.other!=nullptr)
     owner.script().setInstanceItem(*msg.other,msg.item);

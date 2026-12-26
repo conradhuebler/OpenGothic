@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <limits>
 
@@ -98,6 +99,9 @@ class MoveAlgo final {
     bool    checkLastBounce() const;
 
     /// May the way point `via` be left out and `to`, the one after it, be walked to straight (see pathshortcut.cpp)
+    /// The hero dives head first; the player has no control meanwhile
+    bool    isHeaderDive() const { return header!=H_None; }
+    bool    headerTilt(float& pitch, float& pivot) const;
     bool    canCutCorner(const WayPoint& via, const WayPoint& to) const;
     /// Walks a straight line in thought (see pathshortcut.cpp)
     bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end) const;
@@ -109,10 +113,24 @@ class MoveAlgo final {
       R_Blocked,
       };
 
+    // head first into deep water, see movealgo.cpp
+    enum Header : uint8_t {
+      H_None,
+      H_Air,
+      H_Water,
+      };
+    bool    willHitDeepWater() const;
+    void    tickHeaderAir(uint64_t dt);
+    void    startHeaderGlide(float water);
+    void    tickHeader(uint64_t dt);
+    void    endHeader();
+    void    setHeaderPitch(float a);
+
     void    tickMobsi (uint64_t dt);
     void    tickClimb (uint64_t dt);
     void    tickJumpup(uint64_t dt);
     bool    implTick  (uint64_t dt, MvFlags fai);
+    void    guardVoid ();
 
     bool    tryMove   (float x, float y, float z);
     bool    tryMove   (float x, float y, float z, DynamicWorld::CollisionTest& out);
@@ -173,7 +191,25 @@ class MoveAlgo final {
       float         count = 0;
       };
 
+    // where the hero stood last, see guardVoid. Not saved
+    struct Rescue {
+      const World*                world     = nullptr;
+      std::array<Tempest::Vec3,8> safe      = {};
+      size_t                      count     = 0;
+      uint64_t                    next      = 0;
+      uint64_t                    voidSince = 0;
+      uint64_t                    last      = 0;
+      };
+
     Npc&                npc;
+    Rescue              rescue;
+    // the dive into deep water. Not saved
+    Header              header      = H_None;
+    float               headerPitch = 0;
+    uint64_t            headerTime  = 0;
+    float               headerFrom  = 0;
+    float               headerSpeed = 0;
+    Tempest::Vec3       headerDir   = {};
     mutable CacheLand   cache;
     mutable CacheWater  cacheW;
 

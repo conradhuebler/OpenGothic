@@ -1575,6 +1575,11 @@ void PlayerControl::implMove(uint64_t dt) {
   // the aiming below returns early, turn now
   if(freeAim && (bs==BS_AIMNEAR || bs==BS_AIMFAR || ctrl[Action::Parade] || ctrl[KeyCodec::ActionGeneric]))
     pl.setDirection(rot);
+  if(pl.isHeaderDive() && !pl.isInAir() && !pl.isFalling()) {
+    // the dive runs on its own for a moment
+    runAngleDest = 0;
+    return;
+    }
   if(pl.isFalling() || pl.isSlide() || pl.isInAir() || pl.isJump() || pl.isJumpUp()){
     pl.setDirection(rot);
     runAngleDest = 0;

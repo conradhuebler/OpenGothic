@@ -1452,8 +1452,13 @@ DynamicWorld::MoveCode DynamicWorld::NpcItem::implTryMove(const Tempest::Vec3& t
     if(!owner->hasCollision(*this,out))
       continue;
 
-    if((skipNpc>=out.npcCol) && (!out.landCol || skipLnd))
-      continue;
+    if((skipNpc>=out.npcCol) && (!out.landCol || skipLnd)) {
+      // A body that touches the world from the start may move on, but not through a face it looks at: else it walks
+      // through walls and out of the world. The ray sees front faces only, so the way out stays open
+      const auto off = Tempest::Vec3(0,obj->groundOffset(),0);
+      if(!out.landCol || !owner->ray(initial+off,pos+off).hasCol)
+        continue;
+      }
 
     if(i>1) {
       // moved a bit

@@ -83,6 +83,7 @@ static Mod toMod(const Description& d, const QString& key, const QString& game, 
   mod.authors = d.ini.value("INFO","Authors");
   mod.webpage = d.ini.value("INFO","Webpage");
   mod.rtf     = d.ini.value("INFO","Description");
+  mod.forced  = d.ini.entries("OPENGOTHIC_FORCE");
   if(mod.title.isEmpty())
     mod.title = QFileInfo(d.path).completeBaseName();
   const auto icon = d.ini.value("INFO","Icon");

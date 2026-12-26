@@ -287,6 +287,14 @@ void Npc::save(Serialize &fout, size_t id, std::string_view directory) {
     fout.write(uint8_t(1));
     visual.pose().saveModelClock(fout);
     }
+  auto endless = visual.endlessEffects();
+  endless.insert(endless.end(),restoreEffects.begin(),restoreEffects.end());
+  if(!endless.empty()) {
+    fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-endless-effects");
+    fout.write(uint8_t(1),uint32_t(endless.size()));
+    for(auto& i:endless)
+      fout.write(i);
+    }
   if(!randomAni.empty()) {
     fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-random-ani");
     fout.write(uint8_t(1),uint32_t(randomAni.size()));
@@ -390,6 +398,21 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
     fin.read(version);
     if(version==1)
       fin.read(compatDiveLimit,compatDiveRemaining);
+    }
+
+  restoreEffects.clear();
+  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/compat-endless-effects")) {
+    uint8_t  version = 0;
+    uint32_t count   = 0;
+    fin.read(version);
+    if(version==1) {
+      fin.read(count);
+      for(uint32_t i=0; i<count && i<64; ++i) {
+        std::string name;
+        fin.read(name);
+        restoreEffects.push_back(std::move(name));
+        }
+      }
     }
 
   randomAni.clear();
@@ -650,7 +673,8 @@ void Npc::rescueFromVoid() {
 // party does follow from anywhere
 bool Npc::isPursuitOutOfRange(const Npc& to) const {
   const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
-  return !isPlayer() && to.isPlayer() && processPolicy()==NpcProcessPolicy::AiFar2 && hnpc->aivar[AIV_PARTYMEMBER]==0;
+  // 50 m: where Gothic takes a person out of the world (SPAWN_REMOVERANGE of its SystemPack.ini)
+  return !isPlayer() && to.isPlayer() && qDistTo(to)>5000.f*5000.f && hnpc->aivar[AIV_PARTYMEMBER]==0;
   }
 
 // He gives up and, as in Gothic when the hero leaves him behind, is found at the place of his routine again. Only while
@@ -1467,6 +1491,10 @@ bool Npc::isInWater() const {
   return mvAlgo.isInWater();
   }
 
+bool Npc::isHeaderDive() const {
+  return mvAlgo.isHeaderDive();
+  }
+
 bool Npc::isDive() const {
   return mvAlgo.isDive();
   }
@@ -2181,6 +2209,8 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
       mvAlgo.tick(dt);
       return true;
       }
+    if(implFarRoutine())
+      return true;
     implSkipUnseenWalk();
     implCutCorners();
     if(go2.flag==GT_Way && go2.npc!=nullptr)
@@ -2899,7 +2929,7 @@ Npc *Npc::updateNearestEnemy() {
   Npc*  ret  = nullptr;
   float dist = std::numeric_limits<float>::max();
   if(nearestEnemy!=nullptr &&
-     (!nearestEnemy->isDown() && canSenseNpc(*nearestEnemy,true)!=SensesBit::SENSE_NONE) &&
+     (!nearestEnemy->isDown() && canDetectNpc(*nearestEnemy,true)!=SensesBit::SENSE_NONE) &&
      owner.script().dmaEnemyCandidate(*this,*nearestEnemy) && !leavesInPeace(*nearestEnemy)) {
     ret  = nearestEnemy;
     dist = qDistTo(*ret);
@@ -2910,7 +2940,7 @@ Npc *Npc::updateNearestEnemy() {
       return;
 
     float d = qDistTo(n);
-    if(d<dist && canSenseNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n) && !leavesInPeace(n)) {
+    if(d<dist && canDetectNpc(n,true)!=SensesBit::SENSE_NONE && owner.script().dmaEnemyCandidate(*this,n) && !leavesInPeace(n)) {
       ret  = &n;
       dist = d;
       }
@@ -3125,6 +3155,12 @@ void Npc::tickFoodInHand(uint64_t dt) {
   }
 
 void Npc::tick(uint64_t dt) {
+  if(!restoreEffects.empty()) {
+    for(auto& i:restoreEffects)
+      if(auto* vfx = Gothic::inst().loadVisualFx(i))
+        startEffect(*this,*vfx);
+    restoreEffects.clear();
+    }
   tickFoodInHand(dt);
   visual.pose().setTimeScale(modelTimeScale(),owner.tickCount());
   static bool dbg = false;
@@ -4183,6 +4219,7 @@ void Npc::startEffect(Npc& to, const VisualFx& vfx) {
   }
 
 void Npc::stopEffect(const VisualFx& vfx) {
+  std::erase(restoreEffects,vfx.scriptName);
   visual.stopEffect(vfx);
   }
 
@@ -5462,7 +5499,8 @@ bool Npc::perceptionProcess(Npc &pl) {
     }
 
   const float quadDist = pl.qDistTo(*this);
-  if(hasPerc(PERC_ASSESSPLAYER) && canSenseNpc(pl,false)!=SensesBit::SENSE_NONE) {
+  // the dark hides only from who means harm: a friend still greets and calls, dialogs start as ever
+  if(hasPerc(PERC_ASSESSPLAYER) && (isEnemy(pl) ? canDetectNpc(pl,false) : canSenseNpc(pl,false))!=SensesBit::SENSE_NONE) {
     if(perceptionProcess(pl,nullptr,quadDist,PERC_ASSESSPLAYER)) {
       ret = true;
       }
@@ -5740,11 +5778,26 @@ Npc::JumpStatus Npc::tryJump() {
   auto&       dyn  = *owner.physic();
   const float top  = dyn.landRay(pos0 + fwd*MoveAlgo::climbMove + Vec3(0,float(owner.script().guildVal().jumpup_height[guild()]
                                  + owner.script().guildVal().jumplow_height[guild()]),0)).v.y;
+  // The step back is a jump in position: only from free to free, with a free body all along the way and nothing in
+  // between from either side, also below the body shape (railings, low walls). Not higher: the overhang itself reaches
+  // behind him
+  DynamicWorld::CollisionTest info;
+  if(!physic.isFree(pos0,info))
+    return ret;
+  float checked = 0;
   for(float back=10; back<=50; back+=10) {
     const Vec3 pos = pos0 - fwd*back;
-    DynamicWorld::CollisionTest info;
-    if(!physic.testMove(pos,pos0,info))
-      break;
+    for(; checked<back; ) {
+      checked = std::min(checked+4.f, back);
+      if(!physic.isFree(pos0 - fwd*checked,info))
+        return ret;
+      }
+    for(float h=30; h<=150; h+=30) {
+      const Vec3 a = pos0 + Vec3(0,h,0);
+      const Vec3 b = a - fwd*(back+15.f);
+      if(dyn.ray(a,b).hasCol || dyn.ray(b,a).hasCol)
+        return ret;
+      }
     // there has to be a floor to take off from
     const auto floor = dyn.landRay(pos + Vec3(0,step,0), 2.f*step);
     if(!floor.hasCol)
@@ -6165,6 +6218,48 @@ SensesBit Npc::canSenseNpc(const Tempest::Vec3 pos, bool freeLos, bool isNoisy, 
   return ret & SensesBit(hnpc->senses);
   }
 
+float Npc::lightExposure() const {
+  const uint64_t now = owner.tickCount();
+  if(exposureAt==0 || now>=exposureAt+300 || now<exposureAt) {
+    exposureAt = now+1;
+    exposure   = isUsingTorch() ? 1.f : owner.lightAt(centerPosition()+Tempest::Vec3(0,30,0));
+    }
+  return exposure;
+  }
+
+Visibility::Eyes Npc::eyes() const {
+  if(isHuman())
+    return Visibility::Eyes::Human;
+  return guild()>GIL_SEPERATOR_ORC ? Visibility::Eyes::Orc : Visibility::Eyes::Beast;
+  }
+
+bool Npc::visibleInDark(const Npc& oth) const {
+  const int strength = Gothic::settingsGetI("PATCHES","darkSight");
+  if(strength<=0 || isPlayer())
+    return true;
+  // somebody noticed stays noticed, and the companions of the hero keep their eyes
+  if(currentTarget==&oth || nearestEnemy==&oth)
+    return true;
+  const int AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+  if(hnpc->aivar[AIV_PARTYMEMBER]!=0)
+    return true;
+  const float range = float(hnpc->senses_range);
+  const float dist  = qDistTo(oth);
+  if(dist<=Visibility::NearRange*Visibility::NearRange)
+    return true;
+  const float f = Visibility::sightFactor(oth.lightExposure(), lightExposure(), eyes(),
+                                          bool(oth.walkMode() & WalkBit::WM_Sneak), float(strength)*0.01f);
+  const float r = Visibility::sightRange(range,f);
+  return dist<=r*r;
+  }
+
+SensesBit Npc::canDetectNpc(const Npc& oth, bool freeLos) const {
+  auto ret = canSenseNpc(oth,freeLos);
+  if((ret & SensesBit::SENSE_SEE)!=SensesBit::SENSE_NONE && !visibleInDark(oth))
+    ret = ret & SensesBit(~int32_t(SensesBit::SENSE_SEE));
+  return ret;
+  }
+
 bool Npc::canSeeItem(const Item& it, bool freeLos) const {
   static const double ref = std::cos(100*M_PI/180.0); // spec requires +-100 view angle range
 
@@ -6277,8 +6372,15 @@ Matrix4x4 Npc::mkPositionMatrix() const {
   mt.identity();
   mt.translate(x,y+seaBob,z);
   mt.rotateOY(90-angle);
-  if(angY!=0)
+  float tilt = 0, pivot = 0;
+  if(mvAlgo.headerTilt(tilt,pivot)) {
+    mt.translate(0,pivot,0);
+    mt.rotateOX(-tilt);
+    mt.translate(0,-pivot,0);
+    }
+  else if(angY!=0) {
     mt.rotateOX(-angY);
+    }
   if(isPlayer() && !align) {
     mt.rotateOZ(runAng);
     }

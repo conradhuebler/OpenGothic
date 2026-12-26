@@ -37,8 +37,18 @@ On top of upstream OpenGothic:
 On top of the features above, for playing on Linux. Details and limits in [docs/mods.md](docs/mods.md) (German).
 Much of it is checked in test runs only, not in long play.
 
+- For mod authors: script functions for placed objects, fires, waves of attackers, timers and more, and mods that ship without original files: [docs/mod-api.md](docs/mod-api.md) (🤖, not tested in the game).
 - Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` and `cloudsCoarse`, lamp shadows skipped with no lamp in view (AI-written,
   measured in scripted runs only, [docs/performance.md](docs/performance.md#kernel-optimierungen-zweig-kernels-)).
+- **Switches held by a mod:** `[OPENGOTHIC_FORCE]` in the ini of a mod, or `OG_Force` from its scripts, sets
+  `[PATCHES]` keys while it runs, without touching the player's settings (AI-written, offline test only, not tested by a
+  person, [docs/mod-force.md](docs/mod-force.md)).
+- **Hiding in the dark:** enemies and witnesses see less far into the dark, by sun, moon, clouds, roofs, caves, lamps,
+  fires and torches; sneaking adds to it (`darkSight`, off; AI-written, offline test only, never seen in the game, not
+  tested by a person, [docs/comfort.md](docs/comfort.md#verstecken-im-dunkeln-darksight-aus)).
+- **Fire burns:** walking or fighting in the flames of a fire hurts, less with armor against fire (`fireDamage`, off;
+  AI-written, offline test only, never seen in the game, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#feuer-brennt-firedamage-aus)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   A Python version with the same files is in `scripts/modstarter.py`.
@@ -112,6 +122,9 @@ Much of it is checked in test runs only, not in long play.
   into and mirrors at a flat angle, the sun and the moon show in it and in puddles (AI-written, checked on stills only,
   [there](docs/weather-water.md#clear-water-sun-and-moon-in-water-and-puddles-)). Desert worlds (by their name) always have sunshine (not tested). The length of the day is a
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
+- **Quest items in the journal:** what a running quest still wants you to bring, read from the dialog scripts, for any
+  mod (`questNeeds`, off, or only what was mentioned, or all; AI-written, checked offline against scripts, not tested by a
+  person, [docs/comfort.md](docs/comfort.md#quest-gegenst%C3%A4nde-im-logbuch-questneeds-aus-)).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
 - **Attack input:** short taps and attacks pressed while a movement key is held are no longer lost, a held key counts
@@ -129,13 +142,22 @@ Much of it is checked in test runs only, not in long play.
 - **Climbing under an overhang:** where a cornice blocked the way straight up, the hero now takes off from a short step
   back (checked by a harness, not tested by a person,
   [docs/comfort.md](docs/comfort.md#klettern-unter-einem-vorsprung-)).
+- **Not under the world:** a body stuck in a wall no longer walks through it, and a hero who falls out of the world is
+  put back where he last stood (checked by a harness in part, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#nicht-unter-die-welt-fallen-)).
+- **Head first into deep water:** a jump or drop that ends in deep water dives, without the acrobatics talent
+  (`headerDive`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#hechtsprung-ins-wasser-headerdive-an-)).
+- **Drawn maps:** the map of the world and of the town can be drawn from the level itself as ink on parchment
+  (`generatedMap`, off; not tested by a person, [docs/comfort.md](docs/comfort.md#gezeichnete-karten-generatedmap-aus-)).
+  The hero is shown again on the maps of Velaya.
 - **Events of combined animations:** mining ore is heard and sparks again (checked without the game window, not tested
   by a person, [docs/animation.md](docs/animation.md#ger%C3%A4usche-und-funken-beim-erzhacken-anicomb-)).
 - **Ways of characters:** the way net now gives the shortest way. Optional: cut corners where the straight walk is free
   (`pathShortcuts`, off) and move characters ahead on long ways that nobody sees (`skipUnseenWalk`, off); scripted runs
   only, not tested by a person ([docs/comfort.md](docs/comfort.md#ecken-abk%C3%BCrzen-pathshortcuts-aus-)).
   A character sent to another one takes the way net where the straight walk cannot work, and stuck ones are moved on
-  (not tested).
+  (not tested). As in Gothic, a character far from the hero is found at the destination of its daily routine
+  (always on, not tested).
 - **Fires only near people:** camp fires, hearths, torches, lamps and candles burn only while a person, orc or goblin
   is close (`fireRadius`, off; checked by scripted runs, not by a person,
   [docs/comfort.md](docs/comfort.md#feuer-nur-bei-leuten-fireradius-aus)).

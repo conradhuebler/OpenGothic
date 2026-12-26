@@ -41,12 +41,16 @@ float GlobalEffects::modelTimeScale(const Npc& npc) const {
 void GlobalEffects::save(Serialize& fout) const {
   fout.setEntry("worlds/",fout.worldName(),"/compat-time-effects");
   uint32_t count = 0;
+  // an endless effect of a character is saved with the character and started again from there
+  auto stored = [this](const SlowTime& e) {
+    return e.timeUntil!=0 && e.timeUntil>=owner.tickCount() && !(e.timeLen==uint64_t(-1) && !e.origin.expired());
+    };
   for(const auto& e:timeEff)
-    if(e->timeUntil!=0 && e->timeUntil>=owner.tickCount())
+    if(stored(*e))
       ++count;
   fout.write(uint8_t(1),count);
   for(const auto& e:timeEff) {
-    if(e->timeUntil==0 || e->timeUntil<owner.tickCount())
+    if(!stored(*e))
       continue;
     const auto ref = e->origin.lock();
     const auto* npc = ref==nullptr ? nullptr : reinterpret_cast<const Npc*>(ref->user_ptr);
@@ -109,12 +113,24 @@ static float generator(uint64_t dt, uint64_t period) {
   }
 
 void GlobalEffects::morph(Tempest::Matrix4x4& proj) {
+  // the field of view the effect asks for, relative to the 90x67.5 degrees of the game; the latest one counts
+  for(size_t i=morphEff.size(); i>0; --i) {
+    auto& m = *morphEff[i-1];
+    if(m.baseX<10.f || m.baseX>170.f || m.baseY<10.f || m.baseY>170.f)
+      continue;
+    const float rad = float(M_PI)/360.f;
+    proj.scale(std::tan(90.f*rad)/std::tan(m.baseX*rad), std::tan(67.5f*rad)/std::tan(m.baseY*rad), 1.f);
+    break;
+    }
+
   for(auto& pi:morphEff) {
     auto& i = *pi;
     float x = i.amplitude*0.075f;
     float y = i.amplitude*0.075f;
 
     uint64_t time = owner.tickCount()-i.timeStart;
+    if(i.speed>0.f)
+      time = uint64_t(double(time)*double(i.speed));
     // a0 = std::sin(float(2*a0*M_PI));
 
     float a0 = generator(time,5000);

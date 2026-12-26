@@ -100,6 +100,8 @@ const std::vector<Page>& ModOptions::pages() {
       under("itemLocator", {"itemLocatorLoot", P, Kind::Switch, "Locate loot", "Holding V also marks chests and bodies with loot."}),
       {"orderedLog",  P, Kind::Switch, "Sort quest log",      "Quests with new entries come first and are colored."},
       under("orderedLog", {"logColor", P, Kind::Color, "Color of new entries", "The color of quests with new entries."}),
+      {"questNeeds",  P, Kind::Choice, "Quest items",         "The journal says what a quest still wants you to bring.", {0,1,2}, "",
+       "Off|Mentioned only|All"},
       }},
     {"OPENGOTHIC_MODOPTIONS_INVENTORY", 0, "Inventory and loot", "Quick loot, inventory and item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
@@ -112,7 +114,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"itemPreview",    P, Kind::Switch, "Large item picture", "The selected item turns large in front of the world."},
       under("itemPreview", {"itemPreviewSize", P, Kind::Range, "Size of the picture", "Share of the height of the screen the picture takes.", steps(20,90,5), " %"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward and lockpicking.", {
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, lockpicking, diving and maps.", {
       {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, but never during fights and dialogs."},
       under("autosave", {"autosaveMinutes", P, Kind::Range,  "Minutes between",   "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"}),
       under("autosave", {"autosaveSlots",   P, Kind::Range,  "Autosave slots",    "So many autosaves are kept before the oldest one is overwritten.", steps(1,10,1)}),
@@ -120,6 +122,9 @@ const std::vector<Page>& ModOptions::pages() {
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
+      {"headerDive",     P, Kind::Switch, "Head first dive",    "A jump into deep water goes head first, without acrobatics."},
+      {"generatedMap",   P, Kind::Choice, "Maps",               "Drawn: maps of the world and town are made from the level itself.", {0,1}, "",
+       "Original|Drawn"},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},
@@ -138,6 +143,9 @@ const std::vector<Page>& ModOptions::pages() {
       {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
                           {0,5,8,10,15,20,30,50}, " m"},
+      {"fireDamage",      P, Kind::Switch, "Fire burns",         "Flames hurt the hero, and others while they fight; armor against fire protects."},
+      {"darkSight",       P, Kind::Range,  "Hiding in the dark", "Enemies and witnesses see less far into the dark; 0 as in the game.",
+                          {0,25,50,75,100}, " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
@@ -391,7 +399,7 @@ State ModOptions::read(const Option& opt) {
 
 void ModOptions::write(const Option& opt, State& state, int index) {
   index = std::clamp(index,0,int(state.values.size())-1);
-  if(index==state.index)
+  if(index==state.index || forced(opt))
     return;
   state.index = index;
   const int value = state.values[size_t(index)];
@@ -423,7 +431,13 @@ std::string ModOptions::valueText(const Option& opt, const State& state) {
   return std::to_string(state.values[size_t(state.index)])+std::string(UiText::tr(opt.unit));
   }
 
+bool ModOptions::forced(const Option& opt) {
+  return Gothic::settingsForced(opt.section,opt.key);
+  }
+
 std::string ModOptions::help(const Option& opt) {
+  if(forced(opt))
+    return std::string(UiText::tr("Set by the mod, not changeable while it runs."));
   if(opt.file!=nullptr && !Resources::hasFile(opt.file))
     return std::string(UiText::tr("Pictures missing: switch on, restart with the mod starter."));
   return std::string(UiText::tr(opt.help));

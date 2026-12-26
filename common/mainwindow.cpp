@@ -1593,6 +1593,14 @@ void MainWindow::paintPatches(Painter& p, World& world, Npc& pl, const Focus& fo
   if(player.isPressed(KeyCodec::LocateItems) && camera!=nullptr && Gothic::settingsGetI("PATCHES","itemLocator")!=0)
     PatchHud::paintItemLocator(p,world,pl,camera->viewProj(),view);
 
+  // [PATCHES] darkSight: while sneaking, a bar says how far a human would see the hero, full as by day
+  if(const int dark = Gothic::settingsGetI("PATCHES","darkSight");
+     dark>0 && bool(pl.walkMode() & WalkBit::WM_Sneak) && !inventory.isActive() && !dialogs.isActive()) {
+    const float lit = pl.lightExposure();
+    const float v   = Visibility::sightFactor(lit, lit, Visibility::Eyes::Human, true, float(dark)*0.01f);
+    drawBar(p,barMisc, w()/2, h()-std::max(10,margins().bottom)-playerBarSize().h*3, v, AlignHCenter | AlignBottom);
+    }
+
   if(Gothic::settingsGetI("PATCHES","compass")!=0 && !inventory.isActive() && !dialogs.isActive()) {
     auto       right = view;
     const int  text  = Resources::font(view.scale).pixelSize();

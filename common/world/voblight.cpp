@@ -16,7 +16,7 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
 
   // as in StaticObj: the light of a fire place that a script has put into a house is one of the world
   carried  = (flags & Flags::Carried)!=Flags::None;
-  gameVob  = (flags & Flags::Carried)==Flags::None &&
+  gameVob  = (flags & (Flags::Carried|Flags::Scripted))==Flags::None &&
              ((flags & (Flags::Static|Flags::Startup))!=Flags::None || !world.roomAt(position()).empty());
   light    = world.addLight(vob);
   preset   = vob.preset;

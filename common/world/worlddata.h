@@ -7,6 +7,7 @@
 #include "graphics/meadowmap.h"
 #include "graphics/roofmap.h"
 #include "graphics/windowdata.h"
+#include "graphics/worldmap.h"
 #include "physics/dynamicworld.h"
 
 // Original level data only. Never retain a GameSession, renderer, NPC or script VM here.
@@ -23,5 +24,6 @@ struct WorldData {
   std::shared_ptr<const FallMap> falls;
   std::shared_ptr<const MeadowMap> meadow;
   std::shared_ptr<const WindowData> windows;
+  std::shared_ptr<const WorldMap> map;
   size_t cacheBytes = 0;
   };

@@ -20,6 +20,7 @@
 #include "game/constants.h"
 #include "game/aistate.h"
 #include "game/questlog.h"
+#include "game/questneeds.h"
 #include "game/damagecalculator.h"
 
 class GameSession;
@@ -291,6 +292,8 @@ class GameScript final {
     std::string_view spellCastAnim(Npc& npc, Item&  fn);
     std::string_view messageFromSvm(std::string_view id,int voice) const;
     std::string_view messageByName (std::string_view id) const;
+    /// [PATCHES] questNeeds: what the hero still has to bring for a running quest, lines for the journal
+    std::string      questNeedsText(const QuestLog::Quest& quest);
     uint32_t         messageTime   (std::string_view id) const;
     auto             messageSound  (std::string_view id, bool sync = false) const -> std::shared_ptr<const Tempest::Sound>;
 
@@ -305,8 +308,10 @@ class GameScript final {
     BodyState schemeToBodystate(std::string_view sc);
 
     void      onWldItemRemoved(const Item& itm);
-    void      fixNpcPosition(Npc& npc, float angle0, float distBias);
+    void      fixNpcPosition(Npc& npc, float angle0, float distBias, bool sameSide=false);
     Npc*      insertNpc(size_t npcInstance, std::string_view spawnpoint);
+    // a timer of OG_TimerStart is due (modapi.cpp)
+    void      callTimer(std::string_view name);
     Npc*      findNpcById(size_t id);
 
     void      eventPlayAni(Npc& npc, std::string_view ani);
@@ -339,6 +344,11 @@ class GameScript final {
       GameScript& owner;
       };
 
+    // OG_ functions of mods (modapi.cpp)
+    template <class F>
+    void bindModFunction(std::string_view name, F function);
+    void initModApi();
+
     template <class F>
     void bindExternal(const std::string& name, F function) {
       vm.register_external(name, std::function<typename DetermineSignature<F>::signature> (
@@ -348,6 +358,7 @@ class GameScript final {
     void  initCommon();
     void  initSettings();
     void  loadDialogOU();
+    bool  loadOutputUnits(const std::string& prefix, zenkit::CutsceneLibrary& out);
 
     Item* findItem(zenkit::IItem* handle);
     Item* findItemById(size_t id);
@@ -611,6 +622,7 @@ class GameScript final {
     zenkit::DaedalusVm                                          vm;
     int32_t                                                     vmLang = -1;
     std::mt19937                                                randGen;
+    bool                                                        outdoorsIsNobodys = false; // see invokeItem
     NpcProcessPolicy                                            aiProcessPolicy = NpcProcessPolicy::AiNormal;
 
     std::unique_ptr<DirectMemory>                               dma;
@@ -623,6 +635,8 @@ class GameScript final {
     std::vector<std::string>                                    invCategoryNames;
     bool                                                        invCategoryNamesInit = false;
     std::vector<std::shared_ptr<zenkit::IInfo>>                 dialogsInfo;
+    std::unique_ptr<QuestNeeds>                                 questNeeds;
+    std::unordered_map<uint32_t,std::string>                    questItemNames;
     zenkit::CutsceneLibrary                                     dialogs;
     AsyncSpeech                                                 speech;
     std::unordered_map<size_t,AiState>                          aiStates;

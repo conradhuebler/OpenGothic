@@ -18,6 +18,8 @@ class WayMatrix final {
   public:
     WayMatrix(World& owner, const zenkit::WayNet& dat);
 
+    // places that a way goes around if it can (objects of OG_ObjectAdd): center and radius in cm
+    void            setBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& b) { blocks = std::move(b); }
     const WayPoint* findWayPoint (const Tempest::Vec3& at, const std::function<bool(const WayPoint&)>& filter) const;
     const WayPoint* findFreePoint(const Tempest::Vec3& at, std::string_view name, const std::function<bool(const WayPoint&)>& filter) const;
     const WayPoint* findNextPoint(const Tempest::Vec3& at) const;
@@ -57,6 +59,8 @@ class WayMatrix final {
 
     std::vector<WayEdge>   edges;
 
+    std::vector<std::pair<Tempest::Vec3,float>> blocks;
+    int32_t                wayLength(const WayPoint& a, const WayPoint& b, int32_t len) const;
     std::vector<WayPoint>  wayPoints;
     std::vector<WayPoint>  freePoints, startPoints;
     std::vector<WayPoint*> indexPoints;

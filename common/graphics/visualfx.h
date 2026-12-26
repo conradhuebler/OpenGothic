@@ -101,6 +101,7 @@ class VisualFx final {
       };
 
     const char*           dbgName = "";
+    std::string           scriptName; // instance in VisualFx.dat
     std::string           visName_S;  // ParticleFx ?
     Tempest::Vec2         visSize;
     float                 visAlpha                 = 0.f;

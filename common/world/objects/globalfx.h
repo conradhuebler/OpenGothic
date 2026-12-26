@@ -12,6 +12,7 @@ class GlobalFx {
 
     uint64_t effectPrefferedTime() const;
     void     setOrigin(Npc* npc);
+    bool     isEndless() const;
 
   private:
     GlobalFx(const std::shared_ptr<GlobalEffects::Effect>& h);

@@ -19,6 +19,7 @@
 #include "utils/fileutil.h"
 #include "commandline.h"
 #include "gothic.h"
+#include "utils/uitext.h"
 
 using namespace Tempest;
 
@@ -145,6 +146,9 @@ GameScript::GameScript(GameSession &owner)
       vm.global_victim() == nullptr || vm.global_hero() == nullptr)
     throw std::runtime_error("Cannot find script symbol SELF, OTHER, ITEM, VICTIM, or HERO! Cannot proceed!");
 
+  // what the scripts of the session before held
+  Gothic::settingsReleaseScript();
+
   vmLang = Gothic::inst().settingsGetI("GAME", "language");
   vm.register_exception_handler([](zenkit::DaedalusVm& v, const zenkit::DaedalusScriptError& exc, const zenkit::DaedalusInstruction& instr) {
     const auto ret = zenkit::lenient_vm_exception_handler(v,exc,instr);
@@ -159,6 +163,7 @@ GameScript::GameScript(GameSession &owner)
   Gothic::inst().setupVmCommonApi(vm);
   aiDefaultPipe.reset(new GlobalOutput(*this));
   initCommon();
+  initModApi();
   initSettings();
   Gothic::inst().onSettingsChanged.bind(this,&GameScript::initSettings);
   }
@@ -545,7 +550,23 @@ GameScript::~GameScript() {
   Gothic::inst().onSettingsChanged.ubind(this,&GameScript::initSettings);
   }
 
+// A mod declares these two with empty bodies, so that its scripts load anywhere; here they get theirs
+template<class F>
+static void overrideModFunc(zenkit::DaedalusVm& vm, std::string_view name, F hook) {
+  if(vm.find_symbol_by_name(name)==nullptr)
+    return;
+  try {
+    vm.override_function(name, hook);
+    }
+  catch(const std::exception& e) {
+    Tempest::Log::e("cannot bind ", name, ": ", e.what());
+    }
+  }
+
 void GameScript::initCommon() {
+  overrideModFunc(vm, "OG_FORCE", [](std::string_view key, int val) { Gothic::settingsForce(key,val); });
+  overrideModFunc(vm, "OG_RELEASE", [](std::string_view key) { Gothic::settingsRelease(key); });
+
   bindExternal("hlp_random",                     &GameScript::hlp_random);
   bindExternal("hlp_isvalidnpc",                 &GameScript::hlp_isvalidnpc);
   bindExternal("hlp_isvaliditem",                &GameScript::hlp_isvaliditem);
@@ -891,15 +912,82 @@ void GameScript::initDialogs() {
   loadDialogOU();
 
   dialogsInfo.clear();
+  questNeeds.reset();
   vm.enumerate_instances_by_class_name("C_INFO", [this](zenkit::DaedalusSymbol& sym){
     dialogsInfo.push_back(vm.init_instance<zenkit::IInfo>(&sym));
     });
   }
 
-void GameScript::loadDialogOU() {
+std::string GameScript::questNeedsText(const QuestLog::Quest& quest) {
+  const auto mode = std::clamp(Gothic::settingsGetI("PATCHES","questNeeds"),0,int(QuestNeeds::Mode::All));
+  auto*      pl   = owner.world()!=nullptr ? world().player() : nullptr;
+  if(mode==0 || pl==nullptr || quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
+    return "";
+
+  struct Host : QuestNeeds::Host {
+    Host(GameScript& owner, Npc& hero):owner(owner), hero(hero) {}
+    GameScript& owner;
+    Npc&        hero;
+
+    Npc* npc(uint32_t symbol) {
+      return symbol==hero.instanceSymbol() ? &hero : owner.world().findNpcByInstance(symbol);
+      }
+    int itemCount(uint32_t item) override {
+      return int(hero.itemCount(item));
+      }
+    bool knowsInfo(uint32_t who, uint32_t info) override {
+      return owner.dlgKnownInfos.count({who,info})!=0;
+      }
+    bool isDead(uint32_t symbol) override {
+      auto* n = npc(symbol);
+      return n!=nullptr && n->attribute(ATR_HITPOINTS)<=0;
+      }
+    const zenkit::DaedalusInstance* instance(uint32_t symbol) override {
+      auto* n = symbol!=0 ? npc(symbol) : nullptr;
+      return n!=nullptr ? &n->handle() : nullptr;
+      }
+    std::string itemName(uint32_t item) override {
+      auto it = owner.questItemNames.find(item);
+      if(it!=owner.questItemNames.end())
+        return it->second;
+      std::string name;
+      auto* sym = owner.vm.find_symbol_by_index(item);
+      if(sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INSTANCE) {
+        // an item of its own for the name; the symbol must not keep it, no item of the world stands behind it
+        const auto before = sym->get_instance();
+        auto       temp   = std::make_shared<zenkit::IItem>();
+        owner.initializeInstanceItem(temp,item);
+        sym->set_instance(before);
+        name = temp->description.empty() ? temp->name : temp->description;
+        }
+      return owner.questItemNames.emplace(item,std::move(name)).first->second;
+      }
+    std::string dialogLine(std::string_view output) override {
+      return std::string(owner.messageByName(output));
+      }
+    } host(*this,*pl);
+
+  try {
+    if(questNeeds==nullptr) {
+      std::vector<QuestNeeds::Dialog> list;
+      list.reserve(dialogsInfo.size());
+      for(auto& i:dialogsInfo)
+        list.push_back({uint32_t(i->symbol_index()), uint32_t(i->npc), uint32_t(i->condition),
+                        uint32_t(i->information), i->permanent!=0});
+      questNeeds = std::make_unique<QuestNeeds>(vm,std::move(list));
+      }
+    const QuestNeeds::Labels labels = {UiText::tr("Still needed: "), UiText::tr(" of "), UiText::tr(" or ")};
+    return questNeeds->text(quest.name,quest.entry,pl->instanceSymbol(),host,QuestNeeds::Mode(mode),labels);
+    }
+  catch(const std::exception& e) {
+    Log::e("questNeeds: ",e.what());
+    return "";
+    }
+  }
+
+bool GameScript::loadOutputUnits(const std::string& prefix, zenkit::CutsceneLibrary& out) {
   // Based on https://github.com/auronen/Gothic-2-localization mod,
   // at least in G2 .BIN should have a priority
-  const std::string prefix = std::string(Gothic::inst().defaultOutputUnits());
   const std::array<std::string,2> names = {prefix + ".BIN", prefix + ".DAT"};
 
   const auto version = Gothic::inst().version().game==1 ? zenkit::GameVersion::GOTHIC_1
@@ -909,16 +997,16 @@ void GameScript::loadDialogOU() {
     if(Resources::hasFile(OU)) {
       std::unique_ptr<zenkit::Read> read;
       auto zen = Resources::openReader(OU, read);
-      dialogs = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
-      return;
+      out = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
+      return true;
       }
 
     const size_t segment = OU.find_last_of("\\/");
     if(segment!=std::string::npos && Resources::hasFile(OU.substr(segment+1))) {
       std::unique_ptr<zenkit::Read> read;
       auto zen = Resources::openReader(OU.substr(segment+1), read);
-      dialogs = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
-      return;
+      out = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
+      return true;
       }
 
     char16_t str16[256] = {};
@@ -940,14 +1028,36 @@ void GameScript::loadDialogOU() {
       if(zen==nullptr)
         continue;
       // auto zen = Resources::openReader(full);
-      dialogs = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
-      return;
+      out = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
+      return true;
       }
     catch(...){
       // loop to next possible path
       }
     }
-  Log::e("none of Zen-files for OU could be loaded");
+  return false;
+  }
+
+void GameScript::loadDialogOU() {
+  if(!loadOutputUnits(std::string(Gothic::inst().defaultOutputUnits()),dialogs))
+    Log::e("none of Zen-files for OU could be loaded");
+
+  // lines of a mod on top of those of the game; one with a name the game has takes its place
+  const auto add = Gothic::inst().additionalOutputUnits();
+  if(add.empty())
+    return;
+  zenkit::CutsceneLibrary more;
+  if(!loadOutputUnits(std::string(add),more)) {
+    Log::e("output units of the mod not found: ",add);
+    return;
+    }
+  auto byName = [](const auto& a, const auto& b) { return a->name<b->name; };
+  for(auto& i:more.blocks) {
+    auto at = std::lower_bound(dialogs.blocks.begin(), dialogs.blocks.end(), i, byName);
+    if(at!=dialogs.blocks.end() && (*at)->name==i->name)
+      *at = std::move(i); else
+      dialogs.blocks.insert(at,std::move(i));
+    }
   }
 
 void GameScript::initializeInstanceNpc(const std::shared_ptr<zenkit::INpc>& npc, size_t instance) {
@@ -1288,7 +1398,7 @@ void GameScript::saveSym(Serialize &fout, zenkit::DaedalusSymbol& i) {
   fout.write(uint32_t(zenkit::DaedalusDataType::VOID));
   }
 
-void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
+void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias, bool sameSide) {
   auto& dyn  = *world().physic();
   auto  pos0 = npc.position();
 
@@ -1319,6 +1429,9 @@ void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
         p.y = ray.v.y;
         if(pass==0 && std::abs(p.y-ground0)>60.f)
           continue;
+        // after a climb: not to the other side of a wall or a floor
+        if(sameSide && (p.y<pos0.y-150.f || (d>0 && dyn.ray(pos0+Vec3(0,110,0),p+Vec3(0,110,0)).hasCol)))
+          continue;
         npc.setPosition(p);
         if(!npc.hasCollision()) {
           npc.updateTransform();
@@ -1332,7 +1445,9 @@ void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
       }
     }
 
-  // npc.setPosition(pos0);
+  // nothing on this side: stay where the climb ends, not at the last spot that was tried
+  if(sameSide)
+    npc.setPosition(pos0);
   }
 
 void GameScript::eventPlayAni(Npc& npc, std::string_view ani) {
@@ -1723,6 +1838,14 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
 
   if (functionSymbol == nullptr)
     return;
+
+  // Velaya: this potion is to be tried out of doors, but its use asks for a room that belongs to nobody, and under the
+  // open sky the engine answers "no room" (-1). The user knows it worked outside in the original
+  struct Outdoors {
+    bool& flag;
+    ~Outdoors() { flag = false; }
+    } outdoors{outdoorsIsNobodys};
+  outdoorsIsNobodys = functionSymbol->name()=="USEITPO_CONST_MANA";
 
   ScopeVar self(*vm.global_self(), npc->handlePtr());
   if(itm!=nullptr) {
@@ -2389,6 +2512,8 @@ int GameScript::wld_getplayerportalguild() {
   int32_t g = GIL_NONE;
   if(auto p = world().player())
     g = world().guildOfRoom(p->portalName());
+  if(g<0 && outdoorsIsNobodys)
+    g = GIL_NONE;
   return g;
   }
 
@@ -3216,7 +3341,7 @@ bool GameScript::npc_getnexttarget(std::shared_ptr<zenkit::INpc> npcRef) {
     dist*=dist;
 
     world().detectNpc(npc->position(),float(npc->handle().senses_range),[&,npc](Npc& oth){
-      if(&oth!=npc && !oth.isDown() && oth.isEnemy(*npc) && npc->canSenseNpc(oth,true)!=SensesBit::SENSE_NONE && !npc->leavesInPeace(oth)){
+      if(&oth!=npc && !oth.isDown() && oth.isEnemy(*npc) && npc->canDetectNpc(oth,true)!=SensesBit::SENSE_NONE && !npc->leavesInPeace(oth)){
         float qd = oth.qDistTo(*npc);
         if(qd<dist){
           dist=qd;

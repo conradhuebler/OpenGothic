@@ -765,7 +765,9 @@ void GameMenu::initModPage() {
       const auto name=std::string("OPENGOTHIC_MODOPTION_")+opt.key;
       const auto hint=ModOptions::help(opt);
       // what needs a switch stands indented below it
-      const auto title=std::string(size_t(ModOptions::depth(*page,opt))*3,' ')+std::string(UiText::tr(opt.title));
+      auto       title=std::string(size_t(ModOptions::depth(*page,opt))*3,' ')+std::string(UiText::tr(opt.title));
+      if(ModOptions::forced(opt))
+        title+=" (Mod)";
       // a selected label brings its value along, as in the menus of the scripts
       add(name+"_LABEL",title,hint,500,y,4750,step,Flag::SELECTABLE|Flag::EFFECTS).row=&opt;
       const bool range=opt.kind==ModOptions::Kind::Range;
@@ -1373,6 +1375,11 @@ void GameMenu::showQuest() {
       if(entry>0) text+="\n---\n";
       text+=quest.entry[entry];
       }
+    if(auto* world=Gothic::inst().world()) {
+      const auto needs = world->script().questNeedsText(quest);
+      if(!needs.empty())
+        text += "\n---\n"+needs;
+      }
     log->markRead(quest.name);
     journalContent=content;
     journalContentWasVisible=content->visible;
@@ -1966,7 +1973,7 @@ const GthFont& GameMenu::getTextFont(const GameMenu::Item &it) {
   if(selectionIncludes(it))
     return Resources::font(it.handle->fontname, Resources::FontType::Hi, scale);
   // greyed, but still to be set, while a switch it needs is off
-  if(it.row!=nullptr && !ModOptions::active(*it.row))
+  if(it.row!=nullptr && (!ModOptions::active(*it.row) || ModOptions::forced(*it.row)))
     return Resources::font(it.handle->fontname, Resources::FontType::Disabled, scale);
   return Resources::font(it.handle->fontname, Resources::FontType::Normal, scale);
   }

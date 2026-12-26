@@ -35,6 +35,12 @@ class Fires final {
 
     void tick(uint64_t dt);
 
+    // [PATCHES] fireDamage (firedamage.cpp): flames of a particle effect, their reach and whether they burn
+    void addBlaze  (Vob& vob, float radius);
+    void delBlaze  (Vob& vob);
+    void setBlazing(Vob& vob, bool burns);
+    void burn(uint64_t dt);
+
     void save(Serialize& fout) const;
     void load(Serialize& fin);
 
@@ -66,6 +72,13 @@ class Fires final {
       int64_t           tended = -1;    // game time at which somebody was last at this camp fire
       };
 
+    struct Blaze {
+      Vob*  vob    = nullptr;
+      float radius = 0;
+      bool  burns  = true;
+      };
+
+    bool          canBurn(const Npc& npc) const;
     Tempest::Vec3 place(const Part& p) const;
     Fire*         find (const Tempest::Vec3& at, float dist);
     void          assign();
@@ -75,6 +88,9 @@ class Fires final {
     void          resolveGuilds();
 
     World&             world;
+    std::vector<Blaze> blazes;
+    uint64_t           burnTime = 0;
+    bool               burning  = false; // somebody still has the flames on him
     std::vector<Fire>  fires;
     std::vector<Part>  pending;
     std::vector<Part>  loose;  // extras with no flame close by

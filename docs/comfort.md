@@ -11,9 +11,9 @@ solange dieser aus ist.
 
 | Spalte | Seite | Inhalt |
 |---|---|---|
-| Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog |
+| Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
 | Spielen | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
-| Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe |
+| Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe, Hechtsprung, gezeichnete Karten |
 | Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
 | Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
 | Spielen | *Feuer* | echtes Feuer, Helligkeit der Flammen, Feuer nur bei Leuten, Hitzeflimmern |
@@ -343,6 +343,17 @@ ganze Welt 58 statt 24 µs.
 **Nicht von einem Menschen getestet.** Nicht abgedeckt: Lava ohne Schadenszone, Auslöser, die eine Figur auf dem
 ausgelassenen Stück berührt hätte.
 
+## Ferne Figuren stehen am Ziel ihrer Routine (immer an) 🤖
+
+Das Original nimmt Figuren fern vom Helden aus der Welt und setzt sie am Punkt ihrer Tagesroutine wieder ein. Skripte und
+Welten rechnen damit (Velayas Brahim kommt zu Fuß nicht von seinem Berg). Hier bleiben alle aktiv. Wer mehr als 60 m vom
+Helden entfernt zum Punkt seiner Routine läuft, wird deshalb dorthin versetzt: nach 3 s, sobald der Spieler weder die
+Figur noch das Ziel sieht, spätestens nach 20 s. Ausgenommen sind Begleiter, Kämpfende, Sprechende und Zustände mit
+`FOLLOW`, `GUIDE`, `ESCORT`, `FLEE`, `ATTACK` im Namen. Der Aktivradius des Originals ist nicht belegt; genommen sind die
+60 m, ab denen OpenGothic eine Figur als fern führt.
+
+**Nicht getestet.**
+
 ## Ungesehene Wege abkürzen (`skipUnseenWalk`, aus) 🤖
 
 Seite *Bewegung*. Läuft eine Figur im Tagesablauf oder auf Befehl eines Skripts einen längeren Weg und kann der Spieler
@@ -559,3 +570,131 @@ von einem Menschen getestet**. Ob das Original dort klettern lässt, ist nicht g
 
 
 Klostermauer am 26.12. vom Nutzer im Spiel gesehen: „kloster geht“.
+
+## Nicht unter die Welt fallen 🤖
+
+Beim Klettern aufs Klosterdach fiel der Held unter die Texturen. Der Sturz selbst ließ sich im Testprogramm nicht
+nachstellen. Geschlossen sind zwei Lücken, die auch OpenGothic selbst hat: Ein Körper, der schon in einer Wand steckt,
+geht nicht mehr durch sie hindurch (nur noch heraus), und die Positionskorrektur nach dem Klettern setzt den Helden
+nicht mehr hinter eine Wand oder tief nach unten. Der Rückschritt unter Vorsprüngen verlangt jetzt freien Weg.
+Als Netz für alle anderen Ursachen: Hat der Held 2,5 s lang keinen Boden unter sich (beim Fallen, oder im Wasser unter
+dem Gelände), kommt er an den letzten sicheren Standort zurück; im Log steht dann `hero below the world at ...`.
+**Nicht von einem Menschen getestet.**
+
+
+Am 26.12. vom Nutzer im Spiel gesehen (Angriffstasten): „es kämpft sich besser“.
+## Quest-Gegenstände im Logbuch (`questNeeds`, aus) 🤖
+
+Öffnet man eine laufende Quest, steht unter den Einträgen, was noch zu bringen ist, zum Beispiel „Noch zu besorgen:
+Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwähntes*, *alles*.
+
+- Die Angaben kommen aus den kompilierten Skripten, für jeden Mod. Die Bedingungs- und Antwortfunktionen der Dialoge
+  werden von einem eigenen Interpreter durchlaufen, der nichts schreibt und keine Aktion ausführt
+  (`common/game/questneeds.cpp`).
+- Eine Zeile erscheint nur, wenn ein Zweig mit den Gegenständen die Quest voranbringt (Abschluss, Abgabe oder neuer
+  Eintrag) und kein Zweig ohne sie dasselbe tut, und wenn der Dialog bis auf die Gegenstände jetzt möglich ist. Dauerhafte
+  Angebote (Händler, Lehrer) zählen nur, wenn sie die Quest abschließen oder die Gegenstände abnehmen. Der Dialog, der die
+  Quest vergibt, zählt nicht. Was der Interpreter nicht verfolgen kann, ergibt nichts.
+- *nur Erwähntes*: Der Name des Gegenstands (Mehrzahlendungen und Umlaute egal) steht in einem Eintrag dieser Quest oder
+  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“.
+- Mit „oder“ verbundene Gegenstände sind Alternativen; mehrere Zeilen sind verschiedene Abgaben.
+- Grenzen: nur Gegenstände, nicht Gegner oder Gespräche; nur was Dialoge verlangen, nicht Truhen, Mobs oder Auslöser.
+  Ein Eintrag, den eine andere Quest nebenbei bei einer Quest hinterlässt, kann deren Gegenstände dort mit anzeigen
+  (Velaya: „Bessere Preise“).
+- Geprüft offline mit den Skripten von Velaya und Gothic II und einem Spielstand, Stichproben gegen die Skripte.
+  **Nicht im Spiel gesehen, nicht von einem Menschen getestet.**
+
+## Hechtsprung ins Wasser (`headerDive`, an) 🤖
+
+Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik. Die Flugbahn bleibt
+wie sie ist: in der Luft wechselt nur die Haltung auf den Sprung des Akrobatik-Sets und kippt kopfvor. Im Wasser gleitet
+er 1,4 s unter der Oberfläche voran (in der Zeit ohne Steuerung) und taucht wieder auf; weiter tauchen wie sonst mit C.
+Ausgelöst wird nur, wenn die berechnete Bahn frei ist, das Wasser mindestens etwa 2 m tief ist und davor tief bleibt. Die
+Haltung wechselt erst, wenn die Absprung-Animation vorbei ist; bei sehr niedrigem Ufer bleibt es deshalb beim normalen
+Sprung. Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem Testprogramm mit der Welt von Velaya geprüft, das
+Aussehen **nicht, und nichts von einem Menschen getestet**.
+
+
+Die Grenze für beides ist jetzt 50 m wie `SPAWN_REMOVERANGE` in Gothics `SystemPack.ini` (vorher 60 m).
+## Gezeichnete Karten (`generatedMap`, aus) 🤖
+
+*Mod-Optionen → Komfort → Maps → Drawn* oder `[PATCHES] generatedMap=1`. Beim Öffnen einer Welt- oder Stadtkarte zeigt
+das Spiel statt des gemalten Bildes eine Karte, die es aus der geladenen Welt selbst zeichnet: Pergament, Küstenlinien
+mit Uferlinien im Wasser, Hügelschraffen und Bergzeichen, Baumzeichen, Dächer als Grundrisse, Wege, Windrose. Alle
+Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
+
+- **Woher die Angaben kommen:** Höhen und Ufer aus dem Weltnetz; Gebäude aus den Dachtexturen, Wege aus den Pfad- und
+  Pflastertexturen, Wald aus den Baumobjekten und den Laubflächen des Weltnetzes.
+- **Ausschnitt:** der des Kartengegenstands (`Doc_SetLevelCoords`), eine Stadtkarte zeigt also die Stadt. Passen die
+  Koordinaten nicht zur Welt (weniger als 95 % der Wegpunkte auf einer Weltkarte, oder ganz daneben), wird der Ausschnitt
+  nach dem Wegnetz erweitert oder ersetzt. Der Held steht immer passend zum gezeigten Ausschnitt.
+- **Original bleibt:** bei Karten mit eigenen Eintragungen (Schatzkarte, Questkarten wie Schrein, Höhlen, Ornamente,
+  Trollzacken), bei Karten einer anderen als der geladenen Welt, in Welten, die überwiegend unter einer Decke liegen
+  (z. B. Dracheninsel), und bei Karten, die ein Mod per Skriptbibliothek selbst zeichnet (Archolos). Ersetzt werden
+  `Map_NewWorld`, `Map_NewWorld_City`, `Map_OldWorld`, `Map_AddonWorld`, `Map_World`, `Map_World_Orc` und
+  `Map_<Weltname>` (auch `_City`).
+- **Kosten:** beim Laden der Welt etwa 10 ms in einem eigenen Thread und einige MB; das erste Öffnen einer Karte
+  zeichnet sie in unter einer Sekunde. Sie liegt danach als `cache/map-*.png` im Arbeitsordner neben den Spielständen.
+- **Nebenbei behoben:** Auf den Karten von Velaya fehlte die Markierung des Helden, weil die Welt als `Velaya.zen`
+  geladen und mit `velaya.zen` verglichen wurde. Das gilt unabhängig vom Schalter.
+
+Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Minental und Jharkendar angesehen. **Nicht im
+Spiel gesehen:** Anzeige, Position des Helden, Zwischenspeicher.
+
+## Verstecken im Dunkeln (`darkSight`, aus)
+
+KI-erstellt, die Rechnung mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
+
+*Mod-Optionen → Menschen* (im Modstarter bei „Figuren“ oder „Komfort“): Stärke in Prozent, 0 wie im Spiel. Mods können
+den Wert festlegen, siehe [mod-force.md](mod-force.md), etwa `OG_Force("darkSight",100);` für einen Nachtangriff.
+
+Wie hell es dort ist, wo jemand steht, rechnet `World::lightAt` (`common/world/lightestimate.cpp`), von 0 (dunkel)
+bis 1 (wie am Tag):
+
+- Himmel: Sonnenstand; nachts Mondphase, Höhe des Mondes und Wolken. Vollmond klar etwa 0,34, Neumond 0,08.
+- Räume zählen am Tag mit 55 % des Himmels. Unter Dächern und in Höhlen bleibt fast nichts, an Höhleneingängen und
+  unter Bögen ein Teil.
+- Lampen, Feuer, Fackeln und Lichtzauber in der Nähe, soweit keine Wand dazwischen ist. Wer selbst eine Fackel trägt,
+  ist voll beleuchtet. Beleuchtete Fenster werfen in der Engine kein Licht.
+
+Ab 0,5 gilt die Sichtweite des Spiels. Darunter sinkt sie bis auf 20 % bei Menschen, 45 % bei Orks, 60 % bei Tieren
+und Ungeheuern. Wer aus dem Hellen ins Dunkle schaut, sieht noch bis zu 30 % (Orks 20 %, Tiere 10 %) schlechter. Wer
+schleicht, gewinnt in voller Dunkelheit weitere 35 %. Näher als 4 m wird man immer gesehen.
+
+Betroffen sind nur das Bemerken von Gegnern (`PERC_ASSESSENEMY`, `Npc_GetNextTarget`, `PERC_ASSESSPLAYER` von
+Feinden) und von Diebstahl und fremden Truhen (`PERC_ASSESSTHEFT`, `PERC_ASSESSUSEMOB`). Wer jemanden schon als Ziel
+hat, verliert ihn nicht. Begleiter des Helden, Gespräche, das Ansprechen durch Freunde und `Npc_CanSeeNpc` der Skripte
+bleiben, wie sie sind. Hören und Riechen bleiben auch. **Wer riechen kann, bemerkt einen Feind deshalb weiter auf die
+volle Sichtweite**. In den Skripten von Gothic II NdR (an `GOTHIC.DAT` nachgesehen) haben Menschen und Orks nur
+Hören und Sehen, für sie wirkt der Schalter. Fast alle Tiere und Ungeheuer haben auch den Geruchssinn, für sie ändert
+sich nichts; der Wert von 60 % greift nur bei Mods, die ihnen den Geruchssinn nicht geben.
+
+Beim Schleichen zeigt ein Balken unten in der Mitte, auf welchen Anteil der Sichtweite ein Mensch den Helden gerade
+sehen würde: voll wie am Tag, kurz im Dunkeln.
+
+Das Licht einer Figur wird höchstens alle 0,3 s neu bestimmt.
+
+## Feuer brennt (`fireDamage`, aus)
+
+KI-erstellt, die Regeln mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
+
+*Mod-Optionen → Menschen*. Mods können den Schalter festlegen, siehe [mod-force.md](mod-force.md)
+(`fireDamage=1` unter `[OPENGOTHIC_FORCE]`).
+
+Wer in Flammen steht oder hindurchläuft, verliert alle 0,5 s bis zu 10 Lebenspunkte, abzüglich seines Feuerschutzes
+(`PROT_FIRE`; wer immun ist, nimmt nichts). Dazu kommen der Brandeffekt des Spiels (`VOB_MAGICBURN`) und ein Schrei.
+
+- Es brennen die Flammen-Partikel der Welt: `FIRE`, `FIRE_HOT`, `FIRE_SWAMP`, `FIREFLOOR`, `CAMPFIRE…` und jeder
+  Effekt, dessen Name mit `FIRE` beginnt oder `BURN` enthält; auch solche, die ein Skript gesetzt hat. Größere
+  Effekte reichen weiter. Rauch, Funken, Kerzen, kleine Flammen (`FIRE_MEDIUM`), Fackeln, Waffen und Zauber zählen
+  nicht. Ein mit `Wld_PlayEffect` abgespielter Effekt zählt nicht, für ein brennendes Haus braucht die Mod
+  Partikel-Objekte in der Welt.
+- Nur solange das Feuer brennt: ein ruhendes (`campfiresRest`) oder verlassenes (`fireRadius`) Feuer tut nichts.
+- Der Held brennt, außer er benutzt gerade etwas (Kochen, Braten), sitzt, liegt oder spricht.
+- Andere brennen nur, während sie kämpfen (Kampfzustand oder gezogene Waffe). Tagesabläufe am Feuer verletzen nie.
+- Menschen außer dem Helden werden bewusstlos statt zu sterben, damit kein Quest am Feuer endet. Der Held und Tiere
+  können sterben.
+- Das Wegenetz umgeht Flammen nicht.
+
+Schadenszonen der Welt (`oCTouchDamage`) sind davon unabhängig. In dieser Engine *erhöhen* sie die Lebenspunkte
+(`TouchDamage::takeDamage`, ein Fehler im Bestand, hier nicht geändert).

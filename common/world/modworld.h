@@ -1,0 +1,110 @@
+#pragma once
+
+#include <Tempest/Matrix4x4>
+#include <Tempest/Vec>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "game/modtimers.h"
+
+class Npc;
+class Serialize;
+class Vob;
+class WayPoint;
+class World;
+
+// What the scripts of a mod have done to a world by the OG_ functions (game/modapi.cpp, docs/mod-api.md): objects,
+// fires and lights they have placed, groups of characters, orders to walk, timers, torches, hidden parts of the level
+// and the weather. All of it is saved with the world; a world no mod has touched stays as it is and saves nothing.
+class ModWorld final {
+  public:
+    explicit ModWorld(World& world);
+    ~ModWorld();
+
+    enum Flags : uint8_t {
+      Solid    = 1, // collides
+      OnGround = 2, // dropped to the ground below the place asked for
+      BlockWay = 4, // characters that look for a way go around it, if there is another one
+      };
+
+    // a place by a way point, cm and degrees as the way point faces
+    struct Place {
+      std::string_view point;
+      int              right = 0, up = 0, forward = 0, yaw = 0;
+      };
+
+    bool   addObject   (std::string_view id, std::string_view visual, const Place& at, uint8_t flags);
+    bool   addLight    (std::string_view id, const Place& at, int range, uint32_t rgb);
+    bool   startFire   (std::string_view id, const Place& at, int size);
+    void   removeObject(std::string_view id);
+    bool   hasObject   (std::string_view id) const;
+
+    // false: no vob of the level has this name
+    bool   showVob     (std::string_view name, bool show, bool solid);
+    void   setWeather  (int kind); // -1: as the day brings it
+    void   setTorch    (Npc& npc, bool use);
+    bool   holdsTorch  (const Npc& npc) const;
+
+    bool   addMember   (std::string_view group, Npc& npc);
+    bool   spawn       (std::string_view group, size_t instance, std::string_view at, std::string_view goal);
+    void   march       (std::string_view group, std::string_view goal);
+    int    alive       (std::string_view group) const;
+    int    size        (std::string_view group) const;
+    int    near        (std::string_view group, std::string_view point, int radius) const;
+    void   removeGroup (std::string_view group, bool removeNpc);
+
+    ModTimers timers;
+
+    void   tick(uint64_t dt);
+    void   save(Serialize& fout) const;
+    void   load(Serialize& fin);
+
+  private:
+    struct Object {
+      std::string           id;
+      std::string           visual; // empty for a light
+      Tempest::Matrix4x4    transform;
+      uint8_t               flags  = 0;
+      float                 range  = 0; // of the light, 0 for none
+      uint32_t              color  = 0;
+      bool                  flicker = false;
+      std::unique_ptr<Vob>  vob;
+      };
+    struct Member {
+      Npc*            npc     = nullptr;
+      const WayPoint* goal    = nullptr;
+      bool            arrived = false;
+      };
+    struct Group {
+      std::string         name;
+      uint32_t            total = 0; // ever added
+      std::vector<Member> members;
+      };
+    struct Hidden {
+      std::string name;
+      bool        show  = true;
+      bool        solid = true;
+      };
+
+    bool        transformAt(const Place& at, bool onGround, Tempest::Matrix4x4& out) const;
+    bool        build(Object& o);
+    void        updateWayBlocks();
+    void        applyWeather();
+    Group*      findGroup(std::string_view name);
+    const Group* findGroup(std::string_view name) const;
+    bool        isAlive(const Npc* npc) const;
+    void        walk(Member& m);
+    bool        empty() const;
+
+    World&              world;
+    std::vector<Object> objects;
+    std::vector<Group>  groups;
+    std::vector<Hidden> hidden;
+    std::vector<Npc*>   torches;
+    int                 weather = -1;
+    uint64_t            look    = 0; // ms since the last round over groups and torches
+  };
