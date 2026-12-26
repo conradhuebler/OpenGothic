@@ -257,8 +257,9 @@ float whitecapShare(float wind) {
   return 3.84e-6*pow(wind, 3.41);
   }
 
-// Where one crest breaks on its way over the open sea: it starts at a point, widens to some meters within a second
-// and stops after a few. at: the place in cells of 16 m along the crest (x) and 45 m the way it runs (y), each with
+// Where one crest breaks on its way over the open sea: over a stretch of the crest some ten or twenty meters wide,
+// for a second or two. What it leaves is a band of foam along the crest, wider than deep.
+// at: the place in cells of 40 m along the crest (x) and 20 m the way it runs (y), each with
 // one such stretch at most; chance: that a cell has one; ragged: noise for the rim.
 // 1 in the middle of the stretch, falling to 0 at its sides
 float breakingSpot(vec2 at, int crest, float chance, float ragged) {
@@ -287,15 +288,16 @@ float breakingSpot(vec2 at, int crest, float chance, float ragged) {
 Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float shore) {
   Whitecap ret = Whitecap(0.0, 0.0, 0.0, 1.0);
   const float wind  = seaWindSpeed();
-  // None in sheltered water, and in the shallows the surf does the breaking
-  const float where = c.sea*c.open*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
+  // None in sheltered water: in a bay, and in the lee of land, where the map leaves a third of the sea (CoastMap::pack).
+  // In the shallows the surf does the breaking
+  const float where = c.sea*smoothstep(0.45, 0.8, c.open)*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
   // The paper counts what is white at a glance; the patches here also hold foam that has thinned to a net
   const float share = min(4.0*whitecapShare(wind), 0.6)*where;
   if(share<0.0005)
     return ret;
   const vec2  wdir  = seaSwellDir();
-  // the foam a crest leaves is drawn out the way the crest went
-  ret.lay = dot(pos, vec2(-wdir.y,wdir.x))/250.0;
+  // the foam a crest leaves lies along it
+  ret.lay = dot(pos, wdir)/250.0;
 
   const float time = seaTime();
   // Caps smaller than a pixel: what is left is how white the sea is on average
@@ -320,7 +322,7 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
       const float x      = (time*speed - dot(dir,pos)*(2.0*M_PI/swellLength[i]))/(2.0*M_PI) + jag;
       const float id     = floor(x);
       const float phase  = x-id;
-      const vec2  cell   = vec2(dot(pos, vec2(-dir.y,dir.x))/1600.0, dot(pos,dir)/4500.0) + vec2(float(i)*31.7);
+      const vec2  cell   = vec2(dot(pos, vec2(-dir.y,dir.x))/4000.0, dot(pos,dir)/2000.0) + vec2(float(i)*31.7);
       for(int n=0; n<3; ++n) {
         const float crest = mod(id-float(n), count);
         const float age   = (phase+float(n))*period;

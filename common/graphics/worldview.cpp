@@ -305,9 +305,13 @@ CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
 float WorldView::waterSurfaceOffset(const Tempest::Vec3& pos) const {
   const float material = sGlobal.waterWaves();
   float       chop     = 1;
+  float       chopTurn = 0;
   if(sGlobal.hasCoast() && std::abs(pos.y-coast->level)<=400.f) {
     const auto c = coast->sample(pos.x, pos.z);
     chop = 1.f - 0.6f*c.sea*c.open;
+    // seaChopTurn in shader/water/gerstner_wave.glsl
+    if(c.sea>0.f)
+      chopTurn = std::atan2(-coast->swellDir.y, -coast->swellDir.x) + 0.52f;
     }
 
   float height = 0;
@@ -322,7 +326,7 @@ float WorldView::waterSurfaceOffset(const Tempest::Vec3& pos) const {
       }
     for(int pass=0; pass<3; ++pass) {
       Vec2  at     = src, shift = {0,0};
-      float freq   = 0.6f*0.005f, speed = 2.f, turn = 0.f, weight = 1.f;
+      float freq   = 0.6f*0.005f, speed = 2.f, turn = chopTurn, weight = 1.f;
       height = 0;
       for(int i=0; i<10; ++i) {
         const Vec2  dir = {std::cos(turn), std::sin(turn)};

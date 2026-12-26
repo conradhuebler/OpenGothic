@@ -72,7 +72,8 @@ float wave(inout Wave w, vec2 dir, float amplitude, vec2 pos, float speed, float
 #endif
   }
 
-Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude) {
+// turn: of all directions, see seaChopTurn
+Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude, const float turn) {
   const float dragMult = 0.48;
 
   float wx   = 1.0;
@@ -90,7 +91,7 @@ Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude
 
   float freq   = 0.6 * 0.005;
   float speed  = 2.0;
-  float iter   = 0.0;
+  float iter   = turn;
   float weight = 1.0;
 
   for(int i=0; i<iterations; i++) {
@@ -112,6 +113,17 @@ Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude
 
   w.normal = normalize(cross(w.binormal,w.tangent));
   return w;
+  }
+
+Wave wave(vec3 pos, float minLength, const int iterations, const float amplitude) {
+  return wave(pos, minLength, iterations, amplitude, 0.0);
+  }
+
+// The short waves of the material have fixed directions in the world, the highest of them along -x. On the sea they
+// are turned so that the three highest run with the swell, to both sides of it: otherwise the wave trains one sees
+// can cross the swell and its foam at any angle
+float seaChopTurn(Coast c) {
+  return c.sea>0.0 ? atan(-scene.seaSwell.y, -scene.seaSwell.x) + 0.52 : 0.0;
   }
 
 // Wind ripples for shading only, too short to move the mesh: without them the surface is a mirror, since the
@@ -211,7 +223,7 @@ float waterSurfaceHeight(vec2 xz, float level, float materialAmplitude) {
   vec2 src = xz;
   Wave w;
   for(int i=0; i<3; ++i) {
-    w   = wave(vec3(src.x, 0, src.y), 0.0, waveIterationsLow, amplitude);
+    w   = wave(vec3(src.x, 0, src.y), 0.0, waveIterationsLow, amplitude, seaChopTurn(coast));
     src = xz - w.offset.xz;
     }
   return level + w.offset.y + seaWave(coast, src, 0.0).height;

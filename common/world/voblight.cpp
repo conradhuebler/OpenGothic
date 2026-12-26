@@ -13,7 +13,9 @@ VobLight::VobLight(Vob* parent, World& world, const zenkit::VLight& vob, Flags f
     return;
 #endif
 
-  gameVob  = (flags & (Flags::Static|Flags::Startup))!=Flags::None && (flags & Flags::Carried)==Flags::None;
+  // as in StaticObj: the light of a fire place that a script has put into a house is one of the world
+  gameVob  = (flags & Flags::Carried)==Flags::None &&
+             ((flags & (Flags::Static|Flags::Startup))!=Flags::None || !world.roomAt(position()).empty());
   light    = world.addLight(vob);
   preset   = vob.preset;
   range    = vob.range;
@@ -148,6 +150,15 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
     }
   if(f!=Flame::None)
     light.setFlame(f, range);
+  if(vis.starts_with("FIRE.") && !world.roomAt(position()).empty()) {
+    // the light of a fire place in a house hangs where its flame is: some are set back into the wall, and shine
+    // out through its joints
+    const Tempest::Vec3 flame(host.position.x, position().y, host.position.z);
+    if((flame-position()).length()>50.f) {
+      toFlame = flame-position();
+      light.setPosition(flame);
+      }
+    }
   if(f!=Flame::None && f!=Flame::Baked) {
     // the glow of the lens flare stood as a ball or ring around the torches; the flame is light enough.
     // Also for lights which only their preset or flare tells to be a flame
@@ -166,6 +177,6 @@ void VobLight::setHost(const zenkit::VirtualObject& host, bool dynamicSibling) {
   }
 
 void VobLight::moveEvent() {
-  light.setPosition(position());
+  light.setPosition(position()+toFlame);
   glow.setObjMatrix(transform());
   }

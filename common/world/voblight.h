@@ -27,6 +27,7 @@ class VobLight : public Vob {
     bool              isFire   = false;
     bool                      seenFlame = false; // a flame one sees burns there: no lens flare on top of it
     bool              hasGlow  = false;
+    Tempest::Vec3     toFlame;          // from the vob to where its light is drawn, see setHost
     bool              gameVob  = false; // of the level, not inserted by a script
     PfxEmitter        glow;
   };

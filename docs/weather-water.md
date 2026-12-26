@@ -251,7 +251,7 @@ State: builds; **not tested** in the game.
 
 ## Day length
 
-`[PATCHES] dayLength` (menu *Mod-Optionen → Himmel*, starter) sets the hours of sunshine, 8 to 16, the same before and after
+`[PATCHES] dayLength` (menu *Mod-Optionen → Licht und Dunkelheit*, starter) sets the hours of sunshine, 8 to 16, the same before and after
 13:00; default 14 (6:00 to 20:00). Before, the sun rose at 4:45 and set at 21:33. Routines of the characters and the
 change between day and night music keep their own hours. State: seen by the user in play with the default of 14 hours (better than before); other lengths **not tested**.
 
@@ -263,7 +263,7 @@ phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the
 ## Moonlight 🤖
 
 With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
-*Mod-Optionen → Tage und Nächte*, starter; percent, 0 to 200, default 100).
+*Mod-Optionen → Licht und Dunkelheit*, starter; percent, 0 to 200, default 100).
 
 - It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
   direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
@@ -569,6 +569,18 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   Schaum bleibt auf dem Wasser liegen, öffnet sich zum Netz, zerreißt und ist nach etwa zehn Sekunden weg. Ab starkem
   Wind kommen Schaumstreifen in Windrichtung dazu. Die Zeiten für Brechen und Zerfall sind nach Augenmaß gewählt,
   ohne Quelle. Im geschützten Wasser und im Flachen gibt es keine; dort bricht die Brandung.
+- **Schaum liegt am Kamm** (nach Rückmeldung aus dem Spiel, 26.12.): Eine Schaumkrone war bis 13 m breit, aber bis
+  38 m in Laufrichtung lang, lag also als Streifen quer zu den Kämmen. Jetzt bricht ein Kamm auf 12 bis 32 m Breite
+  über 7 bis 16 m Weg; das Band liegt am Kamm. Außerdem liefen die kurzen Wellen des Wassermaterials (die Züge, die
+  man am deutlichsten sieht) in festen Weltrichtungen, in Velaya der Dünung entgegen, auf der Dracheninsel quer zu
+  ihr. Auf dem Meer sind sie jetzt mit der Dünung gedreht (`seaChopTurn`, auch für die Höhe der Schwimmenden).
+  Seen und Teiche unverändert. Von der KI im Spielfenster angesehen (hoher Standpunkt beim Wrack, offenes Meer von
+  oben, je vier Bilder): die Bänder liegen an den sichtbaren Kämmen. **Nicht getestet** von Menschen.
+- **Keine Schaumkronen im Lee:** Im Windschatten von Land und in Buchten entstehen keine (Übergang weich: unter 45 %
+  Offenheit der Küstenkarte keine, ab 80 % alle). Die Brandung am Ufer schäumt dort schwächer (ein Viertel statt
+  knapp der Hälfte). Weit hinter einer Insel, wo der Schatten nach 1,5 km offenem Wasser ausläuft, gibt es wieder
+  welche. Von der KI im Spielfenster angesehen (Bucht hinter den Inseln beim Wrack, Insel mit dem Felsbogen von oben
+  und von der Luvseite). **Nicht getestet** von Menschen.
 - **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
   Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
   Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.
@@ -699,7 +711,7 @@ Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 
 
 ## Längere Dämmerung, keine Sonne im Wasser vor ihrem Aufgang 🤖
 
-`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Himmel*: Dämmerung und Morgengrauen dauern so viel
+`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Licht und Dunkelheit*: Dämmerung und Morgengrauen dauern so viel
 länger. Und das Wasser spiegelt die Sonne nur noch, solange sie über dem Horizont steht (orange Flecken vor dem
 Aufgang, vom Nutzer gesehen). **Nicht getestet.**
 

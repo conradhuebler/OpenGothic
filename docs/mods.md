@@ -78,7 +78,7 @@ vorher, Lagerfeuer stärker und reichen weiter, Fackeln und Laternen etwa wie vo
   und ein Teil jedes Lichts kommt ohne Schatten an, als Ersatz für das Streulicht vom Boden.
 - Regler unter *Mod-Optionen → Feuer*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
   Feuer“ (`flameLightLarge`), je 0 bis 300 %, und „Mindesthelligkeit“ (`minBrightness`, Standard 0): Licht, das jede
-  Fläche mindestens bekommt (Seite *Tage und Nächte*), damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
+  Fläche mindestens bekommt (Seite *Licht und Dunkelheit*), damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
 
 Geprüft von der KI im Spielfenster (Velaya und Hauptspiel, 3440x1384, RTX 5070 Ti, Software-Strahlenschatten,
 indirektes Licht Verfahren 4): Lagerfeuer nachts bei klarem Himmel und im Regen sowie mittags; Zimmer mit Kerzen nachts
@@ -100,6 +100,14 @@ von allen Seiten weg. Es stammt vom Himmel: Das indirekte Licht weiß nichts vom
 und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum verstellt ist; benannte Räume zählen nur,
 wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über
 einige Meter aus (`shader/lighting/cave_dark.glsl`, `Renderer::updateCaveDark`).
+
+Beim indirekten Licht Verfahren 4 gilt der Regler auch für geschlossene Räume (Treppenhaus im Leuchtturm): Jede
+Lichtsonde merkt sich, wie viel Himmel sie sieht; wo keine welchen sieht, gibt es kein Himmelslicht, zu Türen und
+Fenstern hin weich (`shader/lighting/microrendering/`).
+
+Ebenfalls ohne Schalter: Beim Verfahren 3 verschwindet das Licht einer weggesteckten Fackel nach etwa zwei Sekunden
+(vorher eine halbe Minute). Kaminfeuer, die ein Mod-Skript in ein Haus stellt, gehen aus, wenn niemand da ist, und ihr
+Licht hängt an der Flamme.
 
 Außerdem, ohne Schalter: Eine Wand dicht an einer Lampe oder einem Feuer hält deren Licht auf, und ein erleuchtetes
 Fenster wirft sein Licht höchstens 6,5 m weit (vorher bis über 14 m, als runder Fleck auf Nachbarhäusern).
