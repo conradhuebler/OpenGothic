@@ -593,6 +593,14 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   Unterseite: eine flache, durchscheinende Wand hinter einer geraden Linie. Jetzt entscheidet die Seite der
   gezeichneten Fläche (`main.frag`), in der Spiegelung die Wasseroberfläche am Auge (`water_reflection.frag`).
   Im Spiel **nicht angesehen**.
+- **Schwerer Seegang und flache Ufer:** Die Höhe, mit der eine Welle am Wasserrand ausläuft, wuchs mit dem Seegang
+  ohne Grenze (bei Seegang 6 gut 50 cm über Land bis 90 cm Höhe). Jetzt höchstens 27 cm, wie beim alten Höchstwert.
+  Anlass: gelbe Funken „über dem Meer“ vor Velaya. Das ist `TREASURE_GLOW.pfx` der Mod auf der Insel bei
+  (−19762, −572, 4022), 1,3 m über dem Meeresspiegel; das Land dort liegt nur gut einen halben Meter über dem Wasser
+  und verschwindet vom Kai aus hinter der hohen Dünung. Die Dünung selbst (bei Seegang 6 bis 2,5 m) ist unverändert.
+- **Ferne Schaumflecken weich:** Wo ein Bildpunkt einen halben Schritt und mehr misst, ist ein Schaumfleck ein Schleier,
+  der zur Mitte weißer wird, statt einer flachen weißen Form mit harter Kante. Vorschau außerhalb des Spiels; im
+  Spiel **nicht angesehen**.
 - **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
   Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
   Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.

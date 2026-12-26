@@ -705,7 +705,7 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaSta
     const int   id     = ((int(std::floor(t+0.5f))%Count)+Count)%Count;
     const float set    = 0.45f + 0.55f*valueNoise(x*0.0007f+float(id)*7.31f, z*0.0007f+float(id)*3.77f);
     const float green  = 46.f*power*std::pow(400.f/std::clamp(depth,40.f,400.f), 0.25f);
-    const float limit  = 0.78f*depth*0.6f + 9.f*power;
+    const float limit  = 0.78f*depth*0.6f + 9.f*std::min(power, 3.f);
     const float beach  = smoothstep(-90.f, -10.f, c.depth);
     const float height = std::min(green*set, limit)*beach;
     const float level  = 0.35f*std::min(green*0.7f, limit)*beach;

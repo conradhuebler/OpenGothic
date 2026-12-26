@@ -193,7 +193,9 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   // No two crests are alike and none is equally high all along the shore
   const float set    = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(wrapId*7.31, wrapId*3.77));
   const float green  = 46.0*strength*pow(400.0/clamp(depth,40.0,400.0), 0.25);
-  const float limit  = 0.78*depth*0.6 + 9.0*strength;
+  // what is left of a wave where the water ends, the height it runs up the beach with: no more in the heaviest sea
+  // than a foot, or low shores and islets go under
+  const float limit  = 0.78*depth*0.6 + 9.0*min(strength, 3.0);
   const float beach  = smoothstep(-90.0, -10.0, c.depth);
   const float height = min(green*set, limit)*beach;
   const float level  = 0.35*min(green*0.7, limit)*beach;
