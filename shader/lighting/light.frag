@@ -64,12 +64,10 @@ bool isShadow(vec3 rayOrigin, vec3 direction, float R) {
       return true;
 
     // The part left out around the light is for its housing. A wall of the level in it still stops the light, else a
-    // lamp or a fire close to a wall shines out behind it. Looked for from the light: one that the world hung inside
-    // of a wall sees only the back of that wall, which does not count
-    const float rest = max(min(dirLength - rayDistance, dirLength - 2.0), 0.0);
+    // lamp or a fire close to a wall shines out behind it
     rayQueryEXT near;
     rayQueryInitializeEXT(near, topLevelAS, RayFlagsShadow | gl_RayFlagsOpaqueEXT, CM_Level,
-                          cenPosition.xyz, 0.0, -rayDirection, rest);
+                          rayOrigin, rayDistance, rayDirection, max(dirLength - 2.0, rayDistance));
     rayQueryProceedShadow(near);
     return rayQueryGetIntersectionTypeEXT(near, true) != gl_RayQueryCommittedIntersectionNoneEXT;
   }
