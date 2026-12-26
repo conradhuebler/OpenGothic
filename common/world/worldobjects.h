@@ -223,8 +223,10 @@ class WorldObjects final {
 
     void             tickNear(uint64_t dt);
     void           tickNightTorches(const Npc& pl);
+    void           tickDrawCheck();
     void             tickRespawns();
     void             tickTriggers(uint64_t dt);
     static bool      isTargetedBy(Npc& npc,Npc& by);
     uint64_t                           nightTorchTime = 0;
+    uint64_t                           drawCheckTime  = 0;
   };

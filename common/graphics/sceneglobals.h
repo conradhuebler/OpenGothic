@@ -75,6 +75,7 @@ class SceneGlobals final {
       }
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
     void setMinBrightness(float b) { uboGlobalCpu.minBrightness = b; }
+    void setCaveDark(float d) { uboGlobalCpu.caveDark = d; }
     void setWindAll(bool all) { uboGlobalCpu.windAll = all ? 1.f : 0.f; }
     // exactShadow: their shadows come from the map of cloud_shadow.comp
     void setClouds3d(bool on, bool exactShadow) { uboGlobalCpu.cloudOpt.x = on ? (exactShadow ? 2.f : 1.f) : 0.f; }
@@ -248,6 +249,7 @@ class SceneGlobals final {
       Tempest::Vec4                   showerFall = {}; // see Weather::showerFall
       Tempest::Vec4                   openSea    = {}; // x: 1 to draw it, y: height of the sea, z: its wave amplitude, w: its lowest trough
       Tempest::Vec4                   seaSwell   = {-0.825336f, -0.564642f, 0.f, 0.f}; // xy: where the swell runs, z: arrival of a wave at the camera, w: turn of the ripples
+      float                           caveDark   = 0;  // [PATCHES] darkCaves underground, 0..1
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

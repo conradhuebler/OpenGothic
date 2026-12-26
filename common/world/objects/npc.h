@@ -109,6 +109,11 @@ class Npc final {
 
     void       stopDlgAnim();
     void       clearSpeed();
+    void       placeAt(const Tempest::Vec3& pos);
+    void       stopFall();
+    void       rescueFromVoid();
+    auto       drawTrouble() const -> const char*;
+    void       logDrawTrouble();
     bool       resetPositionToTA(bool timeSkip);
 
     void       setProcessPolicy(NpcProcessPolicy t);
@@ -734,6 +739,8 @@ class Npc final {
     uint64_t                       aiWatchTime = 0;
     Tempest::Vec3                  jumpFrom = {};
     uint64_t                       jumpUntil = 0;     // the jump of a cutscene lasts until then (ms of the world)     // where a jump of a cutscene started (AI_ForceFall)
+    uint8_t                        drawTroubleCount = 0;
+    static constexpr float         FallOutOfWorld = 20000.f; // cm
     uint64_t                       goStuckTime=0;     // how long a walking character has not moved (the scenes of the mods)
     Tempest::Vec3                  goStuckPos = {};
     uint64_t                       cutCornerTime = 0; // next test of a shortcut on the way net

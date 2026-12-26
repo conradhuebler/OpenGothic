@@ -161,6 +161,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
       {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
+      {"darkCaves",       P, Kind::Range,  "Dark caves",        "Deep in caves, mines and crypts only the light that is there; 0 leaves them as they are.", percent, " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
       {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},

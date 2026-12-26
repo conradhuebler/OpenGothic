@@ -690,3 +690,8 @@ Gewitter gewünscht). **Nicht getestet.**
 
 Wind- und Regengeräusch werden über etwa drei Sekunden ein- und ausgeblendet; die Dämpfung der Weltgeräusche hinter
 Wänden gleitet statt zu springen. **Nicht getestet.**
+
+## Keine Vögel bei Nacht 🤖
+
+Die Vogelklänge der Welt (`bird_*`, `crow_*`, „Birds“-Schleifen) schweigen von der Zeit, zu der die Fackeln angehen, bis
+zum Morgengrauen; Eulen und anderes bleiben. **Nicht getestet.**

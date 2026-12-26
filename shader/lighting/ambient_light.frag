@@ -28,6 +28,8 @@ vec3 skyIrradiance(vec3 n);
 #include "lighting/microrendering/final_gather.glsl"
 #endif
 
+#include "lighting/cave_dark.glsl"
+
 layout(location = 0) out vec4 outColor;
 
 vec2 uv = gl_FragCoord.xy*scene.screenResInv;
@@ -102,6 +104,8 @@ void main() {
   color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
   color += linear*ao*(norm.y*0.25+0.75)*scene.minBrightness;
+
+  color = caveDarken(color, linear, norm, ao);
 
   outColor = vec4(color, 1);
   // outColor = vec4(vec3(ao), 0);

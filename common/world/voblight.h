@@ -25,6 +25,7 @@ class VobLight : public Vob {
     float             range    = 0;
     bool              isStatic = false;
     bool              isFire   = false;
+    bool                      seenFlame = false; // a flame one sees burns there: no lens flare on top of it
     bool              hasGlow  = false;
     bool              gameVob  = false; // of the level, not inserted by a script
     PfxEmitter        glow;

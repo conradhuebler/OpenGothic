@@ -350,7 +350,9 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       }
     dir = dir.length()>0 ? Vec3::normalize(dir) : Vec3(0,-1,0);
     // the light is followed down to the floor
-    const float reach = std::clamp(s.height/std::max(-dir.y, 0.2f) + 300.f, 500.f, 3000.f);
+    // The shader draws the pane along the light without fading it with the distance. A lamp behind a window does not
+    // reach far: else a high window threw a round spot on a house across the square
+    const float reach = std::clamp(s.height/std::max(-dir.y, 0.2f) + 300.f, 500.f, mode==3 ? 650.f : 3000.f);
 
     const float seed = std::fmod(std::abs(p.center.x*0.0137f + p.center.y*0.0291f + p.center.z*0.0173f), 1.f);
     const float amp  = it.fade*(p.glass ? strength : 1.f);
@@ -482,7 +484,8 @@ void WindowGlass::drawLight(Encoder<CommandBuffer>& cmd, uint8_t fId, const Ligh
   }
 
 void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const SceneGlobals& scene, const Attachment& skyLut,
-                            const StorageImage& irradiance, const FigureLayer& figureLayer, Attachment& color,
+                            const StorageImage& irradiance, const FigureLayer& figureLayer,
+                            const StorageBuffer* flames, const StorageImage* fireNoise, Attachment& color,
                             ZBuffer& depth) {
   if(isEmpty())
     return;
@@ -490,7 +493,8 @@ void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const Scen
   auto& shaders = Shaders::inst();
 
   // the traced scene is built a frame after it is first asked for
-  const bool traced = roomsUsed && !shaders.windowPaneRq.isEmpty() && !scene.rtScene.tlas.isEmpty() && scene.lights!=nullptr;
+  const bool traced = roomsUsed && !shaders.windowPaneRq.isEmpty() && !scene.rtScene.tlas.isEmpty() && scene.lights!=nullptr &&
+                      flames!=nullptr && fireNoise!=nullptr;
 
   cmd.setDebugMarker("Window panes");
   cmd.setFramebuffer({{color, Tempest::Preserve, Tempest::Preserve}}, {depth, Tempest::Preserve, Tempest::Preserve});
@@ -516,6 +520,8 @@ void WindowGlass::drawPanes(Encoder<CommandBuffer>& cmd, uint8_t fId, const Scen
       cmd.setBinding(14, Resources::fallbackImage());
       cmd.setBinding(15, Resources::fallbackBlack());
       }
+    cmd.setBinding(16, *flames);
+    cmd.setBinding(17, *fireNoise, Sampler::bilinear());
     }
   for(auto& i:draws) {
     if(textures[i.texture]==nullptr)

@@ -1,0 +1,40 @@
+#ifndef CAVE_DARK_GLSL
+#define CAVE_DARK_GLSL
+
+// [PATCHES] darkCaves: takes away the light from all around underground. It comes from the sky: the probes of the
+// indirect light know nothing of the rock over a cave. Lamps, fires and torches are drawn by other passes.
+// For the fragment shaders of that light, after scene.glsl, common.glsl and tonemapping.glsl
+layout(binding = 10) uniform sampler2D caveRoof;  // RoofMap: the highest surface of the level over each place
+layout(binding = 11) uniform texture2D caveDepth;
+
+// how much of a place lies under the ground: 1 with metres of rock over it
+float caveUnder(vec3 pos) {
+  const vec2  uv   = (pos.xz - scene.roofMap.xy)*scene.roofMap.z*scene.roofHeight.zw;
+  const float roof = scene.roofHeight.x + textureLod(caveRoof, uv, 0).r*scene.roofHeight.y;
+  return smoothstep(200.0, 500.0, roof - pos.y);
+  }
+
+// color with its light from all around, taken back underground; the smallest light the player asked for stays
+vec3 caveDarken(vec3 color, vec3 albedo, vec3 norm, float ao) {
+  if(scene.caveDark<=0.0)
+    return color;
+  const float z    = texelFetch(caveDepth, ivec2(gl_FragCoord.xy), 0).x;
+  const vec4  wpos = scene.viewProjectInv*vec4(gl_FragCoord.xy*scene.screenResInv*2.0-vec2(1), z, 1);
+  // a step off the surface: the face of a cliff is not under the ground it carries
+  const vec3  pos  = wpos.xyz/wpos.w + norm*100.0;
+
+  // the places around count too, so that the light of the entrance fades out over some metres
+  float cover = caveUnder(pos);
+  for(int i=0; i<8; ++i) {
+    const float a = float(i)*0.785398;
+    const float r = (i&1)==0 ? 250.0 : 550.0;
+    cover += caveUnder(pos + vec3(cos(a), 0, sin(a))*r);
+    }
+  cover /= 9.0;
+
+  const float keep = 1.0 - scene.caveDark*cover;
+  const vec3  least = albedo*ao*(norm.y*0.25+0.75)*scene.minBrightness;
+  return color*keep + least*(1.0-keep);
+  }
+
+#endif

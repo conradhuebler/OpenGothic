@@ -45,10 +45,7 @@ bool isShadow(vec3 rayOrigin, vec3 direction, float R) {
     const float dirLength    = length(direction);
     const vec3  rayDirection = -direction/dirLength;
     // the light usually sits inside a lamp housing or a torch: its own geometry must not shadow it
-    const float rayDistance  = dirLength - max(cenPosition.w*0.0375, 40.0);
-    if(rayDistance<=0)
-      return false;
-
+    const float rayDistance  = max(dirLength - max(cenPosition.w*0.0375, 40.0), 0.0);
     uint flags = RayFlagsShadow;
 #if !defined(RAY_QUERY_AT)
     flags |= gl_RayFlagsOpaqueEXT;
@@ -63,9 +60,16 @@ bool isShadow(vec3 rayOrigin, vec3 direction, float R) {
     rayQueryInitializeEXT(rayQuery, topLevelAS, flags, walls ? CM_Level : CM_ShadowCaster,
                           rayOrigin, 0.0, rayDirection, rayDistance);
     rayQueryProceedShadow(rayQuery);
-    if(rayQueryGetIntersectionTypeEXT(rayQuery, true) == gl_RayQueryCommittedIntersectionNoneEXT)
-      return false;
-    return true;
+    if(rayQueryGetIntersectionTypeEXT(rayQuery, true) != gl_RayQueryCommittedIntersectionNoneEXT)
+      return true;
+
+    // The part left out around the light is for its housing. A wall of the level in it still stops the light, else a
+    // lamp or a fire close to a wall shines out behind it
+    rayQueryEXT near;
+    rayQueryInitializeEXT(near, topLevelAS, RayFlagsShadow | gl_RayFlagsOpaqueEXT, CM_Level,
+                          rayOrigin, rayDistance, rayDirection, max(dirLength - 2.0, rayDistance));
+    rayQueryProceedShadow(near);
+    return rayQueryGetIntersectionTypeEXT(near, true) != gl_RayQueryCommittedIntersectionNoneEXT;
   }
 #elif defined(VIRTUAL_SHADOW)
   {

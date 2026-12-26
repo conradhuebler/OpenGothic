@@ -69,6 +69,10 @@ static float noise1(float t, uint32_t seed) {
   return (n0 + (n1-n0)*k)*2.f - 1.f;
   }
 
+static float flickerOf(float part, float t, uint32_t seed) {
+  return 1.f + part*(0.65f*noise1(t*3.1f, seed) + 0.35f*noise1(t*9.7f, seed+1u));
+  }
+
 LightGroup::Light::Light(LightGroup::Light&& oth):owner(oth.owner), id(oth.id) {
   oth.owner = nullptr;
   }
@@ -301,6 +305,18 @@ void LightGroup::lightsNear(const Vec3& at, float maxDist, std::vector<Near>& ou
     }
   }
 
+float LightGroup::flameFlicker(uint32_t id) const {
+  std::lock_guard<std::mutex> guard(sync);
+  if(id>=lightSourceDesc.size())
+    return 1.f;
+  const auto& l = lightSourceDesc[id];
+  if(l.flame()==LightSource::Flame::None || l.flame()==LightSource::Flame::Baked)
+    return 1.f;
+  // as mkShadowed
+  const float t = float(tickCount%(1u<<22))*0.001f;
+  return flickerOf(flames[size_t(l.flame())].flicker, t, uint32_t(id)*7919u);
+  }
+
 void LightGroup::dbgLights(DbgPainter& p) const {
   static bool ddraw=false;
   if(!ddraw)
@@ -467,7 +483,7 @@ LightGroup::LightSsbo LightGroup::mkShadowed(const LightSource& l, size_t id) co
   const float breath   = l.range()>0 ? l.currentRange()/l.range() : 1.f;
   const float t        = float(tickCount%(1u<<22))*0.001f;
   const auto  seed     = uint32_t(id)*7919u;
-  const float flick    = 1.f + f.flicker*(0.65f*noise1(t*3.1f, seed) + 0.35f*noise1(t*9.7f, seed+1u));
+  const float flick    = flickerOf(f.flicker, t, seed);
   const float ratio    = strength/reach;
 
   ssbo.range   = reach;

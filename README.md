@@ -80,9 +80,10 @@ Much of it is checked in test runs only, not in long play.
   outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
   scripted runs on frame pairs, not tested by a person;
   [docs/weather-water.md](docs/weather-water.md#heat-haze-and-wind-on-flames-)).
-- **Real fire:** flames of torches, camp fires and candles as ray-marched volumes, on request with a simulated flow for
-  the hero's torch and the nearest camp fires (`realFire`, off by default; checked by the AI in scripted runs, not
-  tested by a person; [docs/comfort.md](docs/comfort.md#echtes-feuer-realfire-aus-)).
+- **Real fire:** flames of torches, camp fires, hearths and candles as ray-marched volumes with tongues that tear
+  off, coloured by Planck's law and brighter than white in the core; on request a simulated flow bends and trails the
+  hero's torch and stirs the nearest camp fires. Windows with a real room show the flames behind them (`realFire`, off
+  by default; checked by the AI in scripted runs, not tested by a person; [docs/comfort.md](docs/comfort.md#echtes-feuer-realfire-aus-)).
 - **Windows:** the stained church windows of Odyssee glow and throw their colours onto the floor (`stainedGlass`);
   optionally, windows painted on houses get a room behind the pane and light at night where someone lives
   (`realWindows`, off). With ray query, where the house has a room behind that wall, the window shows it, and from that

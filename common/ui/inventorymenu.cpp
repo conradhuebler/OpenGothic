@@ -146,6 +146,7 @@ void InventoryMenu::buildCategories(Npc& pl) {
   if(category>=categories.size())
     category = 0;
   catMask = categories.empty() ? 0 : categories[category].mask;
+  otherMask();
   }
 
 // the other side of a trade, a chest or a body has nothing new: there the tab shows all
@@ -159,6 +160,7 @@ void InventoryMenu::setCategory(size_t id) {
     return;
   category = id%categories.size();
   catMask  = categories[category].mask;
+  otherMask();
   for(auto& i:pageLocal)
     i = PageLocal();
   Feedback::play(Feedback::Effect::Navigate);
