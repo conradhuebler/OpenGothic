@@ -135,7 +135,9 @@ void main() {
   const vec3 d      = texelFetch(gbufDiffuse, ivec2(gl_FragCoord.xy), 0).xyz;
   const vec3 linear = textureAlbedo(d.rgb);
 
-  vec3 ret = linear * (color * light) * max(1.0, scene.exposure) * Fd_Lambert * 0.25;
+  // Lamps are not exposed: they are as bright on screen at noon as at night. The factor max(1.0, scene.exposure) that
+  // stood here was always 1, the exposure never goes above 0.5 (sky_exposure.comp)
+  vec3 ret = linear * (color * light) * Fd_Lambert * 0.25;
 
   outColor = vec4(ret, 0.0);
   }
