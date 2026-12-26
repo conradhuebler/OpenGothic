@@ -2,6 +2,7 @@
 #define FOAM_GLSL
 
 #include "common.glsl"
+#include "lighting/ambient.glsl"
 
 // What foam on water looks like, for the water of the level (materials/main.frag) and the open sea beyond it
 // (water/open_sea.frag). How much foam there is and where, say the shore, the breaking waves and the whitecaps
@@ -195,7 +196,7 @@ vec4 foamColor(float thick, vec3 normal, float minLength, vec3 pos, vec2 at) {
   const float lit  = clamp(soft + 0.7*(dot(n, scene.lightDir) - dot(wave, scene.lightDir)), 0.0, 1.6);
   const vec3  sky  = texelFetch(irradiance, ivec2(1,1), 0).rgb;
   // by night no brighter than the player wants the night, like the land (ambientScale)
-  const vec3  up   = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * ((0.6 + 0.4*n.y)*scene.ambientScale);
+  const vec3  up   = ambientLight(vec3(0,1,0), sky) * ((0.6 + 0.4*n.y)*scene.ambientScale);
   const vec3  sun  = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(pos));
   // Thin foam has less to scatter with, and the hollows between the heaps get less light
   const vec3  albedo = vec3(0.93,0.96,0.97) * (0.58 + 0.47*smoothstep(0.05, 0.9, thick));

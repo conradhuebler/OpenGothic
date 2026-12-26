@@ -14,6 +14,7 @@
 #include "water/gerstner_wave.glsl"
 #include "lighting/shadow_sampling.glsl"
 #include "lighting/tonemapping.glsl"
+#include "lighting/ambient.glsl"
 
 #if defined(MAT_UV) && !defined(SIMPLE_MAT) && !defined(WATER) && !defined(GHOST) && (MESH_TYPE!=T_PFX)
 #define CAMERA_OBSTRUCTION_FADE
@@ -155,7 +156,7 @@ vec3 diffuseLight(float a) {
   shadow *= cloudSunLocal(shInp.pos);
 
   vec3  lcolor  = scene.lightColor * light * shadow;
-  vec3  ambient = scene.ambient + (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
+  vec3  ambient = scene.ambient + ambientNight(norm);
   vec3  sky     = vec3(0); // TODO: irradiance
 
   // Twice the ambient stands in for the light of the sky by day. By night that made webs and other thin things glow
