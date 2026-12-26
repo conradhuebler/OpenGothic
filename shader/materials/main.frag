@@ -686,7 +686,8 @@ vec4 foamColor(float thick, vec3 normal, float minLength) {
   // Light goes into the froth and comes out all around, so the side off the sun is not dark
   const float lit = clamp((dot(n, scene.lightDir) + 0.4)/1.4, 0.0, 1.0);
   const vec3  sky = texelFetch(irradiance, ivec2(1,1), 0).rgb;
-  const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * (0.6 + 0.4*n.y);
+  // by night no brighter than the player wants the night, like the land (ambientScale)
+  const vec3  up  = (scene.ambient + sky*0.8 + NightAmbient*Fd_Lambert) * ((0.6 + 0.4*n.y)*scene.ambientScale);
   const vec3  sun = scene.lightColor * (lit * Fd_Lambert * 1.5 * cloudSunLocal(shInp.pos));
   // Thin foam has less to scatter with, and the hollows between the heaps get less light
   const vec3  albedo = vec3(0.93,0.96,0.97) * (0.82 + 0.18*smoothstep(0.0, 0.8, thick));
