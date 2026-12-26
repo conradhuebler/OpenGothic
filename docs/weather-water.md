@@ -579,6 +579,11 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; **nic
   Schritte entfernt zum gleichmäßigen Schleier).
 - **Am Strand:** Auf der letzten Handbreit Wasser liegt nach jedem Kamm ein Schaumsaum, der dünner wird, während das
   Wasser zurückläuft. Schaum, der auf trockenem Sand liegen bleibt, gibt es nicht: gezeichnet wird nur auf Wasser.
+- **Nacht:** Schaum, das Eigenleuchten des Wassers (gestreutes Licht) und im Wasser gespiegeltes Land nahmen das
+  feste Nachtlicht ungekürzt, während das Land es mit `nightBrightness` skaliert bekommt. Dadurch war das Meer nachts
+  heller als Land und Himmel, und Schaum stach bläulich weiß heraus. Jetzt gilt dieselbe Skalierung (eigene Commits
+  auf dem Zweig `water-night`, auch ohne die Wellenarbeit nutzbar). Mondlicht auf Schaum und der gespiegelte Mond
+  hängen wie bisher an Mondstand, Phase und Bewölkung. **Nicht getestet.**
 - **Speicher:** Die Küstenkarte hat 12 statt 8 Byte je Zelle (Velaya, Khorinis: 4,4 MB statt 2,9 MB). Aufbau der
   Karte beim Laden: etwa 80 ms statt 50 ms (ein Kern, Velaya).
 - Nicht mit clang-format formatiert: von Hand im Stil der umliegenden Dateien.
