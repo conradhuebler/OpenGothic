@@ -627,7 +627,7 @@ void mainWater(vec4 t) {
     float       cover = waterFoam(wx.offset.y-sea.height, chop, coast.sea*coast.open, coast.sea, depth, wash);
     // On a coast the breaking waves say where the foam lies
     // The little waves of sheltered water break without much white
-    cover             = max(cover*(1.0 - 0.7*sea.shore), breakerFoam(sea)*(0.45 + 0.55*coast.open));
+    cover             = max(cover*(1.0 - 0.7*sea.shore), breakerFoam(sea)*(0.25 + 0.75*coast.open));
     // and what they push up the beach lies on the last hand's breadth of water
     cover             = max(cover, 0.9*wash*min(scene.waterFoam, 1.0));
     // Streaks follow the lines of equal depth, and the wave crests where the coast map knows them

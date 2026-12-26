@@ -288,8 +288,9 @@ float breakingSpot(vec2 at, int crest, float chance, float ragged) {
 Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float shore) {
   Whitecap ret = Whitecap(0.0, 0.0, 0.0, 1.0);
   const float wind  = seaWindSpeed();
-  // None in sheltered water, and in the shallows the surf does the breaking
-  const float where = c.sea*c.open*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
+  // None in sheltered water: in a bay, and in the lee of land, where the map leaves a third of the sea (CoastMap::pack).
+  // In the shallows the surf does the breaking
+  const float where = c.sea*smoothstep(0.45, 0.8, c.open)*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
   // The paper counts what is white at a glance; the patches here also hold foam that has thinned to a net
   const float share = min(4.0*whitecapShare(wind), 0.6)*where;
   if(share<0.0005)

@@ -575,6 +575,10 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   man am deutlichsten sieht) in festen Weltrichtungen, in Velaya der Dünung entgegen, auf der Dracheninsel quer zu
   ihr. Auf dem Meer sind sie jetzt mit der Dünung gedreht (`seaChopTurn`, auch für die Höhe der Schwimmenden).
   Seen und Teiche unverändert. Baut; im Spiel **nicht angesehen**.
+- **Keine Schaumkronen im Lee:** Im Windschatten von Land und in Buchten entstehen keine (Übergang weich: unter 45 %
+  Offenheit der Küstenkarte keine, ab 80 % alle). Die Brandung am Ufer schäumt dort schwächer (ein Viertel statt
+  knapp der Hälfte). Weit hinter einer Insel, wo der Schatten nach 1,5 km offenem Wasser ausläuft, gibt es wieder
+  welche. Baut; im Spiel **nicht angesehen**.
 - **Fern und im angefügten offenen Meer:** Das offene Meer zeichnet Schaum jetzt mit denselben Funktionen wie das
   Wasser der Welt (`shader/water/foam.glsl`). Wo eine Schaumkrone kleiner als ein Bildpunkt wird, bleibt ihr
   Flächenanteil als leichte Aufhellung. Die Stellen sind zufällig je Kamm und Zelle verteilt, nicht gekachelt.
