@@ -54,7 +54,7 @@ void main() {
   const Coast   coast = openCoast(pos);
   const SeaWave sea   = seaWave(coast, pos.xz, minLength);
   const float   chop  = waveAmplitude(scene.openSea.z)*seaChop(coast);
-  Wave wx = wave(pos, minLength, waveIterationsHigh, chop);
+  Wave wx = wave(pos, minLength, waveIterationsHigh, chop, seaChopTurn(coast));
   addSeaWave(wx, sea);
 
   vec3 refrNormal = wx.normal;
@@ -75,7 +75,7 @@ void main() {
   if(scene.waterFoam>0.0) {
     const float    foamLen = foamLength(lx, ly);
     const Whitecap cap     = whitecaps(coast, pos.xz, minLength, foamLen, sea.shore);
-    float          cover   = breakerFoam(sea)*(0.45 + 0.55*coast.open);
+    float          cover   = breakerFoam(sea)*(0.25 + 0.75*coast.open);
     float          lay     = coast.travelTime*2.5;
     float          thin    = 1.0;
     if(cap.cover*scene.waterFoam>cover) {

@@ -20,6 +20,7 @@ float maxDistOf(Kind k) {
     case Kind::Candle: return 800.f;
     case Kind::Torch:  return 3000.f;
     case Kind::Fire:   return 4500.f;
+    case Kind::Smoke:  break;
     case Kind::None:   break;
     }
   return 0;
@@ -30,6 +31,7 @@ struct Candidate {
   float             dist   = 0;
   float             weight = 0;   // 0: sprites, 1: volume
   float             radius = 0;
+  float             smoke  = 0;   // how much smoke of the game rises over it
   int               head   = -1;  // the flame this one is a part of
   int               sim    = -1;
   };
@@ -64,6 +66,13 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
 
   std::vector<PfxObjects::Flame> flames;
   view.particles().flames(camera, maxDistOf(Kind::Fire), flames);
+
+  // smoke of the game over a flame: not a flame, it goes with the one below it
+  std::vector<PfxObjects::Flame> smokes;
+  for(auto& f:flames)
+    if(f.kind==Kind::Smoke)
+      smokes.push_back(f);
+  std::erase_if(flames, [](const PfxObjects::Flame& f) { return f.kind==Kind::Smoke; });
 
   std::vector<Candidate> items;
   items.reserve(flames.size());
@@ -168,6 +177,26 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     gustPhase = game->weather().gustPhase();
     }
 
+  // which smoke rises over which flame
+  std::vector<int> smokeHead(smokes.size(), -1);
+  for(size_t i=0; i<smokes.size(); ++i) {
+    float best = -1;
+    for(int h:heads) {
+      const auto& k = items[size_t(h)];
+      if(k.src.kind==Kind::Candle)
+        continue;
+      const Vec3  d  = smokes[i].pos-k.src.pos;
+      const float r  = 1.5f*k.radius+25.f;
+      const float d2 = d.x*d.x+d.z*d.z;
+      if(d2<r*r && d.y>-0.3f*k.src.height && d.y<2.f*k.src.height && (best<0 || d2<best)) {
+        best         = d2;
+        smokeHead[i] = h;
+        }
+      }
+    if(smokeHead[i]>=0)
+      items[size_t(smokeHead[i])].smoke = std::max(items[size_t(smokeHead[i])].smoke, smokes[i].full);
+    }
+
   std::vector<LightGroup::Near> near;
   for(auto it = heads.rbegin(); it!=heads.rend(); ++it) {
     auto&       c   = items[size_t(*it)];
@@ -202,6 +231,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     i.intensity = c.weight*std::min(1.f, src.full*1.5f);
     i.seed      = float((src.id*2654435761u)%997u)/997.f;
     i.kind      = src.kind==Kind::Candle ? 0.f : (src.kind==Kind::Torch ? 1.f : 2.f);
+    i.smoke     = std::min(1.f, c.smoke*1.5f);
 
     // the flame rises and sinks with the light that it throws
     if(st.light<0 || frame-st.lightAt>120u) {
@@ -302,6 +332,9 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     }
   std::erase_if(state, [this](const auto& s) { return s.second.seen!=frame; });
 
+  // the smoke of the game gives way with the sprites of its flame: the volume has its own (shader/fire/flame.glsl)
+  if(level>0) for(size_t i=0; i<smokes.size(); ++i)
+    view.particles().setFlameShare(smokes[i], smokeHead[i]>=0 ? 1.f-items[size_t(smokeHead[i])].weight : 1.f);
   // sprites give way as far as the volume takes over, also those of the parts of a fire
   if(level>0) for(auto& c:items) {
     const auto& head  = c.head<0 ? c : items[size_t(c.head)];

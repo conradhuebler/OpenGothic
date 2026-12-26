@@ -82,6 +82,7 @@ class WorldSound final {
     void    tickSlot(std::vector<PEffect>& eff);
     void    tickSlot(Effect& slot);
     void    initSlot(Effect& slot);
+    bool hasMusic(const Zone& zone) const;
     bool    setMusic(std::string_view zone, GameMusic::Tags tags);
 
     Sound   implAddSound(Tempest::SoundEffect&& s, const Tempest::Vec3& pos, float rangeMax);

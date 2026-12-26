@@ -11,6 +11,7 @@ struct probe {
   uint  pNext;   // linked list
   uint  gbuffer; // G-buffer atlas tile index.
   ivec3 pos;
+  float open;    // part of the directions from here that see the sky, see lighting.comp
 
   vec4 sh2R;
   vec4 sh2G;
@@ -19,8 +20,14 @@ struct probe {
 
 probe mkProbe(ivec3 pos, uint gptr) {
   probe ret;
-  ret = probe(NULL, gptr, pos, vec4(0), vec4(0), vec4(0));
+  ret = probe(NULL, gptr, pos, 1.0, vec4(0), vec4(0), vec4(0));
   return ret;
+  }
+
+// [PATCHES] darkCaves: what stays of the sky light where so much of the sky is seen. Out of doors half of all
+// directions reach it, in a closed room none, by a door or a window a few
+float probeRoomLight(float open, float strength) {
+  return mix(1.0, smoothstep(0.0, 0.1, open), strength);
   }
 
 vec4 probeSh2Basis(vec3 direction) {

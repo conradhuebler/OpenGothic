@@ -21,15 +21,18 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
 
   scheme = vob.visual->name;
 
-  // what a script has inserted stays as it is
-  const bool placed = (flags & (Flags::Static|Flags::Startup))!=Flags::None && (flags & Flags::Carried)==Flags::None;
-  const auto role   = placed ? Fires::visualRole(scheme) : Fires::NoFire;
+  const auto role = (flags & Flags::Carried)==Flags::None ? Fires::visualRole(scheme) : Fires::NoFire;
   if(role!=Fires::NoFire && visual.isParticles()) {
     std::string name(scheme);
     for(auto& c:name)
       c = char(std::toupper(static_cast<unsigned char>(c)));
     const bool blaze = name.find("SMOKE")==std::string::npos && name.find("COALGLOW")==std::string::npos;
     const bool camp  = blaze && (name.starts_with("FIRE.") || name.starts_with("FIRE_HOT") || name.starts_with("CAMPFIRE"));
+    // what a script has inserted stays as it is, but for the fire places of houses: mods furnish houses that way
+    const bool placed = (flags & (Flags::Static|Flags::Startup))!=Flags::None ||
+                        (camp && !world.roomAt(position()).empty());
+    if(!placed)
+      return;
     world.fires().add(*this, role, false, camp, blaze && name.ends_with(".PFX"));
     isFire = true;
     }

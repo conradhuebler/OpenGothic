@@ -1,3 +1,4 @@
+#include <set>
 #include "asyncsoundfx.h"
 
 #include <Tempest/Log>
@@ -257,7 +258,13 @@ bool AsyncSoundFx::load(Task& task) {
     return false;
 
   auto* fx = soundFx(*task.definitions, task.name);
-  return fx != nullptr && loadVariant(task, *fx);
+  if(fx != nullptr && loadVariant(task, *fx))
+    return true;
+  // small sounds that stay silent are hard to tell apart by ear: name each one once
+  static std::set<std::string> missing;
+  if(missing.insert(task.name).second)
+    Tempest::Log::i("sound has no file: \"", task.name, "\"");
+  return false;
   }
 
 void AsyncSoundFx::run() {

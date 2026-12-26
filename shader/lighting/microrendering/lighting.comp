@@ -19,8 +19,9 @@ layout(binding = 5) uniform sampler2D skyIrradiance;
 layout(binding = 9, std430) readonly buffer LightingQueue { uint count, one1, one2, padd; uvec2 tiles[]; } lightingQueue;
 
 shared mat3x4 sh[gl_WorkGroupSize.x];
+shared uint   skyCount;
 
-vec3 sampleRadiance(ivec2 texel, vec3 dir) {
+vec3 sampleRadiance(ivec2 texel, vec3 dir, float room) {
   const vec4 albedo = texelFetch(gbufDiff, texel, 0);
   if(albedo.a == 0.0)
     return textureSkyLUT(skyLut, vec3(0, RPlanet, 0), dir, scene.sunDir) * scene.GSunIntensity;
@@ -30,7 +31,7 @@ vec3 sampleRadiance(ivec2 texel, vec3 dir) {
   const vec3 sky   = texelFetch(skyIrradiance, ivec2(0, side.x), 0).rgb * n.x * n.x +
                      texelFetch(skyIrradiance, ivec2(1, side.y), 0).rgb * n.y * n.y +
                      texelFetch(skyIrradiance, ivec2(2, side.z), 0).rgb * n.z * n.z;
-  return textureAlbedo(albedo.rgb) * (scene.ambient + sky * 0.2);
+  return textureAlbedo(albedo.rgb) * (scene.ambient + sky * 0.2) * room;
   }
 
 void main() {
@@ -39,11 +40,26 @@ void main() {
   const uint tile  = task.y;
   const uint lane  = gl_LocalInvocationIndex;
   const uint width = uint(textureSize(gbufDiff, 0).x);
+  // what the walls give back is light of the sky as well: none in a place that sees none of it
+  if(lane == 0u)
+    skyCount = 0u;
+  barrier();
+  uint seen = 0u;
+  for(uint i = lane; i < SamplesPerTile; i += gl_WorkGroupSize.x) {
+    const uvec2 pixel = uvec2(i % TileSize, i / TileSize);
+    if(texelFetch(gbufDiff, probeTilePixel(tile, pixel, width), 0).a == 0.0)
+      ++seen;
+    }
+  atomicAdd(skyCount, seen);
+  barrier();
+  const float open = float(skyCount) / float(SamplesPerTile);
+  const float room = probeRoomLight(open, scene.darkRooms);
+
   mat3x4 sum = mat3x4(0.0);
   for(uint i = lane; i < SamplesPerTile; i += gl_WorkGroupSize.x) {
     const uvec2 pixel = uvec2(i % TileSize, i / TileSize);
     const vec3  dir   = sampleDirection(pixel);
-    const vec3  light = sampleRadiance(probeTilePixel(tile, pixel, width), dir);
+    const vec3  light = sampleRadiance(probeTilePixel(tile, pixel, width), dir, room);
     const vec4  basis = probeSh2Basis(dir);
     sum += mat3x4(light.r * basis, light.g * basis, light.b * basis);
     }
@@ -58,6 +74,7 @@ void main() {
 
   if(lane == 0u) {
     const vec4 kernel = vec4(1.0, vec3(2.0 / 3.0)) * (4.0 * M_PI / float(SamplesPerTile));
+    probes[id].open = open;
     probes[id].sh2R = sh[0][0] * kernel;
     probes[id].sh2G = sh[0][1] * kernel;
     probes[id].sh2B = sh[0][2] * kernel;

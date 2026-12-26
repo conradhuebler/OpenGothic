@@ -539,6 +539,8 @@ void PfxBucket::classifyFlame(std::string_view name) {
     set(PfxObjects::FlameKind::Torch, 11.f, 52.f);
   else if(n=="FIRE")
     set(PfxObjects::FlameKind::Fire, 34.f, 120.f);
+  else if(n=="FIRE_SMOKE" || n=="TORCH_SMOKE")
+    set(PfxObjects::FlameKind::Smoke, 0.f, 0.f);
   else if(n=="FIRE_HOT")
     set(PfxObjects::FlameKind::Fire, 40.f, 135.f);
   }
@@ -578,6 +580,7 @@ void PfxBucket::setFlameShare(size_t emitter, float share) {
     for(size_t i=0; i<Resources::MaxFramesInFlight; ++i)
       forceUpdate[i] = true; // uploaded only when told to
   }
+
 
 void PfxBucket::resetFlameShares() {
   for(size_t i=0; i<impl.size(); ++i)

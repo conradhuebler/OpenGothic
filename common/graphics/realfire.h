@@ -37,7 +37,8 @@ class RealFire final {
       float         simMix    = 0; // 0: bent by rule, 1: bent by the flow of its grid
       float         kind      = 0; // 0: candle, 1: torch, 2: fire of logs
       float         flicker   = 1; // brightness of the light of the flame against its mean
-      float         pad[2]    = {};
+      float         smoke     = 0; // 0..1: smoke of the game above the flame is drawn with it, see setFlameShare
+      float         pad       = 0;
       };
 
     // one grid of level 2

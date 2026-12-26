@@ -127,7 +127,7 @@ GROUPS = {
                              "moveLean", "lookAtPeople"],
     "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],
     "Bild": ["bloom", "dof", "dofGameplay", "sharpen"],
-    "Tage und Nächte": ["moonPhases"],
+    "Licht und Dunkelheit": ["moonPhases"],
     "Feuer": ["realFire"],
     "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
