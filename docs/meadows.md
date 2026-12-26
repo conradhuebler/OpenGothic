@@ -60,6 +60,18 @@ Löwenzahn und Johanniskraut dem Blumen-Regler.
   werden (Klassen ab 0, 30 und 60 m). Wer näher kommt, bekommt die Kachel neu und vollständiger, die vorhandenen
   Pflanzen stehen an derselben Stelle.
 
+## Nichts soll sichtbar aufploppen
+
+- Kacheln werden 12 m über die Sichtweite hinaus gepflanzt und bekommen ihre vollere Fassung 12 m früher; was in
+  Gehrichtung zuerst fehlen würde, kommt zuerst. Was trotzdem zu spät kommt, wächst über 1,2 s heran.
+- Jede Pflanze wächst zur Sichtweite hin (60 bis 100 % davon) und beim Ausdünnen über eine eigene, lange Strecke.
+- Die Zusatzhalme, -blüten und -stängel der nahen Pflanzen haben jeweils eine eigene Umschaltentfernung in einem
+  breiten Band, damit keine Kante dichterer Wiese vor der Figur herläuft.
+- Ausweichen (`grassBend`): 55 cm um die Füße, voll nur bis etwa 22 cm, die Spitze gibt höchstens 45 cm nach, im
+  Laufen ein Viertel mehr. Vorher 120 cm, dadurch wichen Blumen am Wegrand aus. Gilt auch für die Pflanzen der Welt.
+- **Diese Änderungen sind noch nicht im Spiel gesehen.** Die Kostentabelle unten ist von vorher; die weiter
+  reichenden Detailstufen kosten mehr Eckpunkte.
+
 ## Kosten (RTX 5070 Ti, 3440x1384, 60 fps begrenzt, bei den Höfen)
 
 Alle Pflanzen, 200 % / 200 % / 100 m:

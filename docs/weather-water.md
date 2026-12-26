@@ -164,6 +164,7 @@ Aprilschauer bleibt als dünne weiße Schicht liegen.
 `[PATCHES] grassBend` (an; Menü *Mod-Optionen → Wiesen und Pflanzen*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
 Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen sie zurück.
 
+- Seit der Wiesen-Arbeit ist der Umkreis kleiner: 55 cm statt 120 cm, die Spitze gibt höchstens 45 cm statt 95 cm nach.
 - Welche Pflanzen nachgeben, entscheidet der Meshname (`GRASS`, `BUSH`, `FARN`, `PLANT`, `WEED`, `REED` u. a.) und eine
   Höhe bis 4,5 m. Bäume, Steine, Wurzeln, Stümpfe und hängende Pflanzen bleiben unbewegt.
 - Die Weizenfelder im Hauptspiel geben nicht nach: Sie gehören nach bisherigem Stand zum Weltmesh, nicht zu Objekten.

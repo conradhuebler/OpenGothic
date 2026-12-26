@@ -21,23 +21,24 @@ static constexpr float GrassSpacing  = 30; // cm between two clumps at 100 %
 static constexpr float FlowerSpacing = 55;
 static constexpr float HerbSpacing   = 48; // nettles and St John's wort
 static constexpr int   Species       = 5;  // as in materials/grass.vert
+// Nothing is to appear in sight: tiles are planted this far beyond the view distance, and get their finer version
+// this long before it is needed; what comes late all the same grows in
+static constexpr float  PlantAhead = 1200; // cm
+static constexpr float  Early      = 1200; // cm
+static constexpr double GrowTime   = 1.2;  // s
 
 static float smooth(float a, float b, float x) {
   const float t = std::clamp((x-a)/(b-a), 0.f, 1.f);
   return t*t*(3.f-2.f*t);
   }
 
-// Share of the plants still drawn at a horizontal distance, as keepAt of materials/grass.vert
-// thin: [PATCHES] grassThinning, 1 as tuned
-static float keepAt(float d, float range, float thin) {
+// Plants of a rank below this are drawn at a horizontal distance, as the fades of materials/grass.vert. thin:
+// [PATCHES] grassThinning, 1 as tuned
+static uint32_t rankAt(float d, float range, float thin) {
   float k = 1.f + (0.35f-1.f)*smooth(1200.f, 3000.f, d);
   k *= 1.f + (0.4f-1.f)*smooth(3000.f, 7000.f, d);
-  return std::pow(k,thin)*(1.f-smooth(0.8f*range, range, d));
-  }
-
-// plants of a rank below this are drawn there, or a little more of them
-static uint32_t rankAt(float d, float range, float thin) {
-  return std::min(256u, uint32_t(std::ceil(keepAt(d,range,thin)*1.15f*256.f)));
+  const float share = std::min(std::pow(k,thin)*1.3f, std::clamp((range-d)/(0.2f*range), 0.f, 1.f));
+  return std::min(256u, uint32_t(std::ceil(share*256.f)));
   }
 
 static uint32_t hashU(int x, int z, uint32_t salt) {
@@ -77,6 +78,7 @@ void Grass::clear() {
   tiles  = std::vector<Patch>();
   clumps = std::vector<Clump>();
   draws.clear();
+  rays.clear();
   for(size_t i=0; i<Resources::MaxFramesInFlight; ++i) {
     dirty[i].clear();
     if(!gpu[i].isEmpty())
@@ -135,8 +137,10 @@ void Grass::plant(const World& world, Patch& tile, const Class& cls, std::vector
 
   // things standing on the ground, one ray per half meter, asked only where something is to grow
   static constexpr int RayCells = 16;
-  float standing[RayCells*RayCells];
-  std::fill(std::begin(standing), std::end(standing), std::numeric_limits<float>::quiet_NaN());
+  auto [cached,fresh] = rays.try_emplace((uint64_t(uint32_t(tile.x))<<32) | uint32_t(tile.z));
+  if(fresh)
+    cached->second.fill(std::numeric_limits<float>::quiet_NaN());
+  float* standing = cached->second.data();
   auto blocked = [&](float x, float y, float z) {
     const int cx = std::clamp(int((x-float(tile.x)*Tile)/Tile*RayCells), 0, RayCells-1);
     const int cz = std::clamp(int((z-float(tile.z)*Tile)/Tile*RayCells), 0, RayCells-1);
@@ -411,7 +415,7 @@ void Grass::setup() {
   for(int i=0; i<Classes; ++i) {
     // the share without the fading at the end of the range
     const uint32_t rank = i==0 ? 256u : rankAt(From[i], std::numeric_limits<float>::max(), thin);
-    if(i>0 && (From[i]+Tile>=range || rank>230))
+    if(i>0 && (From[i]+Early>=range || rank>230))
       continue;
     auto& cl = classes[classCount++];
     cl       = Class();
@@ -427,7 +431,7 @@ void Grass::setup() {
   for(int i=0; i<classCount; ++i) {
     auto& cl = classes[i];
     // tiles whose nearest edge lies between these two distances are of this class
-    const float outer = i+1<classCount ? classes[i+1].from+Tile*1.5f : range+Tile;
+    const float outer = i+1<classCount ? classes[i+1].from+Early+Tile*1.5f : range+PlantAhead+Tile;
     const float ro    = (outer+Tile*0.75f)/Tile;
     const float ri    = cl.from/Tile;
     cl.first = slots;
@@ -449,6 +453,131 @@ size_t Grass::offset(size_t slot) const {
   while(c>0 && slot<classes[c].first)
     --c;
   return classes[c].at + (slot-classes[c].first)*classes[c].stride();
+  }
+
+void Grass::schedule(const World& world, const Vec3& camera, double now) {
+  Vec3 step = camera-lastCamera;
+  step.y     = 0;
+  lastCamera = camera;
+  if(step.length()>1000.f)
+    moving = Vec3(); // a jump, not a way
+  else
+    moving = moving*0.9f + step*0.1f;
+  const float speed = moving.length();
+  const Vec3  ahead = speed>1.f ? moving*(1.f/speed) : Vec3();
+
+  // forget what fell behind
+  for(auto& t:tiles)
+    if(t.used && nearest(t.x,t.z,camera)>range+PlantAhead+Tile)
+      t.used = false;
+
+  // plant what is missing or of the wrong class, what would be missed first at the head
+  struct Job {
+    float  dist;
+    float  slack; // cm the camera may still come closer before it shows
+    float  order;
+    int    x, z, cls;
+    size_t old;   // slot it replaces, or none
+    };
+  static constexpr size_t None = size_t(-1);
+  std::vector<Job> jobs;
+  std::vector<std::pair<uint64_t,size_t>> have;
+  auto key = [](int x, int z) { return (uint64_t(uint32_t(x))<<32) | uint32_t(z); };
+  for(size_t i=0; i<tiles.size(); ++i)
+    if(tiles[i].used)
+      have.emplace_back(key(tiles[i].x,tiles[i].z), i);
+  std::sort(have.begin(), have.end());
+  const int cx = int(std::floor(camera.x/Tile)), cz = int(std::floor(camera.z/Tile));
+  const int cr = int(std::ceil((range+PlantAhead)/Tile))+1;
+  for(int z=cz-cr; z<=cz+cr; ++z)
+    for(int x=cx-cr; x<=cx+cr; ++x) {
+      const float d = nearest(x,z,camera);
+      if(d>=range+PlantAhead)
+        continue;
+      int want = 0;
+      while(want+1<classCount && d>=classes[want+1].from+Early)
+        ++want;
+      // what lies ahead comes first
+      const Vec3  to   = Vec3((float(x)+0.5f)*Tile-camera.x, 0, (float(z)+0.5f)*Tile-camera.z);
+      const float bias = -800.f*Vec3::dotProduct(Vec3::normalize(to), ahead);
+      auto it = std::lower_bound(have.begin(), have.end(), std::make_pair(key(x,z),size_t(0)));
+      if(it==have.end() || it->first!=key(x,z)) {
+        const float slack = d-range;
+        jobs.push_back(Job{d,slack,slack+bias,x,z,want,None});
+        continue;
+        }
+      const int cur = tiles[it->second].cls;
+      if(want<cur) {
+        const float slack = d-classes[cur].from;
+        jobs.push_back(Job{d,slack,slack+bias,x,z,want,it->second});
+        }
+      else if(want>cur && d>=classes[cur+1].from+Early+Tile) {
+        // giving plants up shows nothing and has time
+        jobs.push_back(Job{d,range,1e9f,x,z,want,it->second});
+        }
+      }
+  if(jobs.empty())
+    return;
+  std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.order<b.order; });
+
+  // more time the closer something is to being missed, and most when the land at the feet is bare
+  double budget = 1.5; // ms
+  for(auto& j:jobs) {
+    if(j.old==None && j.dist<Tile)
+      budget = std::max(budget, 12.0);
+    else if(j.slack<0.f)
+      budget = std::max(budget, 5.0);
+    else if(j.slack<Early*0.5f)
+      budget = std::max(budget, 3.0);
+    }
+  const auto begin = std::chrono::steady_clock::now();
+  std::vector<Clump> buf;
+  for(auto& j:jobs) {
+    // a free slot of the class, or of a finer one
+    size_t slot = None;
+    int    cls  = j.cls;
+    for(; cls>=0 && slot==None; --cls)
+      for(size_t i=classes[cls].first; i<classes[cls].first+classes[cls].slots; ++i)
+        if(!tiles[i].used) {
+          slot = i;
+          break;
+          }
+    if(slot==None)
+      continue;
+    ++cls;
+    auto& t = tiles[slot];
+    t.x        = j.x;
+    t.z        = j.z;
+    t.cls      = uint8_t(cls);
+    t.limit    = 0;
+    t.used     = true;
+    t.born     = now;
+    t.fromRank = 0;
+    if(j.old!=None) {
+      // only what the old one did not have grows in
+      const auto& o = tiles[j.old];
+      t.fromRank = cls<o.cls ? classes[o.cls].rank : 256u;
+      if(now-o.born<GrowTime) {
+        t.born     = o.born;
+        t.fromRank = std::min(t.fromRank, o.fromRank);
+        }
+      }
+    buf.resize(classes[cls].stride());
+    plant(world, t, classes[cls], buf);
+    std::copy(buf.begin(), buf.end(), clumps.begin()+std::ptrdiff_t(offset(slot)));
+    if(j.old!=None)
+      tiles[j.old].used = false;
+    for(auto& d:dirty)
+      d.push_back(uint32_t(slot));
+    if(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()>budget)
+      break;
+    }
+
+  if(rays.size()>tiles.size()*2)
+    std::erase_if(rays, [&](const auto& r) {
+      const int x = int(int32_t(uint32_t(r.first>>32))), z = int(int32_t(uint32_t(r.first)));
+      return nearest(x,z,camera)>range+PlantAhead+Tile*3.f;
+      });
   }
 
 void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frustrum, uint8_t fId) {
@@ -475,88 +604,8 @@ void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frus
     setup();
     }
 
-  // forget what fell behind
-  for(auto& t:tiles)
-    if(t.used && nearest(t.x,t.z,camera)>range+Tile)
-      t.used = false;
-
-  // plant what is missing or of the wrong class, the nearest first
-  struct Job {
-    float  dist;
-    int    x, z, cls;
-    size_t old; // slot it replaces, or none
-    };
-  static constexpr size_t None = size_t(-1);
-  std::vector<Job> jobs;
-  std::vector<std::pair<uint64_t,size_t>> have;
-  auto key = [](int x, int z) { return (uint64_t(uint32_t(x))<<32) | uint32_t(z); };
-  for(size_t i=0; i<tiles.size(); ++i)
-    if(tiles[i].used)
-      have.emplace_back(key(tiles[i].x,tiles[i].z), i);
-  std::sort(have.begin(), have.end());
-  const int cx = int(std::floor(camera.x/Tile)), cz = int(std::floor(camera.z/Tile));
-  const int cr = int(std::ceil(range/Tile))+1;
-  for(int z=cz-cr; z<=cz+cr; ++z)
-    for(int x=cx-cr; x<=cx+cr; ++x) {
-      const float d = nearest(x,z,camera);
-      if(d>=range)
-        continue;
-      int want = 0;
-      while(want+1<classCount && d>=classes[want+1].from+Tile*0.5f)
-        ++want;
-      auto it = std::lower_bound(have.begin(), have.end(), std::make_pair(key(x,z),size_t(0)));
-      if(it==have.end() || it->first!=key(x,z)) {
-        jobs.push_back(Job{d,x,z,want,None});
-        continue;
-        }
-      // nearer tiles get their plants before they are needed; farther ones give them up late
-      const int cur = tiles[it->second].cls;
-      if(want<cur || (want>cur && d>=classes[cur+1].from+Tile*1.5f))
-        jobs.push_back(Job{d,x,z,want,it->second});
-      }
-  std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.dist<b.dist; });
-
-  if(!jobs.empty()) {
-    // more time when the land at the feet is bare, as after loading or a jump through the world
-    bool bare = false;
-    for(auto& j:jobs)
-      if(j.old==None) {
-        bare = j.dist<Tile;
-        break;
-        }
-    const double budget = bare ? 12.0 : 1.5; // ms
-    const auto   begin  = std::chrono::steady_clock::now();
-    std::vector<Clump> buf;
-    for(auto& j:jobs) {
-      // a free slot of the class, or of a finer one
-      size_t slot = None;
-      int    cls  = j.cls;
-      for(; cls>=0 && slot==None; --cls)
-        for(size_t i=classes[cls].first; i<classes[cls].first+classes[cls].slots; ++i)
-          if(!tiles[i].used) {
-            slot = i;
-            break;
-            }
-      if(slot==None)
-        continue;
-      ++cls;
-      auto& t = tiles[slot];
-      t.x    = j.x;
-      t.z    = j.z;
-      t.cls  = uint8_t(cls);
-      t.limit = 0;
-      t.used = true;
-      buf.resize(classes[cls].stride());
-      plant(*world, t, classes[cls], buf);
-      std::copy(buf.begin(), buf.end(), clumps.begin()+std::ptrdiff_t(offset(slot)));
-      if(j.old!=None)
-        tiles[j.old].used = false;
-      for(auto& d:dirty)
-        d.push_back(uint32_t(slot));
-      if(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()>budget)
-        break;
-      }
-    }
+  const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  schedule(*world, camera, now);
 
   auto upload = [&](uint32_t slot) {
     const auto&  t  = tiles[slot];
@@ -597,6 +646,7 @@ void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frus
     if(frustrum.testBbox(min,max)==Frustrum::T_Invisible)
       continue;
     const uint32_t limit = rankAt(d,range,thin);
+    const float    grow  = std::clamp(float((now-t.born)/GrowTime), 0.f, 1.f);
     const auto&    cl    = classes[t.cls];
     const size_t   at    = offset(i);
     // the plants of a part of the slot are sorted by rank
@@ -612,13 +662,14 @@ void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frus
       for(int k=0; k<4; ++k)
         t.shown[k] = all[k]>0 ? part(from[k],all[k]) : 0;
       }
-    const uint32_t vertices[4] = {(d<2200.f ? Blades : (d<5500.f ? 6u : 3u))*BladeVertices,
-                                  (d<3000.f ? Heads : 1u)*HeadVertices,
-                                  (d<2500.f ? Stems : 1u)*NettleVertices,
-                                  (d<1500.f ? Stems : 1u)*StemVertices};
+    const uint32_t vertices[4] = {(d<3600.f ? Blades : (d<6500.f ? 6u : 3u))*BladeVertices,
+                                  (d<3600.f ? Heads : 1u)*HeadVertices,
+                                  (d<3600.f ? Stems : 1u)*NettleVertices,
+                                  (d<3000.f ? Stems : 1u)*StemVertices};
     for(int k=0; k<4; ++k)
       if(t.shown[k]>0)
-        draws.push_back(Draw{uint32_t(at+from[k]), t.shown[k], vertices[k], uint32_t(std::min(k,2)), d});
+        draws.push_back(Draw{uint32_t(at+from[k]), t.shown[k], vertices[k], uint32_t(std::min(k,2)), d,
+                             grow, grow<1.f ? float(t.fromRank)/256.f : 1.f});
     }
   // near to far: what is hidden is not shaded
   std::sort(draws.begin(), draws.end(), [](const Draw& a, const Draw& b) { return a.dist<b.dist; });
@@ -632,6 +683,8 @@ void Grass::draw(Encoder<CommandBuffer>& cmd, const SceneGlobals& scene, uint8_t
     float    range  = 0;
     uint32_t kind   = 0;
     float    thin   = 1;
+    float    grow   = 1;
+    float    from   = 1;
     } push;
   push.range = range;
   push.thin  = thin;
@@ -641,6 +694,8 @@ void Grass::draw(Encoder<CommandBuffer>& cmd, const SceneGlobals& scene, uint8_t
   cmd.setPipeline(shaders.grass);
   for(auto& d:draws) {
     push.kind = d.kind;
+    push.grow = d.grow;
+    push.from = d.from;
     cmd.setPushData(push);
     cmd.draw(nullptr, 0, d.vertices, d.firstInstance, d.count);
     }

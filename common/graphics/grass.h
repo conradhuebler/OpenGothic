@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "graphics/dynamic/frustrum.h"
@@ -63,6 +64,9 @@ class Grass final {
       // plants of the four parts below the rank last asked for, so that standing still searches nothing
       uint32_t limit  = 0;
       uint32_t shown[4] = {};
+      // plants of a rank from fromRank on grow in since born: what was planted where it can be seen already
+      double   born     = 0;
+      uint32_t fromRank = 256;
       float    minY   = 0, maxY = 0;
       };
 
@@ -91,12 +95,15 @@ class Grass final {
       uint32_t vertices      = 0;
       uint32_t kind          = 0; // 0 grass, 1 flowers, 2 herbs
       float    dist          = 0;
+      float    grow          = 1;
+      float    from          = 1;
       };
 
     void clear();
     void plant(const World& world, Patch& tile, const Class& cls, std::vector<Clump>& out);
     void setup();
     auto offset(size_t slot) const -> size_t;
+    void schedule(const World& world, const Tempest::Vec3& camera, double now);
     auto ground(uint32_t texture) -> const Ground&;
 
     std::shared_ptr<const MeadowMap> map;
@@ -107,6 +114,10 @@ class Grass final {
     std::vector<uint32_t>            dirty[Resources::MaxFramesInFlight];
     Tempest::StorageBuffer           gpu[Resources::MaxFramesInFlight];
     std::vector<Draw>                draws;
+    // height of what stands on the ground, per half meter of a tile, so that planting it again asks no rays
+    std::unordered_map<uint64_t,std::array<float,256>> rays;
+    Tempest::Vec3                    lastCamera;
+    Tempest::Vec3                    moving;   // of the camera, cm per frame, smoothed
 
     int                              grassPercent  = 0;
     int                              flowerPercent = 0;

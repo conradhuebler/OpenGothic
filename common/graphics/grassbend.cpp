@@ -12,6 +12,7 @@ static constexpr float    Reach     = 2500; // cm from the camera
 static constexpr size_t   MaxLive   = 12;
 static constexpr float    Step      = 30;   // cm walked between two points of a trail
 static constexpr uint64_t TrailTime = 1600; // ms
+static constexpr float    Body      = 55;   // cm, the reach of a push, as in shader/wind.glsl
 
 void GrassBend::clear() {
   trail.clear();
@@ -40,8 +41,13 @@ void GrassBend::update(const World& world, const Vec3& camera, uint64_t time) {
   count = 0;
   for(auto& [dist,npc]:near) {
     const Vec3 pos = npc->position();
-    auto [it,fresh] = walkers.try_emplace(npc, Walker{pos, time});
+    auto [it,fresh] = walkers.try_emplace(npc, Walker{pos, time, pos, 0.f});
     auto& w = it->second;
+    if(!fresh && time>w.seen) {
+      const float v = (pos-w.before).length()*1000.f/float(time-w.seen);
+      w.speed  = w.speed*0.8f + std::min(v,1000.f)*0.2f;
+      w.before = pos;
+      }
     const float step = (pos-w.last).length();
     // a jump is a teleport, nobody walked there
     if(fresh || step>300.f)
@@ -51,7 +57,9 @@ void GrassBend::update(const World& world, const Vec3& camera, uint64_t time) {
       w.last = pos;
       }
     w.seen = time;
-    point[count++] = Vec4(pos.x, pos.y, pos.z, 1.f);
+    // up to a quarter more from a run
+    const float run = std::clamp((w.speed-200.f)/300.f, 0.f, 1.f);
+    point[count++] = Vec4(pos.x, pos.y, pos.z, 1.f+0.25f*run);
     }
   std::erase_if(walkers, [&](auto& w) { return w.second.seen!=time; });
   std::erase_if(trail,   [&](auto& t) { return time-t.time>TrailTime; });
@@ -67,8 +75,8 @@ void GrassBend::update(const World& world, const Vec3& camera, uint64_t time) {
     // no second push right where the character still stands
     for(size_t r=0; r<live; ++r) {
       const Vec3 d = Vec3(point[r].x, point[r].y, point[r].z) - t.pos;
-      if(d.length()<120.f)
-        k *= d.length()/120.f;
+      if(d.length()<Body)
+        k *= d.length()/Body;
       }
     point[count++] = Vec4(t.pos.x, t.pos.y, t.pos.z, k);
     }

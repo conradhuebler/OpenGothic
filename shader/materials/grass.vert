@@ -27,6 +27,8 @@ layout(push_constant, std430) uniform UboPush {
   float range;
   uint  kind;  // 0 grass, 1 flowers, 2 herbs
   float thin;  // [PATCHES] grassThinning, 1 as tuned
+  float grow;  // 0 to 1: plants of the tile from the rank `from` on grow in, see grass.cpp
+  float from;
   } push;
 
 #include "wind.glsl"
@@ -57,6 +59,14 @@ vec2 turn(float a) {
 float baseAt(float d) {
   float k = mix(1.0, 0.35, smoothstep(1200.0, 3000.0, d));
   return k*mix(1.0, 0.4, smoothstep(3000.0, 7000.0, d));
+  }
+
+// A part of a plant that only the nearer ones have. Each grows at a distance of its own between `near` and `far`,
+// over `len`, so that no front of denser meadow walks ahead of the eye
+float detail(float dist, uint seed, uint part, float near, float far, float len) {
+  uint  h   = seed*193u + part;
+  const float end = mix(near, far, rnd(h));
+  return smoothstep(0.0, 1.0, (end - dist)/len);
   }
 
 // The wind of wind.glsl on a plant much smaller than a bush: a lean with the gusts and a swing of its own
@@ -92,9 +102,13 @@ void main() {
   const float dist = length(pos.xz - scene.camPos.xz);
   const float rank = float((c.info >> 16u) & 0xFFu)/256.0;
   const float base = baseAt(dist);
-  const float kept = pow(base, push.thin)*(1.0 - smoothstep(0.8*push.range, push.range, dist));
-  // the last plants of the share still drawn shrink away, none appears at once
-  float       fade = clamp((kept*1.15 - rank)/(0.15*min(1.0, pow(base, push.thin-1.0))), 0.0, 1.0);
+  const float kept = pow(base, push.thin);
+  // Every plant grows in over a long way of its own, by its rank: the last of a thinned share
+  float       fade = clamp((kept*1.3 - rank)/(0.3*min(1.0, pow(base, push.thin-1.0))), 0.0, 1.0);
+  // and towards the view distance, from 60 to 100 % of it, a fifth of it each
+  fade *= smoothstep(0.0, 1.0, (push.range*(1.0 - 0.2*rank) - dist)/(0.2*push.range));
+  if(rank>=push.from)
+    fade *= smoothstep(0.0, 1.0, push.grow);
   // thinned more than usual, what is left stands wider and a little taller for the rest
   const float wider = min(pow(base, -0.5*max(push.thin-1.0, 0.0)), 2.5);
 
@@ -120,9 +134,9 @@ void main() {
     own      = rnd(s);
     // the further, the fewer and wider blades
     if(blade>=6u)
-      fade *= 1.0 - smoothstep(1800.0, 2200.0, dist);
+      fade *= detail(dist, seed, blade, 2000.0, 3600.0, 1000.0);
     else if(blade>=3u)
-      fade *= 1.0 - smoothstep(5000.0, 5500.0, dist);
+      fade *= detail(dist, seed, blade, 4500.0, 6500.0, 1200.0);
     // graupel lies down the grass
     height = tall*(0.7 + 0.7*rnd(s))*fade*(1.0 - 0.35*scene.hail)*min(sqrt(wider), 1.3);
 
@@ -157,7 +171,7 @@ void main() {
     if(head>0u && (rnd(s) > (head==1u ? 0.7 : 0.4)))
       fade = 0.0;
     if(head>0u)
-      fade *= 1.0 - smoothstep(2500.0, 3000.0, dist);
+      fade *= detail(dist, seed, head, 2000.0, 3600.0, 1000.0);
     height = tall*(0.8 + 0.35*rnd(s))*fade*(1.0 - 0.3*scene.hail);
 
     const vec2 at = turn(Pi2*rnd(s))*(13.0*sqrt(rnd(s)));
@@ -284,7 +298,7 @@ void main() {
     uint  s  = seed*4u + stem;
     own      = rnd(s);
     if(stem>0u)
-      fade *= 1.0 - (nettle ? smoothstep(2000.0, 2500.0, dist) : smoothstep(1100.0, 1500.0, dist));
+      fade *= nettle ? detail(dist, seed, stem, 2200.0, 3600.0, 1000.0) : detail(dist, seed, stem, 1500.0, 3000.0, 900.0);
     height = tall*(nettle ? 0.8 + 0.25*rnd(s) : 0.75 + 0.35*rnd(s))*fade*(1.0 - 0.25*scene.hail);
 
     const float reach = stem==0u ? (dandy ? 4.0 : 8.0) : (dandy ? 14.0 : (nettle ? 20.0 : 24.0));
