@@ -508,3 +508,8 @@ Beim Schwimmen taucht man mit C oder der Sprungtaste. Der steile Blick nach unte
 Nachtrag: `lampsAtNight` gilt auch für feste Fackeln im Freien; unter Dach und Fels brennen sie weiter. **Nicht getestet.**
 
 Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter weiter hinein. **Nicht getestet.**
+
+## Feuer brennen nach
+
+Lagerfeuer (draußen und in Höhlen) brennen noch zwei Spielstunden, nachdem der letzte Bewohner weg oder tot ist;
+der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht getestet.**
