@@ -15,6 +15,7 @@ class Vob {
       Startup = 0x1 << 0,
       Static  = 0x1 << 1,
       Carried = 0x1 << 2, // part of an item, such as a burning torch: never a fire of the world
+      Scripted= 0x1 << 3, // placed by an OG_ function of a mod: burns until it is removed, with people near or not
       };
     friend Flags operator | (Flags a, Flags b) { return Flags(uint8_t(a) | uint8_t(b)); }
     friend Flags operator & (Flags a, Flags b) { return Flags(uint8_t(a) & uint8_t(b)); }
@@ -46,6 +47,8 @@ class Vob {
 
     /// zCVob.showVisual and the dynamic collision, a script of a mod changes them (CHANGEVOBCOLLISION of CoM)
     virtual void  setVobVisual(bool show, bool collideDynamic);
+    /// the same for the vob and all that hangs at it
+    void          setTreeVisual(bool show, bool collideDynamic);
     /// a part of a fire of the world (see Fires): whether it burns, level fades from 0 to 1
     virtual void  setFire(bool burns, float level);
     /// lights of the vob and its parts cast no shadows

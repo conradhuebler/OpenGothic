@@ -547,6 +547,8 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     Npc& npc = *i;
     if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
       continue;
+    if(owner.modApi().holdsTorch(npc))
+      continue;
     const auto bs    = npc.bodyStateMasked();
     const bool free  = npc.weaponState()==WeaponState::NoWeapon && npc.interactive()==nullptr &&
                        (bs==BS_STAND || bs==BS_WALK || bs==BS_RUN || bs==BS_SNEAK);

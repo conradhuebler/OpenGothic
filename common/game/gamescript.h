@@ -310,6 +310,8 @@ class GameScript final {
     void      onWldItemRemoved(const Item& itm);
     void      fixNpcPosition(Npc& npc, float angle0, float distBias, bool sameSide=false);
     Npc*      insertNpc(size_t npcInstance, std::string_view spawnpoint);
+    // a timer of OG_TimerStart is due (modapi.cpp)
+    void      callTimer(std::string_view name);
     Npc*      findNpcById(size_t id);
 
     void      eventPlayAni(Npc& npc, std::string_view ani);
@@ -342,6 +344,11 @@ class GameScript final {
       GameScript& owner;
       };
 
+    // OG_ functions of mods (modapi.cpp)
+    template <class F>
+    void bindModFunction(std::string_view name, F function);
+    void initModApi();
+
     template <class F>
     void bindExternal(const std::string& name, F function) {
       vm.register_external(name, std::function<typename DetermineSignature<F>::signature> (
@@ -351,6 +358,7 @@ class GameScript final {
     void  initCommon();
     void  initSettings();
     void  loadDialogOU();
+    bool  loadOutputUnits(const std::string& prefix, zenkit::CutsceneLibrary& out);
 
     Item* findItem(zenkit::IItem* handle);
     Item* findItemById(size_t id);

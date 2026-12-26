@@ -200,7 +200,12 @@ Weather::Level Weather::target(gtime time, bool& storm, bool planned) const {
   storm = false;
   if(forced && !planned)
     return {1.f, 0.9f, rainMist, 0.f, rainDark, 0.f, rainWind};
-  switch(planned ? Clear : now) {
+  // a script of a mod asks for a sky without any cloud, or for fog alone
+  if(!planned && scripted==Clear)
+    return {0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.1f};
+  if(!planned && scripted==Fog)
+    return {0.6f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.05f};
+  switch(planned ? Clear : (scripted>=0 ? Kind(scripted) : now)) {
     case Clear:
       break;
     case Overcast:
@@ -352,6 +357,13 @@ void Weather::soakFromDay(gtime time) {
     const float hail  = l.april>0 ? showerAt(aprilSec(t, true)).hail : 0.f;
     soak(float(step)*0.001f/gameSpeed, l.clouds>=0.9f || l.april>0 ? l.rain : 0.f, hail, l.clouds, l.wind*windStrength, t);
     }
+  }
+
+void Weather::setScripted(int kind) {
+  if(kind==scripted)
+    return;
+  scripted = kind;
+  quick    = true;
   }
 
 void Weather::toggleRain() {

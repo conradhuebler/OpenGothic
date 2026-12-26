@@ -38,7 +38,7 @@ class GameModDescriptor {
     std::unique_ptr<IniFile>    modFile;
     std::vector<std::u16string> vdf;
     std::vector<std::u16string> src;
-    std::string                 wrldDef, plDef, gameDatDef, ouDef;
+    std::string                 wrldDef, plDef, gameDatDef, ouDef, gameDatPatch, ouAdd;
 
   private:
     void detectVdf(std::vector<std::u16string>& ret, const std::u16string& root,
@@ -88,6 +88,8 @@ class Gothic final {
     std::string_view defaultSave()        const;
     std::string_view defaultGameDatFile() const;
     std::string_view defaultOutputUnits() const;
+    // lines a mod adds to those of the game, [FILES] OUTPUTUNITSADD of its ini
+    std::string_view additionalOutputUnits() const { return ouAdd; }
 
     std::string_view menuMain() const;
 
@@ -265,7 +267,7 @@ class Gothic final {
     bool                                    vobRays        = false;
     Benchmark                               isBenchmark    = Benchmark::None;
 
-    std::string                             wrldDef, plDef, gameDatDef, ouDef;
+    std::string                             wrldDef, plDef, gameDatDef, ouDef, gameDatPatch, ouAdd;
 
     std::unique_ptr<IniFile>                defaults;
     std::unique_ptr<IniFile>                baseIniFile;

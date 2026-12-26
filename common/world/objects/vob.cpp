@@ -75,6 +75,12 @@ Vob::~Vob() {
 void Vob::setVobVisual(bool, bool) {
   }
 
+void Vob::setTreeVisual(bool show, bool collideDynamic) {
+  setVobVisual(show,collideDynamic);
+  for(auto& i:child)
+    i->setTreeVisual(show,collideDynamic);
+  }
+
 void Vob::setShadowless(bool s) {
   for(auto& i:child)
     i->setShadowless(s);

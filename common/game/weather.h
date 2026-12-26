@@ -32,6 +32,8 @@ class Weather final {
     void  tick(GameSession& game, uint64_t dt);
     // Console: rain, or back to what the day brings
     void  toggleRain();
+    // Weather a script of a mod asks for (OG_Weather): a Kind, or -1 for what the day brings
+    void  setScripted(int kind);
     bool  isForced() const { return forced; }
 
     float rain()   const { return rainNow()*outdoor; }
@@ -138,6 +140,7 @@ class Weather final {
 
     bool     enabled = false;
     bool     forced  = false;
+    int      scripted = -1;
     Kind     now     = Clear;   // started from the menu, Clear for the weather of the day
     bool     first   = true;
     bool     quick   = false;   // asked for by hand: in the sky within a minute, not within the hour of the day's weather

@@ -321,6 +321,20 @@ const WayPoint *WayMatrix::findFreePoint(const Vec3& at, const FpIndex& ind,
   return ret;
   }
 
+int32_t WayMatrix::wayLength(const WayPoint& a, const WayPoint& b, int32_t len) const {
+  // long enough that every other way is taken, short enough that a way through stays if there is none
+  static const int32_t detour = 1000000;
+  for(auto& [at,r]:blocks) {
+    const float dx = b.pos.x-a.pos.x, dz = b.pos.z-a.pos.z;
+    const float l2 = dx*dx+dz*dz;
+    const float t  = l2>0 ? std::clamp(((at.x-a.pos.x)*dx+(at.z-a.pos.z)*dz)/l2, 0.f, 1.f) : 0.f;
+    const float x  = a.pos.x+dx*t-at.x, z = a.pos.z+dz*t-at.z;
+    if(x*x+z*z<r*r && std::abs(a.pos.y+(b.pos.y-a.pos.y)*t-at.y)<200.f)
+      return len+detour;
+    }
+  return len;
+  }
+
 WayPath WayMatrix::wayTo(const WayPoint** begin, size_t beginSz, const Tempest::Vec3 exactBegin, const WayPoint& end) const {
   if(beginSz==0)
     return WayPath();
@@ -369,7 +383,7 @@ WayPath WayMatrix::wayTo(const WayPoint** begin, size_t beginSz, const Tempest::
 
     for(auto i:wp->connections()){
       auto&   w  = *i.point;
-      int32_t l1 = l0+i.len;
+      int32_t l1 = l0+wayLength(*wp,w,i.len);
       if(w.pathGen!=pathGen || w.pathLen>l1){
         w.pathLen = l1;
         w.pathGen = pathGen;
@@ -401,7 +415,7 @@ WayPath WayMatrix::wayTo(const WayPoint** begin, size_t beginSz, const Tempest::
 
     const WayPoint* next=nullptr;
     for(auto i:current->connections()){
-      if(i.point->pathGen==pathGen && i.point->pathLen+i.len<=l0 && i.point->pathLen<l1){
+      if(i.point->pathGen==pathGen && i.point->pathLen+wayLength(*current,*i.point,i.len)<=l0 && i.point->pathLen<l1){
         next = i.point;
         l1   = i.point->pathLen;
         }

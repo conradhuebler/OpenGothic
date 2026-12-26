@@ -21,7 +21,7 @@ StaticObj::StaticObj(Vob* parent, World& world, const zenkit::VirtualObject& vob
 
   scheme = vob.visual->name;
 
-  const auto role = (flags & Flags::Carried)==Flags::None ? Fires::visualRole(scheme) : Fires::NoFire;
+  const auto role = (flags & (Flags::Carried|Flags::Scripted))==Flags::None ? Fires::visualRole(scheme) : Fires::NoFire;
   if(role!=Fires::NoFire && visual.isParticles()) {
     std::string name(scheme);
     for(auto& c:name)

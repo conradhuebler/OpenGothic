@@ -160,6 +160,7 @@ GameScript::GameScript(GameSession &owner)
   Gothic::inst().setupVmCommonApi(vm);
   aiDefaultPipe.reset(new GlobalOutput(*this));
   initCommon();
+  initModApi();
   initSettings();
   Gothic::inst().onSettingsChanged.bind(this,&GameScript::initSettings);
   }
@@ -965,10 +966,9 @@ std::string GameScript::questNeedsText(const QuestLog::Quest& quest) {
     }
   }
 
-void GameScript::loadDialogOU() {
+bool GameScript::loadOutputUnits(const std::string& prefix, zenkit::CutsceneLibrary& out) {
   // Based on https://github.com/auronen/Gothic-2-localization mod,
   // at least in G2 .BIN should have a priority
-  const std::string prefix = std::string(Gothic::inst().defaultOutputUnits());
   const std::array<std::string,2> names = {prefix + ".BIN", prefix + ".DAT"};
 
   const auto version = Gothic::inst().version().game==1 ? zenkit::GameVersion::GOTHIC_1
@@ -978,16 +978,16 @@ void GameScript::loadDialogOU() {
     if(Resources::hasFile(OU)) {
       std::unique_ptr<zenkit::Read> read;
       auto zen = Resources::openReader(OU, read);
-      dialogs = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
-      return;
+      out = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
+      return true;
       }
 
     const size_t segment = OU.find_last_of("\\/");
     if(segment!=std::string::npos && Resources::hasFile(OU.substr(segment+1))) {
       std::unique_ptr<zenkit::Read> read;
       auto zen = Resources::openReader(OU.substr(segment+1), read);
-      dialogs = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
-      return;
+      out = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
+      return true;
       }
 
     char16_t str16[256] = {};
@@ -1009,14 +1009,36 @@ void GameScript::loadDialogOU() {
       if(zen==nullptr)
         continue;
       // auto zen = Resources::openReader(full);
-      dialogs = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
-      return;
+      out = std::move(*zen->read_object<zenkit::CutsceneLibrary>(version));
+      return true;
       }
     catch(...){
       // loop to next possible path
       }
     }
-  Log::e("none of Zen-files for OU could be loaded");
+  return false;
+  }
+
+void GameScript::loadDialogOU() {
+  if(!loadOutputUnits(std::string(Gothic::inst().defaultOutputUnits()),dialogs))
+    Log::e("none of Zen-files for OU could be loaded");
+
+  // lines of a mod on top of those of the game; one with a name the game has takes its place
+  const auto add = Gothic::inst().additionalOutputUnits();
+  if(add.empty())
+    return;
+  zenkit::CutsceneLibrary more;
+  if(!loadOutputUnits(std::string(add),more)) {
+    Log::e("output units of the mod not found: ",add);
+    return;
+    }
+  auto byName = [](const auto& a, const auto& b) { return a->name<b->name; };
+  for(auto& i:more.blocks) {
+    auto at = std::lower_bound(dialogs.blocks.begin(), dialogs.blocks.end(), i, byName);
+    if(at!=dialogs.blocks.end() && (*at)->name==i->name)
+      *at = std::move(i); else
+      dialogs.blocks.insert(at,std::move(i));
+    }
   }
 
 void GameScript::initializeInstanceNpc(const std::shared_ptr<zenkit::INpc>& npc, size_t instance) {

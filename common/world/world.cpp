@@ -296,6 +296,7 @@ void World::load(Serialize &fin) {
 
   wobj.load(fin);
   npcPlayer = wobj.findHero();
+  modState.load(fin);
   globFx->load(fin);
   wsound.load(fin);
   fireVobs.load(fin);
@@ -320,6 +321,7 @@ void World::save(Serialize &fout) {
     }
 
   wobj.save(fout);
+  modState.save(fout);
   globFx->save(fout);
   wsound.save(fout);
   fireVobs.save(fout);
@@ -550,6 +552,7 @@ void World::tick(uint64_t dt) {
   if(!doTicks)
     return;
   wobj.tick(dt,dt);
+  modState.tick(dt);
   fireVobs.tick(dt);
   if(npcControlCaster!=nullptr) {
     const float distance = npcControlCaster->qDistTo(*npcPlayer);
@@ -1227,6 +1230,25 @@ size_t World::setVobVisual(std::string_view name, bool show, bool collide) {
     ++count;
     }
   return count;
+  }
+
+size_t World::setVobTreeVisual(std::string_view name, bool show, bool collide) {
+  size_t count = 0;
+  auto   range = vobNames.equal_range(upperName(name));
+  for(auto i=range.first; i!=range.second; ++i) {
+    i->second->setTreeVisual(show,collide);
+    ++count;
+    }
+  return count;
+  }
+
+void World::setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks) {
+  if(wmatrix!=nullptr)
+    wmatrix->setBlocks(std::move(blocks));
+  }
+
+void World::setScriptedWeather(int kind) {
+  game.weather().setScripted(kind);
   }
 
 bool World::vobPosition(std::string_view name, Tempest::Vec3& pos) const {

@@ -1,4 +1,6 @@
 #include "gothic.h"
+
+#include "utils/datpatch.h"
 #include "utils/saveloadprofile.h"
 #include "utils/savesnapshot.h"
 #include "utils/memoryinfo.h"
@@ -67,6 +69,9 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
     plDef      = modFile->getS("SETTINGS","PLAYER");
     gameDatDef = modFile->getS("FILES","GAME");
     ouDef      = modFile->getS("FILES","OUTPUTUNITS");
+    // a mod that changes the game scripts without giving the original away (utils/datpatch.h)
+    gameDatPatch = modFile->getS("FILES","GAMEPATCH");
+    ouAdd        = modFile->getS("FILES","OUTPUTUNITSADD");
 
     if(!gameDatDef.empty())
       gameDatDef += ".DAT";
@@ -594,6 +599,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   plDef      = std::move(desc.plDef);
   gameDatDef = std::move(desc.gameDatDef);
   ouDef      = std::move(desc.ouDef);
+  gameDatPatch = std::move(desc.gameDatPatch);
+  ouAdd        = std::move(desc.ouAdd);
 
   /*
    '/work' seem to have lowest priority
@@ -1243,21 +1250,13 @@ std::unique_ptr<zenkit::DaedalusVm> Gothic::createPhoenixVm(std::string_view dat
   return vm;
   }
 
-zenkit::DaedalusScript Gothic::loadScript(std::string_view datFile, const ScriptLang lang) {
-  if(Resources::hasFile(datFile)) {
-    auto buf = Resources::getFileBuffer(datFile);
-    zenkit::DaedalusScript script;
-    script.load(buf.get());
-    return script;
-    }
+static std::unique_ptr<zenkit::Read> openScript(std::string_view datFile, const ScriptLang lang) {
+  if(Resources::hasFile(datFile))
+    return Resources::getFileBuffer(datFile);
 
   const size_t segment = datFile.find_last_of("\\/");
-  if(segment!=std::string::npos && Resources::hasFile(datFile.substr(segment+1))) {
-    auto buf = Resources::getFileBuffer(datFile.substr(segment+1));
-    zenkit::DaedalusScript script;
-    script.load(buf.get());
-    return script;
-    }
+  if(segment!=std::string::npos && Resources::hasFile(datFile.substr(segment+1)))
+    return Resources::getFileBuffer(datFile.substr(segment+1));
 
   auto gscript = CommandLine::inst().scriptPath();
   auto path    = caseInsensitiveSegment(gscript,datFile,Dir::FT_File);
@@ -1270,7 +1269,34 @@ zenkit::DaedalusScript Gothic::loadScript(std::string_view datFile, const Script
     gscript = CommandLine::inst().scriptPath(lang);
     path    = caseInsensitiveSegment(gscript,datFile,Dir::FT_File);
     }
-  auto buf = zenkit::Read::from(path);
+  return zenkit::Read::from(path);
+  }
+
+static std::vector<uint8_t> readAll(zenkit::Read* in) {
+  if(in==nullptr)
+    return {};
+  in->seek(0,zenkit::Whence::END);
+  std::vector<uint8_t> ret(in->tell());
+  in->seek(0,zenkit::Whence::BEG);
+  ret.resize(in->read(ret.data(),ret.size()));
+  return ret;
+  }
+
+zenkit::DaedalusScript Gothic::loadScript(std::string_view datFile, const ScriptLang lang) {
+  auto buf = openScript(datFile,lang);
+  if(!gameDatPatch.empty() && datFile==gameDatDef) {
+    const auto base  = readAll(buf.get());
+    auto       patch = openScript(gameDatPatch,lang);
+    if(patch==nullptr)
+      throw std::runtime_error("script patch of the mod not found: " + gameDatPatch);
+    std::vector<uint8_t> out;
+    if(auto err = DatPatch::apply(base,readAll(patch.get()),out))
+      throw std::runtime_error(gameDatPatch + ": " + err);
+    Tempest::Log::i("scripts: ",datFile," with ",gameDatPatch);
+    std::vector<std::byte> bytes(out.size());
+    std::memcpy(bytes.data(),out.data(),out.size());
+    buf = zenkit::Read::from(std::move(bytes));
+    }
   zenkit::DaedalusScript script;
   script.load(buf.get());
   return script;

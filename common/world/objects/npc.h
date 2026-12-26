@@ -486,6 +486,8 @@ class Npc final {
     auto      currentTaPoint() const -> const WayPoint*;
     void      attachToPoint(const WayPoint* p);
     GoToHint  moveHint() const { return go2.flag; }
+    // on the way to this point (OG_GroupMarch)
+    bool      isWalkingTo(const WayPoint& to) const { return go2.flag==GoToHint::GT_Way && (go2.wp==&to || wayPath.last()==&to); }
     void      clearGoTo();
     void      stopWalking();
 

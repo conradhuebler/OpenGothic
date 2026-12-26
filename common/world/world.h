@@ -15,6 +15,7 @@
 #include "game/gamescript.h"
 #include "physics/dynamicworld.h"
 #include "fires.h"
+#include "modworld.h"
 #include "worldobjects.h"
 #include "worldsound.h"
 #include "zonefog.h"
@@ -266,6 +267,13 @@ class World final {
     void                 registerVob  (std::string_view name, Vob* vob);
     void                 unregisterVob(std::string_view name, Vob* vob);
     size_t               setVobVisual (std::string_view name, bool show, bool collide);
+    // as above, with all that hangs at the vob
+    size_t               setVobTreeVisual(std::string_view name, bool show, bool collide);
+
+    /// What the scripts of a mod have done to this world (OG_ functions)
+    ModWorld&            modApi() { return modState; }
+    void                 setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks);
+    void                 setScriptedWeather(int kind);
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
@@ -306,6 +314,7 @@ class World final {
     WorldSound                            wsound;
     ZoneFog                               fogZones;
     WorldObjects                          wobj;
+    ModWorld                              modState{*this}; // after wobj: its vobs die first
     std::unique_ptr<Npc>                  lvlInspector;
 
     auto         roomAt(const zenkit::BspNode &node) -> std::string_view;
