@@ -346,6 +346,7 @@ add_shader(window_figure_skin.vert   materials/main.vert -S vert -DWINDOW_FIGURE
 add_shader(window_figure_morph.vert  materials/main.vert -S vert -DWINDOW_FIGURE -DFORWARD -DMESH_TYPE=3)
 add_shader(window_figure.frag        window/window_figure.frag)
 add_shader(window_light.frag         window/window_light.frag)
+add_shader(window_light_rq.frag      window/window_light.frag -DRAY_QUERY)
 add_shader(heat_haze.vert            heat_haze.vert)
 add_shader(heat_haze.frag            heat_haze.frag)
 

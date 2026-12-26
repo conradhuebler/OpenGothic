@@ -1,8 +1,14 @@
-#version 450
+#version 460
 
 #extension GL_GOOGLE_include_directive : enable
 
 #define LWC 1
+
+#include "lighting/rt/rt_common.glsl"
+#if defined(RAY_QUERY)
+#define CAPSULE_BINDING 12
+#include "lighting/character_capsules.glsl"
+#endif
 
 #include "lighting/tonemapping.glsl"
 #include "scene.glsl"
@@ -26,6 +32,27 @@ layout(binding = 5) uniform sampler2D  depth;
 
 layout(location = 0) in flat int inPane;
 layout(location = 0) out vec4 outColor;
+
+#if defined(RAY_QUERY)
+// Whether something stands between a lit surface and the place on the window the light comes from: walls, what is placed
+// in the level, and characters as the capsules the lamps use. The last bit before the pane is left out, its own frame
+// and curtains hang there
+bool isShaded(vec3 pos, vec3 from) {
+  const vec3  to   = from - pos;
+  const float len  = length(to);
+  const float far  = len - 30.0;
+  if(far<=1.0)
+    return false;
+  const vec3  dir  = to/len;
+  if(characterOccludes(pos, pos + dir*far))
+    return true;
+  rayQueryEXT rayQuery;
+  rayQueryInitializeEXT(rayQuery, topLevelAS, RayFlagsShadow | gl_RayFlagsOpaqueEXT, CM_ShadowCaster,
+                        pos, 0.0, dir, far);
+  rayQueryProceedEXT(rayQuery);
+  return rayQueryGetIntersectionTypeEXT(rayQuery, true)!=gl_RayQueryCommittedIntersectionNoneEXT;
+  }
+#endif
 
 void main() {
   const ivec2 fc = ivec2(gl_FragCoord.xy);
@@ -86,5 +113,20 @@ void main() {
     const float near = (1.0 - smoothstep(150.0, 320.0, dist))*(1.0 - smoothstep(length(p.v.xyz), length(p.v.xyz)+90.0, rel.y));
     light = vec3(1.0,0.55,0.2)*((patch_*0.3 + spill*near*0.25)*p.normal.w*night*min(p.uvV.w,1.0));
     }
+#if defined(RAY_QUERY)
+  // no ray where no light falls
+  if(max(light.r, max(light.g, light.b))<=0.0001)
+    discard;
+  {
+    // the place on the pane: where the patch comes from, else the middle of the window
+    vec3 from = p.center.xyz + n*2.0;
+    if(patch_>0.0) {
+      const float t = out_/dn;
+      from = wpos - dir*t;
+      }
+    if(isShaded(wpos + normal*2.0, from))
+      discard;
+    }
+#endif
   outColor = vec4(albedo*light, 0.0);
   }

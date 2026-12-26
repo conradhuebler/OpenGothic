@@ -62,6 +62,9 @@ class WindowGlass final {
       const Tempest::Attachment&    normal;
       const Tempest::ZBuffer&       depth;
       Tempest::Vec3                 originLwc;
+      // for the shadows, with ray query: the traced scene and the capsules of characters, else null
+      const Tempest::AccelerationStructure* tlas     = nullptr;
+      const Tempest::StorageBuffer*         capsules = nullptr;
       };
     void drawLight(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const LightInput& in);
     // flames, fireNoise: RealFire::seen and the noise of the flames, for the rooms and streets behind panes

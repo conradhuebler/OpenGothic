@@ -484,6 +484,12 @@ void Shaders::compileShaders() noexcept {
     light.setBlendSource  (RenderState::BlendMode::One);
     light.setBlendDest    (RenderState::BlendMode::One);
     windowLight = pipeline("window_light", light);
+    if(opts.doRayQuery) {
+      // with shadows
+      auto vs = shaderSource("window_light.vert.sprv");
+      auto fs = shaderSource("window_light_rq.frag.sprv");
+      windowLightRq = device.pipeline(Triangles, light, device.shader(vs.data,vs.len), device.shader(fs.data,fs.len));
+      }
     }
   {
   // water where there was nothing: it writes its own depth

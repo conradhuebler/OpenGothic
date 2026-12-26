@@ -905,11 +905,16 @@ void WindowGlass::drawLight(Encoder<CommandBuffer>& cmd, uint8_t fId, const Ligh
   cmd.setBinding(3, in.diffuse, Sampler::nearest());
   cmd.setBinding(4, in.normal,  Sampler::nearest());
   cmd.setBinding(5, in.depth,   Sampler::nearest());
+  const bool shadows = in.tlas!=nullptr && !in.tlas->isEmpty() && in.capsules!=nullptr && !shaders.windowLightRq.isEmpty();
+  if(shadows) {
+    cmd.setBinding(6,  *in.tlas);
+    cmd.setBinding(12, *in.capsules);
+    }
   for(auto& i:draws) {
     if(textures[i.texture]==nullptr)
       continue;
     cmd.setBinding(2, *textures[i.texture], Sampler::trillinear());
-    cmd.setPipeline(shaders.windowLight);
+    cmd.setPipeline(shadows ? shaders.windowLightRq : shaders.windowLight);
     cmd.draw(nullptr, 0, 36, i.firstPane, i.paneCount);
     }
   }

@@ -968,7 +968,8 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     }
   upscale.jitterPhases = settings.fsrEnabled ? Fsr2::jitterPhases(res.w, result.w()) : 8;
 
-  if(requiresRtScene() || (hasRealRooms() && !windowGlass.isEmpty()))
+  // the panes show rooms and streets by rays, and their light casts shadows by rays
+  if(requiresRtScene() || ((hasRealRooms() || Shaders::options().doRayQuery) && !windowGlass.isEmpty()))
     wview.updateRtScene();
   wview.updateLights(gameTime);
 
@@ -1062,7 +1063,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawAmbient(cmd, wview);
   drawLights(cmd, wview);
   windowGlass.drawLight(cmd, fId, {wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main], gbufDiffuse, gbufNormal, zbuffer,
-                                   wview.sceneGlobals().originLwc});
+                                   wview.sceneGlobals().originLwc, &wview.sceneGlobals().rtScene.tlas, capsules.current});
   drawSky(cmd, wview);
   drawLightTreeDbg(sceneLinear, cmd, wview);
 
@@ -3079,7 +3080,7 @@ void Renderer::prepareCharacterCapsules(uint8_t fId, const Camera& camera) {
 
   Header hdr;
   capsules.bones.clear();
-  if(auto world = Gothic::inst().world(); world!=nullptr && (lights.directLightPso==&shaders.lightsRq || settings.rtShadows)) {
+  if(auto world = Gothic::inst().world(); world!=nullptr && (lights.directLightPso==&shaders.lightsRq || settings.rtShadows || !windowGlass.isEmpty())) {
     const Vec3 cam = camera.originLwc();
     for(uint32_t i=0; i<world->npcCount() && hdr.count<MaxGroups; ++i) {
       const Npc* npc = world->npcById(i);

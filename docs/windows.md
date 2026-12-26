@@ -171,7 +171,10 @@ What is faked:
 - `common/graphics/windowglass.cpp`, `shader/window/`: at most 192 panes near the camera (painted 70 m, glass 140 m).
   Inside or outside, what lies behind, the floor below and the sun on the pane are found by rays against the level, a few
   panes per frame. One pass adds the light from the lit picture, a second draws the panes before flames, smoke and rays.
-- The coloured light is not shadowed; it works with every shadow method, since it does not use the shadow maps.
+- With ray query the light of a window casts shadows, whatever the shadow method: one ray from each lit surface to its
+  place on the pane, against the level, the objects placed in it and the capsules of characters (their rough shape, as
+  for lamps). The last 30 cm before the pane are left out, where frame and curtains hang. Without ray query the light
+  is not shadowed.
 
 ## Checked (by the AI in scripted runs, RTX 5070 Ti, 3440x1384, software ray traced shadows)
 
@@ -236,6 +239,6 @@ What is faked:
 - Not seen: glass with a room behind, moonlight through a window, ship windows, Old Camp windows, Velaya, Odyssee's
   painted windows, path tracing, Android (not built).
 - Seams between the pieces of a curved or pointed window may show.
-- The coloured light has no shadows and can shine through a floor or a thin wall near the window.
+- Without ray query the light of the windows has no shadows and can shine through a floor or a thin wall.
 - A window that faces into a hall without a room of its own is told from a facade by rays, which can be wrong; for the
   city facades the side is fixed.
