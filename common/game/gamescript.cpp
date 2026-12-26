@@ -4212,8 +4212,11 @@ bool GameScript::infomanager_hasfinished() {
   }
 
 void GameScript::snd_play(std::string_view file) {
-  if(aiProcessPolicy>=NpcProcessPolicy::AiFar2)
+  if(aiProcessPolicy>=NpcProcessPolicy::AiFar2) {
+    Log::i("sound of a script left out, its npc is far: \"", file, "\"");
     return;
+    }
+  Log::i("script plays sound \"", file, "\"");
   Gothic::inst().emitGlobalSound(file);
   }
 
