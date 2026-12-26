@@ -285,6 +285,11 @@ void Fires::decide(float r) {
     if(f.covered<0)
       f.covered = world.physic()->ray(at+Vec3(0,120,0), at+Vec3(0,4000,0)).hasCol ? 1 : 0;
     const bool openSky = f.indoor==0 && f.covered==0;
+    if(f.raised<0)
+      f.raised = world.physic()->ray(at+Vec3(0,10,0), at-Vec3(0,110,0)).hasCol ? 0 : 1;
+    // a camp fire burns on the ground; the street lamps and torches of some places show the same flames
+    const bool campFire = f.raised==0 &&
+                          std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; });
     if(f.cooks<0) {
       f.cooks = 0;
       world.detectMob(at, 250.f, [&f,&isHearth](Interactive& m) {
@@ -321,12 +326,11 @@ void Fires::decide(float r) {
       }
     // the lamps of the streets and the torches in their holders: lit at sunset, out before sunrise. Camp fires
     // have their own rule
-    if(lamps && !night && openSky &&
-       std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }) &&
-       std::none_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; }))
+    if(lamps && !night && openSky && !campFire &&
+       std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
       burns = false;
     // camp fires out of doors and in caves burn down slowly
-    if(!chimney && std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
+    if(!chimney && campFire) {
       const int64_t gameNow = world.time().toInt();
       if(f.tended<0) {
         for(auto& e:embers)
