@@ -408,3 +408,6 @@ Hof und war unterwegs weithin zu verfolgen. Die übrigen Fackelregeln sind damit
 
 Höhlen (Fels oder Dach darüber) gelten für Laternen und ruhende Lagerfeuer nicht als freier Himmel: Dort brennt auch bei
 Tag, wer bewohnt. Und beim Handeln folgt die Seite des Händlers wieder dem gewählten Reiter. **Nicht getestet.**
+
+Feste Fackeln, Feuer, Lampen und Kerzen mit sichtbarer Flamme haben keinen Linsenschein mehr (weiße Kugeln vor Sagittas
+Höhle, vom Nutzer gesehen). Lichter ohne Flamme behalten ihn. **Nicht getestet.**
