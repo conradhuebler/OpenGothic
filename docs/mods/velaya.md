@@ -106,3 +106,8 @@ laut Beschreibung soll der Held sie nicht nehmen können. Rüstungen mit Mission
 
 Brahim (`VLK_437_BRAHIM`) winkt vom Berg der Diebesinsel und trägt keine Fackel (Liste `noTorch` in
 `worldobjects.cpp`, je Mod erweiterbar). **Nicht getestet.**
+
+## Goblins nach der Quest am Turm von Xardas
+
+Der Mod setzt beim Questbeginn 32 Goblin-Wachen ein, `B_RemoveGobbos` entfernt nur 16 davon und die Bosse; die übrigen
+bleiben stehen. Lücke im Mod, kein Engine-Fehler. Am 26.12. vom Nutzer entschieden: so lassen.
