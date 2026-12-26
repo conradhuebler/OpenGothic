@@ -109,6 +109,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     const auto& world = data->world;
     roof    = data->roof;
     meadow  = data->meadow;
+    topView = data->map;
     windows = data->windows;
     time.step("load/static-world-data");
 

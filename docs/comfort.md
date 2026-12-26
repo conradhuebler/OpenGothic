@@ -13,7 +13,7 @@ solange dieser aus ist.
 |---|---|---|
 | Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
 | Spielen | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
-| Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe |
+| Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe, Hechtsprung, gezeichnete Karten |
 | Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
 | Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
 | Spielen | *Feuer* | echtes Feuer, Helligkeit der Flammen, Feuer nur bei Leuten, Hitzeflimmern |
@@ -603,3 +603,27 @@ Haltung wechselt erst, wenn die Absprung-Animation vorbei ist; bei sehr niedrige
 Sprung. Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem Testprogramm mit der Welt von Velaya geprüft, das
 Aussehen **nicht, und nichts von einem Menschen getestet**.
 
+## Gezeichnete Karten (`generatedMap`, aus) 🤖
+
+*Mod-Optionen → Komfort → Maps → Drawn* oder `[PATCHES] generatedMap=1`. Beim Öffnen einer Welt- oder Stadtkarte zeigt
+das Spiel statt des gemalten Bildes eine Karte, die es aus der geladenen Welt selbst zeichnet: Pergament, Küstenlinien
+mit Uferlinien im Wasser, Hügelschraffen und Bergzeichen, Baumzeichen, Dächer als Grundrisse, Wege, Windrose. Alle
+Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
+
+- **Woher die Angaben kommen:** Höhen und Ufer aus dem Weltnetz; Gebäude aus den Dachtexturen, Wege aus den Pfad- und
+  Pflastertexturen, Wald aus den Baumobjekten und den Laubflächen des Weltnetzes.
+- **Ausschnitt:** der des Kartengegenstands (`Doc_SetLevelCoords`), eine Stadtkarte zeigt also die Stadt. Passen die
+  Koordinaten nicht zur Welt (weniger als 95 % der Wegpunkte auf einer Weltkarte, oder ganz daneben), wird der Ausschnitt
+  nach dem Wegnetz erweitert oder ersetzt. Der Held steht immer passend zum gezeigten Ausschnitt.
+- **Original bleibt:** bei Karten mit eigenen Eintragungen (Schatzkarte, Questkarten wie Schrein, Höhlen, Ornamente,
+  Trollzacken), bei Karten einer anderen als der geladenen Welt, in Welten, die überwiegend unter einer Decke liegen
+  (z. B. Dracheninsel), und bei Karten, die ein Mod per Skriptbibliothek selbst zeichnet (Archolos). Ersetzt werden
+  `Map_NewWorld`, `Map_NewWorld_City`, `Map_OldWorld`, `Map_AddonWorld`, `Map_World`, `Map_World_Orc` und
+  `Map_<Weltname>` (auch `_City`).
+- **Kosten:** beim Laden der Welt etwa 10 ms in einem eigenen Thread und einige MB; das erste Öffnen einer Karte
+  zeichnet sie in unter einer Sekunde. Sie liegt danach als `cache/map-*.png` im Arbeitsordner neben den Spielständen.
+- **Nebenbei behoben:** Auf den Karten von Velaya fehlte die Markierung des Helden, weil die Welt als `Velaya.zen`
+  geladen und mit `velaya.zen` verglichen wurde. Das gilt unabhängig vom Schalter.
+
+Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Minental und Jharkendar angesehen. **Nicht im
+Spiel gesehen:** Anzeige, Position des Helden, Zwischenspeicher.

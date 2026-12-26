@@ -114,7 +114,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"itemPreview",    P, Kind::Switch, "Large item picture", "The selected item turns large in front of the world."},
       under("itemPreview", {"itemPreviewSize", P, Kind::Range, "Size of the picture", "Share of the height of the screen the picture takes.", steps(20,90,5), " %"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, lockpicking and diving.", {
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, lockpicking, diving and maps.", {
       {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, but never during fights and dialogs."},
       under("autosave", {"autosaveMinutes", P, Kind::Range,  "Minutes between",   "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"}),
       under("autosave", {"autosaveSlots",   P, Kind::Range,  "Autosave slots",    "So many autosaves are kept before the oldest one is overwritten.", steps(1,10,1)}),
@@ -123,6 +123,8 @@ const std::vector<Page>& ModOptions::pages() {
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
       {"headerDive",     P, Kind::Switch, "Head first dive",    "A jump into deep water goes head first, without acrobatics."},
+      {"generatedMap",   P, Kind::Choice, "Maps",               "Drawn: maps of the world and town are made from the level itself.", {0,1}, "",
+       "Original|Drawn"},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},
