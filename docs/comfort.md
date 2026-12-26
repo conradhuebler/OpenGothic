@@ -358,6 +358,11 @@ Wolken ohne Zungen. Die Flamme ist seitdem neu gebaut (`shader/fire/flame.glsl`)
   (Kern), ausgewertet bei 610, 550 und 465 nm; die Helligkeit ist nach Augenmaß gewählt. Die Werte sind im Kern heller
   als Weiß: die Tonwertkurve des Spiels macht daraus Gelb bis Gelbweiß, wie eine Kamera, und das Bloom bekommt sein
   Licht. Am Fuß von Fackel und Kerze ein schwacher blauer Saum, über dem Brennstoff ein weicher Ansatz.
+- **Übergang nach oben und zum Rauch:** Wo die Flamme endet, glüht der Ruß nicht mehr, ist aber noch da: ein dünner
+  Schleier über den Spitzen, der das Dahinterliegende leicht abdunkelt, nach oben ausdünnt und von denselben Falten
+  zerrissen wird. Der Rauch des Spiels (`FIRE_SMOKE`) bleibt, wie er ist. Zum Rand des Quaders, durch den der Strahl
+  läuft, dünnt alles aus; die Flamme hat dort keine Kante. Der Rand des Gases ist mindestens einen Schritt breit und
+  die Schritte sind von Bildpunkt zu Bildpunkt nur um einen Teil versetzt: so bleibt aus der Nähe kein Streifenmuster.
 - **Arten:** Fackel (zerrissene Zunge), Feuer aus Holz (breiter Fuß, mehrere wandernde Zungen; das sind Lagerfeuer und
   Herdfeuer, sie haben dieselben Effekte), Kerze (ruhiger Tropfen mit dunklem Docht und blauem Fuß, der leicht schwankt).
 - **Wind und Bewegung (1):** Die Flamme neigt sich nach einer Regel mit dem Wind des Wetters und gegen die eigene
