@@ -229,10 +229,15 @@ const std::vector<Page>& ModOptions::pages() {
       {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
       under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_WIND", 1, "Wind and wetness", "Wind, swaying plants and wet land.", {
-      {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},
-      {"windAllTrees",    P, Kind::Switch, "All trees sway",    "In a gale all trees and bushes move, not only some."},
+    {"OPENGOTHIC_MODOPTIONS_PLANTS", 1, "Meadows and plants", "Grass and flowers on the meadows, and how plants move.", {
+      {"grassDensity",    P, Kind::Range,  "Grass",             "Dense grass on the meadows, made by the engine; 0 for none.", steps(0,200,25), " %"},
+      {"flowerDensity",   P, Kind::Range,  "Flowers",           "Daisies, poppies, cornflowers, buttercups and bellflowers on the meadows; 0 for none.", steps(0,200,25), " %"},
+      {"grassDistance",   P, Kind::Range,  "Grass view distance", "How far this grass and the flowers are drawn; farther costs some speed.", steps(20,100,10), " m"},
       {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
+      {"windAllTrees",    P, Kind::Switch, "All trees sway",    "In a gale all trees and bushes move, not only some."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WIND", 1, "Wind and wetness", "Wind and wet land.", {
+      {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},
       {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
       under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
       {"hailLayer",       P, Kind::Switch, "Lying hail",        "Graupel stays as a thin white layer until it melts."},

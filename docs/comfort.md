@@ -23,7 +23,8 @@ solange dieser aus ist.
 | Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
 | Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
 | Bild und Welt | *Himmel* | Wolken (mit *Verdeckte Wolken sparen*), Dunst, Nebel, Sonnenstrahlen |
-| Bild und Welt | *Wind und Nässe* | Wind, Bäume, Gras, nasses Land |
+| Bild und Welt | *Wiesen und Pflanzen* | erzeugtes Gras und Blumen, ihre Sichtweite, Gras weicht aus, Bäume im Sturm |
+| Bild und Welt | *Wind und Nässe* | Wind, nasses Land, Graupel |
 | Bild und Welt | *Wetterhäufigkeit* | Wettertempo, Zufallswetter und Anteile |
 | Bild und Welt | *Wetter jetzt* | ein Wetter sofort starten (nur im Spielmenü) |
 

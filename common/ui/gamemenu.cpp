@@ -742,14 +742,19 @@ void GameMenu::initModPage() {
     for(int column=0; column<2; ++column) {
       const int x=column*4096;
       add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,2100,4096,500,Flag::CENTERED).handle->fontname=valueFont;
+      // a long column moves closer together, above the way back
+      int count=0;
+      for(auto& p:ModOptions::pages())
+        count+=(p.column==column) ? 1 : 0;
+      const int step=std::min(500,4200/std::max(1,count));
       int y=2600;
       for(auto& p:ModOptions::pages()) {
         if(p.column!=column)
           continue;
-        auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),x,y,4096,500,Flag::SELECTABLE|Flag::CENTERED);
+        auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),x,y,4096,step,Flag::SELECTABLE|Flag::CENTERED);
         item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
         item.handle->on_sel_action_s[0]=p.menu;
-        y+=500;
+        y+=step;
         }
       }
     }

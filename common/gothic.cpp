@@ -489,6 +489,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "windAllTrees",      0);
   // grass, wheat and bushes give way to characters walking through them
   defaults->set("PATCHES", "grassBend",         1);
+  // percent of generated grass and flowers on the meadows, 0 for none, and how far they are seen, meters
+  defaults->set("PATCHES", "grassDensity",      0);
+  defaults->set("PATCHES", "flowerDensity",     0);
+  defaults->set("PATCHES", "grassDistance",     40);
   // percent of low clouds over the valleys and of fog on the ground, 0 for none
   defaults->set("PATCHES", "lowClouds",         100);
   // the high sheet of small fleecy clouds, percent; off: its even dots look foreign to the game

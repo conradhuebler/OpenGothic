@@ -76,6 +76,10 @@ Much of it is checked in test runs only, not in long play.
 - **Dusk and horizon:** the afterglow stands where the sun went down, the other side is darker and cool, clouds are
   lit to match, and sky and clouds reach down to the end of the land (checked by the AI on still pictures, not by a
   person).
+- **Meadows with grass and flowers:** the engine grows dense grass with daisies, poppies, cornflowers, buttercups and
+  bellflowers on green ground, with its own view distance (`grassDensity`, `flowerDensity`, `grassDistance`; off until
+  switched on; AI-written, not tested by a person, not yet run in the game window;
+  [docs/meadows.md](docs/meadows.md)).
 - **Grass gives way:** grass, ferns and bushes bend away from characters walking through them (`grassBend`, on;
   seen in scripted runs by the AI, not played by a person).
 - **Sun rays:** light shafts in the air through tree crowns, doorways and rock gaps, also with the software ray traced

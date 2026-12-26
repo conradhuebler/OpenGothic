@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "worldview.h"
+#include "grass.h"
 #include "grassbend.h"
 #include "footprints.h"
 #include "heathaze.h"
@@ -187,6 +188,7 @@ class Renderer final {
     void togglePathtrace();
 
     GrassBend                 grassBend;
+    Grass                     grass;
     Footprints                footprints;
     HeatHaze                  heatHaze;
     RealFire                  realFire;

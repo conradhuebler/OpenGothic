@@ -23,6 +23,7 @@
 
 class GameSession;
 class RoofMap;
+class MeadowMap;
 class WindowData;
 class WindowHoles;
 class Focus;
@@ -146,6 +147,8 @@ class World final {
     bool                 snowNear(const Tempest::Vec3& at, float reach) const;
     // The highest surface over each place, null for a level without one
     const RoofMap*       roofMap() const { return roof.get(); }
+    // Ground that may carry generated grass, see Grass
+    std::shared_ptr<const MeadowMap> meadowMap() const { return meadow; }
     // Places on the lava of the level, see RoofMap
     auto                 lavaPlaces() const -> const std::vector<Tempest::Vec3>&;
     // The windows of the level, see WindowGlass
@@ -291,6 +294,7 @@ class World final {
     std::unique_ptr<DynamicWorld>         wdynamic;
     std::unique_ptr<WorldView>            wview;
     std::shared_ptr<const RoofMap>        roof;
+    std::shared_ptr<const MeadowMap>      meadow;
     std::shared_ptr<const WindowData>     windows;
     std::shared_ptr<const WindowHoles>    holes;
     std::unique_ptr<GlobalEffects>        globFx;

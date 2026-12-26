@@ -116,6 +116,9 @@ const QVector<Default>& Options::values() {
     {"moonLight",            100     },
     {"weatherPace",           50     },
     {"windStrength",         100     },
+    {"grassDensity",           0     },
+    {"flowerDensity",          0     },
+    {"grassDistance",         40     },
     {"wetnessStrength",      100     },
     {"steam",                100     },
     {"flameLightSmall",      100     },
@@ -319,10 +322,15 @@ const QVector<Page>& Options::pages() {
         {"sunRays",      Kind::Range,  T("Sonnenstrahlen"), T("Lichtstrahlen durch Bäume, Türen und Lücken; 0 für keine."), nullptr, steps(0,300,25), T(" %")},
         {"sunRayStep",     Kind::Range,  T("Strahlenschritt"), T("Feineinstellung: Kleinere Werte bewegen die Strahlen flüssiger."), nullptr, steps(1,20,1), T("")},
         }},
-      {T("Wind und Nässe"), {
-        {"windStrength", Kind::Range,  T("Windstärke"), T("Wie stark der Wind weht; 0 für Windstille."), nullptr, steps(0,200,10), T(" %")},
+      {T("Wiesen und Pflanzen"), {
+        {"grassDensity",  Kind::Range,  T("Gras"), T("Dichtes Gras auf den Wiesen, von der Engine erzeugt; 0 für aus."), nullptr, steps(0,200,25), T(" %")},
+        {"flowerDensity", Kind::Range,  T("Blumen"), T("Gänseblümchen, Mohn, Kornblumen, Butterblumen und Glockenblumen auf den Wiesen; 0 für aus."), nullptr, steps(0,200,25), T(" %")},
+        {"grassDistance", Kind::Range,  T("Sichtweite des Grases"), T("Wie weit dieses Gras und die Blumen gezeichnet werden; weiter kostet etwas Leistung."), nullptr, steps(20,100,10), T(" m")},
         {"windAllTrees", Kind::Switch, T("Alle Bäume im Sturm"), T("Im Sturm schwanken alle Bäume und Büsche, nicht nur manche.")},
         {"grassBend",    Kind::Switch, T("Gras weicht aus"), T("Gras und Büsche biegen sich vor Figuren zur Seite.")},
+        }},
+      {T("Wind und Nässe"), {
+        {"windStrength", Kind::Range,  T("Windstärke"), T("Wie stark der Wind weht; 0 für Windstille."), nullptr, steps(0,200,10), T(" %")},
         {"wetness",         Kind::Switch, T("Nasses Land"), T("Regen macht das Land dunkel und glänzend, mit Pfützen.")},
         {"wetnessStrength", Kind::Range,  T("Stärke der Nässe"), T("Wie dunkel und glänzend nasses Land wird und wie groß die Pfützen."), "wetness", steps(0,200,10), T(" %")},
         {"hailLayer",       Kind::Switch, T("Liegender Graupel"), T("Graupel bleibt als dünne weiße Schicht liegen, bis er schmilzt.")},

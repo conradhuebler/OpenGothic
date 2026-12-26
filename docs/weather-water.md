@@ -161,7 +161,7 @@ Aprilschauer bleibt als dünne weiße Schicht liegen.
 
 ## Gras weicht aus 🤖
 
-`[PATCHES] grassBend` (an; Menü *Mod-Optionen → Wind und Nässe*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
+`[PATCHES] grassBend` (an; Menü *Mod-Optionen → Wiesen und Pflanzen*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
 Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen sie zurück.
 
 - Welche Pflanzen nachgeben, entscheidet der Meshname (`GRASS`, `BUSH`, `FARN`, `PLANT`, `WEED`, `REED` u. a.) und eine

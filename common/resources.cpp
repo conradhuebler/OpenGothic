@@ -562,6 +562,11 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     SaveLoadProfile::Timer time("load/fall-map-parallel");
     return std::make_shared<const FallMap>(data->world.world_mesh);
     });
+  auto meadow = std::async(std::launch::async, [&] {
+    Workers::setThreadName("Loading: meadow thread");
+    SaveLoadProfile::Timer time("load/meadow-map-parallel");
+    return std::make_shared<const MeadowMap>(data->world.world_mesh);
+    });
   auto windows = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: window thread");
     SaveLoadProfile::Timer time("load/windows-parallel");
@@ -578,6 +583,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   data->coast     = coast.get();
   data->roof      = roof.get();
   data->falls     = falls.get();
+  data->meadow    = meadow.get();
   data->windows   = windows.get();
   // Discard the raw mesh after both prepared representations are ready.
   if(!keepMesh)
@@ -610,7 +616,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   const auto visualBytes = bytes(mesh.vertices) + bytes(mesh.verticesA) + bytes(mesh.indices) + bytes(mesh.indices8) +
                            bytes(mesh.subMeshes) + bytes(mesh.meshletBounds) + bytes(mesh.verticesId) +
                            bytes(mesh.bvhNodes) + bytes(mesh.bvh8Nodes);
-  data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape) + data->coast->byteSize() + data->roof->byteSize() + data->falls->byteSize() + data->windows->byteSize();
+  data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape) + data->coast->byteSize() + data->roof->byteSize() + data->falls->byteSize() + data->windows->byteSize() + data->meadow->byteSize();
   if(data->cacheBytes<=budget)
     cache = data;
   if(SaveLoadProfile::enabled())

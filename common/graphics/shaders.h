@@ -78,6 +78,8 @@ class Shaders {
     Tempest::RenderPipeline  wetSurface, wetReflection, wetReflectionSSR;
     // the thin layer of graupel, into the colours of the g-buffer
     Tempest::RenderPipeline  hailSurface;
+    // generated grass and flowers into the g-buffer (graphics/grass.h)
+    Tempest::RenderPipeline  grass;
     Tempest::ComputePipeline sunShaftsTrace;
     Tempest::ComputePipeline sunRaysTrace, sunRaysBlurH, sunRaysBlurV;
     Tempest::RenderPipeline  sunRays;

@@ -4,6 +4,7 @@
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/coastmap.h"
 #include "graphics/fallmap.h"
+#include "graphics/meadowmap.h"
 #include "graphics/roofmap.h"
 #include "graphics/windowdata.h"
 #include "physics/dynamicworld.h"
@@ -20,6 +21,7 @@ struct WorldData {
   std::shared_ptr<const CoastMap> coast;
   std::shared_ptr<const RoofMap> roof;
   std::shared_ptr<const FallMap> falls;
+  std::shared_ptr<const MeadowMap> meadow;
   std::shared_ptr<const WindowData> windows;
   size_t cacheBytes = 0;
   };

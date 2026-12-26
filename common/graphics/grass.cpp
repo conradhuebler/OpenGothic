@@ -1,0 +1,437 @@
+#include "grass.h"
+
+#include <Tempest/Device>
+#include <Tempest/Log>
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <limits>
+
+#include "graphics/meadowmap.h"
+#include "graphics/roofmap.h"
+#include "graphics/sceneglobals.h"
+#include "graphics/shaders.h"
+#include "world/world.h"
+#include "gothic.h"
+
+using namespace Tempest;
+
+static constexpr float Tile          = MeadowMap::Tile;
+static constexpr float GrassSpacing  = 30; // cm between two clumps at 100 %
+static constexpr float FlowerSpacing = 55;
+static constexpr int   Species       = 5;  // as in materials/grass.vert
+
+static float smooth(float a, float b, float x) {
+  const float t = std::clamp((x-a)/(b-a), 0.f, 1.f);
+  return t*t*(3.f-2.f*t);
+  }
+
+// Share of the plants still drawn at a horizontal distance, as keepAt of materials/grass.vert
+static float keepAt(float d, float range) {
+  float k = 1.f + (0.35f-1.f)*smooth(1200.f, 3000.f, d);
+  k *= 1.f + (0.4f-1.f)*smooth(3000.f, 7000.f, d);
+  return k*(1.f-smooth(0.8f*range, range, d));
+  }
+
+static uint32_t hashU(int x, int z, uint32_t salt) {
+  uint32_t h = uint32_t(x)*0x8da6b343u + uint32_t(z)*0xd8163841u + salt*0xcb1ab31fu;
+  h ^= h>>13;
+  h *= 0x5bd1e995u;
+  h ^= h>>15;
+  return h;
+  }
+
+static float hashF(int x, int z, uint32_t salt) {
+  return float(hashU(x,z,salt)>>8)/float(1u<<24);
+  }
+
+static float noise(float x, float z, uint32_t salt) {
+  const float ix = std::floor(x), iz = std::floor(z);
+  const float fx = x-ix, fz = z-iz;
+  const float ux = fx*fx*(3.f-2.f*fx), uz = fz*fz*(3.f-2.f*fz);
+  const int   a  = int(ix), b = int(iz);
+  const float p  = hashF(a,b,salt)   + (hashF(a+1,b,salt)  -hashF(a,b,salt))  *ux;
+  const float q  = hashF(a,b+1,salt) + (hashF(a+1,b+1,salt)-hashF(a,b+1,salt))*ux;
+  return p + (q-p)*uz;
+  }
+
+static float nearest(int x, int z, const Vec3& camera) {
+  const float dx = std::max({float(x)*Tile-camera.x, camera.x-float(x+1)*Tile, 0.f});
+  const float dz = std::max({float(z)*Tile-camera.z, camera.z-float(z+1)*Tile, 0.f});
+  return std::sqrt(dx*dx + dz*dz);
+  }
+
+Grass::Grass() = default;
+Grass::~Grass() = default;
+
+void Grass::clear() {
+  map.reset();
+  grounds.clear();
+  tiles  = std::vector<Patch>();
+  clumps = std::vector<Clump>();
+  draws.clear();
+  for(size_t i=0; i<Resources::MaxFramesInFlight; ++i) {
+    dirty[i].clear();
+    if(!gpu[i].isEmpty())
+      Resources::recycle(std::move(gpu[i]));
+    gpu[i] = StorageBuffer();
+    }
+  }
+
+const Grass::Ground& Grass::ground(uint32_t texture) {
+  auto& g = grounds[texture];
+  if(g.loaded)
+    return g;
+  g.loaded = true;
+  Pixmap pm = Resources::loadTexturePixmap(map->textures[texture]);
+  if(pm.isEmpty())
+    return g;
+  if(pm.format()!=TextureFormat::RGBA8)
+    pm = Pixmap(pm, TextureFormat::RGBA8);
+  // the colour of a spot of some hand's breadth, not of single texels
+  g.w = std::min<uint32_t>(pm.w(), 64);
+  g.h = std::min<uint32_t>(pm.h(), 64);
+  g.rgb.resize(size_t(g.w)*g.h*3);
+  const auto* px = reinterpret_cast<const uint8_t*>(pm.data());
+  for(uint32_t y=0; y<g.h; ++y)
+    for(uint32_t x=0; x<g.w; ++x) {
+      const uint32_t x0 = x*pm.w()/g.w, x1 = (x+1)*pm.w()/g.w;
+      const uint32_t y0 = y*pm.h()/g.h, y1 = (y+1)*pm.h()/g.h;
+      uint32_t sum[3] = {}, n = 0;
+      for(uint32_t i=y0; i<y1; ++i)
+        for(uint32_t r=x0; r<x1; ++r, ++n)
+          for(int c=0; c<3; ++c)
+            sum[c] += px[(size_t(i)*pm.w()+r)*4+size_t(c)];
+      for(int c=0; c<3; ++c)
+        g.rgb[(size_t(y)*g.w+x)*3+size_t(c)] = uint8_t(sum[c]/std::max(n,1u));
+      }
+  return g;
+  }
+
+void Grass::plant(const World& world, Patch& tile, std::vector<Clump>& out) {
+  Clump* grass  = out.data();
+  Clump* flower = out.data()+grassCap;
+  tile.grass  = 0;
+  tile.flower = 0;
+  tile.minY   =  std::numeric_limits<float>::max();
+  tile.maxY   = -std::numeric_limits<float>::max();
+
+  const auto* list = map->tile(tile.x, tile.z);
+  if(list==nullptr)
+    return;
+
+  const RoofMap* roof   = world.roofMap();
+  auto*          physic = world.physic();
+
+  // things standing on the ground, one ray per half meter, asked only where something is to grow
+  static constexpr int RayCells = 16;
+  float standing[RayCells*RayCells];
+  std::fill(std::begin(standing), std::end(standing), std::numeric_limits<float>::quiet_NaN());
+  auto blocked = [&](float x, float y, float z) {
+    const int cx = std::clamp(int((x-float(tile.x)*Tile)/Tile*RayCells), 0, RayCells-1);
+    const int cz = std::clamp(int((z-float(tile.z)*Tile)/Tile*RayCells), 0, RayCells-1);
+    float&    h  = standing[cz*RayCells+cx];
+    if(std::isnan(h)) {
+      const auto hit = physic->landRay(Vec3(x, y+130.f, z), 170.f);
+      h = hit.hasCol ? hit.v.y : -std::numeric_limits<float>::max();
+      }
+    return h>y+14.f;
+    };
+
+  struct Spot {
+    float    y   = -std::numeric_limits<float>::max();
+    float    u   = 0, v = 0;
+    uint32_t tri = uint32_t(-1);
+    };
+  std::vector<Spot> spots;
+
+  for(int kind=0; kind<2; ++kind) {
+    const bool     isFlower = kind==1;
+    const int      percent  = isFlower ? flowerPercent : grassPercent;
+    const uint32_t cap      = isFlower ? flowerCap : grassCap;
+    if(percent<=0 || cap==0)
+      continue;
+    const int   n    = int(std::lround(std::sqrt(float(cap))));
+    const float step = Tile/float(n);
+    const uint32_t salt = isFlower ? 100 : 0;
+    const float x0 = float(tile.x)*Tile, z0 = float(tile.z)*Tile;
+    auto place = [&](int i, int j) {
+      const int gx = tile.x*n+i, gz = tile.z*n+j;
+      return Vec2(x0 + (float(i)+0.05f+0.9f*hashF(gx,gz,salt+1))*step,
+                  z0 + (float(j)+0.05f+0.9f*hashF(gx,gz,salt+2))*step);
+      };
+
+    spots.assign(size_t(n)*size_t(n), Spot());
+    for(uint32_t id:*list) {
+      const auto& t = map->triangles[id];
+      const float ax = t.pos[0].x, az = t.pos[0].z;
+      const float bx = t.pos[1].x-ax, bz = t.pos[1].z-az;
+      const float cx = t.pos[2].x-ax, cz = t.pos[2].z-az;
+      const float area = bx*cz - bz*cx;
+      if(std::abs(area)<1e-3f)
+        continue;
+      const int i0 = std::max(0,   int(std::floor((std::min({t.pos[0].x,t.pos[1].x,t.pos[2].x})-x0)/step)));
+      const int i1 = std::min(n-1, int(std::floor((std::max({t.pos[0].x,t.pos[1].x,t.pos[2].x})-x0)/step)));
+      const int j0 = std::max(0,   int(std::floor((std::min({t.pos[0].z,t.pos[1].z,t.pos[2].z})-z0)/step)));
+      const int j1 = std::min(n-1, int(std::floor((std::max({t.pos[0].z,t.pos[1].z,t.pos[2].z})-z0)/step)));
+      for(int j=j0; j<=j1; ++j)
+        for(int i=i0; i<=i1; ++i) {
+          const Vec2  p = place(i,j);
+          const float px = p.x-ax, pz = p.y-az;
+          const float u = (px*cz - pz*cx)/area;
+          const float v = (pz*bx - px*bz)/area;
+          if(u<-1e-4f || v<-1e-4f || u+v>1.0001f)
+            continue;
+          const float y = t.pos[0].y + (t.pos[1].y-t.pos[0].y)*u + (t.pos[2].y-t.pos[0].y)*v;
+          auto& s = spots[size_t(j*n+i)];
+          if(y>s.y)
+            s = Spot{y,u,v,id};
+          }
+      }
+
+    uint32_t count = 0;
+    Clump*   dst   = isFlower ? flower : grass;
+    for(int j=0; j<n; ++j)
+      for(int i=0; i<n; ++i) {
+        const auto& s = spots[size_t(j*n+i)];
+        if(s.tri==uint32_t(-1))
+          continue;
+        const auto& t  = map->triangles[s.tri];
+        const Vec2  at = place(i,j);
+        const int   gx = tile.x*n+i, gz = tile.z*n+j;
+
+        const Vec2  uv = t.uv[0] + (t.uv[1]-t.uv[0])*s.u + (t.uv[2]-t.uv[0])*s.v;
+        const auto& g  = ground(t.texture);
+        if(g.rgb.empty())
+          continue;
+        const uint32_t tx = std::min(uint32_t((uv.x-std::floor(uv.x))*float(g.w)), g.w-1);
+        const uint32_t ty = std::min(uint32_t((uv.y-std::floor(uv.y))*float(g.h)), g.h-1);
+        const uint8_t* c  = &g.rgb[(size_t(ty)*g.w+tx)*3];
+        const float    green = MeadowMap::green(c[0], c[1], c[2], map->isPath(t.texture));
+        if(green<0.05f)
+          continue;
+
+        // thick and thin patches
+        const float lush = smooth(0.25f,0.75f, 0.65f*noise(at.x/900.f, at.y/900.f, 7) + 0.35f*noise(at.x/260.f, at.y/260.f, 8));
+        uint32_t species = 0;
+        if(isFlower) {
+          if(green<0.35f || lush<0.15f)
+            continue;
+          // flowers stand in clumps, few of them alone
+          const float patch = smooth(0.52f,0.72f, noise(at.x/420.f, at.y/420.f, 9));
+          if(hashF(gx,gz,salt+3) > green*(0.75f*patch+0.02f))
+            continue;
+          float best = -1;
+          for(int k=0; k<Species; ++k) {
+            const float v = noise(at.x/1100.f, at.y/1100.f, uint32_t(20+k));
+            if(v>best) {
+              best    = v;
+              species = uint32_t(k);
+              }
+            }
+          if(hashF(gx,gz,salt+4)<0.1f)
+            species = hashU(gx,gz,salt+5)%Species;
+          } else {
+          if(hashF(gx,gz,salt+3) > green*(0.35f+0.65f*lush))
+            continue;
+          }
+
+        // under rock, a roof or a floor of the level, under water, or under something standing there
+        if(map->solidHeight(at.x,at.y)>s.y+150.f)
+          continue;
+        if(roof!=nullptr && !roof->isEmpty() && roof->sampleWater(at.x,at.y)>s.y-5.f)
+          continue;
+        if(blocked(at.x,s.y,at.y))
+          continue;
+
+        Vec3 nrm = Vec3::crossProduct(t.pos[1]-t.pos[0], t.pos[2]-t.pos[0]);
+        nrm = Vec3::normalize(nrm);
+        if(nrm.y<0)
+          nrm = nrm*(-1.f);
+
+        const float r      = hashF(gx,gz,salt+6);
+        float       height = (13.f+19.f*lush)*(0.75f+0.5f*r)*(0.6f+0.4f*green);
+        if(isFlower)
+          height = (16.f+18.f*lush)*(0.85f+0.3f*r);
+
+        Clump cl;
+        cl.x     = at.x;
+        cl.y     = s.y;
+        cl.z     = at.y;
+        cl.color = uint32_t(c[0]) | (uint32_t(c[1])<<8) | (uint32_t(c[2])<<16) |
+                   (uint32_t(std::clamp(height,1.f,255.f))<<24);
+        cl.info  = (hashU(gx,gz,salt+7)&0xFFFFu) | (species<<24);
+        auto snorm = [](float v) { return uint32_t(uint16_t(int16_t(std::lround(std::clamp(v,-1.f,1.f)*32767.f)))); };
+        cl.slope = snorm(nrm.x) | (snorm(nrm.z)<<16);
+        if(count<cap)
+          dst[count++] = cl;
+        tile.minY = std::min(tile.minY, s.y);
+        tile.maxY = std::max(tile.maxY, s.y);
+        }
+
+    // in random order, so drawing the first part of them thins a tile evenly
+    for(uint32_t i=count; i>1; --i)
+      std::swap(dst[i-1], dst[hashU(tile.x, tile.z, salt+1000+i)%i]);
+    for(uint32_t i=0; i<count; ++i)
+      dst[i].info |= (uint32_t(uint64_t(i)*256u/count)<<16);
+    if(isFlower)
+      tile.flower = count; else
+      tile.grass  = count;
+    }
+  }
+
+void Grass::prepare(const World* world, const Vec3& camera, const Frustrum& frustrum, uint8_t fId) {
+  draws.clear();
+  const int   dg   = std::clamp(Gothic::settingsGetI("PATCHES","grassDensity"),  0, 200);
+  const int   df   = std::clamp(Gothic::settingsGetI("PATCHES","flowerDensity"), 0, 200);
+  const float dist = float(std::clamp(Gothic::settingsGetI("PATCHES","grassDistance"), 20, 100))*100.f;
+  auto        next = (world!=nullptr && (dg>0 || df>0)) ? world->meadowMap() : nullptr;
+  if(next==nullptr || next->isEmpty()) {
+    if(map!=nullptr)
+      clear();
+    return;
+    }
+
+  if(next!=map || dg!=grassPercent || df!=flowerPercent || dist!=range) {
+    clear();
+    map           = std::move(next);
+    grassPercent  = dg;
+    flowerPercent = df;
+    range         = dist;
+    grounds.resize(map->textures.size());
+    auto side = [](float spacing, int percent) {
+      return percent<=0 ? 0u : uint32_t(std::ceil(Tile/spacing*std::sqrt(float(percent)*0.01f)));
+      };
+    grassCap  = side(GrassSpacing, dg);
+    grassCap *= grassCap;
+    flowerCap  = side(FlowerSpacing, df);
+    flowerCap *= flowerCap;
+    // every tile nearer than the range plus one tile of slack has a slot
+    const float  r     = (range+Tile*1.75f)/Tile;
+    const size_t slots = size_t(std::ceil(float(M_PI)*r*r))+8;
+    tiles .assign(slots, Patch());
+    clumps.assign(slots*size_t(grassCap+flowerCap), Clump());
+    Log::i("Grass: up to ",slots," tiles of ",grassCap," clumps and ",flowerCap," flowers, ",
+           clumps.size()*sizeof(Clump)/(1024*1024)," MB per buffer");
+    }
+
+  // forget what fell behind
+  for(auto& t:tiles)
+    if(t.used && nearest(t.x,t.z,camera)>range+Tile)
+      t.used = false;
+
+  // plant what is missing, the nearest first
+  struct Missing {
+    float dist;
+    int   x, z;
+    };
+  std::vector<Missing> missing;
+  std::vector<uint64_t> have;
+  auto key = [](int x, int z) { return (uint64_t(uint32_t(x))<<32) | uint32_t(z); };
+  for(auto& t:tiles)
+    if(t.used)
+      have.push_back(key(t.x,t.z));
+  std::sort(have.begin(), have.end());
+  const int cx = int(std::floor(camera.x/Tile)), cz = int(std::floor(camera.z/Tile));
+  const int cr = int(std::ceil(range/Tile))+1;
+  for(int z=cz-cr; z<=cz+cr; ++z)
+    for(int x=cx-cr; x<=cx+cr; ++x) {
+      const float d = nearest(x,z,camera);
+      if(d<range && !std::binary_search(have.begin(), have.end(), key(x,z)))
+        missing.push_back(Missing{d,x,z});
+      }
+  std::sort(missing.begin(), missing.end(), [](const Missing& a, const Missing& b) { return a.dist<b.dist; });
+
+  if(!missing.empty()) {
+    // more time when the land at the feet is bare, as after loading or a jump through the world
+    const double budget = missing.front().dist<Tile ? 12.0 : 1.5; // ms
+    const auto   begin  = std::chrono::steady_clock::now();
+    std::vector<Clump> buf(size_t(grassCap+flowerCap));
+    size_t slot = 0;
+    for(auto& m:missing) {
+      while(slot<tiles.size() && tiles[slot].used)
+        ++slot;
+      if(slot==tiles.size())
+        break;
+      auto& t = tiles[slot];
+      t.x    = m.x;
+      t.z    = m.z;
+      t.used = true;
+      plant(*world, t, buf);
+      std::copy(buf.begin(), buf.end(), clumps.begin()+std::ptrdiff_t(slot*buf.size()));
+      for(auto& d:dirty)
+        d.push_back(uint32_t(slot));
+      if(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()>budget)
+        break;
+      }
+    }
+
+  const size_t cap = size_t(grassCap+flowerCap);
+  auto upload = [&](uint32_t slot) {
+    const auto& t = tiles[slot];
+    const size_t at = size_t(slot)*cap;
+    if(t.grass>0)
+      gpu[fId].update(clumps.data()+at, at*sizeof(Clump), t.grass*sizeof(Clump));
+    if(t.flower>0)
+      gpu[fId].update(clumps.data()+at+grassCap, (at+grassCap)*sizeof(Clump), t.flower*sizeof(Clump));
+    };
+  if(gpu[fId].isEmpty()) {
+    gpu[fId] = Resources::device().ssbo(BufferHeap::Device, Tempest::Uninitialized, clumps.size()*sizeof(Clump));
+    for(size_t i=0; i<tiles.size(); ++i)
+      if(tiles[i].used)
+        upload(uint32_t(i));
+    } else {
+    auto& d = dirty[fId];
+    std::sort(d.begin(), d.end());
+    d.erase(std::unique(d.begin(), d.end()), d.end());
+    for(uint32_t slot:d)
+      if(tiles[slot].used)
+        upload(slot);
+    }
+  dirty[fId].clear();
+
+  for(size_t i=0; i<tiles.size(); ++i) {
+    const auto& t = tiles[i];
+    if(!t.used || t.grass+t.flower==0)
+      continue;
+    const float d = nearest(t.x,t.z,camera);
+    if(d>=range)
+      continue;
+    const Vec3 min = Vec3(float(t.x)*Tile-60.f,   t.minY-20.f, float(t.z)*Tile-60.f);
+    const Vec3 max = Vec3(float(t.x+1)*Tile+60.f, t.maxY+70.f, float(t.z+1)*Tile+60.f);
+    if(frustrum.testBbox(min,max)==Frustrum::T_Invisible)
+      continue;
+    const float share = std::min(1.f, keepAt(d,range)*1.15f);
+    const auto  part  = [share](uint32_t n) { return std::min(n, uint32_t(std::ceil(float(n)*share))); };
+    if(t.grass>0) {
+      const uint32_t blades = d<2200.f ? Blades : (d<5500.f ? 6u : 3u);
+      draws.push_back(Draw{uint32_t(i*cap), part(t.grass), blades*BladeVertices, false, d});
+      }
+    if(t.flower>0) {
+      const uint32_t heads = d<3000.f ? Heads : 1u;
+      draws.push_back(Draw{uint32_t(i*cap+grassCap), part(t.flower), heads*HeadVertices, true, d});
+      }
+    }
+  // near to far: what is hidden is not shaded
+  std::sort(draws.begin(), draws.end(), [](const Draw& a, const Draw& b) { return a.dist<b.dist; });
+  }
+
+void Grass::draw(Encoder<CommandBuffer>& cmd, const SceneGlobals& scene, uint8_t fId) {
+  if(draws.empty())
+    return;
+  auto& shaders = Shaders::inst();
+  struct Push {
+    float    range  = 0;
+    uint32_t flower = 0;
+    } push;
+  push.range = range;
+  cmd.setDebugMarker("Grass");
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, gpu[fId]);
+  cmd.setPipeline(shaders.grass);
+  for(auto& d:draws) {
+    push.flower = d.flower ? 1 : 0;
+    cmd.setPushData(push);
+    cmd.draw(nullptr, 0, d.vertices, d.firstInstance, d.count);
+    }
+  }

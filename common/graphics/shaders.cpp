@@ -340,6 +340,16 @@ void Shaders::compileShaders() noexcept {
   wetReflection    = pso("wet_reflection.frag.sprv");
   wetReflectionSSR = pso("wet_reflection_ssr.frag.sprv");
   }
+  {
+  RenderState state;
+  state.setCullFaceMode (RenderState::CullMode::NoCull);
+  state.setZTestMode    (RenderState::ZTestMode::Less);
+  auto sh = shaderSource(motionVectors ? "grass_mv.vert.sprv" : "grass.vert.sprv");
+  auto vs = device.shader(sh.data,sh.len);
+  sh      = shaderSource(motionVectors ? "grass_mv.frag.sprv" : "grass.frag.sprv");
+  auto fs = device.shader(sh.data,sh.len);
+  grass   = device.pipeline(Triangles,state,vs,fs);
+  }
   zoneFog            = fogShader ("zone_fog");
   lowFog             = postEffect("low_fog",       RenderState::ZTestMode::Always);
   lowFogApply        = fogShader ("low_fog_apply");

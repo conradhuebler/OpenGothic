@@ -114,6 +114,8 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           # percent of what the weather and the swell of the day add to the waves of the sea, 0 for none
           "seaStrength": 100,
           "hazeStrength": 100, "sunRays": 100, "sunRayStep": 2, "fogStrength": 100, "fleeceClouds": 0, "cloudSoft": 50, "lowClouds": 100, "groundFog": 100, "drawDistance": 300, "dayLength": 14, "duskLength": 200, "moonLight": 100, "weatherPace": 50, "windStrength": 100,
+          # percent of generated grass and flowers on the meadows (0: none), and how far they are seen, meters
+          "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
           "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkCaves": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
@@ -136,7 +138,8 @@ GROUPS = {
                            "rimSlopes"],
     "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
-    "Wind und Nässe": ["windAllTrees", "grassBend", "wetness", "hailLayer", "footprints", "weatherSteps"],
+    "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassBend", "windAllTrees"],
+    "Wind und Nässe": ["wetness", "hailLayer", "footprints", "weatherSteps"],
     "Wetter": ["weather"],
 }
 
@@ -565,6 +568,9 @@ def window(cfg):
         show_preset()
 
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
+             "grassDensity": ("Gras auf den Wiesen (0: aus):", 0, 200, 25, " %"),
+             "flowerDensity": ("Blumen auf den Wiesen (0: aus):", 0, 200, 25, " %"),
+             "grassDistance": ("Sichtweite von Gras und Blumen:", 20, 100, 10, " m"),
              "seaStrength": ("Seegang durch Wetter und Dünung:", 0, 300, 1, " %"),
              "interfaceSize": ("Oberflächengröße:", 70, 250, 10, " %"),
              "inventoryScale": ("Inventargröße:", 70, 200, 10, " %"),

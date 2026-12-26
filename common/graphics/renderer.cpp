@@ -1033,6 +1033,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   wview.visibilityPass(cmd, 1);
   if(isLandWet() || footprints.onSnow())
     footprints.prepare(fId);
+  grass.prepare(Gothic::inst().world(), camera.originLwc(), frustrum[SceneGlobals::V_Main], fId);
   drawGBuffer(cmd, fId, wview);
   drawWetSurface(cmd, wview);
 
@@ -2742,6 +2743,7 @@ void Renderer::drawGBuffer(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView& 
                        {zbuffer, Tempest::Preserve, Tempest::Preserve});
     }
   view.drawGBuffer(cmd,fId);
+  grass.draw(cmd, view.sceneGlobals(), fId);
   }
 
 void Renderer::drawGWater(Encoder<CommandBuffer>& cmd, WorldView& view) {
