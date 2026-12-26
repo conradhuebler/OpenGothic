@@ -1,4 +1,5 @@
 #include "documentmenu.h"
+#include "generatedmap.h"
 #include "safearea.h"
 
 #include "world/objects/interactive.h"
@@ -7,6 +8,8 @@
 #include "utils/gthfont.h"
 #include "utils/keycodec.h"
 #include "gothic.h"
+
+#include <algorithm>
 
 using namespace Tempest;
 
@@ -31,8 +34,12 @@ bool DocumentMenu::PageMask::isOpaque(int x, int y) const {
 void DocumentMenu::show(const DocumentMenu::Show &doc) {
   document = doc;
   pageMasks.clear();
+  // as large as the screen can show it
+  map = GeneratedMap::make(document, uint32_t(std::clamp(std::max(w(),h()), 1024, 2048)));
   pageMasks.reserve(document.pages.size());
   for(auto& i:document.pages) {
+    if(map!=nullptr)
+      break;
     PageMask mask;
     auto pm = Resources::loadTexturePixmap((i.flg&F_Backgr) ? i.img : document.img);
     if(!pm.isEmpty() && pm.w()>0 && pm.h()>0 && pm.format()==TextureFormat::RGBA8) {
@@ -57,6 +64,7 @@ void DocumentMenu::close() {
   if(!active)
     return;
   active=false;
+  map.reset();
   pageMasks.clear();
   scriptKey(KeyCodec::keyToScanCode(Event::K_ESCAPE)); // the script forgets its book
 
@@ -107,9 +115,20 @@ void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
   y = SafeArea::center(h(),int(mh),margins().top,margins().bottom);
   }
 
+Rect DocumentMenu::mapRect() const {
+  const int   aw = std::max(w()-margins().xMargin(), 1);
+  const int   ah = std::max(h()-margins().yMargin(), 1);
+  const float k  = std::min(float(aw)*0.94f/float(map->w()), float(ah)*0.94f/float(map->h()));
+  const int   mw = int(k*float(map->w())), mh = int(k*float(map->h()));
+  return Rect(SafeArea::center(w(),mw,margins().left,margins().right),
+              SafeArea::center(h(),mh,margins().top,margins().bottom), mw, mh);
+  }
+
 bool DocumentMenu::hasPageAt(Point pos) const {
   if(!active)
     return false;
+  if(map!=nullptr)
+    return mapRect().contains(pos);
 
   float scale = 0, k = 0;
   int   x = 0, y = 0;
@@ -145,6 +164,20 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
   auto  pl = Gothic::inst().player();
 
   Painter p(e);
+  if(map!=nullptr) {
+    const Rect r = mapRect();
+    p.setBrush(*map);
+    p.drawRect(r.x,r.y,r.w,r.h, 0,0,map->w(),map->h());
+    if(pl!=nullptr) {
+      auto  pos = pl->position();
+      float wx  = (pos.x-float(document.wbounds.x))/float(document.wbounds.w);
+      float wy  = (pos.z-float(document.wbounds.y))/float(document.wbounds.h);
+      // a hero outside the town is not on the map of it
+      if(wx>=0.f && wx<=1.f && wy>=0.f && wy<=1.f)
+        paintCursor(p, wx, wy, r);
+      }
+    return;
+    }
   for(auto& i:document.pages) {
     const GthFont* fnt = nullptr;
     if(i.flg&F_Font)
@@ -182,23 +215,29 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
       textY = print(t.text,t.margins);
     print(i.text,(i.flg&F_Margin) ? i.margins : document.margins);
 
-    if(document.showPlayer && cursor!=nullptr && pl!=nullptr) {
+    if(document.showPlayer && pl!=nullptr) {
       auto  pos = pl->position();
       float wx  = (pos.x-float(document.wbounds.x))/float(document.wbounds.w);
       float wy  = (pos.z-float(document.wbounds.y))/float(document.wbounds.h);
-
-      p.setBrush(*cursor);
-      int cx = x+int(wx*float(w));
-      int cy = y+int(wy*float(h));
-
-      p.pushState();
-      p.translate(cx,cy);
-      p.rotate(-pl->rotation()-90);
-      const float zoom = Gothic::interfaceZoom(this);
-      const int   cw   = int(float(cursor->w())*zoom), ch = int(float(cursor->h())*zoom);
-      p.drawRect(-cw/2,-ch/2,cw,ch, 0,0,cursor->w(),cursor->h());
-      p.popState();
+      paintCursor(p, wx, wy, Rect(x,y,w,h));
       }
     x+=w;
     }
+  }
+
+void DocumentMenu::paintCursor(Painter& p, float wx, float wy, const Rect& page) {
+  auto pl = Gothic::inst().player();
+  if(cursor==nullptr || pl==nullptr)
+    return;
+  p.setBrush(*cursor);
+  int cx = page.x+int(wx*float(page.w));
+  int cy = page.y+int(wy*float(page.h));
+
+  p.pushState();
+  p.translate(cx,cy);
+  p.rotate(-pl->rotation()-90);
+  const float zoom = Gothic::interfaceZoom(this);
+  const int   cw   = int(float(cursor->w())*zoom), ch = int(float(cursor->h())*zoom);
+  p.drawRect(-cw/2,-ch/2,cw,ch, 0,0,cursor->w(),cursor->h());
+  p.popState();
   }

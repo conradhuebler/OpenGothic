@@ -51,6 +51,7 @@ PATCHES = {
     "moonPhases": "Mond nimmt zu und ab",
     "noFriendlyFire": "Kein Schaden an Freunden und Begleitern durch den Helden (außer sie greifen an)",
     "pickLockHelper": "Schlossknacken: bisher passende Drehungen anzeigen",
+    "generatedMap": "Karten: Welt- und Stadtkarte aus der Welt selbst zeichnen, auf Pergament (aus: die Bilder des Spiels)",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
@@ -91,7 +92,7 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
+OPTIONAL = {"generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
             "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes"}
@@ -127,7 +128,7 @@ GROUPS = {
     "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
-    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "pathShortcuts", "skipUnseenWalk"],
+    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "generatedMap", "pathShortcuts", "skipUnseenWalk"],
     "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
                              "moveLean", "lookAtPeople"],
     "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "splash"],

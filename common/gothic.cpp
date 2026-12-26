@@ -9,6 +9,7 @@
 #include <Tempest/TextCodec>
 
 #include <cstring>
+#include <algorithm>
 #include <cctype>
 #include <cassert>
 #include <cmath>
@@ -364,6 +365,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "realFire",        0);
   // Glow and coloured light of glass windows, in percent; 0 leaves them as the level has them
   defaults->set("PATCHES", "stainedGlass",    100);
+  // 1: the maps of the level and of its town are drawn from the level as ink on parchment
+  defaults->set("PATCHES", "generatedMap",    0);
   // Windows painted on walls and window frames behave as windows: a room or the sky behind, reflections, light at night
   defaults->set("PATCHES", "realWindows",     0);
   defaults->set("PATCHES", "realRooms",       1);
@@ -1875,7 +1878,10 @@ void Gothic::doc_setlevel(int handle, std::string_view level) {
     i = char(std::tolower(i));
 
   if(auto w = world()) {
-    doc->showPlayer = (w->name()==str);
+    // the world keeps the case it was started with, as "Velaya.zen" of the ini of a mod
+    const auto name = w->name();
+    doc->showPlayer = std::equal(name.begin(), name.end(), str.begin(), str.end(),
+                                 [](char a, char b){ return std::tolower(uint8_t(a))==std::tolower(uint8_t(b)); });
     }
   }
 

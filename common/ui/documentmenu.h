@@ -4,6 +4,7 @@
 #include <Tempest/Texture2d>
 #include <Tempest/Timer>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -67,8 +68,12 @@ class DocumentMenu : public Tempest::Widget {
       };
 
     void                      computeLayout(float& scale, float& k, int& x, int& y) const;
+    Tempest::Rect             mapRect() const;
+    void                      paintCursor(Tempest::Painter& p, float wx, float wy, const Tempest::Rect& page);
 
     DocumentMenu::Show        document;
+    // in place of the picture of a map item, see GeneratedMap
+    std::shared_ptr<const Tempest::Texture2d> map;
     std::vector<PageMask>     pageMasks;
     const KeyCodec&           keycodec;
     const Tempest::Texture2d* cursor = nullptr;
