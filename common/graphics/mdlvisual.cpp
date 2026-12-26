@@ -378,6 +378,20 @@ void MdlVisual::startEffect(World& owner, Effect&& vfx, int32_t slot, bool noSlo
   vfx.setMesh(&view);
   vfx.setBullet(nullptr,owner);
 
+  // Screen effects of life -1 stay until Wld_StopEffect. A script may start them again (Velaya does after each dialog):
+  // then the new one takes the place of the old one
+  if(noSlot && vfx.isEndless()) {
+    timeUntil = uint64_t(-1);
+    for(auto& i:effects)
+      if(i.noSlot && vfx.handle()!=nullptr && i.view.is(*vfx.handle())) {
+        i.timeUntil = timeUntil;
+        i.view      = std::move(vfx);
+        i.view.bindAttaches(*skInst,*skeleton);
+        syncAttaches();
+        return;
+        }
+    }
+
   for(auto& i:effects) {
     if(i.id==slot && !i.noSlot) {
       i.timeUntil = timeUntil;
@@ -411,13 +425,22 @@ void MdlVisual::stopEffect(const VisualFx& vfx) {
 
 void MdlVisual::stopEffect(int32_t slot) {
   for(size_t i=0;i<effects.size();++i) {
-    if(effects[i].id==slot) {
+    // the slot numbers belong to the particles of animations; effects of scripts and spells have none
+    if(effects[i].id==slot && !effects[i].noSlot) {
       effects[i] = std::move(effects.back());
       effects.pop_back();
       syncAttaches();
       return;
       }
     }
+  }
+
+std::vector<std::string> MdlVisual::endlessEffects() const {
+  std::vector<std::string> ret;
+  for(auto& i:effects)
+    if(i.noSlot && i.view.isEndless() && i.view.handle()!=nullptr)
+      ret.push_back(i.view.handle()->scriptName);
+  return ret;
   }
 
 bool MdlVisual::isSpellActive(int32_t spell, uint64_t now) const {

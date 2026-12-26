@@ -697,6 +697,8 @@ class Npc final {
     WalkBit                        wlkMode                 =WalkBit::WM_Run;
     std::optional<bool>            walkOverride;
     bool                           walkStopChasmEnabled     =true;
+    // endless effects of a loaded game, started at the first tick: the world's screen effects are loaded after the characters
+    std::vector<std::string>       restoreEffects;
     int32_t                        compatDiveLimit          =-1;
     int32_t                        compatDiveRemaining      =0;
 

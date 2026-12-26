@@ -287,6 +287,14 @@ void Npc::save(Serialize &fout, size_t id, std::string_view directory) {
     fout.write(uint8_t(1));
     visual.pose().saveModelClock(fout);
     }
+  auto endless = visual.endlessEffects();
+  endless.insert(endless.end(),restoreEffects.begin(),restoreEffects.end());
+  if(!endless.empty()) {
+    fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-endless-effects");
+    fout.write(uint8_t(1),uint32_t(endless.size()));
+    for(auto& i:endless)
+      fout.write(i);
+    }
   if(!randomAni.empty()) {
     fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-random-ani");
     fout.write(uint8_t(1),uint32_t(randomAni.size()));
@@ -390,6 +398,21 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
     fin.read(version);
     if(version==1)
       fin.read(compatDiveLimit,compatDiveRemaining);
+    }
+
+  restoreEffects.clear();
+  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/compat-endless-effects")) {
+    uint8_t  version = 0;
+    uint32_t count   = 0;
+    fin.read(version);
+    if(version==1) {
+      fin.read(count);
+      for(uint32_t i=0; i<count && i<64; ++i) {
+        std::string name;
+        fin.read(name);
+        restoreEffects.push_back(std::move(name));
+        }
+      }
     }
 
   randomAni.clear();
@@ -3132,6 +3155,12 @@ void Npc::tickFoodInHand(uint64_t dt) {
   }
 
 void Npc::tick(uint64_t dt) {
+  if(!restoreEffects.empty()) {
+    for(auto& i:restoreEffects)
+      if(auto* vfx = Gothic::inst().loadVisualFx(i))
+        startEffect(*this,*vfx);
+    restoreEffects.clear();
+    }
   tickFoodInHand(dt);
   visual.pose().setTimeScale(modelTimeScale(),owner.tickCount());
   static bool dbg = false;
@@ -4190,6 +4219,7 @@ void Npc::startEffect(Npc& to, const VisualFx& vfx) {
   }
 
 void Npc::stopEffect(const VisualFx& vfx) {
+  std::erase(restoreEffects,vfx.scriptName);
   visual.stopEffect(vfx);
   }
 

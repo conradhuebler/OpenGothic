@@ -144,3 +144,26 @@ Am 26.12. vom Nutzer im Spiel gesehen: die Geister kämpfen („klappt“).
 
 `USEITPO_CONST_MANA` verlangt einen Raum ohne Besitzer, meldet aber „draußen trinken“. Ausnahme: Für diese Funktion zählt
 der freie Himmel als niemandes Raum (vom Nutzer: im Original ging es draußen). **Nicht getestet.**
+
+## Wirkung von Sumpfkraut und Constantinos zweitem Trank 🤖
+
+Gemeldet am 26.12.2026: Die Effekte vom Sumpfkraut und vom Trank zeigen sich nicht. **Nicht von einem Menschen
+getestet, auch nicht in einem Testlauf.** Alle Änderungen gelten für alle Spiele und Mods.
+
+- **Trank, Ursache:** `SEKTI_PLAYER_SLOW` (Heldin auf 75 %) und `SEKTI_MORPH` (Bild verzerrt) haben die Dauer -1, sie
+  sollen bis `Wld_StopEffect` laufen. Die Engine löschte solche Effekte an einer Figur im nächsten Bild. Jetzt bleiben
+  Bildschirm- und Zeiteffekte dieser Art, werden mit der Figur gespeichert und bei erneutem Start (das Skript tut das
+  nach jedem Gespräch) ersetzt statt gestapelt. Damit erscheint auch `DEMENTOR_FX` (Verdunkelung mit Stimme), das aus
+  demselben Grund fehlte. Beben (`FX_EarthQuake`, ebenfalls -1) sind ausgenommen, weil kein Skript sie beendet; sie
+  zeigen sich an Figuren weiterhin nicht.
+- **Sichtfeld:** `morph.fov` nennt ein Sichtfeld (Sumpfkraut 120×90°, Trank 80×50°, normal 90×67,5°) und ein Tempo.
+  Beides wurde eingelesen und nicht benutzt. Jetzt gilt es. Der Bezug auf 90×67,5° ist eine Annahme über das Original.
+- **Sumpfkraut:** Verlangsamung auf die halbe Geschwindigkeit für 30 s Spielzeit. Im Code war dafür kein Fehler zu
+  finden; neu ist nur das weite Sichtfeld. Außerdem konnte das Partikel-Ende einer Animation den ersten Skript-Effekt
+  der Figur mit abräumen; das ist ausgeschlossen (bei der Rauch-Animation selbst trat es den Daten nach nicht auf).
+- **Kommentare der Heldin zum Trank:** Der erste kommt nach etwa 5 s, der zweite („das ist nicht normal“, danach die
+  Gesprächszeile bei Constantino) erst nach etwa 100 s Spielzeit ohne Gespräch. Das zählt das Skript selbst, der
+  Zähler steht im Spielstand. Im letzten Protokoll mit dem ersten Kommentar endete die Sitzung nach weniger als einer
+  Minute; ein Engine-Fehler war dafür nicht zu finden.
+- **Unterschiede zum Original:** Nach dem Laden kehren nur unbegrenzte Effekte zurück, ein laufendes Sumpfkraut nur als
+  Verlangsamung ohne Sichtfeld. `Wld_StopEffect` beendet weiterhin alle Bildschirmeffekte derselben Art.
