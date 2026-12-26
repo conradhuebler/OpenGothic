@@ -62,3 +62,5 @@ Laden oder Umstellen dauert ein Bild einmalig 12-26 ms länger.
   100 m) und Ortssprüngen; keine neuen Xid-Meldungen, keine Abstürze.
 - **Nicht geprüft:** von Menschen; bewegte Bildfolgen (Flimmern, Aufploppen beim Laufen); die Bewegung im Sturm;
   Graupel; TAA, FSR, DLSS; andere Welten und Mods; Innenräume und Höhleneingänge.
+
+Gras am 26.12. vom Nutzer im Spiel gesehen: „dafür sieht das Gras gut aus“.
