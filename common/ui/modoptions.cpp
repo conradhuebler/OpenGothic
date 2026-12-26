@@ -156,7 +156,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
       {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
       {"campfiresRest",   P, Kind::Switch, "Camp fires rest by day", "Camp fires without a kettle or spit only glow and smoke until sunset."},
-      {"lampsAtNight",    P, Kind::Switch, "Lanterns at night", "Lamps and lanterns out of doors are lit from sunset to sunrise, like the torches."},
+      {"lampsAtNight",    P, Kind::Switch, "Lanterns at night", "Lamps, lanterns and torches out of doors are lit from sunset to sunrise."},
       {"lampReach",      P, Kind::Range,  "Reach of candles and lamps", "How far candles, oil lamps and lanterns light; farther costs some speed.", steps(50,200,10), " %"},
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
