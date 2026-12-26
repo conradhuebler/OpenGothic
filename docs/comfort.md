@@ -454,3 +454,6 @@ Tag, wer bewohnt. Und beim Handeln folgt die Seite des Händlers wieder dem gew�
 
 Feste Fackeln, Feuer, Lampen und Kerzen mit sichtbarer Flamme haben keinen Linsenschein mehr (weiße Kugeln vor Sagittas
 Höhle, vom Nutzer gesehen). Lichter ohne Flamme behalten ihn. **Nicht getestet.**
+
+Nachtrag: Um Fackeln blieb ein farbiger Hof. Jetzt bekommt kein warmes Licht und kein einzeln gesetzter Linsenschein
+(außer denen der Tempel) mehr einen Schein; kalte Kristall- und Magielichter behalten ihn. **Nicht getestet.**
