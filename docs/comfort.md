@@ -606,16 +606,17 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwäh
 
 ## Hechtsprung ins Wasser (`headerDive`, an) 🤖
 
-Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik. Die Flugbahn bleibt
-wie sie ist: in der Luft wechselt nur die Haltung auf den Sprung des Akrobatik-Sets und kippt kopfvor. Im Wasser gleitet
-er 1,4 s unter der Oberfläche voran (in der Zeit ohne Steuerung) und taucht wieder auf; weiter tauchen wie sonst mit C.
-Ausgelöst wird nur, wenn die berechnete Bahn frei ist, das Wasser mindestens etwa 2 m tief ist und davor tief bleibt. Die
-Haltung wechselt erst, wenn die Absprung-Animation vorbei ist; bei sehr niedrigem Ufer bleibt es deshalb beim normalen
-Sprung. Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem Testprogramm mit der Welt von Velaya geprüft, das
-Aussehen **nicht, und nichts von einem Menschen getestet**.
+Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik, in einer Bewegung ab
+dem Absprung: er kippt nach vorn und streckt sich mit den Armen voraus (Absprung-Clip des Akrobatik-Sets), bleibt so,
+kippt beim Fallen weiter und taucht so ein. Weite und Höhe bleiben die des normalen Sprungs: für die Bewegung wird dessen
+Clip gelesen, gezeigt wird der andere. Im Wasser gleitet er 1,4 s (ohne Steuerung), beginnt dabei zu schwimmen und kommt
+wieder hoch; weiter tauchen wie sonst mit C. Ausgelöst wird nur, wenn die berechnete Bahn frei ist, das Wasser mindestens
+etwa 2 m tief ist und davor tief bleibt. Gothic 2; Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem
+Testprogramm mit der Welt von Velaya geprüft, das Aussehen **nicht, und nichts von einem Menschen getestet**.
 
 
 Die Grenze für beides ist jetzt 50 m wie `SPAWN_REMOVERANGE` in Gothics `SystemPack.ini` (vorher 60 m).
+
 ## Gezeichnete Karten (`generatedMap`, aus) 🤖
 
 *Mod-Optionen → Komfort → Maps → Drawn* oder `[PATCHES] generatedMap=1`. Beim Öffnen einer Welt- oder Stadtkarte zeigt
