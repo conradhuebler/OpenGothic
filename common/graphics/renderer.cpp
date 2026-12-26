@@ -1145,6 +1145,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
     cmd.setDebugMarker("Rain");
     cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
     cmd.setBinding(1, zbuffer, Sampler::nearest());
+    cmd.setBinding(2, wview.sceneGlobals().roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
     cmd.setPipeline(shaders.rain);
     cmd.draw(nullptr, 0, 3);
     }

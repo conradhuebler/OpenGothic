@@ -167,6 +167,7 @@ const uint BK_FADE_MULTIPLY = 0x20;
 const uint BK_NORMAL_MAP = 0x40;
 const uint BK_NORMAL_GL = 0x80;
 const uint BK_SNOW = 0x100;
+const uint BK_BODY = 0x200;
 
 struct Bucket {
   vec4  bbox[2];

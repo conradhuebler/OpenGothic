@@ -171,6 +171,7 @@ class MdlVisual final {
     void rebindAttaches(Attach<View>& mesh, const Skeleton& to);
     void rebindAttaches(const Skeleton& to);
 
+    bool                           ofCharacter = false;
     Tempest::Matrix4x4             pos;
     MeshObjects::Mesh              view;
 

@@ -11,11 +11,13 @@ layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
   };
 layout(binding = 1) uniform sampler2D depth;
+layout(binding = 2) uniform sampler2D roofMap;
 
 layout(location = 0) out vec4 outColor;
 
 #define CLOUD_SHADOW_MAP
 #include "cloud_deck.glsl"
+#include "lighting/wetness.glsl"
 
 // Rain as streaks on cylinders around the camera, near ones wide and few, far ones thin and many. The idea of drawing
 // rain on a shape that travels with the camera is from Wang & Wade, "Rendering Falling Rain and Snow", SIGGRAPH 2004
@@ -51,6 +53,12 @@ float showerPath(vec3 view, float far) {
   const float t0 = max((-b - sqrt(disc))/a, 0.0);
   const float t1 = min((-b + sqrt(disc))/a, far);
   return max(t1-t0, 0.0);
+  }
+
+// Nothing falls under a roof or under rock: 1 for a place in the open air. p: cm, in the world
+float airOpen(vec3 p) {
+  float roof = 0.0;
+  return openSky(p.xz, p.y, 0.0, roof);
   }
 
 // The rainbow: sunlight turned back by the drops, at a fixed angle from the point opposite the sun. Primary bow at
@@ -97,6 +105,11 @@ void main() {
   const float flat_ = length(dir.xz);
   const float angle = atan(dir.z, dir.x);
 
+  // Each drop and grain is asked at its own place, so that it rains past the mouth of a cave or a door while
+  // nothing falls on this side of it
+  const vec3  from = scene.camPos + near;
+  const vec3  to   = pos-near;
+
   float streaks = 0.0;
   float pellets = 0.0;
   for(int i=0; i<Layers; ++i) {
@@ -106,6 +119,9 @@ void main() {
       continue;
     const float t      = radius/flat_;
     const float height = scene.camPos.y + near.y + dir.y*t;
+    // the place of this cylinder on the view ray, in the world
+    const vec3  place  = from + to*(t/dist);
+    float       open   = -1.0; // asked only where something is to be drawn
 
     const float count  = floor(2.0*M_PI*radius/Column);
     // The wind slants the rain
@@ -121,7 +137,11 @@ void main() {
       const float vp   = (height + time*speed*1.7)/cell + hash(vec2(column, float(i)*7.0 + 5.0))*13.0;
       if(hash(vec2(column + float(i)*57.0, floor(vp)))<hail*0.11) {
         const vec2 at = vec2((fract(u)-0.5)*Column, (fract(vp)-0.5)*cell);
-        pellets = max(pellets, 1.0 - smoothstep(0.5, 1.1, length(at)));
+        const float grain = 1.0 - smoothstep(0.5, 1.1, length(at));
+        if(grain>0.0) {
+          open    = airOpen(place);
+          pellets = max(pellets, grain*open);
+          }
         }
       }
     if(hash(vec2(column + float(i)*131.0, row))>rain*0.7)
@@ -132,11 +152,21 @@ void main() {
     const float along  = fract(v)/len;
     const float across = abs(fract(u)-0.5)*2.0;
     const float line   = (1.0 - smoothstep(0.05, 0.16, across)) * (along<1.0 ? sin(along*M_PI) : 0.0);
-    streaks += line * mix(0.30, 0.14, float(i)/float(Layers-1));
+    if(line<=0.0)
+      continue;
+    if(open<0.0)
+      open = airOpen(place);
+    streaks += line * open * mix(0.30, 0.14, float(i)/float(Layers-1));
     }
 
-  // Rain in the distance is a grey veil
-  float veil = rain*0.35*(1.0 - exp(-dist/12000.0));
+  // Rain in the distance is a grey veil, as far as the way there leads through the open air
+  const vec3  look = normalize(to);
+  const float span = min(z>=1.0 ? 6000.0 : length(to), 6000.0);
+  const float Far[4] = { 0.08, 0.25, 0.55, 0.92 };
+  float airy = 0.0;
+  for(int i=0; i<4; ++i)
+    airy += 0.25*airOpen(from + look*(span*Far[i]));
+  float veil = rain*0.35*(1.0 - exp(-dist/12000.0))*airy;
 
   // m to what is behind the drops; nothing behind the sky
   const vec3  view  = normalize(pos-near);
@@ -145,7 +175,7 @@ void main() {
   const float path  = showerPath(view, reach);
   if(path>0.0) {
     const float streak = 0.7 + 0.6*cloudNoise(vec2(atan(view.z, view.x)*(128.0/M_PI), view.y*3.0 + time*0.3));
-    veil = max(veil, 0.55*scene.showerFall.x*streak*(1.0 - exp(-path/1800.0))*smoothstep(-0.02, 0.05, view.y));
+    veil = max(veil, airy*0.55*scene.showerFall.x*streak*(1.0 - exp(-path/1800.0))*smoothstep(-0.02, 0.05, view.y));
     }
 
   const float alpha = clamp(streaks + veil, 0.0, 0.9);
@@ -162,8 +192,8 @@ void main() {
   if(up<=0.0)
     return;
   const float afar  = scene.showerFall.z*clamp((reach-300.0)/1200.0, 0.0, 1.0);
-  const float drops = max(max(rain*min(reach, 1500.0)/700.0, 1.5*afar),
-                          scene.showerFall.x*min(path, 1500.0)/1400.0);
+  const float drops = airy*max(max(rain*min(reach, 1500.0)/700.0, 1.5*afar),
+                               scene.showerFall.x*min(path, 1500.0)/1400.0);
   if(drops<=0.0)
     return;
   const float off   = degrees(acos(clamp(-dot(view, scene.sunDir), -1.0, 1.0)));

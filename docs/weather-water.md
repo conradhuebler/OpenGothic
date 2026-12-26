@@ -639,8 +639,10 @@ getestet.**
 Am Rand überdachter Flächen lag die Schicht mit scharfer Kante. Jetzt wird die Dachkarte im Umkreis von gut einem Meter
 befragt (mit verrauschten Orten), und zum Dach hin löst sich die Schicht in Flecken auf. **Nicht getestet.**
 
-Figuren und was sie tragen (Bogen, Waffen, angehängte Teile) nehmen keinen Graupel mehr an: ausgenommen ist alles über
-ihren Füßen im Umkreis von 80 cm, für die 12 nächsten Figuren und nur mit `grassBend`. **Nicht getestet.**
+Figuren und was sie tragen (Bogen, Waffen, angehängte Teile) nehmen keinen Graupel an: angehängte Meshes bekommen
+eigene Zeichengruppen mit derselben Körper-Marke wie die Figur selbst (`Material::carried`, `BK_BODY`). Die frühere
+Aussparung im Umkreis von 80 cm um jede Figur ist entfernt; sie schnitt am Hang oder an Stufen einen Halbkreis ohne
+Graupel in den Boden. **Nicht von einem Menschen getestet.**
 
 Funken und Glut treiben nur noch mit einem Viertel dessen, was der Wind den Flammen gibt. **Nicht getestet.**
 
@@ -730,3 +732,13 @@ zum Morgengrauen; Eulen und anderes bleiben. **Nicht getestet.**
 
 `seaStrength` reicht jetzt bis 300 %, und 100 % sind so hoch wie früher 200 % (oben genannte Werte dieses Schlüssels
 sind nach der alten Skala). **Nicht getestet.**
+
+### Kein Niederschlag unter Dach und Fels
+
+Regenstreifen, Graupelkörner, Regenschleier und Regenbogen (`shader/sky/rain.frag`) fragten die Dachkarte nicht. In
+Höhlen ohne eigenen Raum im Level und in Gebäuden ohne Raum (Leuchtturm in Velaya) regnete und graupelte es deshalb.
+Jetzt wird jeder Tropfen und jedes Korn an seinem eigenen Ort befragt: hinter einem Höhlenmund oder einer Tür fällt es
+weiter, diesseits nicht. Nasse und weiße Flächen und Dampf fragten die Karte schon vorher. Grenzen: Die Karte kennt nur
+das Weltmesh (keine VOBs) und eine Höhe je Meter; unter Baumkronen aus dem Weltmesh fällt nun auch nichts, so wie der
+Boden dort schon trocken bleibt. Das Regengeräusch richtet sich weiter allein nach den Räumen des Levels.
+**Nicht von einem Menschen getestet, auch kein Testlauf im Spiel.**

@@ -296,6 +296,8 @@ bool DrawBuckets::commit(Encoder<CommandBuffer>& cmd, uint8_t fId) {
       bx.flags |= BK_NORMAL_MAP | (i.normal.openGl ? BK_NORMAL_GL : 0u);
     if(i.mat.snow)
       bx.flags |= BK_SNOW;
+    if(i.mat.carried)
+      bx.flags |= BK_BODY;
     bucket.push_back(bx);
     }
 

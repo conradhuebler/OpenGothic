@@ -94,14 +94,6 @@ Tread treadAt(vec3 pos, vec3 normal, float px, uint marks) {
 float hailLayerAt(vec3 pos, vec3 normal, float px, uint marks) {
   if(scene.hail<=0.0 || (marks & SurfaceBody)!=0u)
     return 0.0;
-  // What a character carries is drawn like a thing of the world, and the patches, which stay with the world, ran over
-  // it as he walked. Nothing above the feet of one takes grains (the places of GrassBend, w is 1 for the living)
-  for(int i=0; i<scene.grassBendCount.x; ++i) {
-    const vec4 who = scene.grassBend[i];
-    const vec3 d   = pos - who.xyz;
-    if(who.w>=1.0 && d.y>12.0 && d.y<230.0 && dot(d.xz,d.xz)<80.0*80.0)
-      return 0.0;
-    }
   const bool  plant = (marks & SurfaceCutout)!=0u;
   // the leaves of a plant catch grains however its cards stand
   const float slope = plant ? mix(0.2, 0.8, smoothstep(0.0, 0.7, abs(normal.y))) : smoothstep(0.45, 0.8, normal.y);

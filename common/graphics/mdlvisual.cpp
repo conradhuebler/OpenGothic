@@ -125,6 +125,7 @@ void MdlVisual::setArmor(Npc& npc, MeshObjects::Mesh&& armor) {
   }
 
 void MdlVisual::implSetBody(Npc* npc, WorldView& world, MeshObjects::Mesh&& body, const int32_t version) {
+  ofCharacter = ofCharacter || npc!=nullptr;
   attach.clear();
   if(auto p = body.protoMesh()) {
     for(auto& att:p->attach) {
@@ -1057,6 +1058,11 @@ void MdlVisual::syncAttaches(Attach<View>& att) {
   if(att.boneId<pose.boneCount())
     p = shown!=nullptr ? shown[att.boneId] : pose.bone(att.boneId);
   att.view.setObjMatrix(p);
+  // whatever hangs on a character stays free of graupel; a cheap look once it is marked
+  if constexpr(std::is_same_v<View,MeshObjects::Mesh>) {
+    if(ofCharacter)
+      att.view.setCarried();
+    }
   }
 
 const Animation::Sequence* MdlVisual::startAnimItem(Npc &npc, std::string_view scheme, int state) {

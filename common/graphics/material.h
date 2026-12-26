@@ -36,6 +36,7 @@ class Material final {
     float                     envMapping       = 0;
     bool                      cameraObstruction = false;
     bool                      snow             = false; // by the material group: footprints are left in it
+    bool                      carried          = false; // worn or held by a character: no graupel on it
 
     bool operator == (const Material& other) const;
 

@@ -76,6 +76,12 @@ void VisualObjects::Item::setAsGhost(bool g) {
     }
   }
 
+void VisualObjects::Item::setCarried() {
+  if(owner!=nullptr) {
+    owner->setCarried(id);
+    }
+  }
+
 void VisualObjects::Item::setFatness(float f) {
   if(owner!=nullptr) {
     if(owner->objects[id].fatness == f)
@@ -494,17 +500,30 @@ void VisualObjects::setAsGhost(size_t id, bool g) {
   auto& obj= objects[id];
   if(obj.isGhost==g)
     return;
+  auto mat = obj.bucketId->mat;
+  mat.alpha   = g ? Material::Ghost : obj.alpha;
+  obj.isGhost = g;
+  rebucket(id, mat);
+  }
+
+void VisualObjects::setCarried(size_t id) {
+  auto& obj = objects[id];
+  if(obj.isEmpty() || obj.bucketId->mat.carried)
+    return;
+  auto mat = obj.bucketId->mat;
+  mat.carried = true;
+  rebucket(id, mat);
+  }
+
+void VisualObjects::rebucket(size_t id, const Material& mat) {
+  auto& obj = objects[id];
   touchStatic(obj);
 
   auto& bx  = *obj.bucketId;
   auto& cx  = drawCmd[obj.cmdId];
-  auto  mat = bx.mat;
 
   const uint32_t meshletCount = (obj.iboLen/PackedMesh::MaxInd);
   drawCmd.addClusters(obj.cmdId, -meshletCount);
-
-  mat.alpha   = g ? Material::Ghost : obj.alpha;
-  obj.isGhost = g;
 
   if(bx.staticMesh!=nullptr)
     obj.bucketId = bucketsMem.alloc(mat, *bx.staticMesh, obj.type==DrawCommands::Landscape); else

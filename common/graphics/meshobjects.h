@@ -57,6 +57,7 @@ class MeshObjects final {
         void   setPose     (const Tempest::Matrix4x4& obj, const Pose& p);
         void   setPose      (const Tempest::Matrix4x4& obj, const Tempest::Matrix4x4* bones);
         void   setAsGhost  (bool g);
+        void   setCarried  (); // worn or held by a character
         void   setFatness  (float f);
         void   setWind     (zenkit::AnimationType m, float intensity, float base);
         void   setBendable (float base);

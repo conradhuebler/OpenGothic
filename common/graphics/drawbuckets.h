@@ -104,6 +104,7 @@ class DrawBuckets {
       BK_NORMAL_MAP = 0x40,
       BK_NORMAL_GL  = 0x80,
       BK_SNOW       = 0x100,
+      BK_BODY       = 0x200,
       };
 
     struct BucketGpu final {

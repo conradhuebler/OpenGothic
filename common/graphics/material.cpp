@@ -79,6 +79,7 @@ bool Material::operator ==(const Material& other) const {
          isGhost==other.isGhost &&
          cameraObstruction==other.cameraObstruction &&
          snow==other.snow &&
+         carried==other.carried &&
          waveMaxAmplitude==other.waveMaxAmplitude &&
          envMapping==other.envMapping;
   }

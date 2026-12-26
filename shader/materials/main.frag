@@ -334,6 +334,9 @@ uint surfaceBits() {
 #if defined(MAT_VARYINGS) && (MESH_TYPE!=T_PFX)
   if((bucket[bucketId].flags&BK_SNOW)!=0u)
     ret |= SurfaceSnow;
+  // weapons and other things on a character
+  if((bucket[bucketId].flags&BK_BODY)!=0u)
+    ret |= SurfaceBody;
 #endif
   return ret;
   }

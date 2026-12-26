@@ -40,6 +40,7 @@ class VisualObjects final {
 
       void     setObjMatrix(const Tempest::Matrix4x4& mt);
       void     setAsGhost  (bool g);
+      void     setCarried  ();
       void     setFatness  (float f);
       void     setWind     (zenkit::AnimationType m, float intensity, float base);
       void     setBendable (float base); // grass and bushes: characters push them aside
@@ -151,6 +152,8 @@ class VisualObjects final {
 
     void     startMMAnim(size_t i, std::string_view animName, float intensity, uint64_t timeUntil);
     void     setAsGhost(size_t i, bool g);
+    void     setCarried(size_t i);
+    void     rebucket(size_t i, const Material& mat);
 
     void     notifyTlas(const Material& m, RtScene::Category cat);
     void     updateInstance(size_t id, Tempest::Matrix4x4* pos = nullptr);
