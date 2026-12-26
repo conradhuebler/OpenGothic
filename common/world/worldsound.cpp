@@ -15,6 +15,7 @@
 #include "world.h"
 #include "game/gamescript.h"
 #include "gamemusic.h"
+#include "resources.h"
 #include "gothic.h"
 
 #include <algorithm>
@@ -516,10 +517,12 @@ void WorldSound::tickSoundZone(Npc& player) {
   if(currentZone!=nullptr && currentZone!=def.get() && currentZone->enabled && currentZone->checkPos(plPos)) {
     zone = currentZone;
     }
+  if(currentZone!=nullptr && !hasMusic(*currentZone))
+    zone = nullptr;
   // Re-evaluate overlapping zones even while still inside the previous one.
   // Preserve the current zone only for ties, avoiding boundary oscillation.
   for(auto& z:zones)
-    if(z.enabled && z.checkPos(plPos) && (zone==nullptr || z.priority>zone->priority))
+    if(z.enabled && z.checkPos(plPos) && (zone==nullptr || z.priority>zone->priority) && hasMusic(z))
       zone = &z;
   if(zone==nullptr && def!=nullptr && def->enabled)
     zone = def.get();
@@ -624,6 +627,20 @@ void WorldSound::initSlot(WorldSound::Effect& slot) {
   auto  pos = slot.pos;
   float occ = dyn->soundOclusion(plPos, pos);
   slot.setOcclusion(std::max(0.f,1.f-occ));
+  }
+
+// A zone whose piece is in no file must not take the music over: the huge zone INTRO_INV of Gothic 2
+// names "Leer.sgt", which does not exist, and after loading a game inside it there was no music at all
+bool WorldSound::hasMusic(const Zone& zone) const {
+  const size_t sep = zone.name.find('_');
+  const char*  tag = zone.name.c_str();
+  if(sep!=std::string::npos)
+    tag += sep+1;
+  string_frm name(tag,"_DAY_STD");
+  auto* theme = Gothic::musicDef()[name];
+  if(theme==nullptr)
+    return true; // nothing is known about it, tickSoundZone has its fallbacks
+  return Gothic::musicDef().recordedTrack(theme->file)!=nullptr || Resources::hasFile(theme->file);
   }
 
 bool WorldSound::setMusic(std::string_view zone, GameMusic::Tags tags) {

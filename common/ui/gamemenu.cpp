@@ -589,7 +589,7 @@ void GameMenu::initExtraOptions() {
     {"OPENGOTHIC_GI", "GI", "globalIllumination", "Off|On",
      "Bounced light. Needs a GPU with ray tracing.", "ENGINE"},
     {"OPENGOTHIC_RT_SHADOWS", "RT shadows", "rtShadows", "Off|On",
-     "Traced sun shadows. Needs a GPU with ray tracing.", "ENGINE"},
+     "Traced sun shadows for shadow maps; no effect with software traced shadows.", "ENGINE"},
     });
 #endif
   }

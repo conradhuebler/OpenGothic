@@ -207,6 +207,15 @@ Gothic::Gothic(GameModDescriptor desc) {
 
   baseIniFile.reset(new IniFile(nestedPath({u"system",u"Gothic.ini"},Dir::FT_File)));
   iniFile    .reset(new IniFile(u"Gothic.ini"));
+  // Settings nothing reads any more stay in the file. The log names them, so that none is lost without a word
+  static const struct { const char* key; const char* now; } retired[] = {
+    {"flameReach",     "lampReach took its place, 100 there is what 200 was here"},
+    {"npcTorchRadius", "night torches light from afar, npcTorchShadowRadius sets which of them cast shadows"},
+    {"rainNow",        "weatherNowRain took its place"},
+    };
+  for(auto& i:retired)
+    if(iniFile->has("PATCHES",i.key))
+      Log::i("Gothic.ini: [PATCHES] ",i.key," is no longer read: ",i.now);
   // The original Gothic.ini asks for Gothic 1 controls; start with the modern ones until the player picks
   if(!iniFile->has("GAME","useGothic1Controls"))
     iniFile->set("GAME","useGothic1Controls",0);

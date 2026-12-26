@@ -74,10 +74,16 @@ vec3 luminance(ivec2 fragCoord, vec3 norm) {
   vec3 indirect = skyIrradiance(norm);
 #endif
 
+#if defined(MICRORENDERING)
+  // [PATCHES] darkCaves: the flat light of the sky does not reach into a closed room
+  const float room = probeRoomLight(gatherOpen, scene.darkRooms);
+#else
+  const float room = 1;
+#endif
   vec3 ret  = vec3(0);
-  ret += ambient;
+  ret += ambient*room;
   ret += indirect*0.8;
-  ret += (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert;
+  ret += (norm.y*0.25+0.75) * NightAmbient * Fd_Lambert * room;
   return ret;
 #endif
   }

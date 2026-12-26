@@ -17,8 +17,9 @@ solange dieser aus ist.
 | Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
 | Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
 | Spielen | *Feuer* | echtes Feuer, Helligkeit der Flammen, Feuer nur bei Leuten, Hitzeflimmern |
+| Spielen | *Fackeln bei Nacht* | wer nachts eine Fackel trägt, wann, mit Schatten bis wie weit |
 | Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen |
-| Bild und Welt | *Tage und Nächte* | Nacht, Mond, Fackeln bei Nacht, indirektes Licht, Tageslänge |
+| Bild und Welt | *Licht und Dunkelheit* | Nachthelligkeit, Mindesthelligkeit, Mond, indirektes Licht, Tageslänge, Dämmerung |
 | Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
 | Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
 | Bild und Welt | *Himmel* | Wolken (mit *Verdeckte Wolken sparen*), Dunst, Nebel, Sonnenstrahlen |
@@ -27,6 +28,17 @@ solange dieser aus ist.
 | Bild und Welt | *Wetter jetzt* | ein Wetter sofort starten (nur im Spielmenü) |
 
 - Der Qt-Modstarter fasst dieselben Gruppen auf fünf Seiten zusammen, der Python-Starter auf je einen Reiter.
+- 🤖 Seit dem 26.12.2026 steht alles, was ohne Lampe hell oder dunkel macht, auf *Licht und Dunkelheit*: dazu kamen
+  „Indirektes Licht“ (vorher *Bild*), „Tageslänge“ und „Dauer der Dämmerung“ (vorher *Himmel*). Die Fackeln der Leute
+  haben die eigene Seite *Fackeln bei Nacht*. Kein Schlüssel der `Gothic.ini` wurde umbenannt, kein Wert geändert.
+- 🤖 „Indirektes Licht“ nennt die Verfahren: 1 Strahlsonden, 2 Surfel, 3 Sondengitter (alle drei brauchen
+  Raytracing), 4 Bildsonden (ohne Raytracing, das Verfahren der Qualitätsstufe „hoch“). Die Zahl ist der Wert von
+  `[ENGINE] giMethod`.
+- 🤖 Beim Start nennt das Log Einträge aus `[PATCHES]`, die nichts mehr liest (`flameReach`, `npcTorchRadius`,
+  `rainNow`), mit dem Nachfolger. Die Einträge bleiben in der Datei stehen.
+- 🤖 „RT shadows“ im Grafikmenü wirkt nur mit Schattenkarten. Mit den Software-Raytracing-Schatten, die eine Karte mit
+  Raytracing von sich aus bekommt, tut der Schalter nichts; der Hilfetext sagt das jetzt.
+- Die neue Aufteilung baut und die Tests des Starters laufen. **Im Spiel nicht gesehen, nicht getestet.**
 - 🤖 Bildschirmfotos aller Seiten in 3440x1440 und 1920x1080 von der KI geprüft. Von Menschen nicht geprüft.
 
 ## Qualitätsstufen
@@ -251,7 +263,7 @@ damit es beim Näherkommen nicht plötzlich hell wird; bis „Fackelschatten“ 
 (Wände, Boden) das Licht auf. Das ersetzt
 die Angaben zu `npcTorchRadius` weiter oben. **Nicht getestet.**
 
-## Reichweite von Kerzen und Lampen (`flameReach`, 200 %) 🤖
+## Reichweite von Kerzen und Lampen (`lampReach`, 100 %; früher `flameReach`, 200 %) 🤖
 
 Ihr Licht endete als harter Kreis (Lampe 4,2 m). Die Helligkeit in der Nähe bleibt, der Rand liegt doppelt so weit.
 **Nicht getestet.**
@@ -458,3 +470,5 @@ Höhle, vom Nutzer gesehen). Lichter ohne Flamme behalten ihn. **Nicht getestet.
 Nachtrag: Um Fackeln blieb ein farbiger Hof. Jetzt bekommt kein warmes Licht und kein einzeln gesetzter Linsenschein
 (außer denen der Tempel) mehr einen Schein; kalte Kristall- und Magielichter behalten ihn. **Nicht getestet.**
 \nKaminfeuer (offene Feuerstelle in einem Raum) brennen nur noch, wenn jemand in einem Raum höchstens 10 m entfernt ist;\nwer draußen steht oder vorbeigeht, zählt dafür nicht. **Nicht getestet.**\n
+Musikzonen, deren Stück in keiner Datei steht (die große Zone INTRO_INV mit „Leer.sgt“), übernehmen die Musik nicht mehr;
+sonst blieb sie nach dem Laden oder Teleportieren dort stumm. **Nicht getestet.**

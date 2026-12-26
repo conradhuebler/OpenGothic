@@ -99,6 +99,7 @@ struct SceneDesc {
   vec4  openSea;         // x: 1 where the sea goes on beyond the level (water/open_sea.glsl), y: its height, z: wave amplitude, w: lowest trough
   vec4  seaSwell;        // xy: where the swell of the open sea runs, z: when a wave from there gets to the camera, w: turn of the ripples to go with it
   float caveDark;        // [PATCHES] darkCaves while the eye is underground, 0..1
+  float darkRooms;       // [PATCHES] darkCaves as set, 0..1
   };
 
 // A cell of CoastMap (common/graphics/coastmap.h), unpacked in water/coast.glsl

@@ -251,7 +251,7 @@ State: builds; **not tested** in the game.
 
 ## Day length
 
-`[PATCHES] dayLength` (menu *Mod-Optionen → Himmel*, starter) sets the hours of sunshine, 8 to 16, the same before and after
+`[PATCHES] dayLength` (menu *Mod-Optionen → Licht und Dunkelheit*, starter) sets the hours of sunshine, 8 to 16, the same before and after
 13:00; default 14 (6:00 to 20:00). Before, the sun rose at 4:45 and set at 21:33. Routines of the characters and the
 change between day and night music keep their own hours. State: seen by the user in play with the default of 14 hours (better than before); other lengths **not tested**.
 
@@ -263,7 +263,7 @@ phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the
 ## Moonlight 🤖
 
 With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
-*Mod-Optionen → Tage und Nächte*, starter; percent, 0 to 200, default 100).
+*Mod-Optionen → Licht und Dunkelheit*, starter; percent, 0 to 200, default 100).
 
 - It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
   direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
@@ -709,7 +709,7 @@ Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 
 
 ## Längere Dämmerung, keine Sonne im Wasser vor ihrem Aufgang 🤖
 
-`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Himmel*: Dämmerung und Morgengrauen dauern so viel
+`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Licht und Dunkelheit*: Dämmerung und Morgengrauen dauern so viel
 länger. Und das Wasser spiegelt die Sonne nur noch, solange sie über dem Horizont steht (orange Flecken vor dem
 Aufgang, vom Nutzer gesehen). **Nicht getestet.**
 
