@@ -2660,6 +2660,10 @@ void Npc::commitDamage() {
     owner.detectNpc(position(),dist,[&](Npc& n) {
       if(&n==this || &n==currentTarget || n.isDown() || !fghAlgo.isInFocusAngle(*this,n,90.f))
         return;
+      // ghosts (NPC_FLAG_GHOST) stand for what once was, as in Velaya's battle: a sweep passes them by unless
+      // they come for the hero
+      if(n.target()!=this && (uint32_t(n.handle().flags) & 4u)!=0)
+        return;
       if(n.target()==this || owner.script().personAttitude(*this,n)==ATT_HOSTILE)
         splash.push_back(&n);
       });

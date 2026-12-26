@@ -524,3 +524,5 @@ Eine liegende Fackel hat ihr Licht jetzt eine Handbreit über dem Boden (vorher 
 
 Geister tragen keine Fackeln mehr, und der Friedensradius gilt nicht für Kämpfe von oder gegen Geister und Orks.
 **Nicht getestet.**
+
+Rundumschläge treffen keine Geister mehr, außer sie greifen den Helden an. **Nicht getestet.**
