@@ -297,7 +297,7 @@ const Tempest::StorageBuffer& WorldView::instanceSsbo() const {
 CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
   if(!sGlobal.hasCoast() || std::abs(pos.y-coast->level)>400.f)
     return {};
-  return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState());
+  return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState(), sGlobal.seaRich());
   }
 
 // Height of the drawn surface above the still water: the sea waves and, on top, the short waves of the material,

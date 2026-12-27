@@ -637,6 +637,15 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   ab. Die Schwellen und Stärken sind nach Augenmaß gewählt. Die Wasserfläche bleibt eine Höhenfläche: Ein wirklich
   überhängender Kamm und Gischt fehlen. Kein eigener Schalter (`waterCoast`, `seaStrength`, `waterFoam`).
   Von Menschen **nicht getestet**.
+- **Mehr Wellen bei hohem Seegang** (`windSea` in `shader/water/coast.glsl`, für Schwimmende `CoastMap::wave`):
+  Über `seaStrength=100` kommen bis zu elf kürzere Wellenzüge hinzu (14 m bis 1,2 m, um 9° bis 80° gegen die Dünung
+  gedreht, so dass sie sich kreuzen), linear mit der Einstellung, voll bei 300. Bei 100 und darunter bleibt alles beim
+  Alten. Höhe zu Länge je 1 : 71 (Spitze 1 : 140), Längen, Winkel und Höhen nach Augenmaß. Kürzere Züge als ein
+  Bildpunkt fallen weg, auf dem fernen Netz heben sie es nicht mehr. Von Menschen **nicht getestet**.
+- **Schaum ohne gerade Kanten:** Die Schaumkronen wurden am Rand ihrer Zelle und am Kamm gerade abgeschnitten und
+  lagen als Rechtecke da. Jetzt endet jeder Fleck vor dem Zellrand, und Ränder, Zellen, ferne Striche, Streifen und
+  die Flecken der Brandung sind durch mehrstufiges, gedrehtes Rauschen zerrissen (`rimNoise`). Von der KI im
+  Spielfenster angesehen (Insel vor dem Hafen von Khorinis, von oben und flach), **nicht getestet** von Menschen.
 - **Schwerer Seegang und flache Ufer:** Die Höhe, mit der eine Welle am Wasserrand ausläuft, wuchs mit dem Seegang
   ohne Grenze (bei Seegang 6 gut 50 cm über Land bis 90 cm Höhe). Jetzt höchstens 27 cm, wie beim alten Höchstwert.
   Anlass: gelbe Funken „über dem Meer“ vor Velaya. Das ist `TREASURE_GLOW.pfx` der Mod auf der Insel bei

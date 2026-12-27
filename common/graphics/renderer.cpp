@@ -584,6 +584,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     auto& w = game->weather();
     wview.setWeather(Vec4(w.rain(), w.clouds(), w.fog(), w.flash()), w.deck());
     wview.setSeaState(w.seaState());
+    wview.setSeaRich(w.seaRich());
     wview.setShower(w.showerCell(), w.showerFall());
     wview.setWetness(w.wetness(), w.puddles(), w.wetnessStrength());
     wview.setHail(w.hailCover());

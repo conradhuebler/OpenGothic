@@ -103,6 +103,7 @@ struct SceneDesc {
   float smoothTextures;  // [PATCHES] smoothTextures: 1 to smooth magnified textures of walls and ground, else 0
   float dust;            // of the haze over the level, 0 the blue of clean air, 1 the sand of a desert
   vec4  openSeaSide;     // where the sea beyond the level is only on one side (CoastMap::openSide), else 0
+  float seaRich;         // share of the extra waves of a heavy sea, 0 to 1, see windSea
   };
 
 // A cell of CoastMap (common/graphics/coastmap.h), unpacked in water/coast.glsl

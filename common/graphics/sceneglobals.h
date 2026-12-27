@@ -78,6 +78,7 @@ class SceneGlobals final {
       std::copy(p, p+count, uboGlobalCpu.grassBend);
       }
     void setSeaState(float s) { uboGlobalCpu.seaState = s; }
+    void setSeaRich(float r) { uboGlobalCpu.seaRich = r; }
     void setMinBrightness(float b) { uboGlobalCpu.minBrightness = b; }
     void setCaveDark(float d) { uboGlobalCpu.caveDark = d; }
     void setDarkRooms(float d) { uboGlobalCpu.darkRooms = d; }
@@ -102,6 +103,7 @@ class SceneGlobals final {
       uboGlobalCpu.windGust  = gustPhase;
       }
     float seaState() const { return uboGlobalCpu.seaState; }
+    float seaRich()  const { return uboGlobalCpu.seaRich; }
     float waterWaves() const { return uboGlobalCpu.waterWaves; }
     bool hasCoast() const { return uboGlobalCpu.coastSize.x>0; }
     void setOpenSea(const CoastMap* map);
@@ -263,6 +265,8 @@ class SceneGlobals final {
       float                           smoothTextures = 0; // [PATCHES] smoothTextures: of magnified textures
       float                           dust = 0; // of the haze, by the ground of the level (BackdropMesh::dustOf)
       Tempest::Vec4                   openSeaSide = {}; // xy: toward the only open side, z: where it starts, see CoastMap::openSide
+      float                           seaRich  = 0;     // share of the extra waves of a heavy sea, see Weather::seaRich
+      float                           pad0[3]  = {};
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

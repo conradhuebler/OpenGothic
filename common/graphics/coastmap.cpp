@@ -845,7 +845,7 @@ static float valueNoise(float x, float z) {
   }
 
 // Follows seaWave() in shader/water/coast.glsl line by line, keep both alike
-CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaState) const {
+CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaState, float seaRich) const {
   static constexpr float Pi     = float(M_PI);
   static constexpr float Period = 512.f;
   static constexpr int   Count  = 96;
@@ -912,6 +912,23 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaSta
 
     ret.height += (standing*crest - level)*shore;
     surf        = shore*power*crest*smoothstep(0.75f, 1.25f, ratio);
+    }
+
+  // the extra waves of a heavy sea, see windSea in coast.glsl
+  const float rich = seaRich*c.sea*c.open*smoothstep(50.f, 300.f, c.depth)*(1.f-0.5f*shore);
+  if(rich>0.f) {
+    static const float len[11]  = {1400,1070,830,640,500,390,300,235,185,147,118};
+    static const float turn[11] = {0.55f,-0.70f,0.15f,-1.05f,0.95f,-0.35f,1.30f,-1.40f,0.35f,-0.90f,0.75f};
+    const float dx = x - wind.x*time*250.f, dz = z - wind.y*time*250.f;
+    const float g0 = 0.35f + 1.3f*valueNoise(dx/2300.f+3.f, dz/2300.f+61.f);
+    const float g1 = 0.35f + 1.3f*valueNoise((dx*0.8f+dz*0.6f)/1500.f, (dz*0.8f-dx*0.6f)/1500.f);
+    for(int i=0; i<11; ++i) {
+      const float k     = 2.f*Pi/len[i];
+      const float s     = std::sin(turn[i]), co = std::cos(turn[i]);
+      const Vec2  dir   = {wind.x*co - wind.y*s, wind.x*s + wind.y*co};
+      const float speed = std::round(std::sqrt(981.f*k)*Period/(2.f*Pi))*(2.f*Pi/Period);
+      ret.height += 0.014f*len[i]*rich*(i%2==0 ? g0 : g1)*std::cos((dir.x*x + dir.y*z)*k - time*speed + float(i)*2.4f);
+      }
     }
 
   Vec2 dir = wind*(1.f-shore);

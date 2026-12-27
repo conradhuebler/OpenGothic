@@ -63,6 +63,8 @@ class Weather final {
     auto  stormCell() const -> Tempest::Vec3;
     // Height of the waves of the sea: 2 on a calm day at 100 % of seaStrength, at most 6. Only partly the weather, some days bring a swell from afar
     float seaState() const { return sea; }
+    // How much of the extra waves of a heavy sea: by the setting alone, none up to 100 % of seaStrength, all at 300 %
+    float seaRich() const { return std::clamp((seaStrength-2.f)*0.25f, 0.f, 1.f); }
     bool  isRaining() const { return rainNow()>0.3f; }
     // The shower cloud of April weather (shader/sky/cloud_deck.glsl): where it is, in meters from the camera (x, z),
     // its radius and how much of it there is
