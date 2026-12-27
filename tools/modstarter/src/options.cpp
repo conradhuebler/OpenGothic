@@ -42,6 +42,7 @@ const QVector<Default>& Options::patches() {
     {"speedFreak",     true },
     {"attackBuffer",   true },
     {"holdToShoot",    true },
+    {"learnPreview",   true },
     {"dodgeByDistance", true },
     {"splash",         false},
     {"bloom",          false},
@@ -214,6 +215,7 @@ const QVector<Page>& Options::pages() {
         {"orderedLog",  Kind::Switch, T("Questlog sortieren"), T("Quests mit neuen Einträgen stehen oben und sind farbig.")},
         {"logColor",    Kind::Color,  T("Farbe für Neues"), T("Die Farbe der Quests mit neuen Einträgen."), "orderedLog"},
         {"questNeeds",  Kind::Range,  T("Quest-Gegenstände"), T("Das Logbuch nennt, was noch zu besorgen ist: 0 aus, 1 nur Erwähntes, 2 alles."), nullptr, {0,1,2}, T("")},
+        {"learnPreview", Kind::Switch, T("Lehrer-Vorschau"), T("Beim Lernen: neuer Wert, Kosten und übrige Lernpunkte.")},
         }},
       }},
     {"comfort", T("Komfort"), T("Weniger Handgriffe beim Spielen."), {

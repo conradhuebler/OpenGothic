@@ -312,6 +312,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "holdToShoot",     1);
   // Sounds of a room or from under the ground are only faint outside of it, and the other way round
   defaults->set("PATCHES", "soundRooms",      1);
+  // At teachers: what each choice would give and cost, and after it what is left
+  defaults->set("PATCHES", "learnPreview",    1);
   // Log what becomes of every melee press
   defaults->set("PATCHES", "attackLog",       0);
   // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone

@@ -753,3 +753,18 @@ Quelle, bleibt ein Zehntel der Lautstärke. Das gilt auch für Geräusche, die d
 (`sndObstruction` aus, z. B. alle Gruft-Geräusche hinter Onars Hof). Ausgenommen sind Gesprächsstimmen, Quellen mit
 mehr als 40 m Reichweite (Küste, Höhenwind) und alles dichter als 3 m beim Helden. Ohne Fenster an den Objekten von
 NEWWORLD gerechnet, im Spiel noch nicht gehört.
+
+## Vorschau beim Lehrer (`learnPreview`, an) 🤖
+
+`[PATCHES] learnPreview` (beide Starter, Mod-Optionen „Figuren“). Unter jeder Dialogwahl, die Lernpunkte kostet,
+steht eine zweite Zeile: alter und neuer Wert, Kosten in Lernpunkten (und Gold) und was übrig bleibt, oder dass es
+nicht reicht. Nach dem Lernen erscheint oben eine Zeile mit neuem Wert und übrigen Lernpunkten.
+
+Die Zahlen stammen aus den Skripten der Mod selbst (`common/game/learnpreview.cpp`): die Funktion der Wahl wird in
+einem eigenen Interpreter trocken ausgeführt, alle Schreibzugriffe gehen in eine Kopie. Damit gelten die Schwellen
+und Grenzen der jeweiligen Mod. Lässt sich eine Funktion nicht verfolgen, die nach den Lernpunkten fragt, steht nur
+„Lernpunkte: N“ da. Grenzen: Funktionen, die eine Mod mit Ikarus/LeGo zur Laufzeit ersetzt, sieht der Trockenlauf
+nicht; Unterricht, der nur Gold und keine Lernpunkte kostet, bekommt keine Vorschau.
+
+Prüfung ohne Spiel: `tests/learnpreview` führt alle Funktionen einer `GOTHIC.DAT` bzw. `VELAYA.DAT` trocken aus
+und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).

@@ -150,6 +150,8 @@ Much of it is checked in test runs only, not in long play.
   into and mirrors at a flat angle, the sun and the moon show in it and in puddles (AI-written, checked on stills only,
   [there](docs/weather-water.md#clear-water-sun-and-moon-in-water-and-puddles-)). Desert worlds (by their name) always have sunshine (not tested). The length of the day is a
   setting, 8 to 16 hours. The moon lights the night and casts shadows (with moon phases; not tested in the game).
+- **Teacher preview** (`learnPreview`, on): each lesson shows the new value, the cost and the learning points left, read from
+  the mod's own scripts (AI-written, checked offline against the vanilla and Velaya scripts, not tested by a human).
 - **Quest items in the journal:** what a running quest still wants you to bring, read from the dialog scripts, for any
   mod (`questNeeds`, off, or only what was mentioned, or all; AI-written, checked offline against scripts, not tested by a
   person, [docs/comfort.md](docs/comfort.md#quest-gegenst%C3%A4nde-im-logbuch-questneeds-aus-)).

@@ -139,6 +139,8 @@ void DialogMenu::tick(uint64_t dt) {
     setCursorShape(cursor);
 #endif
 
+  updatePreview();
+
   if(isChoiceMenuActive()) {
     if(choiceAnimTime+dt>ANIM_TIME)
       choiceAnimTime = ANIM_TIME; else
@@ -382,6 +384,7 @@ bool DialogMenu::hasContent() const {
 
 bool DialogMenu::onStart(Npc &p, Npc &ot, bool important) {
   choice         = ot.dialogChoices(p,except,important || state==State::PreStart);
+  preview.clear();
   state          = State::Active;
   depth          = 0;
   curentIsPl     = true;
@@ -451,6 +454,7 @@ void DialogMenu::print(std::string_view msg) {
 
 void DialogMenu::onDoneText() {
   choice = Gothic::inst().updateDialog(selected,*pl,*other);
+  preview.clear();
   dlgSel = 0;
   if(choice.size()==0){
     if(haveToWaitFight()) {
@@ -699,6 +703,20 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
     }
   }
 
+// Found once the choices are shown: by then the scripts have done what was queued before them
+void DialogMenu::updatePreview() {
+  if(pl==nullptr || other==nullptr || !isChoiceMenuActive()) {
+    preview.clear();
+    return;
+    }
+  if(preview.size()==choice.size())
+    return;
+  preview.clear();
+  for(auto& c:choice)
+    preview.push_back(pl->world().script().learnPreview(c,*pl,*other));
+  update();
+  }
+
 /// A long list of choices takes a smaller font than the settings ask for, so that all of them stay on the screen
 float DialogMenu::choiceFontScale() const {
   const int available = h()-margins().yMargin();
@@ -763,15 +781,25 @@ void DialogMenu::paintChoice(PaintEvent &e) {
       fnt = Resources::font(Resources::FontType::Hi, scale); else
       fnt = Resources::dialogFont(scale);
 
-    const std::string title = choiceTitle(i);
-    Size choiceTextSize = fnt.textSize(dw-padd, title);
+    const std::string title = choiceLabel(i);
+    Size choiceTextSize = fnt.textSize(dw-padd, choiceTitle(i));
     fnt.drawText(p,x+padd,y+padd+textHeightOffset,dw-padd,0,title,AlignLeft);
+    if(i<preview.size() && !preview[i].empty()) {
+      const auto dim = fnt.tinted(Color(0.65f,0.75f,0.85f,1.f));
+      dim.drawText(p,x+padd,y+padd+textHeightOffset+fnt.textSize(dw-padd,title).h,dw-padd,0,preview[i],AlignLeft);
+      }
     textHeightOffset += choiceTextSize.h;
     }
   }
 
 /// The keys 1-9 pick a choice on the keyboard, so the choices show their numbers there
 std::string DialogMenu::choiceTitle(size_t i) const {
+  if(i<preview.size() && !preview[i].empty())
+    return choiceLabel(i)+"\n"+preview[i];
+  return choiceLabel(i);
+  }
+
+std::string DialogMenu::choiceLabel(size_t i) const {
 #if !defined(__MOBILE_PLATFORM__)
   if(i<9 && MouseUtil::isPointerEnabled())
     return std::to_string(i+1)+". "+choice[i].title;

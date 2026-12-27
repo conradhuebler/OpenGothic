@@ -67,6 +67,8 @@ class DialogMenu : public Tempest::Widget {
     size_t choiceAt(Tempest::Point pos) const;
     float  choiceFontScale() const;
     std::string choiceTitle(size_t i) const;
+    std::string choiceLabel(size_t i) const;
+    void        updatePreview();
     void setupSettings();
     bool isChoiceMenuActive() const;
 
@@ -154,6 +156,8 @@ class DialogMenu : public Tempest::Widget {
     Tempest::SoundDevice                soundDevice;
 
     std::vector<GameScript::DlgChoice>  choice;
+    // [PATCHES] learnPreview: a second line for the choices that teach, one per choice
+    std::vector<std::string>            preview;
     GameScript::DlgChoice               selected;
     bool                                selectedStops = false;
     Npc*                                pl   =nullptr;

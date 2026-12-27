@@ -249,6 +249,8 @@ class GameScript final {
     bool                       isTelekinesisSpell(int32_t splId) const;
 
     auto dialogChoices(std::shared_ptr<zenkit::INpc> self, std::shared_ptr<zenkit::INpc> npc, const std::vector<uint32_t> &except, bool includeImp) -> std::vector<DlgChoice>;
+    // [PATCHES] learnPreview: a line for a choice that teaches something for learning points, else empty
+    auto learnPreview(const DlgChoice& dlg, Npc& player, Npc& npc) -> std::string;
     auto updateDialog (const GameScript::DlgChoice &dlg, Npc &player, Npc &npc) -> std::vector<GameScript::DlgChoice>;
     void exec(const DlgChoice &dlg, Npc &player, Npc &npc);
     uint32_t stopInfosCount() const { return stopInfosCalls; }
@@ -619,6 +621,15 @@ class GameScript final {
     void exitsession         ();
 
     void sort(std::vector<DlgChoice>& dlg);
+
+    struct LearnStats final {
+      int lp = 0, gold = 0, circle = 0;
+      int atr [ATR_MAX]                        = {};
+      int hit [zenkit::INpc::hitchance_count]  = {};
+      int rank[zenkit::INpc::hitchance_count]  = {};
+      };
+    LearnStats learnStats(Npc& npc);
+    void       printLearned(const LearnStats& before, Npc& npc);
     void setNpcInfoKnown(const zenkit::INpc& npc, const zenkit::IInfo& info);
     bool doesNpcKnowInfo(const zenkit::INpc& npc, size_t infoInstance) const;
 
