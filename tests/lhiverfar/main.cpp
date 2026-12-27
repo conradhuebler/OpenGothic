@@ -13,6 +13,7 @@
 #include <zenkit/World.hh>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -39,6 +40,7 @@ int main(int argc, char** argv) {
       vfs.mount_disk(p, zenkit::VfsOverwriteBehavior::NEWER);
       }
     }
+  std::vector<float> walked;
   auto load = [&](const std::string& name) -> std::unique_ptr<zenkit::Mesh> {
     auto* node = vfs.find(name);
     if(node==nullptr)
@@ -46,6 +48,12 @@ int main(int argc, char** argv) {
     auto rd = node->open_read();
     zenkit::World w;
     w.load(rd.get(), zenkit::GameVersion::GOTHIC_2);
+    walked.clear();
+    if(w.way_net!=nullptr)
+      for(auto& p:w.way_net->points) {
+        walked.push_back(p->position.x);
+        walked.push_back(p->position.z);
+        }
     return std::make_unique<zenkit::Mesh>(std::move(w.world_mesh));
     };
   std::string stem = argv[1];
@@ -68,7 +76,8 @@ int main(int argc, char** argv) {
       list = BackdropMesh::ofGame(base,island,bay,level.get(),&edition);
     }
   auto own = BackdropMesh::footprint(*level, BackdropMesh::Cell, nullptr);
-  own.bay  = bay;
+  own.bay    = bay;
+  own.walked = walked;
   const bool onIsland = island==nullptr || (own.covers(island[0][0],island[0][1]) && own.covers(island[1][0],island[1][1]));
   std::printf("%s: %s%s%s, land at the two spots: %s, sea level %.0f\n", stem.c_str(), edition!=nullptr ? edition : "the game's places",
               base.empty() ? "" : ", built on ", base.c_str(), onIsland ? "yes" : "NO (no neighbours)", own.seaLevel);
@@ -87,6 +96,19 @@ int main(int argc, char** argv) {
     std::printf("  error: %s\n", e.c_str());
   std::printf("  %zu triangles (own %zu), open edges in the air %zu\n", data.indices.size()/3, data.ownIndices/3,
               BackdropMesh::hanging(data,0,data.treeStart,own.seaLevel));
+  // how near the stand-ins of the neighbours come to a way point of the level, where they stand above the sea
+  {
+    float near = 1e9f;
+    for(size_t i=data.ownIndices; i<data.treeStart; ++i) {
+      const auto& v = data.vertices[data.indices[i]];
+      if(v.pos[1]<own.seaLevel+BackdropMesh::SeaMargin)
+        continue;
+      for(size_t k=0; k+1<walked.size(); k+=2)
+        near = std::min(near, std::hypot(v.pos[0]-walked[k], v.pos[2]-walked[k+1]));
+      }
+    std::printf("  %zu way points, the nearest stand-in above the sea %.0f m from one (kept off %.0f m)\n", walked.size()/2,
+                near/100.f, bay.keepOff/100.f);
+    }
   if(const char* file = std::getenv("LHIVERFAR_MAP")) {
     float lo[2] = {1e9f,1e9f}, hi[2] = {-1e9f,-1e9f};
     for(auto& v:data.vertices) {

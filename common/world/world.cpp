@@ -170,9 +170,16 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
       holes = WindowGlass::findHoles(*this, *windows, world.world_mesh);
 
     wview = wviewFut.get();
-    if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR)
+    if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR) {
+      std::vector<float> walked;
+      if(world.way_net!=nullptr)
+        for(auto& p:world.way_net->points) {
+          walked.push_back(p->position.x);
+          walked.push_back(p->position.z);
+          }
       wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
-                                        data->coast->reachesEdge()));
+                                        data->coast->reachesEdge(), std::move(walked)));
+      }
     // built beside the rest of the loading, so it is there with the world; switched on later, it comes while playing
     const bool lands = Gothic::settingsGetI("PATCHES","distantLands")!=0 && Gothic::settingsGetI("PATCHES","farView")>0;
     if(auto* land = wview->backdrop(); land!=nullptr && (Gothic::settingsGetI("PATCHES","farView")>0 || Gothic::settingsGetI("PATCHES","openSea")!=0))

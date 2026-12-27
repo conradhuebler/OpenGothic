@@ -198,7 +198,9 @@ struct Known final {
 constexpr BackdropMesh::Bay Harbour = {{{-14000, -56000, 22000}}};
 // L'Hiver: also the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
 // runs, and the foot of the cliffs between the two
-constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}};
+constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}, 25000};
+// and in all its lands the neighbours keep 250 m off the ways: the lands are laid into each other
+constexpr BackdropMesh::Bay KeptOffLHiver = {{}, 25000};
 
 // L'Hiver Edition (Spine 201) keeps the names of the game's worlds but adds land: Khorinis runs 260 m further south
 // behind the ore trail, down to a sea with islands, and the Valley of Mines got a coast with islands in its northwest; a
@@ -210,9 +212,9 @@ constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -
 // seen from the third, the Valley keeps that ground, as the more compact of the two, then Khorinis: the order of
 // these rows. Heights from the seas (-667, -4028, -2151). Told by ground that only L'Hiver has; these rows come first.
 constexpr Known known[] = {
-  {"OLDWORLD",      2, {{ 42650, 3361, -74610}, 29}, {{-30103, 34428}, {  6930, 42036}}, {},            {-30103, -2321, 34428}, true},
+  {"OLDWORLD",      2, {{ 42650, 3361, -74610}, 29}, {{-30103, 34428}, {  6930, 42036}}, KeptOffLHiver, {-30103, -2321, 34428}, true},
   {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, HarbourLHiver, { 29059,   116,-57681}, true},
-  {"ADDONWORLD",    2, {{ 91419, 1484,  95058},  0}, {{-28121, 23623}, {  4703, -2188}}, {},            {-28121, -1543, 23623}, true},
+  {"ADDONWORLD",    2, {{ 91419, 1484,  95058},  0}, {{-28121, 23623}, {  4703, -2188}}, KeptOffLHiver, {-28121, -1543, 23623}, true},
   {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
   {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
   {"ADDONWORLD",    0, {{ 92938, 1424,  97148},  0}, {{  4703, -2188}, {  4703, -2188}}},
@@ -683,6 +685,42 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
       if(inBay(x,z))
         field[size_t(x+z*w)].y = -1e9f;
 
+  // how far each point is from the nearest way point of the level, in cm; kept off them, the neighbours end
+  std::vector<float> walk;
+  if(own.bay.keepOff>0.f && !own.walked.empty()) {
+    walk.assign(field.size(),1e9f);
+    for(size_t i=0; i+1<own.walked.size(); i+=2) {
+      const int x = int(std::lround(own.walked[i]/Cell))-x0, z = int(std::lround(own.walked[i+1]/Cell))-z0;
+      if(x>=0 && z>=0 && x<w && z<h)
+        walk[size_t(x+z*w)] = 0.f;
+      }
+    // and KeepOffLand off any land of the level: its islands and shores have no way points
+    for(int z=0; z<h; ++z)
+      for(int x=0; x<w; ++x)
+        if(own.own(x+x0,z+z0))
+          walk[size_t(x+z*w)] = std::min(walk[size_t(x+z*w)], std::max(0.f,own.bay.keepOff-KeepOffLand));
+    auto from = [&](int x, int z, int dx, int dz, float step) {
+      if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
+        return;
+      float& l = walk[size_t(x+z*w)];
+      l = std::min(l, walk[size_t(x+dx+(z+dz)*w)]+step);
+      };
+    const float diag = Cell*1.41421f;
+    for(int pass=0; pass<2; ++pass) {
+      for(int z=0; z<h; ++z)
+        for(int x=0; x<w; ++x) {
+          from(x,z,-1,0,Cell); from(x,z,0,-1,Cell); from(x,z,-1,-1,diag); from(x,z,1,-1,diag);
+          }
+      for(int z=h-1; z>=0; --z)
+        for(int x=w-1; x>=0; --x) {
+          from(x,z,1,0,Cell); from(x,z,0,1,Cell); from(x,z,1,1,diag); from(x,z,-1,1,diag);
+          }
+      }
+    for(size_t i=0; i<field.size(); ++i)
+      if(walk[i]<own.bay.keepOff)
+        field[i].y = -1e9f;
+    }
+
   // Ground below the sea is sea floor, unless no sea lies over it and land surrounds it: a basin among the mountains,
   // as parts of Jharkendar, which stays land. Sea floor taken for land would lie in the open sea as a flat plate, where
   // the sea surface of a level ends before its mesh does
@@ -764,6 +802,10 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
       for(int x=0; x<w; ++x)
         if(inBay(x,z) && ownY[size_t(x+z*w)]<=-1e8f)
           limit[size_t(x+z*w)] = shore;
+    // kept off the ways: sea up to that distance, then a shore that rises gently, whatever stood there
+    for(size_t i=0; i<walk.size(); ++i)
+      if(ownY[i]<=-1e8f)
+        limit[i] = std::min(limit[i], walk[i]<own.bay.keepOff ? shore : sea-100.f+KeepOffSlope*(walk[i]-own.bay.keepOff));
     const float side = Slope*Cell, corner = side*1.41421f;
     auto from = [&](int x, int z, int dx, int dz, float step) {
       if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
@@ -1180,7 +1222,8 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
   // all neighbours in one field, so land that two of them hold is there once
   const Footprint  fine = detail>0 ? footprint(level,FineCell,&own.seaLevel) : Footprint();
   Footprint        cut  = detail>0 ? fine : own;
-  cut.bay = own.bay;
+  cut.bay    = own.bay;
+  cut.walked = own.walked;
   Field            field;
   field.cell = cut.cell;
   struct Level {

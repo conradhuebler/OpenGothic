@@ -23,7 +23,9 @@ class Backdrop final {
     using Vertex = BackdropMesh::Vertex;
 
     // for levels under the open sky
-    static std::unique_ptr<Backdrop> make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea);
+    // `walked`: x, z of the way points of the level, which neighbours laid into it are kept off
+    static std::unique_ptr<Backdrop> make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea,
+                                          std::vector<float> walked = {});
     ~Backdrop();
 
     // Starts the work on the first call and again when `detail` changes (-1: no neighbours, 0 low, 1 high); true once
@@ -57,13 +59,14 @@ class Backdrop final {
     Backdrop() = default;
     static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
                         std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea,
-                        BackdropMesh::Bay bay);
+                        BackdropMesh::Bay bay, std::vector<float> walked);
     void          upload();
 
     std::string                                 world;
     std::vector<Neighbour>                      list;
     const float                               (*island)[2] = nullptr; // two spots a world of the game has land on
     BackdropMesh::Bay                           bay;
+    std::vector<float>                          walked;
     std::shared_ptr<const zenkit::Mesh>         level;
     // after the first build: does not hold the prepared level in memory once nothing else does ([ENGINE] worldCacheMiB)
     std::weak_ptr<const zenkit::Mesh>           levelLater;

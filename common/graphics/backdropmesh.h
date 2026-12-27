@@ -21,6 +21,8 @@ class BackdropMesh final {
     static constexpr float SeaMargin  = 60.f;
     static constexpr float BasinFloor = 150.f; // where the floor of an inland basin is put, clear of that margin
     static constexpr float Slope = 1.1f;  // of the flanks made up where a field ends
+    static constexpr float KeepOffSlope = 0.45f; // of the shore made up where a neighbour is kept off the ways
+    static constexpr float KeepOffLand  = 10000.f; // cm a neighbour that is kept off the ways stays off any land of the level
 
     // Vertex::tex: an index into Data::textures, or NoTexture, and flags
     static constexpr uint32_t NoTexture = 0x1FFFFFFF;
@@ -55,6 +57,10 @@ class BackdropMesh final {
         float x = 0, z = 0, radius = 0;
         };
       Circle at[3];
+      // And no neighbour stands within this many cm of a way point of the level (Footprint::walked): where two lands
+      // are laid into each other, as those of L'Hiver, a stand-in must not rise out of the sea one swims in or lean
+      // on the slope one walks. It then also stays KeepOffLand off all land of the level. Beyond it the stand-in comes up out of the sea at KeepOffSlope. 0: not kept off
+      float  keepOff = 0;
 
       bool holds(float x, float z) const;
       };
@@ -67,6 +73,7 @@ class BackdropMesh final {
       Bay                  bay;                          // no neighbour is put there
       std::vector<uint8_t> mask;                         // 1 on own land
       std::vector<float>   height;                       // of that land, -1e9 where it is only enclosed by it
+      std::vector<float>   walked;                       // x, z of the way points of the level, for Bay::keepOff
 
       bool     own(int x, int z) const;
       bool     covers(float x, float z) const;

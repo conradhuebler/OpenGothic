@@ -30,7 +30,8 @@ static std::string stemOf(std::string_view name) {
   return ret;
   }
 
-std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea) {
+std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea,
+                                         std::vector<float> walked) {
   const std::string stem = stemOf(world);
 
   // Gothic.ini, else the ini of the mod, else what is built in
@@ -83,7 +84,8 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   ret->world  = stem;
   ret->list   = std::move(list);
   ret->island = island;
-  ret->bay   = bay;
+  ret->bay    = bay;
+  ret->walked = std::move(walked);
   ret->level   = std::move(level);
   ret->openSea = openSea;
   // the colour of the haze: Gothic.ini [HAZE] or the mod's [OPENGOTHIC_HAZE] name the dust of a level in percent
@@ -116,7 +118,7 @@ void Backdrop::start(int wanted) {
       }
     pending.reset();
     loaded.clear();
-    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea, bay);
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea, bay, walked);
     }
   }
 
@@ -204,14 +206,15 @@ static uint32_t colorOf(const zenkit::Material& m) {
 
 Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
                                  std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea,
-                                 BackdropMesh::Bay bay) {
+                                 BackdropMesh::Bay bay, std::vector<float> walked) {
   Workers::setThreadName("Distant lands thread");
   const auto start = Application::tickCount();
 
   Result ret;
   const float floor = openSea ? 0.f : BackdropMesh::floorOf(*level);
   ret.own = BackdropMesh::footprint(*level, BackdropMesh::Cell, openSea ? nullptr : &floor);
-  ret.own.bay = bay;
+  ret.own.bay    = bay;
+  ret.own.walked = std::move(walked);
 
   // A mod may use a name of the game for a world of its own: the built in places are only for the worlds of the game,
   // which have land at these spots

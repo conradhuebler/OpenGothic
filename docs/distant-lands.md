@@ -55,7 +55,8 @@ Angaben von Khorinis aus gesehen, in cm; die Sicht von den anderen Welten aus re
 ### L'Hiver Edition (Spine 201)
 
 Status: 🤖 KI-geschrieben. Ohne Spiel geprüft (`tests/lhiverfar`, Draufsichten der Engine und des Werkzeugs).
-**Im Spiel noch nicht angesehen, von keinem Menschen getestet.**
+Der erste Stand (ohne Abstand zu den Wegen) wurde vom Spieler im Spiel gesehen und bemängelt. **Der jetzige Stand ist im Spiel noch nicht
+angesehen und von keinem Menschen getestet.**
 
 L'Hiver behält die Namen der Welten des Spiels, hat aber Land ergänzt: Khorinis reicht hinter dem Erzweg 260 m weiter
 nach Süden bis an ein Meer mit Inseln (im Folgenden die Landzunge), das Minental hat im Nordwesten eine Küste mit
@@ -94,9 +95,9 @@ zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dor
 
 | Gesehen von | Regel | Ausgeblendet |
 |---|---|---|
-| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land und in drei Kreisen offener See. | Minental: 35 ha von 102 ha (34 %), Jharkendar 0,1 ha |
-| Minental | Das Minental ist die Welt selbst und bleibt ganz. Khorinis endet an ihrem Land. | Khorinis: 16 ha von 103 ha (16 %, die Landzunge), Jharkendar 0,1 ha |
-| Jharkendar | Jharkendar bleibt ganz. Zwischen den beiden Nachbarn behält das Minental den Boden, weil es das geschlossenere Land ist (98 % in einem Stück; Khorinis 95 %, mit Inseln und Landzunge). | Khorinis: 16 ha (die Landzunge), Minental nichts |
+| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land, in drei Kreisen offener See und im Abstand zu ihren Wegen. | Minental: 48 ha von 102 ha (47 %), Jharkendar 2 ha |
+| Minental | Das Minental ist die Welt selbst und bleibt ganz. Khorinis endet an ihrem Land und im Abstand zu ihren Wegen. | Khorinis: 30 ha von 103 ha (29 %), Jharkendar 0,1 ha |
+| Jharkendar | Jharkendar bleibt ganz. Zwischen den beiden Nachbarn behält das Minental den Boden, weil es das geschlossenere Land ist (98 % in einem Stück; Khorinis 95 %, mit Inseln und Landzunge). | Khorinis: 22 ha (die Landzunge und die Ecke vor Jharkendars Wegen), Minental nichts |
 
 - Die Welt, in der man steht, kann nicht verlieren: Sie ist das begehbare Level. Deshalb sieht man von Khorinis aus
   die Landzunge und vom Minental aus dessen Norden an derselben Stelle. Das widerspricht sich und ist so gewollt.
@@ -104,13 +105,20 @@ zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dor
   (-14000, -56000, 22000) wie im Grundspiel; um die Landzunge mit ihrem Meer und ihren Inseln (20000, -64000, 24000),
   wo der Küstenweg auf Meereshöhe läuft; am Fuß der Klippen dazwischen (4000, -37000, 16000). Ohne die beiden neuen
   stünde das Minental auf dem Wasser, das L'Hiver dort gebaut hat, und über elf Wegpunkten, die meisten am Küstenweg.
-- **Dort bleibt Wasser:** Südwestlich der Landzunge liegt eine Bucht von rund 250 m Breite (aus der Draufsicht), das
-  Meer von L'Hiver selbst. Land an Land liegen Khorinis und das Minental an der Ostflanke der Landzunge; südlich
-  schließt das Minental die Bucht.
-- Vom Minental aus steht das Land von Khorinis ab rund 125 m (aus der Draufsicht) nordöstlich der neuen Küste im Meer
-  des Minentals. Kein
-  Wegpunkt des Minentals oder Jharkendars liegt unter einer Kulisse (geprüft mit 10 m Abstand).
-- Aufgefüllt wurde nichts: Es blieb keine Meerenge.
+- **Abstand zum begehbaren Gebiet** (`Bay::keepOff`, nur L'Hiver): Kein Nachbar steht näher als 250 m an einem
+  Wegpunkt der Welt, in der man steht, und näher als 100 m an ihrem Land (Inseln und Ufer haben keine Wegpunkte).
+  Dahinter steigt die Kulisse mit einer Neigung von 0,45 (24 Grad) aus dem Meer, ohne Wand. Anlass: Im Spiel stand
+  die Kulisse am Küstenweg als Wand im Wasser neben dem begehbaren Fels und hing als dünne Schale darüber (Fotos des
+  Spielers vom 27.12.2026). Geprüft ohne Spiel: der nächste Punkt einer Kulisse über dem Meer liegt in allen drei
+  Welten 230 m vom nächsten Wegpunkt (der Abstand wird auf dem Raster gemessen und fällt bis 8 % zu kurz aus).
+- **Dadurch liegt wieder Wasser zwischen den Ländern**, überall wo Wege oder Land der eigenen Welt nah sind: ein Ring
+  von 100 bis 250 m. Die Vorgabe „kein Wasser dazwischen“ gilt nur noch für die Lage der Länder, nicht für das, was
+  man aus der Nähe sieht. Der Spieler hat entschieden, dass der Abstand vorgeht.
+- **Nicht gebaut: nahes Nachbarland als Sperre.** Der Spieler möchte nahes Nachbarland stattdessen ordentlich sehen
+  und nicht betreten können. Das braucht das echte Netz des Nachbarn in der Nähe, eine geschlossene Schnittkante und
+  Kollision; es ist offen.
+- Kein Wegpunkt einer der drei Welten liegt unter einer Kulisse.
+- Aufgefüllt wurde nichts.
 
 ### Anderen Winkel probieren
 
