@@ -40,6 +40,11 @@ Much of it is checked in test runs only, not in long play.
 - Large levels: the way net is searched by place and can be changed while the game runs (`OG_WayAdd` and others), flowing water can carry swimmers (`[ENGINE] waterCurrent`, off), and a tool measures what a level costs to prepare: [docs/seamless-world.md](docs/seamless-world.md) (🤖, tested without the game only).
 - World streaming for levels of 5 km and more (`[ENGINE] worldStreaming`, or `[OPENGOTHIC_STREAM]` in the ini of a mod): plants and decoration exist only as far as the view goes, the ray tracing structure of the level is kept while objects come and go, and far characters think every few frames. Levels of the games and of Archolos run as before: [docs/seamless-world.md](docs/seamless-world.md#baustein-3-nachladen-nach-entfernung-world-streaming) (🤖 ⚙️ rules tested without the game; stressed in the game by the AI with a scripted camera, not played by a human).
 - For mod authors: script functions for placed objects, fires, waves of attackers, timers and more, and a ship that can be boarded and sails, and mods that ship without original files: [docs/mod-api.md](docs/mod-api.md) (🤖, not tested in the game).
+- Older machines: the game reads the video and system memory at start and picks defaults from them (low quality preset on
+  integrated graphics and cards below 4 GB, shadow maps and no ray queries without ray tracing hardware), `[ENGINE]
+  textureMaxSize` loads large textures without their finest levels, and memory that loading frees goes back to the
+  system. What uses how much video memory and RAM: [docs/performance-lowend.md](docs/performance-lowend.md) (AI-written,
+  measured on an RTX 5070 Ti in scripted runs, weaker hardware only simulated, not tested by a person).
 - Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` and `cloudsCoarse`, lamp shadows skipped with no lamp in view (AI-written,
   measured in scripted runs only, [docs/performance.md](docs/performance.md#kernel-optimierungen-zweig-kernels-)).
 - **Switches held by a mod:** `[OPENGOTHIC_FORCE]` in the ini of a mod, or `OG_Force` from its scripts, sets
