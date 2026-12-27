@@ -870,6 +870,9 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, zenkit::Read
   }
 
 ProtoMesh* Resources::implLoadMesh(std::string_view name) {
+  // Mods write the names of visuals with blanks behind them (Legend of Ahssûn: 99 objects): without this the ending
+  // is not seen and the mesh not found
+  name = trimTrailingSpace(name);
   if(name.size()==0)
     return nullptr;
 
