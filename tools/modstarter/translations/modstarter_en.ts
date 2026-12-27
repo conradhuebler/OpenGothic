@@ -1105,8 +1105,8 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>Distant lands: detail</translation>
     </message>
     <message>
-        <source>0 ein einfaches Höhenfeld, 1 Land und große Bäume wie sie sind.</source>
-        <translation>0 a plain height field, 1 their land and large trees as they are.</translation>
+        <source>0 gröber und kahl, 1 feiner und mit Bäumen.</source>
+        <translation>0 coarser and bare, 1 finer and with trees.</translation>
     </message>
     <message>
         <source>Ferne Lande</source>

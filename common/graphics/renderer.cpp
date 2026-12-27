@@ -2830,8 +2830,8 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
   auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
   const auto* tex   = land->textures();
   struct Push {
-    float seaLevel, hidden, ownX, ownZ;
-    } push = {land->seaLevel()-5.f, hidden, land->ownX(), land->ownZ()};
+    float seaLevel, hidden;
+    } push = {land->seaLevel()-5.f, hidden};
 
   // the level itself and its neighbours: only the latter are ever hidden
   auto draw = [&](bool color) {
@@ -2845,7 +2845,6 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
         cmd.setBinding(3, *tex);
         cmd.setBinding(4, Sampler::anisotrophy());
         }
-      cmd.setBinding(5, land->ownMap(), Sampler::nearest(ClampMode::ClampToEdge));
       if(color) {
         cmd.setBinding(1, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
         cmd.setBinding(2, sky.irradianceLut);

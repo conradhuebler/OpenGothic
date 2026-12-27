@@ -92,8 +92,7 @@ float snowLine(const zenkit::Mesh& mesh, const BackdropMesh::Place& place, float
 
 // Calls fn(x,z,y) for every point of the field a triangle covers as seen from above
 template<class F>
-void forPoints(const float p[3][3], const F& fn) {
-  const float cell = BackdropMesh::Cell;
+void forPoints(float cell, const float p[3][3], const F& fn) {
   const float d    = (p[1][0]-p[0][0])*(p[2][2]-p[0][2]) - (p[2][0]-p[0][0])*(p[1][2]-p[0][2]);
   if(std::fabs(d)<1.f)
     return; // a wall: its height is that of the land above and below it
@@ -166,7 +165,7 @@ bool BackdropMesh::Footprint::own(int x, int z) const {
   }
 
 bool BackdropMesh::Footprint::covers(float x, float z) const {
-  return own(int(std::lround(x/Cell)), int(std::lround(z/Cell)));
+  return own(int(std::lround(x/cell)), int(std::lround(z/cell)));
   }
 
 // Where the worlds of the game lie, seen from Khorinis, see docs/distant-lands.md. The Valley of Mines: the two level
@@ -237,6 +236,15 @@ float BackdropMesh::Calm::weight(float cx, float cy, float cz, float seaLevel) c
   return (1.f-step(radius, radius+fade, dist))*(1.f-step(seaLevel+low, seaLevel+high, cy));
   }
 
+void BackdropMesh::dropTextures(Data& data, const std::function<bool(uint32_t)>& present) {
+  for(auto& v:data.vertices) {
+    // NoTexture is all ones of the index bits: setting them leaves the flags alone
+    const uint32_t id = v.tex & NoTexture;
+    if(id!=NoTexture && !present(id))
+      v.tex |= NoTexture;
+    }
+  }
+
 uint32_t BackdropMesh::Data::texture(const std::string& name) {
   if(name.empty())
     return NoTexture;
@@ -246,8 +254,9 @@ uint32_t BackdropMesh::Data::texture(const std::string& name) {
   return it->second;
   }
 
-BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
+BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh, float Cell) {
   Footprint ret;
+  ret.cell     = Cell;
   ret.seaLevel = seaLevelOf(mesh);
 
   const Place  zero;
@@ -278,7 +287,7 @@ BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
     triangle(mesh,i,zero,p);
     if(std::max({p[0][1],p[1][1],p[2][1]})<ret.seaLevel+30.f)
       continue;
-    forPoints(p,[&](int x, int z, float y) {
+    forPoints(Cell,p,[&](int x, int z, float y) {
       if(y<=ret.seaLevel+30.f)
         return;
       const size_t at = size_t((x-ret.x0) + (z-ret.z0)*w);
@@ -327,6 +336,7 @@ BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
 
 void BackdropMesh::add(Data& out, Field& f, const zenkit::Mesh& mesh, const Place& place, float seaLevel,
                        const ColorOf& colorOf) {
+  const float  Cell = f.cell;
   const size_t tris = mesh.polygons.material_indices.size();
   if(tris==0)
     return;
@@ -378,7 +388,7 @@ void BackdropMesh::add(Data& out, Field& f, const zenkit::Mesh& mesh, const Plac
       continue;
     float p[3][3];
     triangle(mesh,i,place,p);
-    forPoints(p,[&](int x, int z, float y) {
+    forPoints(Cell,p,[&](int x, int z, float y) {
       auto& pt = f.points[size_t((x-f.x0) + (z-f.z0)*f.w)];
       if(kinds[mat]==Kind::Water) {
         pt.wet = pt.wet || std::fabs(y-sea)<200.f;
@@ -403,6 +413,7 @@ void BackdropMesh::add(Data& out, Field& f, const zenkit::Mesh& mesh, const Plac
 void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink) {
   if(f.points.empty())
     return;
+  const float Cell  = f.cell;
   const int   x0    = f.x0, z0 = f.z0, w = f.w, h = f.h;
   auto&       field = f.points;
   const float sea   = own.seaLevel>-1e8f ? own.seaLevel : -1e9f;
@@ -426,6 +437,60 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
       if(num>=3)
         field[at].y = sum/float(num);
       }
+
+  // Holes inside the land, where camps and buildings were left out, are closed from their rims
+  {
+    std::vector<uint8_t> outside(field.size(),0);
+    std::vector<size_t>  stack = {0};
+    outside[0] = 1;
+    while(!stack.empty()) {
+      const size_t at = stack.back();
+      stack.pop_back();
+      const int x = int(at%size_t(w)), z = int(at/size_t(w));
+      const int nb[4][2] = {{x-1,z},{x+1,z},{x,z-1},{x,z+1}};
+      for(auto& n:nb) {
+        if(n[0]<0 || n[1]<0 || n[0]>=w || n[1]>=h)
+          continue;
+        const size_t j = size_t(n[0]+n[1]*w);
+        if(outside[j] || field[j].y>-1e8f)
+          continue;
+        outside[j] = 1;
+        stack.push_back(j);
+        }
+      }
+    std::vector<size_t> holes;
+    for(size_t i=0; i<field.size(); ++i)
+      if(!outside[i] && field[i].y<=-1e8f)
+        holes.push_back(i);
+    // a hole lies inside the field, so all four neighbours exist
+    while(!holes.empty()) {
+      std::vector<std::pair<size_t,Point>> filled;
+      std::vector<size_t>                  left;
+      for(auto at:holes) {
+        float sum = 0;
+        int   num = 0;
+        Point p;
+        for(size_t n:{at-1, at+1, at-size_t(w), at+size_t(w)})
+          if(field[n].y>-1e8f) {
+            sum += field[n].y;
+            ++num;
+            p = field[n];
+            }
+        if(num==0) {
+          left.push_back(at);
+          continue;
+          }
+        p.y    = sum/float(num);
+        p.leaf = 0;
+        filled.emplace_back(at,p);
+        }
+      if(filled.empty())
+        break;
+      for(auto& i:filled)
+        field[i.first] = i.second;
+      holes = std::move(left);
+      }
+    }
 
   // Ground below the sea is sea floor only under a sea of its world. Elsewhere it is a basin among the mountains,
   // as parts of Jharkendar: it stays land, or the sea would show through
@@ -650,7 +715,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     if(it!=foot.end())
       return it->second;
     Vertex v = out.vertices[a];
-    v.pos[1] = sea-100.f;
+    v.pos[1] = sea-400.f;
     const uint32_t ret = uint32_t(out.vertices.size());
     out.vertices.push_back(v);
     foot.emplace(a,ret);
@@ -659,7 +724,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
   for(size_t i=firstIndex; i<lastIndex; i+=3)
     for(int k=0; k<3; ++k) {
       const uint32_t a = out.indices[i+size_t(k)], b = out.indices[i+size_t((k+1)%3)];
-      if(edges[key(a,b)]!=1 || std::max(out.vertices[a].pos[1], out.vertices[b].pos[1])<sea+50.f)
+      if(edges[key(a,b)]!=1 || std::max(out.vertices[a].pos[1], out.vertices[b].pos[1])<sea+10.f)
         continue;
       const uint32_t da = down(a), db = down(b);
       face(a,b,db);
@@ -685,66 +750,6 @@ void turn(const BackdropMesh::Place& place, float d[3]) {
   }
 
 }
-
-void BackdropMesh::addReal(Data& out, const zenkit::Mesh& mesh, const Place& place, const Footprint& own,
-                           const ColorOf& colorOf) {
-  const size_t tris = mesh.polygons.material_indices.size();
-  std::vector<uint32_t> colors(mesh.materials.size(),0), texs(mesh.materials.size(),NoTexture);
-  for(size_t i=0; i<mesh.materials.size(); ++i) {
-    const auto kind = kindOf(mesh.materials[i]);
-    if(kind!=Kind::Land && kind!=Kind::Foliage)
-      continue;
-    colors[i] = colorOf(mesh.materials[i]);
-    texs  [i] = out.texture(mesh.materials[i].texture);
-    }
-  const float sea = own.seaLevel>-1e8f ? own.seaLevel : -1e9f;
-
-  size_t      rock = 0;
-  const float line = snowLine(mesh,place,sea,rock);
-
-  struct Key {
-    uint64_t a; uint32_t b;
-    bool operator==(const Key&) const = default;
-    };
-  struct Hash {
-    size_t operator()(const Key& k) const { return size_t(k.a*1099511628211ull ^ k.b); }
-    };
-  std::unordered_map<Key,uint32_t,Hash> made;
-  for(size_t i=0; i<tris; ++i) {
-    const auto mat = mesh.polygons.material_indices[i];
-    if(colors[mat]==0 || mesh.polygons.flags[i].is_portal)
-      continue;
-    float p[3][3];
-    triangle(mesh,i,place,p);
-    if(std::max({p[0][1],p[1][1],p[2][1]})<sea)
-      continue;
-    if(own.covers(p[0][0],p[0][2]) && own.covers(p[1][0],p[1][2]) && own.covers(p[2][0],p[2][2]) &&
-       own.covers((p[0][0]+p[1][0]+p[2][0])/3.f, (p[0][2]+p[1][2]+p[2][2])/3.f))
-      continue;
-    const bool   bare = rock!=size_t(-1) && (isLair(mesh.materials[mat]) ||
-                                            ((p[0][1]+p[1][1]+p[2][1])/3.f<line && isSnow(mesh.materials[mat])));
-    const size_t look = bare ? rock : size_t(mat);
-    for(int k=0; k<3; ++k) {
-      const uint32_t vi = mesh.polygons.vertex_indices [i*3+size_t(k)];
-      const uint32_t fi = mesh.polygons.feature_indices[i*3+size_t(k)];
-      auto [it,added] = made.emplace(Key{(uint64_t(vi)<<32)|fi, uint32_t(look)}, uint32_t(out.vertices.size()));
-      if(added) {
-        const auto& f    = mesh.features[fi];
-        float       n[3] = {f.normal.x, f.normal.y, f.normal.z};
-        turn(place,n);
-        Vertex v;
-        v.pos[0] = p[k][0]; v.pos[1] = p[k][1]; v.pos[2] = p[k][2];
-        v.normal = packedNormal(n[0],n[1],n[2]);
-        v.color  = colors[look];
-        v.uv[0]  = f.texture.x;
-        v.uv[1]  = f.texture.y;
-        v.tex    = bare ? (texs[look]|Triplanar) : texs[look];
-        out.vertices.push_back(v);
-        }
-      out.indices.push_back(it->second);
-      }
-    }
-  }
 
 void BackdropMesh::addObject(Data& out, const zenkit::MultiResolutionMesh& mesh, const float pos[3], const float rot[9],
                              const Place& place, const ColorOf& colorOf) {
@@ -782,18 +787,25 @@ void BackdropMesh::addObject(Data& out, const zenkit::MultiResolutionMesh& mesh,
     }
   }
 
-// Large objects of a level: trees, towers, big rocks. Small ones are not seen from where these are looked at
-static void addObjects(BackdropMesh::Data& out, const zenkit::World& w, const BackdropMesh::Place& place,
-                       const BackdropMesh::Footprint& own, const BackdropMesh::OpenFile& open,
-                       const BackdropMesh::ColorOf& color, size_t& budget) {
-  struct Object {
-    const zenkit::VirtualObject*       vob;
-    const zenkit::MultiResolutionMesh* mesh;
-    float                              size;
-    };
+// The trees of a level, stood on the finished field: where it has no ground there is none
+static void addTrees(BackdropMesh::Data& out, const zenkit::World& w, const BackdropMesh::Place& place,
+                     const BackdropMesh::Field& field, const BackdropMesh::OpenFile& open,
+                     const BackdropMesh::ColorOf& color, size_t& budget) {
   std::unordered_map<std::string,std::unique_ptr<zenkit::MultiResolutionMesh>> meshes;
-  std::vector<Object>                        objects;
-  std::vector<const zenkit::VirtualObject*>  stack;
+  auto ground = [&field](float x, float z, float& y) {
+    const int cx = int(std::floor(x/field.cell))-field.x0, cz = int(std::floor(z/field.cell))-field.z0;
+    if(cx<0 || cz<0 || cx+1>=field.w || cz+1>=field.h)
+      return false;
+    y = 1e9f;
+    for(int i=0; i<4; ++i) {
+      const float p = field.points[size_t(cx+i%2 + (cz+i/2)*field.w)].y;
+      if(p<=-1e8f)
+        return false;
+      y = std::min(y,p);
+      }
+    return true;
+    };
+  std::vector<const zenkit::VirtualObject*> stack;
   for(auto& v:w.world_vobs)
     stack.push_back(v.get());
   while(!stack.empty()) {
@@ -807,13 +819,12 @@ static void addObjects(BackdropMesh::Data& out, const zenkit::World& w, const Ba
     std::string name = vob->visual->name;
     for(auto& c:name)
       c = char(std::toupper(uint8_t(c)));
-    // trees and rocks are the shape of a land; tents, towers, camps and fires are not
-    bool nature = false;
-    for(auto key:{"TREE","PINE","_FIR","TANNE","BAUM","OAK","BIRCH","PALM","ROCK","FELS"})
-      nature = nature || name.find(key)!=std::string::npos;
-    for(auto key:{"HOUSE","HUT","TOWER","PLANK","LADDER","BRIDGE","TEMPLE","STATUE","PORTAL","CAVE","DOOR"})
-      nature = nature && name.find(key)==std::string::npos;
-    if(!nature)
+    bool tree = false;
+    for(auto key:{"TREE","PINE","_FIR","TANNE","BAUM","OAK","BIRCH","PALM"})
+      tree = tree || name.find(key)!=std::string::npos;
+    for(auto key:{"HOUSE","HUT","PLANK","LADDER","BRIDGE","STUMP","TRUNK","ROOT"})
+      tree = tree && name.find(key)==std::string::npos;
+    if(!tree)
       continue;
     if(auto at = name.rfind('.'); at!=std::string::npos)
       name.resize(at);
@@ -832,41 +843,58 @@ static void addObjects(BackdropMesh::Data& out, const zenkit::World& w, const Ba
       }
     if(it->second==nullptr)
       continue;
-    const auto& box  = it->second->bbox;
-    const float size = std::max({box.max.x-box.min.x, box.max.y-box.min.y, box.max.z-box.min.z});
-    if(size<600.f)
+    const auto& box = it->second->bbox;
+    if(box.max.y-box.min.y<600.f)
       continue;
     float p[3] = {vob->position.x, vob->position.y, vob->position.z};
     place.apply(p);
-    if(p[1]<own.seaLevel-200.f || own.covers(p[0],p[2]))
+    float y = 0;
+    if(!ground(p[0],p[2],y))
       continue;
-    objects.push_back({vob, it->second.get(), size});
-    }
-  // the largest first, as far as the budget goes
-  std::sort(objects.begin(), objects.end(), [](const Object& a, const Object& b) { return a.size>b.size; });
-  for(auto& o:objects) {
+    // only where the field is the ground the tree stood on, not a made up slope or another rock above it
+    const float foot = p[1]+box.min.y;
+    if(std::fabs(y-foot)>600.f)
+      continue;
     size_t tris = 0;
-    for(auto& s:o.mesh->sub_meshes)
+    for(auto& s:it->second->sub_meshes)
       tris += s.triangles.size();
     if(tris>budget)
       continue;
     budget -= tris;
-    const float pos[3] = {o.vob->position.x, o.vob->position.y, o.vob->position.z};
+    // the foot of its box a little in the ground
+    const float pos[3] = {vob->position.x, y-box.min.y-40.f-place.offset[1], vob->position.z};
     float       rot[9];
     for(int c=0; c<3; ++c) {
-      rot[c*3+0] = o.vob->rotation.columns[c].x;
-      rot[c*3+1] = o.vob->rotation.columns[c].y;
-      rot[c*3+2] = o.vob->rotation.columns[c].z;
+      rot[c*3+0] = vob->rotation.columns[c].x;
+      rot[c*3+1] = vob->rotation.columns[c].y;
+      rot[c*3+2] = vob->rotation.columns[c].z;
       }
-    BackdropMesh::addObject(out, *o.mesh, pos, rot, place, color);
+    BackdropMesh::addObject(out, *it->second, pos, rot, place, color);
     }
   }
 
-std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list, const Footprint& own,
-                                               int detail, const OpenFile& open, const ColorOf& colorOf) {
+size_t BackdropMesh::hanging(const Data& data, size_t first, size_t last, float seaLevel) {
+  std::unordered_map<uint64_t,int> edges;
+  auto key = [](uint32_t a, uint32_t b) { return (uint64_t(std::min(a,b))<<32) | std::max(a,b); };
+  for(size_t i=first; i+2<last; i+=3)
+    for(int k=0; k<3; ++k)
+      edges[key(data.indices[i+size_t(k)], data.indices[i+size_t((k+1)%3)])]++;
+  size_t ret = 0;
+  for(auto& e:edges) {
+    const auto& a = data.vertices[size_t(e.first>>32)];
+    const auto& b = data.vertices[size_t(e.first&0xFFFFFFFF)];
+    // the sides of the walls are vertical and reach the sea: only open edges aloft count
+    const bool vertical = a.pos[0]==b.pos[0] && a.pos[2]==b.pos[2];
+    if(e.second==1 && !vertical && std::max(a.pos[1],b.pos[1])>=seaLevel+10.f)
+      ++ret;
+    }
+  return ret;
+  }
+
+std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list,
+                                               const Footprint& own, int detail, const OpenFile& open,
+                                               const ColorOf& colorOf) {
   std::vector<std::string> errors;
-  Field                    field;
-  size_t                   objects = 1500000; // triangles of objects, over all neighbours
   // the level itself beyond its draw distance: the outer shape of its land, so no cave mouth or hidden place shows
   {
     Field     mine;
@@ -877,27 +905,47 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
     for(auto& v:out.vertices)
       v.tex |= OwnLand;
     out.ownIndices = out.indices.size();
+    out.treeStart  = out.indices.size();
     }
-  if(detail<0)
+  if(detail<0 || list.empty())
     return errors;
+
+  // all neighbours in one field, so land that two of them hold is there once
+  const Footprint  fine = detail>0 ? footprint(level,FineCell) : Footprint();
+  const Footprint& cut  = detail>0 ? fine : own;
+  Field            field;
+  field.cell = cut.cell;
+  struct Level {
+    std::unique_ptr<zenkit::World> world;
+    Place                          place;
+    };
+  std::vector<Level> levels;
   for(auto& i:list) {
     try {
-      zenkit::World w;
-      auto          read = open(i.zen);
+      auto read = open(i.zen);
       if(read==nullptr)
         continue;
-      w.load(read.get(), zenkit::GameVersion::GOTHIC_2);
-      add(out, field, w.world_mesh, i.place, own.seaLevel, colorOf);
-      if(detail>0) {
-        addReal(out, w.world_mesh, i.place, own, colorOf);
-        addObjects(out, w, i.place, own, open, colorOf, objects);
-        }
+      auto w = std::make_unique<zenkit::World>();
+      w->load(read.get(), zenkit::GameVersion::GOTHIC_2);
+      add(out, field, w->world_mesh, i.place, own.seaLevel, colorOf);
+      w->world_mesh = zenkit::Mesh();
+      if(detail>0)
+        levels.push_back({std::move(w), i.place});
       }
     catch(const std::exception& e) {
       errors.push_back("unable to load "+i.zen+": "+e.what());
       }
     }
-  // under the real meshes the field only fills their gaps
-  finish(out, field, own, detail>0 ? 300.f : 0.f);
+  finish(out, field, cut, 0.f);
+  out.treeStart = out.indices.size();
+  size_t budget = 1200000; // triangles of trees, over all neighbours
+  for(auto& i:levels) {
+    try {
+      addTrees(out, *i.world, i.place, field, open, colorOf, budget);
+      }
+    catch(const std::exception& e) {
+      errors.push_back(std::string("unable to add trees: ")+e.what());
+      }
+    }
   return errors;
   }

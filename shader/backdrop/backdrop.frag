@@ -14,19 +14,13 @@
 layout(push_constant, std430) uniform Push {
   float seaLevel;
   float hidden;      // how much of all of it is not to be seen from here
-  vec2  ownOrigin;   // corner of ownMap, cm
   } push;
-
-const float Cell = 500.0; // of ownMap, as BackdropMesh::Cell
 
 layout(location = 0) in vec3 inPos;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec3 inColor;
 layout(location = 3) in vec2 inUv;
 layout(location = 4) in flat uint inTex;
-
-// per cell the height of the land of the level, far up where it has none
-layout(binding = 5) uniform texture2D ownMap;
 
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -99,17 +93,10 @@ void main() {
   // the sea of the level lies over what is lower
   if(inPos.y<push.seaLevel)
     discard;
-  if(!ofLevel) {
-    // nothing of a neighbour stands on the land of the level itself
-    const ivec2 cell = ivec2(round((inPos.xz-push.ownOrigin)/Cell));
-    const ivec2 size = textureSize(ownMap,0);
-    if(all(greaterThanEqual(cell,ivec2(0))) && all(lessThan(cell,size)) && inPos.y>texelFetch(ownMap,cell,0).r-100.0)
-      discard;
 #if defined(DEPTH_ONLY)
-    if(push.hidden>0.5)
-      discard;
+  if(!ofLevel && push.hidden>0.5)
+    discard;
 #endif
-    }
 
   const vec3 n = normalize(inNormal);
 #if defined(TEXTURED)

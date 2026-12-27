@@ -6,8 +6,8 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt. Im
 voneinander aus als Kulisse in der Ferne zu sehen, ohne Kollision, nicht begehbar. Das gilt für das Grundspiel und für
 die `MOD*`-Welten von Odyssee.
 
-`[PATCHES] distantLandsDetail` (1; 0 niedrig, 1 hoch): **hoch** zeichnet die Weltnetze der Nachbarn selbst mit ihren
-Texturen und große Bäume und Felsen, **niedrig** nur ein Höhenfeld mit einem Punkt je 5 m, ebenfalls texturiert.
+`[PATCHES] distantLandsDetail` (1; 0 niedrig, 1 hoch): **hoch** ist ein Höhenfeld mit einem Punkt je 2,5 m und Bäumen
+darauf, **niedrig** eines mit einem Punkt je 5 m ohne Bäume. Beide tragen die Texturen der Materialien.
 
 Auch ohne Nachbarn gilt das Verfahren für **jede Außenwelt**: Was die eigene Welt jenseits der Sichtweite abschneidet,
 wird als grobe Silhouette ergänzt, die in den Dunst übergeht. Vorher schien dort das offene Meer durch. Das läuft,
@@ -18,8 +18,7 @@ solange `distantLands` oder `openSea` an ist.
 Die Kulisse ist nur Bild: Sie ändert weder, was NPCs wahrnehmen, noch Tagesabläufe, Figuren oder Skripte. Aus der Ferne
 ist nur die Gestalt eines Landes zu sehen, nicht, was in ihm geschieht:
 
-- Von Nachbarwelten keine Lager, Gebäude, Feuer, Zelte oder Verzierungen (nach Texturnamen; Objekte nur Bäume und
-  Felsen).
+- Von Nachbarwelten keine Lager, Gebäude, Feuer, Zelte oder Verzierungen (nach Texturnamen; von den Objekten nur Bäume).
 - Schnee nur in den oberen 30 % des höchsten Schneebergs, darunter gewöhnlicher Fels. Die Horte der Drachen (Vulkan,
   Stein, Sumpf) sehen aus wie der übrige Fels.
 - Das eigene Land jenseits der Sichtweite ist ein Höhenfeld: nur die Außenhaut, keine Höhleneingänge.
@@ -70,27 +69,30 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 
 ## Wie
 
-- Gebaut wird in einem eigenen Thread beim ersten Bild (0,25 bis 1 s); Texturen kommen danach, wenige je Bild. Kein
+- Aus den Weltnetzen entsteht ein Höhenfeld: je Punkt die höchste Stelle des Landes und deren Textur. Es ist von jeder
+  Seite geschlossen: An offenen Rändern gehen Wände bis unter das Meer, Löcher (wo Lager fehlen) werden von ihren
+  Rändern her geschlossen. Überhänge, Höhlen und senkrechte Wände gibt es darin nicht; Felswände sind steile Hänge.
+- Die Weltnetze der Nachbarn selbst werden **nicht** gezeichnet: Sie sind einseitige Schalen ohne Rückseiten und hingen
+  aus der Nähe und von oben als Scherben in der Luft.
+- Gebaut wird in einem eigenen Thread beim ersten Bild (0,3 bis 1 s); Texturen kommen danach, wenige je Bild. Kein
   Zwischenspeicher auf der Platte.
 - Alle Materialien liegen in einem Texturfeld (Tempest `DescriptorArray`); ohne diese Fähigkeit des Geräts wird mit
   der mittleren Farbe je Material gezeichnet.
-- Wo die aktuelle Welt selbst Land über dem Meer hat, wird nichts eines Nachbarn gezeichnet (je Bildpunkt). Unsichtbare
-  Wände (`FULLALPHA`, um das Meer von Khorinis) zählen nicht als Land.
-- Unter dem Netz liegt das Höhenfeld 3 m tiefer und füllt Lücken; wo ein Nachbar am eigenen Land abgeschnitten ist,
-  steigt es von dessen Höhe an, wo sein Netz aufhört, läuft es ins Meer aus.
+- Wo die aktuelle Welt selbst Land über dem Meer hat, endet das Feld der Nachbarn; es steigt von der Höhe des eigenen
+  Landes an, und eine Punktreihe liegt darunter. Unsichtbare Wände (`FULLALPHA`) zählen nicht als Land.
 - Gezeichnet nach dem Himmel, vor Wasser und offenem Meer, mit eigenem Tiefenpuffer ohne ferne Ebene
   (`shader/backdrop/`). Sonne, Himmelslicht, Wolkenschatten, Dunst nach Entfernung und Nebel, keine Schlagschatten,
   nicht im Raytracing.
-- **Kosten** (RTX 5070 Ti, außerhalb des Spiels gemessen, 3440 x 1440, während das Spiel nebenher lief): hoch etwa
-  0,3 ms je Bild, niedrig etwa 0,2 ms. Hoch hat in Khorinis rund 0,5 Mio. Dreiecke, im größten Fall (Odyssee, vom
-  Minental aus) 1,6 Mio. Texturspeicher nicht gemessen.
+- **Kosten** (RTX 5070 Ti, außerhalb des Spiels gemessen): hoch etwa 0,2 bis 0,3 ms je Bild, niedrig etwa 0,1 bis
+  0,2 ms. 0,7 bis 1,4 Mio. Dreiecke in hoch. Texturspeicher nicht gemessen.
+- **Prüfung:** `BackdropMesh::hanging` zählt offene Kanten in der Luft; in allen sechs Welten und beiden Stufen 0.
 
 ## Grenzen
 
+- Aus der Nähe (Berge wenige hundert Meter entfernt) sieht man die Stufen des Höhenfelds und gestreckte Texturen.
 - Am Pass und an den Schnittkanten zum eigenen Land sind Flanken ergänzt.
 - Die ferne Kulisse hat keine Schlagschatten und wirkt flacher als das Land der Welt.
-- Von der Stadt aus verdecken die Berge von Khorinis Jharkendar weitgehend.
-- Unter dem Ersatzland jenseits der Sichtweite fehlen Objekte; Häuser und Bäume dort verschwinden weiter wie bisher.
+- Unter dem Ersatzland jenseits der Sichtweite fehlen Objekte; Häuser und Bäume dort verschwinden wie bisher.
 
 ## Andere Welten einstellen
 

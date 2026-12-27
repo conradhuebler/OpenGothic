@@ -92,7 +92,6 @@ bool Backdrop::ready(int wanted) {
       vbo      = VertexBuffer<Vertex>();
       ibo      = IndexBuffer<uint32_t>();
       texArray = DescriptorArray();
-      ownTex   = Texture2d();
       }
     pending.reset();
     loaded.clear();
@@ -127,11 +126,7 @@ void Backdrop::upload() {
   if(!data.indices.empty()) {
     if(textured) {
       // a texture that is nowhere to be found leaves the average colour of the material
-      for(auto& v:data.vertices) {
-        const uint32_t id = v.tex & ~BackdropMesh::Triplanar;
-        if(v.tex!=BackdropMesh::NoTexture && (id>=loaded.size() || loaded[id]==nullptr))
-          v.tex = BackdropMesh::NoTexture;
-        }
+      BackdropMesh::dropTextures(data, [this](uint32_t id) { return id<loaded.size() && loaded[id]!=nullptr; });
       for(auto& t:loaded)
         if(t==nullptr)
           t = &Resources::fallbackBlack();
@@ -139,11 +134,6 @@ void Backdrop::upload() {
         loaded.push_back(&Resources::fallbackBlack());
       texArray = Resources::device().descriptors(loaded);
       }
-    Pixmap map(uint32_t(own.w), uint32_t(own.h), TextureFormat::R32F);
-    auto*  px = reinterpret_cast<float*>(map.data());
-    for(size_t i=0; i<own.mask.size(); ++i)
-      px[i] = own.mask[i] ? std::max(own.height[i], own.seaLevel) : 1e9f;
-    ownTex = Resources::device().texture(map,false);
     ownCount = data.ownIndices;
     vbo    = Resources::vbo(data.vertices.data(), data.vertices.size());
     ibo    = Resources::ibo(data.indices .data(), data.indices .size());

@@ -37,11 +37,6 @@ class Backdrop final {
     float  seaLevel()   const { return own.seaLevel; }
     // the first indices are the level itself
     size_t ownIndices() const { return ownCount; }
-    // corner of the map of own land, in cm
-    float ownX()     const { return float(own.x0)*BackdropMesh::Cell; }
-    float ownZ()     const { return float(own.z0)*BackdropMesh::Cell; }
-    // per cell the height of the own land, above which nothing of a neighbour may stand
-    auto& ownMap()   const { return ownTex; }
     auto& vertices() const { return vbo; }
     auto& indices()  const { return ibo; }
     // the textures of the neighbours in one array, or null where the device can't index one
@@ -73,6 +68,5 @@ class Backdrop final {
     bool                                        textured = false;
     Tempest::VertexBuffer<Vertex>               vbo;
     Tempest::IndexBuffer<uint32_t>              ibo;
-    Tempest::Texture2d                          ownTex;
     Tempest::DescriptorArray                    texArray;
   };

@@ -11,12 +11,12 @@
 #include <unordered_map>
 #include <vector>
 
-// The land of a neighbouring level as distant scenery, cut away where the current level has land of its own: either a
-// height field of its level mesh, or that mesh itself with its large objects. No engine types in here, so it can be run
-// on its own.
+// Land seen from afar as a height field of its level mesh: closed from every side it is looked at, with walls down to
+// the sea at its open edges, one texture per point. Trees stand on it. No engine types in here, so it can be run on its own.
 class BackdropMesh final {
   public:
-    static constexpr float Cell  = 500.f; // cm between two points of the field
+    static constexpr float Cell     = 500.f; // cm between two points of the field
+    static constexpr float FineCell = 250.f; // of the neighbours with detail 1
     static constexpr float Slope = 1.1f;  // of the flanks made up where a field ends
 
     // Vertex::tex: an index into Data::textures, or NoTexture, and flags
@@ -48,6 +48,7 @@ class BackdropMesh final {
     struct Footprint final {
       int32_t              x0 = 0, z0 = 0, w = 0, h = 0; // in cells
       float                seaLevel = 0;
+      float                cell     = Cell;
       std::vector<uint8_t> mask;                         // 1 on own land
       std::vector<float>   height;                       // of that land, -1e9 where it is only enclosed by it
 
@@ -61,6 +62,7 @@ class BackdropMesh final {
       std::vector<std::string>                 textures;
       std::unordered_map<std::string,uint32_t> textureIds;
       size_t                                   ownIndices = 0; // the first ones: the land of the level itself
+      size_t                                   treeStart  = 0; // the last ones: trees
 
       uint32_t texture(const std::string& name);
       };
@@ -86,10 +88,13 @@ class BackdropMesh final {
     // gets two spots that world has land on, so a world of a mod under the same name is told apart
     static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Calm& calm);
 
-    static Footprint footprint(const zenkit::Mesh& level);
+    // Vertices of textures that `present` says are not there fall back to their colour. Their flags stay
+    static void      dropTextures(Data& data, const std::function<bool(uint32_t)>& present);
 
-    // All of it: first the land of the level itself, then the neighbours: detail -1 none, 0 their height field, 1 their
-    // meshes and large objects, with the field below to fill gaps. Returns what could not be loaded
+    static Footprint footprint(const zenkit::Mesh& level, float cell = Cell);
+
+    // All of it: first the land of the level itself, then the neighbours: detail -1 none, 0 their height field, 1 a
+    // finer one with their trees on it. Returns what could not be loaded
     static std::vector<std::string> compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list, const Footprint& own,
                                             int detail, const OpenFile& open, const ColorOf& colorOf);
 
@@ -104,6 +109,7 @@ class BackdropMesh final {
       };
     struct Field final {
       int                x0 = 0, z0 = 0, w = 0, h = 0; // in cells
+      float              cell = Cell;
       std::vector<Point> points;
       };
 
@@ -114,9 +120,8 @@ class BackdropMesh final {
     // The triangles of the field around and behind the own land, `sink` cm lower
     static void      finish(Data& out, Field& field, const Footprint& own, float sink);
 
-    // The triangles of the level mesh itself
-    static void      addReal(Data& out, const zenkit::Mesh& level, const Place& place, const Footprint& own,
-                             const ColorOf& colorOf);
+    // Open edges that hang above the sea: none, if the land is closed
+    static size_t    hanging(const Data& data, size_t first, size_t last, float seaLevel);
 
     // One object of a level, at `pos` with the columns of its rotation in `rot`
     static void      addObject(Data& out, const zenkit::MultiResolutionMesh& mesh, const float pos[3], const float rot[9],
