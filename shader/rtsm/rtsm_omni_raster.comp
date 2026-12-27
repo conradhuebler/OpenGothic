@@ -201,8 +201,8 @@ shared uint  numLocalPrimM3;
 void pullPrimitives(const vec3 origin, const uint pkg) {
   const uint  laneID = gl_LocalInvocationIndex;
 
-  const uint  ptr  = (pkg >> 8);
-  const uint  pId  = pkg & 0xFF;
+  const uint  ptr  = unpackPrimitiveMeshlet(pkg);
+  const uint  pId  = unpackPrimitiveIndex(pkg);
   const uvec4 tri  = pullPrimitiveFull(ptr+MeshletHeaderSize, pId);
   const uint  bkg  = packUint2x16(uvec2(tri.w, pullMeshBucketId(ptr)));
   const uint  ptrV = ptr + MeshletHeaderSize + MaxPrim;
