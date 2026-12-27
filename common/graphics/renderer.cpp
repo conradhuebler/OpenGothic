@@ -1586,6 +1586,13 @@ void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
   const float k    = haze*(1.f-0.7f*std::clamp(game->weather().fog(),0.f,1.f));
   fog.density2 *= k;
   fog.sky      *= std::min(k,1.f);
+  // the fog zones of a desert: a thin pale sand, not a grey that fills its valleys
+  if(const float dust = wview.backdrop()!=nullptr ? wview.backdrop()->dust() : 0.f; dust>0.f) {
+    const float grey = 0.2125f*fog.color.x + 0.7154f*fog.color.y + 0.0721f*fog.color.z;
+    fog.color    = fog.color + (Vec3(1.17f,1.01f,0.76f)*grey - fog.color)*dust;
+    fog.density2 *= 1.f-0.85f*dust;
+    fog.sky      *= 1.f-0.5f*dust;
+    }
   if(fog.isEmpty())
     return;
 
