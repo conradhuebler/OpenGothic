@@ -4,7 +4,9 @@
 #include <cmath>
 #include <functional>
 #include <limits>
+#include <numeric>
 #include <string>
+#include <unordered_map>
 #include <thread>
 
 static constexpr float NoHeight = -std::numeric_limits<float>::max();
@@ -62,18 +64,38 @@ WorldMap::WorldMap(const zenkit::World& world) {
   for(size_t i=0; i<kinds.size(); ++i)
     kinds[i] = kindOf(mesh.materials[i]);
 
-  // Bounds of the ways, without the odd point far away from everything
+  // Bounds of what one can walk: the connected parts of the way net. A point on its own, as the one dead bodies are
+  // put at or a ship far out, does not stretch the map
   if(world.way_net!=nullptr) {
-    for(auto& p:world.way_net->points) {
-      wayX.push_back(p->position.x);
-      wayZ.push_back(p->position.z);
+    auto& points = world.way_net->points;
+    std::unordered_map<const zenkit::WayPoint*,size_t> index;
+    for(size_t i=0; i<points.size(); ++i)
+      index[points[i].get()] = i;
+    std::vector<size_t> parent(points.size());
+    std::iota(parent.begin(), parent.end(), size_t(0));
+    auto root = [&](size_t i) {
+      while(parent[i]!=i)
+        i = parent[i] = parent[parent[i]];
+      return i;
+      };
+    for(auto& [u,v]:world.way_net->edges) {
+      auto iu = index.find(u.get()), iv = index.find(v.get());
+      if(iu!=index.end() && iv!=index.end())
+        parent[root(iu->second)] = root(iv->second);
       }
-    if(!wayX.empty()) {
-      auto xs = wayX, zs = wayZ;
-      std::sort(xs.begin(), xs.end());
-      std::sort(zs.begin(), zs.end());
-      const size_t lo = xs.size()/500, hi = xs.size()-1-xs.size()/500;
-      ways = {xs[lo], zs[lo], xs[hi], zs[hi]};
+    std::vector<size_t> size(points.size(),0);
+    for(size_t i=0; i<points.size(); ++i)
+      ++size[root(i)];
+    const size_t largest = size.empty() ? 0 : *std::max_element(size.begin(), size.end());
+    bool first = true;
+    for(size_t i=0; i<points.size(); ++i) {
+      if(size[root(i)]<std::min<size_t>(5,largest))
+        continue;
+      const float x = points[i]->position.x, z = points[i]->position.z;
+      if(first)
+        ways = {x,z,x,z};
+      ways = {std::min(ways.x0,x), std::min(ways.z0,z), std::max(ways.x1,x), std::max(ways.z1,z)};
+      first = false;
       }
     }
 
@@ -163,32 +185,25 @@ void WorldMap::addTree(const zenkit::VirtualObject& vob) {
   trees.push_back({vob.position.x, vob.position.z, has(name,"TANNE") || has(name,"PINE")});
   }
 
-WorldMap::Area WorldMap::choose(const Area& req) const {
+WorldMap::Area WorldMap::choose(const Area& req, bool whole) const {
   Area all = ways;
   if(all.isEmpty())
     return req;
-  const float mx = all.w()*0.04f, mz = all.h()*0.04f;
-  all = {all.x0-mx, all.z0-mz, all.x1+mx, all.z1+mz};
-  if(req.isEmpty())
+  const float m = std::max(all.w(),all.h())*0.035f;
+  all = {all.x0-m, all.z0-m, all.x1+m, all.z1+m};
+  if(whole || req.isEmpty())
     return all;
-
+  // a part of the level, as the map of a town: as asked for, unless it lies mostly beside the level
   const float ix = std::min(req.x1,all.x1) - std::max(req.x0,all.x0);
   const float iz = std::min(req.z1,all.z1) - std::max(req.z0,all.z0);
   const float common = std::max(ix,0.f)*std::max(iz,0.f);
-  // an area that lies mostly beside the level is the one of another level
   if(common < 0.4f*std::min(req.w()*req.h(), all.w()*all.h()))
     return all;
-  // a part of the level, as the map of a town: as asked for
-  if(common < 0.5f*all.w()*all.h())
-    return req;
-  // the map of the whole level has to hold all of its ways
-  size_t inside = 0;
-  for(size_t i=0; i<wayX.size(); ++i)
-    if(req.x0<=wayX[i] && wayX[i]<=req.x1 && req.z0<=wayZ[i] && wayZ[i]<=req.z1)
-      ++inside;
-  if(inside*100 >= wayX.size()*95)
-    return req;
-  return {std::min(req.x0,all.x0), std::min(req.z0,all.z0), std::max(req.x1,all.x1), std::max(req.z1,all.z1)};
+  return req;
+  }
+
+WorldMap::View WorldMap::wholeView(uint32_t width, uint32_t height) {
+  return {width, height, 0, 0, width, height, float(std::max(width,height))/1536.f};
   }
 
 void WorldMap::imageSize(const Area& area, uint32_t longSide, uint32_t& width, uint32_t& height) {
@@ -442,12 +457,19 @@ void firTree(Canvas& c, float x, float y, float s) {
 
 }
 
-std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t height) const {
-  const int w = int(width), h = int(height);
-  if(w<16 || h<16 || area.isEmpty())
+std::vector<uint8_t> WorldMap::render(const Area& area, const View& view) const {
+  const int W = int(view.width), H = int(view.height);
+  if(view.w<1 || view.h<1 || W<16 || H<16 || area.isEmpty())
     return {};
-  const float pxPerCm = float(w)/area.w();
-  const float unit    = float(std::max(w,h))/1536.f; // sizes of pen and symbols
+  const float unit  = view.pen; // sizes of pen and symbols
+  const bool  whole = view.x<=0 && view.y<=0 && view.x+int(view.w)>=W && view.y+int(view.h)>=H;
+  // a part is drawn with a margin, as far as strokes, symbols and blurs reach, and cut out afterwards
+  const int margin = whole ? 0 : int(150.f*unit);
+  const int ox = std::max(0, view.x-margin), oy = std::max(0, view.y-margin);
+  const int w  = std::min(W, view.x+int(view.w)+margin)-ox, h = std::min(H, view.y+int(view.h)+margin)-oy;
+  if(w<1 || h<1)
+    return {};
+  const float pxPerCm = float(W)/area.w();
   // on a map of a small area the symbols grow with what they stand for, less than the houses do
   const float symbol  = unit*std::clamp(std::sqrt(pxPerCm/(unit*0.012f)), 1.f, 1.6f);
 
@@ -460,8 +482,8 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
     for(auto& t:tris) {
       float px[3], py[3];
       for(int r=0; r<3; ++r) {
-        px[r] = (t.x[r]-area.x0)*pxPerCm-0.5f;
-        py[r] = (area.z1-t.z[r])/area.h()*float(h)-0.5f;
+        px[r] = (t.x[r]-area.x0)*pxPerCm-0.5f-float(ox);
+        py[r] = (area.z1-t.z[r])/area.h()*float(H)-0.5f-float(oy);
         }
       const int y0 = std::max(rowBegin, int(std::ceil (std::min({py[0],py[1],py[2]}))));
       const int y1 = std::min(rowEnd-1, int(std::floor(std::max({py[0],py[1],py[2]}))));
@@ -600,8 +622,9 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
 
   // the pen does not follow the triangles exactly
   auto wobble = [&](int x, int y, float amp, float& wx, float& wy) {
-    wx = float(x) + (fbm(float(x)/(14.f*unit), float(y)/(14.f*unit), 11, 3)-0.5f)*amp*unit;
-    wy = float(y) + (fbm(float(x)/(14.f*unit), float(y)/(14.f*unit), 23, 3)-0.5f)*amp*unit;
+    const float nx = float(x+ox)/(14.f*unit), ny = float(y+oy)/(14.f*unit);
+    wx = float(x) + (fbm(nx, ny, 11, 3)-0.5f)*amp*unit;
+    wy = float(y) + (fbm(nx, ny, 23, 3)-0.5f)*amp*unit;
     };
 
   // --- paper, water, land, paths, houses ---
@@ -609,7 +632,7 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
   parallel(h, [&](int rowBegin, int rowEnd) {
     for(int y=rowBegin; y<rowEnd; ++y)
       for(int x=0; x<w; ++x) {
-        const float fx = float(x)/unit, fy = float(y)/unit;
+        const float fx = float(x+ox)/unit, fy = float(y+oy)/unit;
         Rgb p = {218,194,146};
         const float cloud = fbm(fx/230.f, fy/230.f, 1, 5)-0.5f;
         const float stain = smooth(0.56f,0.78f, fbm(fx/90.f, fy/90.f, 2, 5));
@@ -666,11 +689,13 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
   // --- hachures: short strokes down the slope, as the old maps show hills ---
   {
   const float step = 7.f*unit;
-  for(int iy=0; float(iy)*step<float(h); ++iy)
-    for(int ix=0; float(ix)*step<float(w); ++ix) {
-      const float x = (float(ix)+0.15f+0.7f*rnd(ix,iy,50)+((iy&1)?0.5f:0.f))*step;
-      const float y = (float(iy)+0.15f+0.7f*rnd(ix,iy,51))*step;
-      const int   px = std::clamp(int(x),0,w-1), py = std::clamp(int(y),0,h-1);
+  for(int iy=int(float(oy)/step); float(iy)*step<float(oy+h); ++iy)
+    for(int ix=std::max(0,int(float(ox)/step)-1); float(ix)*step<float(ox+w); ++ix) {
+      const float x = (float(ix)+0.15f+0.7f*rnd(ix,iy,50)+((iy&1)?0.5f:0.f))*step-float(ox);
+      const float y = (float(iy)+0.15f+0.7f*rnd(ix,iy,51))*step-float(oy);
+      const int   px = int(x), py = int(y);
+      if(x<0.f || y<0.f || px>=w || py>=h)
+        continue;
       if(!land[size_t(py*w+px)] || roofF.at(px,py)>0.1f)
         continue;
       const float s = slope.at(px,py);
@@ -698,25 +723,31 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
   struct Peak { int x, y; float p; };
   std::vector<Peak> peaks;
   const float cell = 30.f*unit;
-  for(int iy=0; float(iy)*cell<float(h); ++iy)
-    for(int ix=0; float(ix)*cell<float(w); ++ix) {
+  for(int iy=int(float(oy)/cell); float(iy)*cell<float(oy+h); ++iy)
+    for(int ix=int(float(ox)/cell); float(ix)*cell<float(ox+w); ++ix) {
       Peak best = {0,0,0};
-      for(int y=int(float(iy)*cell); y<std::min(h,int(float(iy+1)*cell)); y+=2)
-        for(int x=int(float(ix)*cell); x<std::min(w,int(float(ix+1)*cell)); x+=2)
+      for(int gy_=int(float(iy)*cell); gy_<int(float(iy+1)*cell); gy_+=2)
+        for(int gx_=int(float(ix)*cell); gx_<int(float(ix+1)*cell); gx_+=2) {
+          const int x = gx_-ox, y = gy_-oy;
+          if(x<0 || y<0 || x>=w || y>=h)
+            continue;
           if(land[size_t(y*w+x)] && prom.at(x,y)>best.p && rough.at(x,y)>0.6f)
             best = {x,y,prom.at(x,y)};
+          }
       if(best.p>500.f)
         peaks.push_back(best);
       }
-  std::stable_sort(peaks.begin(), peaks.end(), [](const Peak& a, const Peak& b){ return a.p>b.p; });
+  // of two close ones the higher stays
   std::vector<Peak> used;
   for(auto& p:peaks) {
     bool free = true;
-    for(auto& u:used)
-      if(std::hypot(float(u.x-p.x), float((u.y-p.y))*1.5f)<34.f*unit) {
+    for(auto& u:peaks) {
+      const bool higher = u.p>p.p || (u.p==p.p && (u.y<p.y || (u.y==p.y && u.x<p.x)));
+      if(higher && std::hypot(float(u.x-p.x), float((u.y-p.y))*1.5f)<30.f*unit) {
         free = false;
         break;
         }
+      }
     if(free)
       used.push_back(p);
     }
@@ -729,8 +760,8 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
     float ry[5] = { 0.60f, -0.02f, -0.75f, -0.10f, 0.60f};
     for(int i=0; i<5; ++i) {
       if(i>0 && i<4) {
-        rx[i] += (rnd(p.x,p.y,60u+uint32_t(i))-0.5f)*0.3f;
-        ry[i] += (rnd(p.x,p.y,64u+uint32_t(i))-0.5f)*0.3f;
+        rx[i] += (rnd(p.x+ox,p.y+oy,60u+uint32_t(i))-0.5f)*0.3f;
+        ry[i] += (rnd(p.x+ox,p.y+oy,64u+uint32_t(i))-0.5f)*0.3f;
         }
       rx[i] = x+rx[i]*size;
       ry[i] = y+ry[i]*size;
@@ -771,7 +802,7 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
         const float r = roofSharp.sample(wx,wy);
         if(r<0.15f)
           continue;
-        const float tone = (noise(float(x)/(9.f*unit), float(y)/(9.f*unit), 70)-0.5f)*40.f;
+        const float tone = (noise(float(x+ox)/(9.f*unit), float(y+oy)/(9.f*unit), 70)-0.5f)*40.f;
         c.blend(x,y,{RoofFill.r+tone, RoofFill.g+tone*0.6f, RoofFill.b+tone*0.4f}, smooth(0.35f,0.6f,r));
         c.blend(x,y,Ink,(1.f-smooth(0.08f,0.34f,std::abs(r-0.45f)))*0.95f);
         // the roofs have their own slopes
@@ -785,25 +816,27 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
   // --- woods ---
   {
   const float cell = 16.f*symbol;
-  const int   tw = int(float(w)/cell)+1, th = int(float(h)/cell)+1;
+  const int   gx0 = int(float(ox)/cell), gy0 = int(float(oy)/cell);
+  const int   tw = int(float(ox+w)/cell)+1-gx0, th = int(float(oy+h)/cell)+1-gy0;
   std::vector<uint16_t> num(size_t(tw)*size_t(th),0), fir(num.size(),0);
   for(auto& t:trees) {
-    const float x = (t.x-area.x0)*pxPerCm, y = (area.z1-t.z)/area.h()*float(h);
-    if(x<0 || y<0 || x>=float(w) || y>=float(h))
+    const float x = (t.x-area.x0)*pxPerCm, y = (area.z1-t.z)/area.h()*float(H);
+    if(x<float(ox) || y<float(oy) || x>=float(ox+w) || y>=float(oy+h))
       continue;
-    const size_t i = size_t(int(y/cell))*size_t(tw)+size_t(int(x/cell));
+    const size_t i = size_t(int(y/cell)-gy0)*size_t(tw)+size_t(int(x/cell)-gx0);
     if(num[i]<0xffff)
       ++num[i];
     if(t.conifer)
       ++fir[i];
     }
-  for(int y=0; y<th; ++y)
-    for(int x=0; x<tw; ++x) {
-      const size_t i = size_t(y*tw+x);
+  for(int ty=0; ty<th; ++ty)
+    for(int tx=0; tx<tw; ++tx) {
+      const size_t i = size_t(ty*tw+tx);
       if(num[i]==0)
         continue;
-      const float px = (float(x)+0.2f+0.6f*rnd(x,y,80)+((y&1)?0.3f:-0.1f))*cell;
-      const float py = (float(y)+0.2f+0.6f*rnd(x,y,81))*cell;
+      const int   x  = tx+gx0, y = ty+gy0;
+      const float px = (float(x)+0.2f+0.6f*rnd(x,y,80)+((y&1)?0.3f:-0.1f))*cell-float(ox);
+      const float py = (float(y)+0.2f+0.6f*rnd(x,y,81))*cell-float(oy);
       const int   ix = std::clamp(int(px),0,w-1), iy = std::clamp(int(py),0,h-1);
       if(!land[size_t(iy*w+ix)] || roofF.at(ix,iy)>0.02f || pathF.at(ix,iy)>0.2f)
         continue;
@@ -815,7 +848,7 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
   }
 
   // --- compass rose, in the corner with the least on it ---
-  {
+  if(whole) {
   const float r  = 62.f*unit;
   const float mx = r*1.9f, my = r*2.1f;
   const float cx[4] = {mx, float(w)-mx, mx, float(w)-mx};
@@ -840,29 +873,37 @@ std::vector<uint8_t> WorldMap::render(const Area& area, uint32_t width, uint32_t
   }
 
   // --- frame, aged and torn edge ---
-  std::vector<uint8_t> out(count*4);
+  const int cutX = view.x-ox, cutY = view.y-oy, cutW = int(view.w), cutH = int(view.h);
+  std::vector<uint8_t> out(size_t(cutW)*size_t(cutH)*4, 0);
   {
   const float in = 16.f*unit;
-  const Rgb   frame = Ink;
+  const float l = -float(ox), t = -float(oy), r = float(W-ox), b = float(H-oy);
   auto rect = [&](float d, float pen) {
-    c.line(d,d,float(w)-d,d,pen,pen,frame,0.8f);
-    c.line(d,float(h)-d,float(w)-d,float(h)-d,pen,pen,frame,0.8f);
-    c.line(d,d,d,float(h)-d,pen,pen,frame,0.8f);
-    c.line(float(w)-d,d,float(w)-d,float(h)-d,pen,pen,frame,0.8f);
+    c.line(l+d,t+d,r-d,t+d,pen,pen,Ink,0.8f);
+    c.line(l+d,b-d,r-d,b-d,pen,pen,Ink,0.8f);
+    c.line(l+d,t+d,l+d,b-d,pen,pen,Ink,0.8f);
+    c.line(r-d,t+d,r-d,b-d,pen,pen,Ink,0.8f);
     };
   rect(in,     3.f*unit);
   rect(in+7.f*unit, 1.2f*unit);
-  parallel(h, [&](int rowBegin, int rowEnd) {
+  parallel(cutH, [&](int rowBegin, int rowEnd) {
     for(int y=rowBegin; y<rowEnd; ++y)
-      for(int x=0; x<w; ++x) {
-        const float fx = float(x)/unit, fy = float(y)/unit;
-        const float edge = float(std::min({x, y, w-1-x, h-1-y}))/unit;
-        const float rag  = (fbm(fx/28.f, fy/28.f, 90, 4)-0.35f)*18.f;
-        const float burn = 1.f-smooth(0.f,60.f,edge-rag);
-        c.blend(x,y,{112,72,36},burn*burn*0.75f);
+      for(int x=0; x<cutW; ++x) {
+        const int lx = x+cutX, ly = y+cutY;
+        if(lx<0 || ly<0 || lx>=w || ly>=h)
+          continue;
+        const int   gxp = lx+ox, gyp = ly+oy;
+        const float fx = float(gxp)/unit, fy = float(gyp)/unit;
+        const float edge = float(std::min({gxp, gyp, W-1-gxp, H-1-gyp}))/unit;
+        if(edge<80.f) {
+          const float rag  = (fbm(fx/28.f, fy/28.f, 90, 4)-0.35f)*18.f;
+          const float burn = 1.f-smooth(0.f,60.f,edge-rag);
+          c.blend(lx,ly,{112,72,36},burn*burn*0.75f);
+          }
+        const float rag   = edge<30.f ? (fbm(fx/28.f, fy/28.f, 90, 4)-0.35f)*18.f : 0.f;
         const float alpha = std::clamp((edge-std::max(rag,0.f))*unit, 0.f, 1.f);
-        auto& p = c.at(x,y);
-        uint8_t* o = &out[size_t(y*w+x)*4];
+        auto& p = c.at(lx,ly);
+        uint8_t* o = &out[size_t(y*cutW+x)*4];
         o[0] = uint8_t(std::clamp(p.r,0.f,255.f));
         o[1] = uint8_t(std::clamp(p.g,0.f,255.f));
         o[2] = uint8_t(std::clamp(p.b,0.f,255.f));
