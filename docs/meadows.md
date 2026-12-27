@@ -45,7 +45,7 @@ Löwenzahn und Johanniskraut dem Blumen-Regler.
 
 ## Ferne Blüten als Farbtupfer
 
-**Noch nicht im Spiel gesehen.** Ab einer Entfernung wird aus jedem Blütenkopf (Blumen, Löwenzahn, Johanniskraut) ein
+Ab einer Entfernung wird aus jedem Blütenkopf (Blumen, Löwenzahn, Johanniskraut) ein
 kleiner, der Kamera zugewandter Fleck in seiner Farbe, mindestens 1,6 Pixel breit; dafür vergrößerte Flecken nehmen
 mehr Bodenfarbe an. Jede Pflanze wechselt bei einer eigenen Entfernung mit weicher Überblendung: bei
 `grassThinning` 100 zwischen 30 und 40 m, bei 200 zwischen 16 und 22 m, bei 0 gar nicht. Blüten werden zudem weniger
@@ -81,35 +81,29 @@ stark ausgedünnt als Gras, so bleibt die Farbe weiter sichtbar.
   breiten Band, damit keine Kante dichterer Wiese vor der Figur herläuft.
 - Ausweichen (`grassBend`): 55 cm um die Füße, voll nur bis etwa 22 cm, die Spitze gibt höchstens 45 cm nach, im
   Laufen ein Viertel mehr. Vorher 120 cm, dadurch wichen Blumen am Wegrand aus. Gilt auch für die Pflanzen der Welt.
-- **Diese Änderungen sind noch nicht im Spiel gesehen.** Die Kostentabelle unten ist von vorher; die weiter
-  reichenden Detailstufen kosten mehr Eckpunkte.
 
 ## Kosten (RTX 5070 Ti, 3440x1384, 60 fps begrenzt, bei den Höfen)
 
-Alle Pflanzen, 200 % / 200 % / 100 m:
+Alle Pflanzen, 200 % / 200 % / 100 m, gemessen am 27.12.:
 
 | `grassThinning` | GPU-Abschnitt `Grass` | Puffer je Bild in Arbeit | Füllen nach einem Sprung (CPU, verteilt) | CPU je Bild im Stand |
 |---|---|---|---|---|
-| vor der Ausdünnung | 0,31-0,33 ms | 36 MB | etwa 340 ms | 0,06 ms |
-| 100 | 0,31-0,36 ms | 19 MB | etwa 240 ms | 0,06 ms |
-| 200 | 0,19-0,26 ms | 10,5 MB | etwa 180 ms | 0,06 ms |
-| 300 | 0,18-0,22 ms | 8,5 MB | etwa 150 ms | 0,06 ms |
+| 100 | 0,33-0,39 ms | 34 MB | etwa 500 ms | 0,08-0,09 ms |
+| 200 | 0,24-0,26 ms | 19 MB | etwa 250 ms | 0,07-0,09 ms |
 
-100 % / 40 m ohne Kräuter lag bei 0,03-0,05 ms. Die Abschnittswerte kommen von Zeitmarken innerhalb eines
-Zeichendurchgangs und sind eher eine Größenordnung. Die Zeit zum Füllen ist die Summe der CPU-Zeit über die ersten
-300 Bilder; je Bild sind es höchstens 1,5 ms, bei kahlem Boden 12 ms.
-
-Farbtupfer (nur **geschätzt**, mit den Zahlen des Codes und angenommenen Pflanzen je Kachel, 200 % / 200 % / 100 m):
-etwa ein Fünftel weniger Eckpunkte als mit ganzen Blüten (Ausdünnung 100: 5,0 auf 4,0 Millionen, 200: 2,4 auf 1,9
-Millionen), dafür etwa 4-6 MB mehr Puffer, weil Blüten in der Ferne nun weniger ausgedünnt werden.
+Die Maßnahmen gegen das Aufploppen kosten mehr, als die Farbtupfer einsparen: Vor beiden waren es 0,31-0,36 ms und
+19 MB (Ausdünnung 100) sowie 0,19-0,26 ms und 10,5 MB (200). Die Abschnittswerte kommen von Zeitmarken innerhalb
+eines Zeichendurchgangs und sind eher eine Größenordnung.
 
 ## Geprüft und nicht geprüft
 
-- Offline an Velaya: Draufsicht der Bewuchsregel auf echtem Mesh und Texturen.
-- Im Spiel (KI, Bilder in `~/Games/opengothic/grass-shots/`): Wiese und Wegränder bei den Höfen, Brennnesseln am Bach,
-  Löwenzahn neben Johanniskraut, Ausdünnung 100/200/300 vom selben Ort; mit den früheren Formen auch Nacht, Regen,
-  Sturm und Ausweichen vor der Figur.
-- Belastung: 8 Läufe mit je zwei Neuladungen, Umstellen von Dichte, Sichtweite und Ausdünnung, kurzen Schritten und
-  Sprüngen; keine neuen Xid-Meldungen, keine Abstürze.
-- **Nicht geprüft:** von Menschen für die neuen Pflanzen und die Ausdünnung; bewegte Bildfolgen (Flimmern,
-  Aufploppen beim Laufen); Graupel; TAA, FSR, DLSS; andere Welten und Mods; Innenräume und Höhleneingänge.
+- Offline an Velaya: Draufsicht der Bewuchsregel auf echtem Mesh und Texturen; Lagerfeuerstellen gezählt.
+- Im Spiel (KI, Bilder in `~/Games/opengothic/grass-shots/round3/`): Farbtupfer gegen ganze Blüten (Ausdünnung 0, 100,
+  200 vom selben Ort), die neuen Arten und Löwenzahn aus der Nähe, ein Lagerfeuer bei Tag, Ausweichen mit und ohne
+  `grassBend`.
+- Bewegung: die Figur wurde per Testbefehl mit 2,5 und 6 m/s etwa 50 m weit geschoben, bei Ausdünnung 0, 100 und 200.
+  Nach dem ersten Füllen kam **keine** Kachel zu spät (Zähler im Testbau). Ob etwas sichtbar aufploppt, ist damit
+  nicht gesehen, nur das verspätete Pflanzen ausgeschlossen.
+- Belastung: 8 Läufe mit je zwei Neuladungen und Umstellen aller Regler; keine neuen Xid-Meldungen, keine Abstürze.
+- **Nicht geprüft:** von Menschen; bewegte Bilder (Flimmern der Tupfer, sichtbare Übergänge); echtes Laufen mit
+  Tastatur; Nacht und Regen mit den neuen Pflanzen; Graupel; TAA, FSR, DLSS; andere Welten und Mods.

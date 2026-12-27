@@ -79,11 +79,13 @@ void speck(uint corner, vec3 at, float size, vec3 petal, vec3 ground, out vec3 w
   const float pixel = len/max(abs(scene.project[1][1])*0.5*float(scene.screenRes.y), 1.0);
   const vec3  right = normalize(vec3(-view.z, 0.0, view.x));
   const vec3  up    = normalize(cross(right, view/len));
-  const vec2  want  = vec2(1.8, 1.2)*size;
+  // a head lies flat: seen at a shallow angle it is a narrow strip, a little more than that by its cup
+  const float high  = clamp(1.3*abs(view.y)/len + 0.25, 0.3, 1.0);
+  const vec2  want  = vec2(1.4, 1.2*high)*min(size, 8.0);
   const vec2  have  = max(want, vec2(1.6*pixel));
   const vec2  c[6]  = vec2[6](vec2(-0.5,0.0), vec2(0.0,-0.5), vec2(0.5,0.0), vec2(-0.5,0.0), vec2(0.5,0.0), vec2(0.0,0.5));
   world  = at + right*(c[corner].x*have.x*1.25) + up*(c[corner].y*have.y*1.25);
-  color  = mix(ground*1.2, petal, clamp((want.x*want.y)/(have.x*have.y), 0.45, 1.0));
+  color  = mix(ground*1.2, petal, clamp((want.x*want.y)/(have.x*have.y), 0.4, 0.85));
   normal = normalize(vec3(0.0, 1.0, 0.0) - vec3(view.x, 0.0, view.z)*(0.5/len));
   }
 
