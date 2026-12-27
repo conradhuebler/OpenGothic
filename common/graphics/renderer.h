@@ -217,6 +217,7 @@ class Renderer final {
       bool           waterCoast         = true;
       bool           openSea            = true;
       bool           distantLands       = true;
+      int            distantDetail      = 1;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           lowFog             = false; // ground fog or low clouds are asked for

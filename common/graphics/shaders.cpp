@@ -508,17 +508,22 @@ void Shaders::compileShaders() noexcept {
     return device.shader(sh.data,sh.len);
     };
   auto vs = stage("backdrop.vert.sprv");
-  RenderState state;
-  state.setCullFaceMode (RenderState::CullMode::NoCull);
-  state.setZTestMode    (RenderState::ZTestMode::Less);
-  state.setZWriteEnabled(true);
-  backdropPre = device.pipeline(Triangles, state, vs, stage("backdrop_pre.frag.sprv"));
-
+  RenderState pre;
+  pre.setCullFaceMode (RenderState::CullMode::NoCull);
+  pre.setZTestMode    (RenderState::ZTestMode::Less);
+  pre.setZWriteEnabled(true);
+  RenderState state = pre;
   state.setZTestMode    (RenderState::ZTestMode::LEqual);
   state.setZWriteEnabled(false);
   state.setBlendSource  (RenderState::BlendMode::SrcAlpha);
   state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
-  backdrop = device.pipeline(Triangles, state, vs, stage("backdrop.frag.sprv"));
+  // with the textures of the neighbours in one array, where the device can index it
+  if(device.properties().descriptors.nonUniformIndexing) {
+    backdropPre = device.pipeline(Triangles, pre,   vs, stage("backdrop_pre.frag.sprv"));
+    backdrop    = device.pipeline(Triangles, state, vs, stage("backdrop.frag.sprv"));
+    }
+  backdropPrePlain = device.pipeline(Triangles, pre,   vs, stage("backdrop_plain_pre.frag.sprv"));
+  backdropPlain    = device.pipeline(Triangles, state, vs, stage("backdrop_plain.frag.sprv"));
 
   RenderState depth;
   depth.setZTestMode    (RenderState::ZTestMode::Less);

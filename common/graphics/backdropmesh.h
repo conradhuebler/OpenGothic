@@ -1,25 +1,39 @@
 #pragma once
 
 #include <zenkit/Mesh.hh>
+#include <zenkit/MultiResolutionMesh.hh>
+#include <zenkit/Stream.hh>
 
 #include <cstdint>
-#include <filesystem>
 #include <functional>
+#include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
-// The land of a neighbouring level as distant scenery: a height field of its level mesh, without objects, one colour per
-// point, cut away where the current level has land of its own. No engine types in here, so it can be run on its own.
+// The land of a neighbouring level as distant scenery, cut away where the current level has land of its own: either a
+// height field of its level mesh, or that mesh itself with its large objects. No engine types in here, so it can be run
+// on its own.
 class BackdropMesh final {
   public:
     static constexpr float Cell  = 500.f; // cm between two points of the field
     static constexpr float Slope = 1.1f;  // of the flanks made up where a field ends
 
+    // Vertex::tex: an index into Data::textures, or NoTexture, and flags
+    static constexpr uint32_t NoTexture = 0x1FFFFFFF;
+    static constexpr uint32_t Triplanar = 0x80000000; // a texture without coordinates of its own
+    static constexpr uint32_t OwnLand   = 0x40000000; // the current level, drawn only beyond its draw distance
+
     struct Vertex final {
       float    pos[3] = {};
       uint32_t normal = 0; // x,y,z as signed bytes
-      uint32_t color  = 0; // RGBA8, as in a texture
+      uint32_t color  = 0; // RGBA8, as in a texture: the average of it
+      float    uv[2]  = {};
+      uint32_t tex    = NoTexture; // into Data::textures
       };
+
+    // a file of the game, or null
+    using OpenFile = std::function<std::unique_ptr<zenkit::Read>(const std::string&)>;
 
     // Where a neighbour lies in the current level: turned about the vertical through its origin, then moved.
     // yaw in degrees, counter clockwise seen from above with north (+z) up
@@ -39,12 +53,25 @@ class BackdropMesh final {
 
       bool     own(int x, int z) const;
       bool     covers(float x, float z) const;
-      uint64_t hash() const;
       };
 
     struct Data final {
-      std::vector<Vertex>   vertices;
-      std::vector<uint32_t> indices;
+      std::vector<Vertex>                      vertices;
+      std::vector<uint32_t>                    indices;
+      std::vector<std::string>                 textures;
+      std::unordered_map<std::string,uint32_t> textureIds;
+      size_t                                   ownIndices = 0; // the first ones: the land of the level itself
+
+      uint32_t texture(const std::string& name);
+      };
+
+    // Where the neighbours are not to be seen from, as the harbour town of Khorinis: low over its sea it looks out on
+    // open water. Distances in cm, heights above the sea; no zone with radius 0
+    struct Calm final {
+      float x = 0, z = 0, radius = 0, fade = 1, low = 0, high = 1;
+
+      // 1 where nothing is drawn, 0 where all is
+      float weight(float cx, float cy, float cz, float seaLevel) const;
       };
 
     // colour of a material, 0xAABBGGRR; 0 for one that is not to be drawn
@@ -57,9 +84,14 @@ class BackdropMesh final {
 
     // The other worlds of the game as seen from the world `stem` (upper case), empty for a world of its own. `island`
     // gets two spots that world has land on, so a world of a mod under the same name is told apart
-    static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2]);
+    static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Calm& calm);
 
     static Footprint footprint(const zenkit::Mesh& level);
+
+    // All of it: first the land of the level itself, then the neighbours: detail -1 none, 0 their height field, 1 their
+    // meshes and large objects, with the field below to fill gaps. Returns what could not be loaded
+    static std::vector<std::string> compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list, const Footprint& own,
+                                            int detail, const OpenFile& open, const ColorOf& colorOf);
 
     // One field for all neighbours of a level: where two hold the same land, it is there once
     struct Point final {
@@ -67,6 +99,7 @@ class BackdropMesh final {
       float    leafY = -1e9f;
       uint32_t color = 0;
       uint32_t leaf  = 0;
+      uint32_t tex   = NoTexture;
       bool     wet   = false; // under a sea of its own world
       };
     struct Field final {
@@ -75,11 +108,17 @@ class BackdropMesh final {
       };
 
     // Puts the land of `level`, placed into the current level with its sea at `seaLevel`, into the field
-    static void      add(Field& field, const zenkit::Mesh& level, const Place& place, float seaLevel, const ColorOf& colorOf);
+    static void      add(Data& out, Field& field, const zenkit::Mesh& level, const Place& place, float seaLevel,
+                         const ColorOf& colorOf);
 
-    // The triangles of the field around and behind the own land
-    static void      finish(Data& out, Field& field, const Footprint& own);
+    // The triangles of the field around and behind the own land, `sink` cm lower
+    static void      finish(Data& out, Field& field, const Footprint& own, float sink);
 
-    static bool      load(Data& out, const std::filesystem::path& path);
-    static void      save(const Data& data, const std::filesystem::path& path);
+    // The triangles of the level mesh itself
+    static void      addReal(Data& out, const zenkit::Mesh& level, const Place& place, const Footprint& own,
+                             const ColorOf& colorOf);
+
+    // One object of a level, at `pos` with the columns of its rotation in `rot`
+    static void      addObject(Data& out, const zenkit::MultiResolutionMesh& mesh, const float pos[3], const float rot[9],
+                               const Place& place, const ColorOf& colorOf);
   };

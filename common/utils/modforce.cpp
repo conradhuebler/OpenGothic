@@ -87,6 +87,7 @@ static const ModForce::Key allowed[] = {
   {"seaStrength", 0, 300},
   {"openSea", 0, 1},
   {"distantLands", 0, 1},
+  {"distantLandsDetail", 0, 1},
   {"cloudsFromSky", 0, 1},
   {"clouds3d", 0, 1},
   {"cloudShadowExact", 0, 1},

@@ -1,7 +1,9 @@
 #pragma once
 
-#include <Tempest/VertexBuffer>
+#include <Tempest/DescriptorArray>
 #include <Tempest/IndexBuffer>
+#include <Tempest/Texture2d>
+#include <Tempest/VertexBuffer>
 
 #include <zenkit/Mesh.hh>
 
@@ -13,41 +15,64 @@
 
 #include "backdropmesh.h"
 
-// [PATCHES] distantLands: the neighbouring lands of a level, seen from afar. No collision, no rays, no objects.
+// Land seen from afar, no collision and no rays: of the level itself where the draw distance cuts it off, so the open
+// sea does not show in its place, and with [PATCHES] distantLands of its neighbouring levels
 // Which levels these are and where they lie, see docs/distant-lands.md
 class Backdrop final {
   public:
     using Vertex = BackdropMesh::Vertex;
 
-    // null for a level without neighbours
+    // for levels under the open sky
     static std::unique_ptr<Backdrop> make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level);
     ~Backdrop();
 
-    // Starts the work on the first call; true once there is something to draw. Main thread only
-    bool  ready();
+    // Starts the work on the first call and again when `detail` changes (-1: no neighbours, 0 low, 1 high); true once
+    // there is something to draw.
+    // Main thread only
+    bool  ready(int detail);
 
-    float seaLevel() const { return sea; }
+    // 1 where nothing is to be drawn for a camera at this place, 0 where all is
+    float hidden(const Tempest::Vec3& camera) const;
+
+    float  seaLevel()   const { return own.seaLevel; }
+    // the first indices are the level itself
+    size_t ownIndices() const { return ownCount; }
+    // corner of the map of own land, in cm
+    float ownX()     const { return float(own.x0)*BackdropMesh::Cell; }
+    float ownZ()     const { return float(own.z0)*BackdropMesh::Cell; }
+    // per cell the height of the own land, above which nothing of a neighbour may stand
+    auto& ownMap()   const { return ownTex; }
     auto& vertices() const { return vbo; }
     auto& indices()  const { return ibo; }
+    // the textures of the neighbours in one array, or null where the device can't index one
+    const Tempest::DescriptorArray* textures() const { return textured ? &texArray : nullptr; }
 
   private:
     using Neighbour = BackdropMesh::Neighbour;
     struct Result final {
-      BackdropMesh::Data data;
-      float              sea = 0;
+      BackdropMesh::Data      data;
+      BackdropMesh::Footprint own;
       };
 
     Backdrop() = default;
     static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                        std::shared_ptr<const zenkit::Mesh> level);
+                        std::shared_ptr<const zenkit::Mesh> level, int detail);
+    void          upload();
 
-    std::string                           world;
-    std::vector<Neighbour>                list;
-    const float                         (*island)[2] = nullptr; // two spots a world of the game has land on
-    bool                                  started = false;
-    std::shared_ptr<const zenkit::Mesh>   level;
-    std::future<Result>                   work;
-    Tempest::VertexBuffer<Vertex>         vbo;
-    Tempest::IndexBuffer<uint32_t>        ibo;
-    float                                 sea = 0;
+    std::string                                 world;
+    std::vector<Neighbour>                      list;
+    const float                               (*island)[2] = nullptr; // two spots a world of the game has land on
+    BackdropMesh::Calm                          calm;
+    std::shared_ptr<const zenkit::Mesh>         level;
+    int                                         detail   = -2;
+    size_t                                      ownCount = 0;
+    std::future<Result>                         work;
+    std::unique_ptr<Result>                     pending; // built, its textures not all loaded yet
+    std::vector<const Tempest::Texture2d*>      loaded;
+    BackdropMesh::Footprint                     own;
+    bool                                        textured = false;
+    Tempest::VertexBuffer<Vertex>               vbo;
+    Tempest::IndexBuffer<uint32_t>              ibo;
+    Tempest::Texture2d                          ownTex;
+    Tempest::DescriptorArray                    texArray;
   };

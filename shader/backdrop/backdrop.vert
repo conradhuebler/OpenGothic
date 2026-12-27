@@ -17,10 +17,14 @@ layout(binding = 0, std140) uniform UboScene {
 layout(location = 0) in vec3 inPos;
 layout(location = 1) in uint inNormal;
 layout(location = 2) in uint inColor;
+layout(location = 3) in vec2 inUv;
+layout(location = 4) in uint inTex;
 
 layout(location = 0) out vec3 outPos;
 layout(location = 1) out vec3 outNormal;
 layout(location = 2) out vec3 outColor;
+layout(location = 3) out vec2 outUv;
+layout(location = 4) out flat uint outTex;
 
 invariant gl_Position;
 
@@ -28,6 +32,8 @@ void main() {
   outPos    = inPos;
   outNormal = unpackSnorm4x8(inNormal).xyz;
   outColor  = unpackUnorm4x8(inColor).rgb;
+  outUv     = inUv;
+  outTex    = inTex;
   gl_Position   = scene.viewProject*vec4(inPos,1.0);
   gl_Position.z = gl_Position.w - BackdropNear;
   }
