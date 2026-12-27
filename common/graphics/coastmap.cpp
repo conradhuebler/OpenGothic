@@ -886,12 +886,32 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaSta
     const float beach  = smoothstep(-90.f, -10.f, c.depth);
     const float height = std::min(green*set, limit)*beach;
     const float level  = 0.35f*std::min(green*0.7f, limit)*beach;
+    // the breaking crest, see coastWaves and plunging in coast.glsl
+    const float ratio  = green*set/std::max(limit,1.f);
+    const float gate   = smoothstep(0.35f, 0.65f, valueNoise(x*0.0009f+float(id)*5.17f, z*0.0009f+float(id)*9.31f));
+    const float slope  = 2.f*std::sqrt(depth/981.f)/std::max(c.travelTime, 0.3f);
+    const float xi     = slope/std::sqrt(std::max(height, 1.f)/4441.f);
+    const float plunge = smoothstep(0.5f, 1.2f, xi)*(1.f - smoothstep(3.3f, 5.f, xi))*gate*beach;
+    const float lean   = smoothstep(0.35f, 0.9f, ratio)*(0.45f + 0.55f*gate)*smoothstep(0.f, 60.f, c.depth);
+    const float broke  = smoothstep(0.85f, 1.2f, ratio);
+
     const float sharp  = 4.5f - 3.5f*smoothstep(40.f, 400.f, depth);
     const float low    = std::exp(-2.f*sharp);
-    const float crest  = (std::exp(sharp*(std::cos(2.f*Pi*phase)-1.f)) - low)/(1.f - low);
+    const float a      = 2.f*Pi*phase;
+    const float a1     = a  - 0.8f*lean*std::sin(a)*std::sin(a);
+    const float a2     = a1 - 0.75f*plunge*lean*std::sin(a1)*std::sin(a1);
+    float       crest  = (std::exp(sharp*(std::cos(a2)-1.f)) - low)/(1.f - low);
+    const float swashW = 1.f - smoothstep(20.f, 90.f, c.depth);
+    if(swashW>0.f) {
+      const float run  = std::exp(-3.f*phase)*(1.f - smoothstep(0.35f, 0.5f, phase));
+      const float u    = std::clamp((phase-0.82f)/0.18f, 0.f, 1.f);
+      const float rise = u*u*(3.f-2.f*u);
+      crest += (std::max(run, rise) - crest)*swashW;
+      }
+    const float standing = height*(1.f - 0.3f*broke*plunge);
 
-    ret.height += (height*crest - level)*shore;
-    surf        = shore*power*crest*smoothstep(0.75f, 1.25f, green*set/std::max(limit,1.f));
+    ret.height += (standing*crest - level)*shore;
+    surf        = shore*power*crest*smoothstep(0.75f, 1.25f, ratio);
     }
 
   Vec2 dir = wind*(1.f-shore);

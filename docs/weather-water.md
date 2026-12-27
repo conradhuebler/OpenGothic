@@ -626,6 +626,17 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   Unterseite: eine flache, durchscheinende Wand hinter einer geraden Linie. Jetzt entscheidet die Seite der
   gezeichneten Fläche (`main.frag`), in der Spiegelung die Wasseroberfläche am Auge (`water_reflection.frag`).
   Im Spiel **nicht angesehen**.
+- **Brechende Küstenwellen** (`coastWaves` und `plunging` in `shader/water/coast.glsl`, für Schwimmende
+  `CoastMap::wave`): Im flacher werdenden Wasser neigt sich der Kamm nach vorn (steile Front, langer Rücken). Ob er
+  nur überschäumt oder überschlägt, folgt aus Tiefe und Bodenneigung: Brecherkennzahl ξ = Neigung/√(H/L₀)
+  (H Wellenhöhe, L₀ Wellenlänge im Tiefen), Battjes, „Surf Similarity“, Proc. 14th ICCE (1974), 466–480,
+  doi:10.9753/icce.v14.26. Die Neigung ist die eines gleichmäßigen Strands, auf dem die Welle so lange zum Ufer
+  braucht wie nach der Küstenkarte. Beim Überschlagen wird zuerst die Lippe weiß, dann die ganze Front bis ins Tal,
+  und die Welle verliert bis zu 30 % Höhe. Nur abschnittsweise (Flecken von etwa 10 m, je Welle andere) überschlägt
+  ein Kamm kräftig, dazwischen schäumt er nur. Auf dem letzten Meter Tiefe läuft das Wasser schnell auf und langsam
+  ab. Die Schwellen und Stärken sind nach Augenmaß gewählt. Die Wasserfläche bleibt eine Höhenfläche: Ein wirklich
+  überhängender Kamm und Gischt fehlen. Kein eigener Schalter (`waterCoast`, `seaStrength`, `waterFoam`).
+  Von Menschen **nicht getestet**.
 - **Schwerer Seegang und flache Ufer:** Die Höhe, mit der eine Welle am Wasserrand ausläuft, wuchs mit dem Seegang
   ohne Grenze (bei Seegang 6 gut 50 cm über Land bis 90 cm Höhe). Jetzt höchstens 27 cm, wie beim alten Höchstwert.
   Anlass: gelbe Funken „über dem Meer“ vor Velaya. Das ist `TREASURE_GLOW.pfx` der Mod auf der Insel bei
