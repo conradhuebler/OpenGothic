@@ -175,6 +175,17 @@ float breaking(float height, float limit) {
   return smoothstep(0.6, 1.0, height/max(limit,1.0));
   }
 
+// How steep a wave that runs up a sloping bottom breaks: the surf similarity number slope/sqrt(H/L0) of Battjes,
+// "Surf Similarity", Proc. 14th Int. Conf. Coastal Engineering (1974), 466-480, doi:10.9753/icce.v14.26. Below 0.5 the
+// crest spills, up to 3.3 it plunges, above that it surges up the shore without overturning. The slope is that of an
+// even beach on which a wave at sqrt(g*h) takes travelTime to the shore. 0 for spilling to 1 for plunging
+float plunging(float depth, float travelTime, float height) {
+  const float slope = 2.0*sqrt(depth/981.0)/max(travelTime, 0.3);
+  const float deep  = 4441.0; // deep water length of the period, g*T*T/(2 pi), cm
+  const float xi    = slope/sqrt(max(height, 1.0)/deep);
+  return smoothstep(0.5, 1.2, xi)*(1.0 - smoothstep(3.3, 5.0, xi));
+  }
+
 // Waves in shallow water: they slow down to sqrt(g*h), grow by Green's law (height ~ h^-1/4), get sharp crests and
 // break when they are about 0.78 as high as the water is deep: McCowan, "On the highest wave of permanent type",
 // Phil. Mag. 38 (1894), 351-358, doi:10.1080/14786449408620643. Green, "On the Motion of Waves in a variable canal of
@@ -205,16 +216,48 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const float k      = 2.0*M_PI/(period*speed);
   const float fade   = 1.0 - smoothstep(0.6, 2.0, k*minLength);
 
+  // How far this crest is on its way to breaking here. Not every crest goes over in the same way: along stretches of
+  // some twenty meters it does with more force, next to them it only spills
+  const float ratio  = green*set/max(limit,1.0);
+  const float gate   = smoothstep(0.35, 0.65, valueNoise(pos*0.0005 + vec2(wrapId*5.17, wrapId*9.31)));
+  const float plunge = plunging(depth, c.travelTime, height)*gate*beach;
+  const float lean   = smoothstep(0.35, 0.9, ratio)*(0.45 + 0.55*gate)*smoothstep(0.0, 60.0, c.depth);
+  const float broke  = smoothstep(0.85, 1.2, ratio);
+
   // Crests get narrow where the water gets shallow; zero in the trough, where one wave hands over to the next
   const float sharp  = mix(4.5, 1.0, smoothstep(40.0, 400.0, depth));
   const float a      = 2.0*M_PI*phase;
   const float low    = exp(-2.0*sharp);
-  const float crest  = (exp(sharp*(cos(a)-1.0)) - low)/(1.0 - low);
-  const float dcrest = -sharp*sin(a)*exp(sharp*(cos(a)-1.0))/(1.0 - low);
+  // The crest leans forward: its front, ahead in time, gets steep and its back long. The angle is warped in two steps
+  // that keep crest and trough where they are
+  const float s1     = 0.8*lean, s2 = 0.75*plunge*lean;
+  const float a1     = a  - s1*sin(a )*sin(a );
+  const float a2     = a1 - s2*sin(a1)*sin(a1);
+  float       crest  = (exp(sharp*(cos(a2)-1.0)) - low)/(1.0 - low);
+  float       dcrest = -sharp*sin(a2)*exp(sharp*(cos(a2)-1.0))/(1.0 - low)*(1.0 - s1*sin(2.0*a))*(1.0 - s2*sin(2.0*a1));
+  // On the last meter the water runs up fast and drains slowly
+  const float swashW = 1.0 - smoothstep(20.0, 90.0, c.depth);
+  if(swashW>0.0) {
+    const float back  = exp(-3.0*phase), end = smoothstep(0.35, 0.5, phase);
+    const float run   = back*(1.0 - end);
+    const float t     = clamp((phase-0.82)/0.18, 0.0, 1.0);
+    const float rise  = t*t*(3.0-2.0*t);
+    float       drun  = -3.0*run;
+    if(phase>0.35 && phase<0.5) {
+      const float u = (phase-0.35)/0.15;
+      drun -= back*6.0*u*(1.0-u)/0.15;
+      }
+    const float swash  = max(run, rise);
+    const float dswash = (run>rise ? drun : 6.0*t*(1.0-t)/0.18)/(2.0*M_PI);
+    crest  = mix(crest,  swash,  swashW);
+    dcrest = mix(dcrest, dswash, swashW);
+    }
 
-  w.height += (height*crest - level)*fade;
+  // A plunging crest loses much of its height as it falls
+  const float standing = height*(1.0 - 0.3*broke*plunge);
+  w.height += (standing*crest - level)*fade;
   // The phase falls along dir, the way the waves run
-  w.slope  -= normalize(c.dir + vec2(1e-5))*(height*fade*dcrest*k);
+  w.slope  -= normalize(c.dir + vec2(1e-5))*(standing*fade*dcrest*k);
 
   // White water starts on the front of the breaking crest and stays behind it as a carpet that tears.
   // The front of the white water is no straight line: it runs ahead in tongues
@@ -225,6 +268,11 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const float wet     = smoothstep(-60.0, 0.0, c.depth);
   w.foam  = (smoothstep(0.90, 0.975, phaseF)*breaking(green*set, limit)*(0.6 + 0.4*set) +
              (1.0-smoothstep(0.0, 0.07, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)) * wet;
+  // Where a crest plunges it turns white at its lip first, then the water it throws ahead of itself covers the
+  // whole front down into the trough
+  const float lip    = gate*plunge*smoothstep(0.65, 0.85, ratio)*max(smoothstep(0.93, 0.98, phaseF), 1.0 - smoothstep(0.02, 0.07, phaseF));
+  const float impact = broke*plunge*max(smoothstep(0.78, 0.87, phaseF), 1.0 - smoothstep(0.0, 0.1, phaseF))*(0.75 + 0.5*valueNoise(pos*0.008 + vec2(seaTime()*1.7, 0.0)));
+  w.foam  = max(w.foam, min(max(lip, impact), 1.0)*wet);
   w.trail = exp(-2.6*phaseF)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)*wet;
   // Against a shore the wave slaps and leaves white water at its foot until the next one comes: at rocks and quays,
   // where the water is deep to the last step and nothing breaks before
