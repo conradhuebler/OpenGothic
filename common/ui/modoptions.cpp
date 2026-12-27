@@ -173,7 +173,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"lampReach",      P, Kind::Range,  "Reach of candles and lamps", "How far candles, oil lamps and lanterns light; farther costs some speed.", steps(50,200,10), " %"},
       {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
                           {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
-      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
+      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air over flames, lava and sun-baked desert ground; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
       {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,600,50), " %"},

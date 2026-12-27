@@ -436,6 +436,19 @@ void Shaders::compileShaders() noexcept {
     heatHaze = device.pipeline(Triangles,state,vs,fs);
   }
   {
+    // the ground the sun has heated, over the whole picture
+    RenderState state;
+    state.setZTestMode    (RenderState::ZTestMode::Always);
+    state.setZWriteEnabled(false);
+    state.setBlendSource  (RenderState::BlendMode::SrcAlpha);
+    state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+    auto sh = shaderSource("triangle.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource("heat_ground.frag.sprv");
+    auto fs = device.shader(sh.data,sh.len);
+    heatGround = device.pipeline(Triangles,state,vs,fs);
+  }
+  {
     // boxes around flames; their far sides, so that the camera may stand inside. Premultiplied
     RenderState state;
     state.setZTestMode    (RenderState::ZTestMode::Always);

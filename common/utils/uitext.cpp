@@ -262,7 +262,7 @@ const Entry entries[] = {
   {"Real fire", "Echtes Feuer", nullptr, nullptr},
   {"Flames of torches, camp fires and candles are computed in place of the pictures.", "Flammen von Fackeln, Lagerfeuern und Kerzen werden berechnet statt aus Bildern gezeigt.", nullptr, nullptr},
   {"Original|Volume|Volume and flow", "Original|Volumen|Volumen und Strömung", nullptr, nullptr},
-  {"Hot air wavers over flames and lava; 0 for none.", "Heiße Luft flimmert über Flammen und Lava; 0 schaltet das ab.", nullptr, nullptr},
+  {"Hot air over flames, lava and sun-baked desert ground; 0 for none.", "Heiße Luft flimmert über Flammen, Lava und heißem Wüstenboden; 0 schaltet das ab.", nullptr, nullptr},
   {"Stained glass", "Buntglas", nullptr, nullptr},
   {"Fire burns", "Feuer brennt", nullptr, nullptr},
   {"Flames hurt the hero, and others while they fight; armor against fire protects.", "Flammen verletzen den Helden und Kämpfende; Feuerschutz der Rüstung hilft.", nullptr, nullptr},

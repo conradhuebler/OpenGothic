@@ -353,6 +353,7 @@ add_shader(window_light.frag         window/window_light.frag)
 add_shader(window_light_rq.frag      window/window_light.frag -DRAY_QUERY)
 add_shader(heat_haze.vert            heat_haze.vert)
 add_shader(heat_haze.frag            heat_haze.frag)
+add_shader(heat_ground.frag          heat_ground.frag)
 
 add_shader(fire.vert                 fire/fire.vert)
 add_shader(fire.frag                 fire/fire.frag)

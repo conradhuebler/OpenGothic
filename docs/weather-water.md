@@ -384,6 +384,32 @@ The wind on flames has no switch of its own: it follows the weather (`weather`, 
   themselves too in their upper part. With TAA or FSR the wavering has no motion vectors, so it is slightly
   smoothed. Not clang-formatted: written in the hand style of the files around it.
 
+## Shimmer over hot ground 🤖
+
+In a hot world the air over the ground the sun has heated wavers (`[PATCHES] heatHaze`, the same percentage as over
+flames; 0 for none).
+
+- **Where:** in worlds whose file name contains `DESERT` or `VARANT` (of the installed worlds `DESERTOFVARANT.ZEN`
+  and `WESTVARANT.ZEN` of Odyssee). `Gothic.ini [HEAT]`, else `[OPENGOTHIC_HEAT]` in the ini of a mod, overrides it
+  per world: `STEM=percent`, the stem being the file name without `.ZEN`, e.g. `WESTVARANT=0` or `MYDUNES=100`.
+- **When:** rising from 8 to 12 o'clock, full until 15, gone by 18:30, and only with the sun well up. None under
+  clouds, rain, fog or on wet land (for worlds added by hand; a desert has none of these), none in rooms, under
+  roofs or under water.
+- **What wavers:** the air is taken to be hot in a layer of a few meters over the highest surface of the level
+  (`RoofMap`, a height per meter). The longer a view ray runs inside that layer, the more the picture behind it
+  moves: far, flat ground and what is seen just above it, up to 300 m along the ray. Nothing closer than 20 m moves,
+  little before 40 m. Looking down steeply there is nothing.
+- **Mirage:** flat ground seen at a grazing angle from 60 m on takes a little of the picture above the horizon.
+- **How** (`shader/heat_ground.frag`, `common/graphics/heathaze.cpp`): one pass over the whole picture after the fog,
+  reading the copy the columns over flames read; 14 samples of the height map per pixel near the horizon, the others
+  leave at once. The shift is a value noise on the direction of view that rises with time, up to about 4 pixels of
+  1440.
+- **Limits:** where the height map knows a rock or a roof, the ground under it counts as covered. The land past the
+  border of the level (distant lands) has no height of its own. With TAA or FSR there are no motion vectors for the
+  wavering, so it is slightly smoothed. Not on a schedule of the ground's material: a green place in a hot world
+  shimmers too.
+- **Sources:** no code or shader was taken from other renderers. No paper is cited for the look; none was looked up.
+
 ## Lakes and the wind
 
 Waves and ripples of lakes and ponds follow the wind of the weather: half of what the level sets on a calm day, twice
