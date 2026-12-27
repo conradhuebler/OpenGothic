@@ -183,12 +183,25 @@ struct Known final {
   BackdropMesh::Place place;
   float               island[2][2]; // spots with land, so a world of a mod under the same name is told apart
   BackdropMesh::Bay   bay;
+  float               only[3] = {}; // a spot with ground at this height (x, y, z) that only this edition of the world has
+  bool                edition = false;
   };
 
 // the water off the quays of Khorinis, south of the harbour
 constexpr BackdropMesh::Bay Harbour = {-14000, -56000, 22000};
 
+// L'Hiver Edition (Spine 201) keeps the names of the game's worlds but adds land: Khorinis runs 260 m further south
+// behind the ore trail, down to a sea with islands, and the Valley of Mines got a coast with islands in its northwest; a
+// third way (the coast way) joins the two at sea level. With the places of the game the Valley's coast would stand on
+// that new way. Here the Valley lies beyond a strait south of Khorinis: turned as in the game, as close as no land of
+// one comes within 75 m of a way of the other (eine-welt/werkzeug/lhiver_frei.py); the two ends of the coast way are
+// then 220 m apart. The three changes of level do not fit one place (docs/distant-lands.md). Heights from the seas
+// (-667, -4028, -2151). Jharkendar 50 m further north than in the game, off the grown mountains. Told by ground that
+// only L'Hiver has; these rows come first.
 constexpr Known known[] = {
+  {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, Harbour, { 29059,   116,-57681}, true},
+  {"OLDWORLD",      2, {{ 89000, 3361,-126000}, 15}, {{-30103, 34428}, {  6930, 42036}}, {},      {-30103, -2321, 34428}, true},
+  {"ADDONWORLD",    2, {{ 92938, 1484, 102148},  0}, {{-28121, 23623}, {  4703, -2188}}, {},      {-28121, -1543, 23623}, true},
   {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
   {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
   {"ADDONWORLD",    0, {{ 92938, 1424,  97148},  0}, {{  4703, -2188}, {  4703, -2188}}},
@@ -286,18 +299,54 @@ std::string BackdropMesh::builtOn(const zenkit::Mesh& level) {
   return "";
   }
 
-std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& stem, const float (*&island)[2], Bay& bay) {
+namespace {
+// whether the level has ground (no water) over the spot within 3 m of its height
+bool groundAt(const zenkit::Mesh& mesh, const float at[3]) {
+  const size_t tris = mesh.polygons.material_indices.size();
+  for(size_t i=0; i<tris; ++i) {
+    const auto* id = &mesh.polygons.vertex_indices[i*3];
+    const auto& a  = mesh.vertices[id[0]];
+    const auto& b  = mesh.vertices[id[1]];
+    const auto& c  = mesh.vertices[id[2]];
+    if(std::min({a.x,b.x,c.x})>at[0] || std::max({a.x,b.x,c.x})<at[0] ||
+       std::min({a.z,b.z,c.z})>at[2] || std::max({a.z,b.z,c.z})<at[2])
+      continue;
+    const float d = (b.z-c.z)*(a.x-c.x) + (c.x-b.x)*(a.z-c.z);
+    if(std::fabs(d)<1e-3f)
+      continue;
+    const float u = ((b.z-c.z)*(at[0]-c.x) + (c.x-b.x)*(at[2]-c.z))/d;
+    const float v = ((c.z-a.z)*(at[0]-c.x) + (a.x-c.x)*(at[2]-c.z))/d;
+    if(u<0 || v<0 || u+v>1)
+      continue;
+    const float y = u*a.y + v*b.y + (1.f-u-v)*c.y;
+    if(std::fabs(y-at[1])>300.f)
+      continue;
+    const auto kind = kindOf(mesh.materials[mesh.polygons.material_indices[i]]);
+    if(kind==Kind::Land || kind==Kind::Built)
+      return true;
+    }
+  return false;
+  }
+}
+
+std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& stem, const float (*&island)[2], Bay& bay,
+                                                          const zenkit::Mesh* level, const char** edition) {
   std::vector<Neighbour> ret;
   island = nullptr;
   bay    = Bay();
   for(auto& from:known) {
     if(stem!=from.stem)
       continue;
+    if(from.edition && (level==nullptr || !groundAt(*level,from.only)))
+      continue;
     island = from.island;
     bay    = from.bay;
     for(auto& other:known)
       if(other.family==from.family && &other!=&from)
         ret.push_back({std::string(other.stem)+".ZEN", seenFrom(from,other)});
+    if(from.edition && edition!=nullptr)
+      *edition = "L'Hiver Edition";
+    break;
     }
   return ret;
   }

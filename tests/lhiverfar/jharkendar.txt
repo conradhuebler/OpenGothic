@@ -1,0 +1,4 @@
+# L'Hiver, Jharkendar: Khorinis lies in the south-west
+time 12 0
+hero ADW_ENTRANCE 0 0 0
+view adw1_tempel_nach_suedwesten ADW_ENTRANCE 0 14000 0 ADW_VALLEY_PATH_135 0 9000 0

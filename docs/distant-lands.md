@@ -52,6 +52,38 @@ Angaben von Khorinis aus gesehen, in cm; die Sicht von den anderen Welten aus re
 - **Jharkendar bei Odyssee:** `MODADDONWORLD` liegt schon in Khorinis-Koordinaten (0, 0, 0), wie die Autoren es gebaut
   haben. Beide Spiele haben eigene Einträge; `[BACKDROP]` überschreibt sie.
 
+### L'Hiver Edition (Spine 201)
+
+Status: 🤖 KI-geschrieben. Ohne Spiel geprüft (`tests/lhiverfar`, Draufsicht). **Im Spiel noch nicht angesehen, von
+keinem Menschen getestet.**
+
+L'Hiver behält die Namen der Welten des Spiels, hat aber Land ergänzt: Khorinis reicht hinter dem Erzweg 260 m weiter
+nach Süden bis an ein Meer mit Inseln, das Minental hat im Nordwesten eine Küste mit Inseln bekommen, und ein dritter
+Weltwechsel (der Küstenweg, `NW_3_OW_ORETRAIL` / `OW_3_NW_ORETRAIL`) verbindet beide auf Meereshöhe. Mit den Lagen des
+Grundspiels stünde die Küste des Minentals auf diesem neuen Weg. Für L'Hiver gelten deshalb eigene Lagen, ohne dass
+etwas einzustellen ist:
+
+| Welt | Verschiebung x, y, z | Winkel | Woher |
+|---|---|---|---|
+| Minental | 89000, 3361, -126000 | 15 | jenseits einer Meerenge südlich von Khorinis, siehe unten |
+| Jharkendar | 92938, 1484, 102148 | 0 | wie im Grundspiel, 50 m weiter nördlich, weil die Berge im Nordosten gewachsen sind |
+
+- **Erkennung:** an Boden, den nur L'Hiver hat (je Welt eine Stelle mit Höhe, auf 3 m genau): Khorinis
+  (29059, 116, -57681), Minental (-30103, -2321, 34428), Jharkendar (-28121, -1543, 23623). Das Grundspiel, Odyssee
+  und Velaya haben dort keinen Boden auf dieser Höhe und behalten ihre Lagen. Im Log steht dann
+  `distant lands: NEWWORLD is the one of L'Hiver Edition`.
+- **Die drei Weltwechsel zwischen Khorinis und dem Minental legen die Lage nicht fest.** Legt man die drei Paare
+  aufeinander (kleinste Quadrate, Drehung frei), kommen 135 Grad heraus und Reste von 107 m (Erzweg), 60 m (Mine) und
+  89 m (Küstenweg); 64 ha Land beider Welten lägen dann aufeinander. Die Abstände passen nicht: Erzweg–Mine 108 m in Khorinis und 162 m im Minental,
+  Erzweg–Küstenweg 218 m und 384 m. Die Wechsel sind die Enden von Wegen unbekannter Länge, nicht dieselben Orte.
+  Die Gehrichtungen ergeben am Erzweg 19 Grad, an der Mine 38 Grad und am Küstenweg 196 Grad.
+- **Gewählt:** der Winkel des Grundspiels (15 Grad, passt zu Erzweg und Mine); die Höhe aus den Meeren (L'Hiver:
+  -667, -4028, -2151; am Küstenweg stimmen die Höhen beider Seiten damit auf 3,7 m); die Lage so nah wie möglich,
+  ohne dass Land der einen Welt näher als 75 m an einem Weg der anderen steht. Die Enden des Küstenwegs liegen dann
+  220 m auseinander, die des Erzwegs 658 m, die der Mine 873 m. Zwischen beiden Ländern liegt Wasser, das beide Welten
+  dort selbst als Meer haben. Gerechnet mit `eine-welt/werkzeug/lhiver_frei.py`, Bild mit `lhiver_bild.py`.
+- Die Dracheninsel wird wie im Grundspiel von nirgends gezeigt.
+
 ### Anderen Winkel probieren
 
 In der `Gothic.ini`, danach den Spielstand neu laden. Die Zeile ersetzt alle eingebauten Nachbarn der Welt, deshalb

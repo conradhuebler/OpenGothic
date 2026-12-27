@@ -1,0 +1,8 @@
+# L'Hiver, Khorinis: where the Valley of Mines and Jharkendar stand. view <name> <eye way point> right up forward <target way point> right up forward
+time 12 0
+hero NW_XARDAS_TO_OW_13 0 0 0
+view nw1_kuestenweg_zum_minental NW_XARDAS_TO_OW_13 0 300 0 NW_XARDAS_TO_OW_17 0 300 0
+view nw2_ueber_kuestenweg NW_XARDAS_TO_OW_13 0 9000 0 NW_XARDAS_TO_OW_17 0 2000 0
+view nw3_von_xardas_nach_sueden NW_XARDAS_START 0 12000 0 NW_XARDAS_TO_OW_17 0 6000 0
+view nw4_hafen_nach_sueden NW_CITY_HABOUR_KASERN_01 0 3000 0 NW_XARDAS_TO_OW_13_WRN 0 3000 0
+view nw5_nach_jharkendar NW_FARM4_WOOD_NEARPEASANT6 0 15000 0 NW_TROLLAREA_PORTAL_01 0 9000 0

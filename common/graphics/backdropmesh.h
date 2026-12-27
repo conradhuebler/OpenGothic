@@ -91,8 +91,10 @@ class BackdropMesh final {
     static std::string builtOn(const zenkit::Mesh& level);
 
     // The other worlds of the game as seen from the world `stem` (upper case), empty for a world of its own. `island`
-    // gets two spots that world has land on, so a world of a mod under the same name is told apart
-    static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Bay& bay);
+    // gets two spots that world has land on, so a world of a mod under the same name is told apart. With `level`, an
+    // edition of the game's worlds that lays them elsewhere (L'Hiver) is told by ground only it has and named in `edition`
+    static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Bay& bay,
+                                         const zenkit::Mesh* level = nullptr, const char** edition = nullptr);
 
     // How dusty the air over a level is, 0..1, by the mean colour of its ground seen from above: the warm light sand
     // of a desert. Temperate land and islands give 0

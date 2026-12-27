@@ -42,12 +42,15 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   const float          (*island)[2] = nullptr;
   const float          (*spots)[2]  = nullptr;
   BackdropMesh::Bay     bay;
-  auto builtIn = BackdropMesh::ofGame(stem,spots,bay);
+  const char* edition = nullptr;
+  auto builtIn = BackdropMesh::ofGame(stem,spots,bay,level.get(),&edition);
+  if(edition!=nullptr)
+    Log::i("distant lands: ", stem, " is the one of ", edition);
   if(text.empty() && builtIn.empty() && level!=nullptr) {
     // a level of a mod on the land of a world of the game sees what that sees
     const std::string base = BackdropMesh::builtOn(*level);
     if(!base.empty()) {
-      builtIn = BackdropMesh::ofGame(base,spots,bay);
+      builtIn = BackdropMesh::ofGame(base,spots,bay,level.get(),&edition);
       Log::i("distant lands: ", stem, " is built on ", base);
       }
     }
