@@ -226,6 +226,9 @@ void DirectMemory::setupEngineCalls() {
     });
 
   // the same for mods with the helper of LeGo ("menu status" of Das Goldene Tor)
+  // Legend of Ahssûn greys out "save" at some moments, by way of the memory of the original menu. That is not there
+  // to be had: all it did was to warn on the screen
+  safeOverride("ENFORCESAVINGPOLICY",[]() {});
   safeOverride("SETMENUITEMVALUE",[this](std::string_view item, std::string_view text) {
     std::string name(item);
     for(char& c:name)
