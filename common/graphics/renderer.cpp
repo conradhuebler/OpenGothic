@@ -11,6 +11,7 @@
 #include <limits>
 
 #include "ui/inventorymenu.h"
+#include "ui/overviewmenu.h"
 #include "ui/videowidget.h"
 #include "camera.h"
 #include "commandline.h"
@@ -886,7 +887,7 @@ void Renderer::prepareSky(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldVi
 
 void Renderer::draw(Attachment& output, Encoder<CommandBuffer>& cmd, uint8_t fId,
                     VectorImage::Mesh& uiLayer, VectorImage::Mesh& numOverlay,
-                    InventoryMenu& inventory, VideoWidget& video, float hdrPeakNits) {
+                    InventoryMenu& inventory, OverviewMenu& overview, VideoWidget& video, float hdrPeakNits) {
   // Compose the existing SDR UI at paper white, not at the display's peak brightness.
   const float paperWhite = std::min(200.f, hdrPeakNits);
   hdrPeakRatio = hdrPeakNits>0 ? hdrPeakNits/paperWhite : 0.f;
@@ -906,11 +907,13 @@ void Renderer::draw(Attachment& output, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setDebugMarker("UI");
   uiLayer.draw(cmd);
 
-  if(!video.isActive() && (inventory.isOpen()!=InventoryMenu::State::Closed || inventory.hasLoot())) {
+  if(!video.isActive() && (inventory.isOpen()!=InventoryMenu::State::Closed || inventory.hasLoot() || overview.isActive())) {
     auto& zb = (zbufferUi.isEmpty() ? zbuffer : zbufferUi);
     cmd.setFramebuffer({{result, Tempest::Preserve, Tempest::Preserve}},{zb, 1.f, Tempest::Preserve});
     cmd.setDebugMarker("Inventory");
     inventory.draw(cmd);
+    if(overview.isActive())
+      overview.draw(cmd);
 
     cmd.setFramebuffer({{result, Tempest::Preserve, Tempest::Preserve}});
     }

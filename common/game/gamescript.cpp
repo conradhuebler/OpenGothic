@@ -920,13 +920,62 @@ void GameScript::initDialogs() {
 
   dialogsInfo.clear();
   questNeeds.reset();
+  recipes.reset();
   vm.enumerate_instances_by_class_name("C_INFO", [this](zenkit::DaedalusSymbol& sym){
     dialogsInfo.push_back(vm.init_instance<zenkit::IInfo>(&sym));
     });
   }
 
 std::string GameScript::questNeedsText(const QuestLog::Quest& quest) {
-  const auto mode = std::clamp(Gothic::settingsGetI("PATCHES","questNeeds"),0,int(QuestNeeds::Mode::All));
+  return questNeedsText(quest,Gothic::settingsGetI("PATCHES","questNeeds"));
+  }
+
+std::string GameScript::itemName(uint32_t item) {
+  auto it = questItemNames.find(item);
+  if(it!=questItemNames.end())
+    return it->second;
+  std::string name;
+  auto* sym = vm.find_symbol_by_index(item);
+  if(sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INSTANCE) {
+    // an item of its own for the name; the symbol must not keep it, no item of the world stands behind it
+    const auto before = sym->get_instance();
+    auto       temp   = std::make_shared<zenkit::IItem>();
+    initializeInstanceItem(temp,item);
+    sym->set_instance(before);
+    name = temp->description.empty() ? temp->name : temp->description;
+    }
+  return questItemNames.emplace(item,std::move(name)).first->second;
+  }
+
+auto GameScript::craftRecipes() -> const std::vector<CraftRecipes::Recipe>& {
+  if(recipes!=nullptr)
+    return *recipes;
+  recipes = std::make_unique<std::vector<CraftRecipes::Recipe>>();
+  auto* pl = owner.world()!=nullptr ? world().player() : nullptr;
+  if(pl==nullptr)
+    return *recipes;
+  try {
+    std::vector<CraftRecipes::Dialog> list;
+    for(auto& i:dialogsInfo)
+      if(uint32_t(i->npc)==pl->instanceSymbol())
+        list.push_back({uint32_t(i->symbol_index()), uint32_t(i->condition), uint32_t(i->information)});
+    *recipes = CraftRecipes::read(vm,list);
+    Log::i("recipes: ",recipes->size()," from ",list.size()," dialogs of the hero");
+    if(list.empty()) {
+      // the hero is in another body just now: ask again later
+      static const std::vector<CraftRecipes::Recipe> none;
+      recipes.reset();
+      return none;
+      }
+    }
+  catch(const std::exception& e) {
+    Log::e("recipes: ",e.what());
+    }
+  return *recipes;
+  }
+
+std::string GameScript::questNeedsText(const QuestLog::Quest& quest, int wanted) {
+  const auto mode = std::clamp(wanted,0,int(QuestNeeds::Mode::All));
   auto*      pl   = owner.world()!=nullptr ? world().player() : nullptr;
   if(mode==0 || pl==nullptr || quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
     return "";
@@ -954,20 +1003,7 @@ std::string GameScript::questNeedsText(const QuestLog::Quest& quest) {
       return n!=nullptr ? &n->handle() : nullptr;
       }
     std::string itemName(uint32_t item) override {
-      auto it = owner.questItemNames.find(item);
-      if(it!=owner.questItemNames.end())
-        return it->second;
-      std::string name;
-      auto* sym = owner.vm.find_symbol_by_index(item);
-      if(sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INSTANCE) {
-        // an item of its own for the name; the symbol must not keep it, no item of the world stands behind it
-        const auto before = sym->get_instance();
-        auto       temp   = std::make_shared<zenkit::IItem>();
-        owner.initializeInstanceItem(temp,item);
-        sym->set_instance(before);
-        name = temp->description.empty() ? temp->name : temp->description;
-        }
-      return owner.questItemNames.emplace(item,std::move(name)).first->second;
+      return owner.itemName(item);
       }
     std::string dialogLine(std::string_view output) override {
       return std::string(owner.messageByName(output));

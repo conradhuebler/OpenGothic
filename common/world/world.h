@@ -68,6 +68,7 @@ class World final {
 
     uint32_t             npcId(const Npc* ptr) const;
     Npc*                 npcById(uint32_t id);
+    void                 forEachMobsi(const std::function<void(Interactive&)>& f) { for(size_t i=0; i<wobj.mobsiCount(); ++i) f(wobj.mobsi(i)); }
     void                 forEachTrigger(const std::function<void(AbstractTrigger&)>& f) { wobj.forEachTrigger(f); }
     void                 forEachPoint(const std::function<void(const WayPoint&)>& f) const;
     uint32_t             npcCount() const;

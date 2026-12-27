@@ -41,6 +41,8 @@ PATCHES = {
     "quickLootItems": "Quickloot nimmt auch lose Gegenstände in der Nähe mit",
     "quickLootNoTheft": "Quickloot lässt fremdes Eigentum liegen",
     "quickLootMouse": "Quickloot auch mit der rechten Maustaste",
+    "allView": "Sammelbildschirm: Inventar, Logbuch, Charakter und Handwerk zusammen (I, B, L)",
+    "allViewPause": "Sammelbildschirm: das Spiel wartet, solange er offen ist",
     "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
     "itemPreview": "Inventar: gewählter Gegenstand dreht sich groß im Vordergrund",
     "orderedLog": "Questlog: neue Einträge zuerst und farbig",
@@ -98,7 +100,7 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
+OPTIONAL = {"allView", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
             "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage"}
@@ -132,6 +134,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
 # How the window arranges the switches and numbers, like the pages of the game menu
 GROUPS = {
     "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds"],
+    "Sammelbildschirm": ["allView", "allViewPause"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
     "Komfort": ["autosave", "speedFreak", "pickLockHelper", "generatedMap", "pathShortcuts", "skipUnseenWalk", "fireDamage", "darkSight"],

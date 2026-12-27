@@ -25,6 +25,7 @@
 
 class Camera;
 class InventoryMenu;
+class OverviewMenu;
 class VideoWidget;
 
 class Renderer final {
@@ -52,7 +53,7 @@ class Renderer final {
 
     void draw(Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId,
               Tempest::VectorImage::Mesh& uiLayer, Tempest::VectorImage::Mesh& numOverlay,
-              InventoryMenu &inventory, VideoWidget& video, float hdrPeakNits = 0);
+              InventoryMenu &inventory, OverviewMenu& overview, VideoWidget& video, float hdrPeakNits = 0);
     void draw(Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId,
               WorldView& view, Camera& camera, gtime gameTime, uint64_t tickCount);
 

@@ -23,6 +23,8 @@ const QVector<Default>& Options::patches() {
     {"quickLootItems", true },
     {"quickLootNoTheft",true},
     {"quickLootMouse", false},
+    {"allView",        false},
+    {"allViewPause",   true },
     {"advInventory",   true },
     {"itemPreview",    true },
     {"orderedLog",     true },
@@ -214,6 +216,10 @@ const QVector<Page>& Options::pages() {
         }},
       }},
     {"comfort", T("Komfort"), T("Weniger Handgriffe beim Spielen."), {
+      {T("Sammelbildschirm"), {
+        {"allView",      Kind::Switch, T("Alles auf einem"), T("I, B und L öffnen einen Bildschirm mit Inventar, Logbuch, Charakter und Handwerk.")},
+        {"allViewPause", Kind::Switch, T("Spiel wartet"), T("Solange der Sammelbildschirm offen ist, steht das Spiel."), "allView"},
+        }},
       {T("Inventar und Beute"), {
         {"quickLoot",      Kind::Switch, T("Quickloot"), T("Taste G nimmt alles aus der Leiche oder offenen Truhe im Fokus.")},
         {"quickLootItems", Kind::Switch, T("Auch lose Sachen"), T("G sammelt auch Herumliegendes ein; Besitzer merken Diebstahl."), "quickLoot"},

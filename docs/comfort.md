@@ -604,6 +604,36 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwäh
 - Geprüft offline mit den Skripten von Velaya und Gothic II und einem Spielstand, Stichproben gegen die Skripte.
   **Nicht im Spiel gesehen, nicht von einem Menschen getestet.**
 
+## Sammelbildschirm (`allView`, aus) 🤖
+
+*Mod-Optionen → Sammelbildschirm* oder `[PATCHES] allView=1`. I, B und L öffnen dann statt Inventar, Charakterfenster
+und Logbuch einen gemeinsamen Bildschirm mit vier Feldern: Inventar, Logbuch, Charakter, Handwerk. Bei breitem Bild
+stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben wechselt. Aus: alles wie vorher.
+
+- **Bedienung:** Tab oder die Reiter oben wechseln das Feld, I/B/L springen dorthin (ein zweites Mal schließt), Q/E
+  wechseln den Filter des Felds, Pfeile oder Laufrichtungen wählen, Enter benutzt oder legt an, Bild auf/ab liest
+  weiter, Esc oder rechte Maustaste schließen. Maus: Klick wählt, zweiter Klick auf einen Gegenstand benutzt ihn,
+  Mausrad scrollt.
+- **Spiel wartet** (`allViewPause`, an): solange der Bildschirm offen ist, steht das Spiel. Angelegt wird sofort;
+  was eine Handlung braucht (Trank, Essen, Schrift), schließt den Bildschirm und wird dann benutzt.
+- **Aussehen:** Texturen und Schriften des Spiels zur Laufzeit (`INV_SLOT`, `INV_BACK`, `font_old_*`), Mod-Texturen
+  gleichen Namens gelten. Größe nach `interfaceSize` und `inventoryScale`. Keine neuen Bilder. Texte deutsch und
+  englisch.
+- **Logbuch:** unter jeder laufenden Quest, was noch zu bringen ist (wie `questNeeds`; ist es aus, gilt hier *nur
+  Erwähntes*).
+- **Handwerk, nur Anzeige:** hergestellt wird wie im Spiel an der Station. Die Rezepte kommen aus den kompilierten
+  Dialogen des Helden (Bedingung: Station und Talent; Funktion: Zutaten und Ergebnis), in Gothic II Tränke, Runen und
+  das Schleifen von Waffen. Kochen und die Schritte an Esse, Amboss und Wassertrog stehen nur in Animationen; sie
+  werden aus den Stationen der geladenen Welt und den Ereignissen der Animationen gelesen, ohne Talent und ohne
+  Mengen. **Nicht abgeleitet:** Rezepte von Mods mit eigenen Handwerksmenüs, Gebete an Schreinen und Götzen
+  (bewusst ausgelassen).
+- **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
+  Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
+  werden.
+- **Stand:** kompiliert; die Rezepte aus den Dialogen sind offline gegen die Skripte von Gothic II geprüft. Der
+  Bildschirm und die Stationsschritte aus den Animationen sind **noch nicht im Spiel gelaufen und nicht von einem
+  Menschen getestet**.
+
 ## Hechtsprung ins Wasser (`headerDive`, an) 🤖
 
 Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik, in einer Bewegung ab

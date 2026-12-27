@@ -300,6 +300,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "headerDive",       1);
   defaults->set("PATCHES", "logColor",        "FFC040");
   defaults->set("PATCHES", "questNeeds",       0);
+  // One screen with inventory, journal, character and crafting; the game waits while it is open
+  defaults->set("PATCHES", "allView",          0);
+  defaults->set("PATCHES", "allViewPause",     1);
   defaults->set("PATCHES", "bloom",           0);
   defaults->set("PATCHES", "bloomStrength",   30);
   defaults->set("PATCHES", "dof",             0);

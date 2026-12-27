@@ -18,6 +18,8 @@ static const ModForce::Key allowed[] = {
   {"itemLocatorLoot", 0, 1},
   {"orderedLog", 0, 1},
   {"questNeeds", 0, 2},
+  {"allView", 0, 1},
+  {"allViewPause", 0, 1},
   {"quickLoot", 0, 1},
   {"quickLootItems", 0, 1},
   {"quickLootNoTheft", 0, 1},
