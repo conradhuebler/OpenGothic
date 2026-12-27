@@ -79,7 +79,7 @@ ModWorld::~ModWorld() {
 
 bool ModWorld::empty() const {
   return objects.empty() && groups.empty() && hidden.empty() && torches.empty() && timers.list.empty() && weather<0 &&
-         ships.empty() && held.empty();
+         ships.empty() && held.empty() && broken.empty();
   }
 
 bool ModWorld::transformAt(const Place& at, bool onGround, Matrix4x4& out) const {
@@ -399,7 +399,7 @@ void ModWorld::save(Serialize& fout) const {
   if(empty())
     return;
   fout.setEntry("worlds/",world.name(),"/modApi");
-  fout.write(uint32_t(2), int32_t(weather));
+  fout.write(uint32_t(3), int32_t(weather));
 
   fout.write(uint32_t(objects.size()));
   for(auto& o:objects)
@@ -433,6 +433,8 @@ void ModWorld::load(Serialize& fin) {
   torches.clear();
   timers.list.clear();
   ships.clear();
+  broken.clear();
+  toppling.clear();
   for(auto* n:held)
     n->setHeld(false);
   held.clear();
@@ -444,7 +446,7 @@ void ModWorld::load(Serialize& fin) {
   uint32_t version = 0;
   int32_t  kind    = -1;
   fin.read(version, kind);
-  if(version!=1 && version!=2)
+  if(version!=1 && version!=3)
     return;
   weather = kind;
 
@@ -499,7 +501,7 @@ void ModWorld::load(Serialize& fin) {
   for(auto& t:timers.list)
     fin.read(t.name, t.left, t.period);
 
-  if(version>=2)
+  if(version>=3)
     loadShips(fin);
   updateWayBlocks();
   applyWeather();

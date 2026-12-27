@@ -69,20 +69,27 @@ struct Builder {
     face(s,a,b,c,m); face(s,a,c,d,m);
     }
 
-  // an eight sided beam from a to b, upright or across the ship
+  // an eight sided beam from a to b
   void beam(zenkit::SubMesh& s, V3 a, V3 b, float r) {
-    const bool upright = std::abs(b.y-a.y)>std::abs(b.z-a.z);
+    auto norm = [](V3 v) { const float l = std::sqrt(dot(v,v)); return V3{v.x/l, v.y/l, v.z/l}; };
+    const V3 axis = norm(b-a);
+    const V3 u    = norm(cross(axis, std::abs(axis.y)<0.9f ? V3{0,1,0} : V3{1,0,0}));
+    const V3 v    = cross(axis,u);
+    auto dir = [&](float w) {
+      const float c = std::cos(w), d = std::sin(w);
+      return V3{u.x*c+v.x*d, u.y*c+v.y*d, u.z*c+v.z*d};
+      };
+    auto at = [&](V3 o, float w) {
+      const V3 d = dir(w);
+      return V3{o.x+d.x*r, o.y+d.y*r, o.z+d.z*r};
+      };
     for(int i=0; i<8; ++i) {
       const float w0 = float(i)*float(M_PI)/4.f, w1 = float(i+1)*float(M_PI)/4.f;
-      auto at = [&](V3 o, float w) {
-        const float c = std::cos(w)*r, d = std::sin(w)*r;
-        return upright ? V3{o.x+c, o.y, o.z+d} : V3{o.x+c, o.y+d, o.z};
-        };
-      const float wm = (w0+w1)*0.5f;
-      const V3    n  = upright ? V3{std::cos(wm),0,std::sin(wm)} : V3{std::cos(wm),std::sin(wm),0};
+      const V3    n  = dir((w0+w1)*0.5f);
       face(s,at(a,w0),at(a,w1),at(b,w1),n);
       face(s,at(a,w0),at(b,w1),at(b,w0),n);
-      face(s,b,at(b,w0),at(b,w1),b-a);
+      face(s,b,at(b,w0),at(b,w1),axis);
+      face(s,a,at(a,w0),at(a,w1),V3{-axis.x,-axis.y,-axis.z});
       }
     }
 
@@ -187,6 +194,30 @@ void gangway(Builder& b, float reach, float rise) {
     b.sheet(s, {side,-8,0}, {side,0,0}, {side,rise,-reach}, {side,rise-8,-reach});
   }
 
+// Two rails with rollers, from the blocks of a yard over a lip and down into the water. The origin is the lip, the
+// keel runs along y = 0 there; `back` before the lip the rails lie `rise` lower (higher if below zero), beyond it
+// they go `drop` down within `run`
+void slipway(Builder& b, float back, float rise, float run, float drop) {
+  auto& s = b.material("NW_CITY_WOODBEAM_02.TGA",true);
+  const V3 end[3] = {{-back,-rise,0}, {0,0,0}, {run,-drop,0}};
+  for(int part=0; part<2; ++part) {
+    const V3    a = end[part], c = end[part+1];
+    const float len = std::sqrt((c.x-a.x)*(c.x-a.x)+(c.y-a.y)*(c.y-a.y));
+    for(float side:{-110.f,110.f})
+      b.beam(s, {a.x,a.y-32,side}, {c.x,c.y-32,side}, 14);
+    const int rollers = std::max(1,int(len/150.f));
+    for(int i=0; i<=rollers; ++i) {
+      const float t = float(i)/float(rollers);
+      const V3    p = {a.x+(c.x-a.x)*t, a.y+(c.y-a.y)*t-11, 0};
+      b.beam(s, {p.x,p.y,-150}, {p.x,p.y,150}, 11);
+      // posts where the slope leaves the ground
+      if(part==1 && i%2==1)
+        for(float side:{-110.f,110.f})
+          b.beam(s, {p.x,p.y-30,side}, {p.x,-drop-550,side}, 12);
+      }
+    }
+  }
+
 std::string partName(std::string_view name) {
   std::string ret(name.substr(0,name.rfind('.')));
   for(auto& c:ret)
@@ -221,6 +252,21 @@ auto ShipKit::build(std::string_view name) -> zenkit::MultiResolutionMesh {
     const long rise  = end!=nullptr && *end=='_' ? std::strtol(end+1,nullptr,10) : 0;
     if(reach!=0)
       gangway(b, float(std::clamp(reach,-3000l,3000l)), float(std::clamp(rise,-2000l,2000l)));
+    }
+  else if(n.starts_with("OG_SHIP_SLIP_")) {
+    // OG_SHIP_SLIP_<back>_<rise>_<run>_<drop>, cm
+    long        v[4] = {};
+    const char* at   = n.c_str()+13;
+    int         got  = 0;
+    for(; got<4; ++got) {
+      char* end = nullptr;
+      v[got] = std::strtol(at,&end,10);
+      if(end==at)
+        break;
+      at = *end=='_' ? end+1 : end;
+      }
+    if(got==4 && v[0]>0 && v[2]>0 && v[0]<10000 && v[2]<10000)
+      slipway(b, float(v[0]), float(std::clamp(v[1],-500l,500l)), float(v[2]), float(std::clamp(v[3],0l,3000l)));
     }
   return b.finish();
   }

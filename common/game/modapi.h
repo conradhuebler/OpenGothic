@@ -104,6 +104,15 @@ void bindModApi(Bind&& bind, Host host) {
   bind("og_shipsail", [host](std::string_view id, int x, int y, int z, int speed) mutable {
     host.mod().shipSail(id,{float(x),float(y),float(z)},speed);
     });
+  bind("og_shipslip", [host](std::string_view id, int x1, int y1, int z1, int x2, int y2, int z2) mutable -> int {
+    return host.mod().shipSlip(id,{float(x1),float(y1),float(z1)},{float(x2),float(y2),float(z2)}) ? 1 : 0;
+    });
+  bind("og_shiplaunch", [host](std::string_view id, int speed) mutable -> int {
+    return host.mod().shipLaunch(id,speed) ? 1 : 0;
+    });
+  bind("og_vobsbreak", [host](int x1, int y1, int z1, int x2, int y2, int z2) mutable -> int {
+    return host.mod().vobsBreak({float(x1),float(y1),float(z1)},{float(x2),float(y2),float(z2)});
+    });
   bind("og_shipstop",     [host](std::string_view id) mutable { host.mod().shipStop(id); });
   bind("og_shipsailing",  [host](std::string_view id) mutable -> int { return host.mod().shipSailing(id) ? 1 : 0; });
   bind("og_shiptraveled", [host](std::string_view id) mutable -> int { return host.mod().shipTraveled(id); });

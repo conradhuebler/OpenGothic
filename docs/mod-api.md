@@ -74,6 +74,9 @@ the deck is carried along when it moves, rocks or sails, and stays somebody one 
 | `OG_ShipPut (id, npc, forward, up, right, yaw)` | puts a character (or the hero) on board. A character so placed does not walk off, whatever its day says, until `OG_ShipRelease (npc)` |
 | `OG_ShipAboard (id, npc)` | |
 | `OG_ShipSail (id, x, y, z, speed)` | one more leg of the way: a point of the world in cm where the middle of the ship goes, speed in cm/s. Legs are sailed in order, turning gently |
+| `OG_ShipSlip (id, lipX, lipY, lipZ, footX, footY, footZ)` | lays a slipway with rails, rollers and trestles from under the ship over the lip down to the foot (points of the world in cm); the foot must be in water. It is an object with the id `<id>_SLIP` |
+| `OG_ShipLaunch (id, speed)` | the ship slides down that slipway: comes onto it within the first 2.5 m, tips over the lip, splashes into the water and floats. `OG_ShipSailing` stays 1 until then; legs of `OG_ShipSail` given meanwhile follow |
+| `OG_VobsBreak (x1, y1, z1, x2, y2, z2)` | every object of the level with a mesh standing in this box falls over with dust and a crash and is gone for good; moored boats just go under. Things one can use (beds, chests, benches) stay. Gives the number |
 | `OG_ShipStop (id)`, `OG_ShipSailing (id)`, `OG_ShipTraveled (id)` | stop; still under way; cm sailed |
 
 Parts the engine builds itself, so that a mod needs no mesh and nothing of the game is copied (textures of the game are
@@ -84,42 +87,54 @@ used by name). They fit the frame of the boat in the shipyard of Khorinis (`NW_C
 | `OG_SHIP_PLANKS_LOW.3DS`, `OG_SHIP_PLANKS_HIGH.3DS` | planking below and above; the upper one is open to the left in the middle (`..._HIGH_RIGHT`: to the right) |
 | `OG_SHIP_DECK.3DS` | deck, 10 cm above the middle |
 | `OG_SHIP_MAST.3DS`, `OG_SHIP_SAIL.3DS` | mast with yard, sail (no collision) |
+| `OG_SHIP_SLIP_<back>_<rise>_<run>_<drop>.3DS` | the slipway of `OG_ShipSlip` |
 | `OG_SHIP_GANGWAY_<reach>_<rise>.3DS` | a plank from its origin `reach` cm to the right (below zero: left), going up by `rise` (below zero: down) |
 
 Any mesh of the game or of the mod can be a part as well.
 
-The boat of the shipyard built up, boarded and sailed off (points measured on the level data, **not tried in the
-game**):
+The boat of the shipyard built up, launched and sailed off (measured on the level data and run through offline,
+**not tried in the game**):
 
 ```daedalus
-// stage by stage
+// stage by stage in the shipyard
 OG_ShipFromVob ("kahn", "NW_CITY_SHIP_01.3DS", "NW_CITY_HABOUR_WERFT_IN_01", 500);
 OG_ShipPart ("kahn", "low",  "OG_SHIP_PLANKS_LOW.3DS",  0, 0, 0, 0);
 OG_ShipPart ("kahn", "high", "OG_SHIP_PLANKS_HIGH.3DS", 0, 0, 0, 0);
 OG_ShipPart ("kahn", "deck", "OG_SHIP_DECK.3DS",        0, 0, 0, 0);
-OG_ShipPart ("kahn", "mast", "OG_SHIP_MAST.3DS",        0, 0, 0, 0);
-OG_ShipPart ("kahn", "sail", "OG_SHIP_SAIL.3DS",        0, 0, 0, 0);
-// from the floor of the shipyard up to the deck: the plank starts at the left edge and goes down to the left
-OG_ShipPart ("kahn", "gang", "OG_SHIP_GANGWAY_-300_-124.3DS", 0, 10, -190, 0);
+// visible before the launch
+OG_ShipSlip ("kahn", -560, -125, 1297, -2200, -900, 1297);
 
-// cast off: passengers are put on the deck, the gangway goes, the moored boats in the way too
-OG_ShipPut ("kahn", hero, 350, 10, 0, 0);
-OG_ShipPartRemove ("kahn", "gang");
-OG_VobShow ("NW_HARBOUR_BOAT_01", FALSE, FALSE);	// also _02, _03, _04
-OG_ShipSail ("kahn", 400, -300, 1374, 150);		// down the slip
-OG_ShipSail ("kahn", -900, -640, 1500, 200);		// on the water (surface at -702)
+// the launch: clear the way, then let her go
+OG_VobsBreak (-1600, -900, 1000, 900, 300, 1780);	// crates, moored boats, clutter
+OG_ShipLaunch ("kahn", 300);						// about 15 s, ends around x = -2440
+
+// afloat (OG_ShipSailing ("kahn") is 0): step the mast, take people on board, sail
+OG_ShipPart ("kahn", "mast", "OG_SHIP_MAST.3DS", 0, 0, 0, 0);
+OG_ShipPart ("kahn", "sail", "OG_SHIP_SAIL.3DS", 0, 0, 0, 0);
+OG_ShipPut ("kahn", hero, 350, 10, 0, 0);			// behind a short black screen
 OG_ShipSail ("kahn", -4000, -640, 2500, 300);
 OG_ShipSail ("kahn", -12000, -640, 3000, 500);
 OG_ShipSail ("kahn", -30000, -640, 3000, 600);
 ```
 
+- **Mast and sail come after the launch.** The boat lies in a shed; under its crossbeam the hull passes, a mast does
+  not.
+- **Nothing of the level mesh is touched.** The shed has an open bay towards the water, 4.4 m wide, and the hull is
+  3.85 m: the launch steers it from beside into the middle. At the very start a post may show through the bow by some
+  15 cm, where the frame of the level does so already.
+- **Board after the launch.** The boat floats about 16 m out from the quay, five meters below it; put people on board
+  behind a short black screen. Who is already on the deck during the launch is carried along, but stands on planks
+  that dip by 25 degrees.
+- A gangway from the floor of the shipyard up to the deck, for the time before the launch:
+  `OG_ShipPart ("kahn", "gang", "OG_SHIP_GANGWAY_-300_-124.3DS", 0, 10, -190, 0)`, and `OG_ShipPartRemove` before she
+  goes.
+
 What will look rough:
 
-- **The launch goes through things.** Between the shipyard and the water stand a roof and walls and the quay is 5 m
-  above the sea; the ship passes through what is in its way. Hiding the start behind a black screen and using
-  `OG_ShipMove` to put it on the water avoids that.
 - The hull is smooth and even, one texture, no thickness, no rudder or rigging. A few ends of the old ribs stick out
-  by up to 10 cm. The sail does not move.
+  by up to 10 cm. The sail does not move; mast and sail appear at once.
+- What falls over turns as a whole about its foot and vanishes, it does not break into pieces.
+- The slipway appears when the script lays it, over whatever lies there.
 - The sea does not part before the bow and leaves no wake; the water may be seen inside the hull when it rocks hard.
   The rocking follows the long waves of the open sea only roughly.
 - Characters on board stand where they were put. They have no way points on the deck.

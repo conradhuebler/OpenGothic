@@ -1285,6 +1285,10 @@ bool World::setVobsAt(std::string_view visual, const Tempest::Vec3& at, float ra
   return ret;
   }
 
+void World::forEachVob(const std::function<void(Vob&)>& f) {
+  wobj.forEachVob(f);
+  }
+
 float World::seaState() const {
   return game.weather().seaState();
   }

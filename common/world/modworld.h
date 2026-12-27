@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "game/modtimers.h"
+#include "game/shiplaunch.h"
 #include "graphics/meshobjects.h"
 #include "physics/physicmesh.h"
 
@@ -75,6 +76,11 @@ class ModWorld final {
     void   shipStop    (std::string_view id);
     bool   shipSailing (std::string_view id) const;
     int    shipTraveled(std::string_view id) const;
+    // a slipway from before the lip down to its foot, an object of the id <ID>_SLIP; then the ship slides down it
+    bool   shipSlip    (std::string_view id, const Tempest::Vec3& lip, const Tempest::Vec3& foot);
+    bool   shipLaunch  (std::string_view id, int speed);
+    // what of the level stands in this box falls over and is gone
+    int    vobsBreak   (const Tempest::Vec3& a, const Tempest::Vec3& b);
     // before the characters move, so that they stand on the deck where it now is
     void   tickShips   (uint64_t dt);
 
@@ -132,10 +138,37 @@ class ModWorld final {
       std::vector<Part>  parts;
       Tempest::Matrix4x4 transform;      // with the swell
       bool               afloat   = false;
+      // the slip, and the way down it
+      Tempest::Vec3      lip, foot;
+      bool               hasSlip   = false;
+      bool               launching = false;
+      bool               splashed  = false;
+      ShipLaunch::Slip   slip;
+      float              at        = 0;   // along the slip, from the lip
+      float              aside     = 0;   // beside it when it started
+      float              ran       = 0;
+      float              maxSpeed  = 0;
+      uint64_t           wetAt     = 0;   // tick it came to float, for the rocking after
+      uint64_t           noiseAt   = 0;
       // the object of the level this ship has taken over
       std::string        takenVisual;
       Tempest::Vec3      takenAt;
       };
+
+    struct Topple {
+      Vob*               vob = nullptr;
+      Tempest::Matrix4x4 from;
+      Tempest::Vec3      axis;
+      float              t = 0; // s
+      };
+    struct Box {
+      Tempest::Vec3 lo, hi;
+      };
+
+    void        launch(Ship& s, float sec);
+    void        burst(const char* pfx, const Tempest::Vec3& at);
+    void        breakBox(const Box& b, bool show, int* count);
+    void        tickTopple(float sec);
 
     Ship*       findShip(std::string_view id);
     const Ship* findShip(std::string_view id) const;
@@ -164,6 +197,8 @@ class ModWorld final {
     std::vector<Hidden> hidden;
     std::vector<Npc*>   torches;
     std::vector<Ship>   ships;
+    std::vector<Box>    broken;
+    std::vector<Topple> toppling;
     std::vector<Npc*>   held;     // on board: they stay where they are put
     int                 weather = -1;
     uint64_t            look    = 0; // ms since the last round over groups and torches

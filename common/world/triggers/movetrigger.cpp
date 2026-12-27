@@ -22,11 +22,11 @@ MoveTrigger::MoveTrigger(Vob* parent, World& world, const zenkit::VMover& mover,
   sfxCloseStart   = mover.sfx_close_start;
   sfxCloseEnd     = mover.sfx_close_end;
   sfxMoving       = mover.sfx_transitioning;
-  visualName      = mover.visual->name;
+  meshName      = mover.visual->name;
   // Velaya moves a visible sign with an invisible mover that carries the same mesh
   hidden          = !mover.show_visual;
 
-  if((mover.cd_dynamic || mover.cd_static) && !FileExt::hasExt(visualName,"PFX")) {
+  if((mover.cd_dynamic || mover.cd_static) && !FileExt::hasExt(meshName,"PFX")) {
     if(auto mesh = Resources::loadMesh(mover.visual->name))
       physic = PhysicMesh(*mesh,*world.physic(),true);
     }
@@ -144,8 +144,8 @@ void MoveTrigger::setVobVisual(bool show, bool collideDynamic) {
   if(!collideDynamic) {
     physic = PhysicMesh();
     } else
-  if(physic.isEmpty() && !FileExt::hasExt(visualName,"PFX")) {
-    if(auto mesh = Resources::loadMesh(visualName)) {
+  if(physic.isEmpty() && !FileExt::hasExt(meshName,"PFX")) {
+    if(auto mesh = Resources::loadMesh(meshName)) {
       physic = PhysicMesh(*mesh,*world.physic(),true);
       physic.setObjMatrix(transform());
       }
@@ -155,10 +155,10 @@ void MoveTrigger::setVobVisual(bool show, bool collideDynamic) {
 void MoveTrigger::invalidateView() {
   if(hidden)
     return;
-  if(FileExt::hasExt(visualName,"PFX")) {
+  if(FileExt::hasExt(meshName,"PFX")) {
     // fires and magic that move, the light of the teleports in Velaya
     if(pfx.isEmpty()) {
-      pfx = world.addPfxView(visualName);
+      pfx = world.addPfxView(meshName);
       pfx.setObjMatrix(viewTransform());
       pfx.setActive(true);
       pfx.setLooped(true);
@@ -169,8 +169,8 @@ void MoveTrigger::invalidateView() {
     return;
 
   if(state!=Idle || isDynamic())
-    setView(world.addView(visualName)); else
-    setView(world.addStaticView(visualName));
+    setView(world.addView(meshName)); else
+    setView(world.addStaticView(meshName));
   view.setObjMatrix(viewTransform());
   }
 

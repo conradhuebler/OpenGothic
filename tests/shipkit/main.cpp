@@ -31,7 +31,8 @@ static bool closedAt(const zenkit::MultiResolutionMesh& m, float side) {
 
 int main() {
   for(auto n:{"OG_SHIP_PLANKS_LOW","OG_SHIP_PLANKS_HIGH","OG_SHIP_PLANKS_HIGH_RIGHT","OG_SHIP_DECK","OG_SHIP_MAST",
-              "OG_SHIP_SAIL","OG_SHIP_GANGWAY_300_-125","og_ship_gangway_-600_40.3ds"}) {
+              "OG_SHIP_SAIL","OG_SHIP_GANGWAY_300_-125","og_ship_gangway_-600_40.3ds",
+              "OG_SHIP_SLIP_2560_60_1650_770"}) {
     const auto m = ShipKit::build(n);
     check(!m.sub_meshes.empty() && m.materials.size()==m.sub_meshes.size(), std::string(n)+" has geometry");
     check(m.positions.size()<65536, std::string(n)+" fits the indices");
@@ -51,6 +52,7 @@ int main() {
   check(!closedAt(left,1) && closedAt(left,-1), "the gate is on the left (+z)");
   check(!closedAt(right,-1) && closedAt(right,1), "or on the right");
   check(ShipKit::build("OG_SHIP_NOPE").sub_meshes.empty() && ShipKit::build("OG_SHIP_GANGWAY_").sub_meshes.empty(), "unknown names are empty");
+  check(ShipKit::build("OG_SHIP_SLIP_100_0").sub_meshes.empty(), "a slip needs four numbers");
   check(!ShipKit::isPart("NW_CITY_SHIP_01.3DS"), "game meshes are not ours");
   return 0;
   }

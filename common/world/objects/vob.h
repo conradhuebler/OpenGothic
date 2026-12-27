@@ -54,6 +54,9 @@ class Vob {
     void          forTree(const std::function<void(Vob&)>& f);
     /// name of the mesh or effect the vob shows, empty for none
     virtual std::string_view visualName() const { return ""; }
+    /// whether it may be moved from outside to fall over (OG_VobsBreak); a mover keeps its own way
+    virtual bool  canTopple() const { return false; }
+    void          moveTo(const Tempest::Matrix4x4& global);
     /// a part of a fire of the world (see Fires): whether it burns, level fades from 0 to 1
     virtual void  setFire(bool burns, float level);
     /// lights of the vob and its parts cast no shadows

@@ -49,6 +49,9 @@ func int  OG_ShipPut        (var string id, var C_NPC n, var int forward, var in
 func void OG_ShipRelease    (var C_NPC n) {};
 func int  OG_ShipAboard     (var string id, var C_NPC n) { return 0; };
 func void OG_ShipSail       (var string id, var int x, var int y, var int z, var int speed) {};
+func int  OG_ShipSlip       (var string id, var int lipX, var int lipY, var int lipZ, var int footX, var int footY, var int footZ) { return 0; };
+func int  OG_ShipLaunch     (var string id, var int speed) { return 0; };
+func int  OG_VobsBreak      (var int x1, var int y1, var int z1, var int x2, var int y2, var int z2) { return 0; };
 func void OG_ShipStop       (var string id) {};
 func int  OG_ShipSailing    (var string id) { return 0; };
 func int  OG_ShipTraveled   (var string id) { return 0; };

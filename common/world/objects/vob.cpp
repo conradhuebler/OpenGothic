@@ -87,6 +87,11 @@ void Vob::forTree(const std::function<void(Vob&)>& f) {
     i->forTree(f);
   }
 
+void Vob::moveTo(const Tempest::Matrix4x4& global) {
+  setGlobalTransform(global);
+  moveEvent();
+  }
+
 void Vob::setShadowless(bool s) {
   for(auto& i:child)
     i->setShadowless(s);
