@@ -113,4 +113,4 @@ Die eingebauten Einträge gelten nur, wenn die Welt an zwei bekannten Stellen La
 des Spiels eine eigene Welt mitbringt, bekommt keine.
 
 The haze over the stand-ins is thick on purpose (a third of what is left every 600 m, at most 85 %): outlines, not a
-place to look at. A wish from play; the values have not been seen by a person yet.
+place to look at. `[PATCHES] distantLandsHaze` (0–200 %, menu Water, both starters) makes it thinner or thicker. A wish from play; the values have not been seen by a person yet.

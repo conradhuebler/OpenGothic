@@ -183,6 +183,7 @@ void Renderer::setupSettings() {
   settings.openSea            = Gothic::settingsGetI("PATCHES","openSea")!=0;
   settings.distantLands       = Gothic::settingsGetI("PATCHES","distantLands")!=0;
   settings.distantDetail      = std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1);
+  settings.distantHaze        = float(std::clamp(Gothic::settingsGetI("PATCHES","distantLandsHaze"),0,200))*0.01f;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
@@ -2830,8 +2831,8 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
   auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
   const auto* tex   = land->textures();
   struct Push {
-    float seaLevel, hidden;
-    } push = {land->seaLevel()-5.f, hidden};
+    float seaLevel, hidden, thickness;
+    } push = {land->seaLevel()-5.f, hidden, settings.distantHaze};
 
   // the level itself and its neighbours: only the latter are ever hidden
   auto draw = [&](bool color) {

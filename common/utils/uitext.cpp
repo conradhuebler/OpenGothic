@@ -323,6 +323,8 @@ const Entry entries[] = {
   {"Past the edge of an island world the sea goes on to the horizon.",
    "Hinter dem Rand einer Inselwelt geht das Meer bis zum Horizont weiter.", nullptr, nullptr},
   {"Detail of distant lands", "Ferne Lande: Details", nullptr, nullptr},
+  {"Haze over distant lands", "Ferne Lande: Dunst", nullptr, nullptr},
+  {"How far they are lost in the haze; more leaves only the outlines.", "Wie stark sie im Dunst verschwinden; mehr lässt nur die Umrisse.", nullptr, nullptr},
   {"High draws their land finer and with trees, low coarser and bare.",
    "Hoch zeichnet ihr Land feiner und mit Bäumen, niedrig gröber und kahl.", nullptr, nullptr},
   {"Low", "Niedrig", nullptr, nullptr},

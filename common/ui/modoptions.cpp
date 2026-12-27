@@ -229,6 +229,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
       {"distantLands",    P, Kind::Switch, "Distant lands",     "Khorinis, the Valley of Mines and Jharkendar see each other afar."},
       under("distantLands", {"distantLandsDetail", P, Kind::Choice, "Detail of distant lands", "High draws their land finer and with trees, low coarser and bare.", {0,1}, "", "Low|High"}),
+      under("distantLands", {"distantLandsHaze", P, Kind::Range, "Haze over distant lands", "How far they are lost in the haze; more leaves only the outlines.", steps(0,200,10), " %"}),
       }},
     {"OPENGOTHIC_MODOPTIONS_CLOUDS", 1, "Clouds", "What the clouds look like.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},

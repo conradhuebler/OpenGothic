@@ -14,6 +14,7 @@
 layout(push_constant, std430) uniform Push {
   float seaLevel;
   float hidden;      // how much of all of it is not to be seen from here
+  float thickness;   // [PATCHES] distantLandsHaze, 1 is as built
   } push;
 
 layout(location = 0) in vec3 inPos;
@@ -131,7 +132,7 @@ void main() {
   // the level's own land goes on from where the scene ends, so its haze starts there
   const float clear = ofLevel ? scene.clipInfo.z : ClearDistance/thick;
   const float reach = ofLevel ? 0.5*HazeDistance : HazeDistance;
-  const float haze  = min(1.0 - exp(-max(away - clear, 0.0)*thick/reach), HazeMost);
+  const float haze  = min(1.0 - exp(-max(away - clear, 0.0)*thick*push.thickness/reach), HazeMost);
   outColor = vec4(color, (1.0-haze)*(1.0-push.hidden));
 #endif
   }

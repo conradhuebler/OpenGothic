@@ -148,6 +148,7 @@ const QVector<Default>& Options::values() {
     {"realFire",             0       },
     {"realWindowsMode",      0       },
     {"distantLandsDetail",   1       },
+    {"distantLandsHaze",     100     },
     {"stainedGlass",         100     },
     {"minBrightness",        0       },
     {"nightBrightness",      100     },
@@ -325,6 +326,7 @@ const QVector<Page>& Options::pages() {
         {"openSea",      Kind::Switch, T("Offenes Meer"), T("Hinter dem Rand einer Inselwelt geht das Meer bis zum Horizont weiter.")},
         {"distantLands", Kind::Switch, T("Ferne Lande"), T("Khorinis, Minental und Jharkendar sind voneinander aus in der Ferne zu sehen.")},
         {"distantLandsDetail", Kind::Range, T("Ferne Lande: Details"), T("0 gröber und kahl, 1 feiner und mit Bäumen."), "distantLands", {0,1}, T("")},
+        {"distantLandsHaze", Kind::Range, T("Ferne Lande: Dunst"), T("Mehr lässt nur die Umrisse."), "distantLands", steps(0,200,10), T(" %")},
         }},
       {T("Himmel"), {
         {"cloudsFromSky",   Kind::Switch, T("Spielwolken"), T("Die Wolken bekommen ihre Form aus den Himmelsbildern des Spiels.")},

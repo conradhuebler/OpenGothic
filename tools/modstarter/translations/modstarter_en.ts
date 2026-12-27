@@ -1101,6 +1101,14 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ferne Lande: Dunst</source>
+        <translation>Distant lands: haze</translation>
+    </message>
+    <message>
+        <source>Mehr lässt nur die Umrisse.</source>
+        <translation>More leaves only the outlines.</translation>
+    </message>
+    <message>
         <source>Ferne Lande: Details</source>
         <translation>Distant lands: detail</translation>
     </message>
