@@ -630,6 +630,8 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 - **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
   Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
   werden.
+- **Noch nicht richtig:** das Charakterbild zeigt im Testlauf nur die Rüstung, ohne Kopf und Waffen; die Korrektur
+  dafür ist nicht angesehen, ebenso wenig die Logbuchfarben.
 - **Charakter:** im Feld „Charakter“ steht der Held, wie er gerade ist, mit Rüstung, Kopf und getragenen Waffen.
   Drehen mit Q/E (Feld gewählt) oder mit gedrückter linker Maustaste.
 - **Farben im Logbuch:** Überschriften groß und kupferrot, Quests mit ungelesenen Einträgen in `logColor`, gelesene
@@ -661,7 +663,7 @@ einmal nimmt ihn herunter. Im Spiel erscheinen die belegten Plätze klein unten 
 
 ## Meldung „Gegenstände beisammen“ (`questReady`, aus) 🤖
 
-Sobald alles im Inventar ist, was eine laufende Quest verlangt, erscheint einmal eine Meldung wie beim neuen
+**Kompiliert, noch nie im Spiel gelaufen.** Sobald alles im Inventar ist, was eine laufende Quest verlangt, erscheint einmal eine Meldung wie beim neuen
 Logbucheintrag, mit demselben Ton. Ohne den Sammelbildschirm nutzbar.
 
 - Gemeldet wird nur, was die Dialog-Skripte verlangen (nie Vermutetes), und bei `questNeeds` unter „alles“ nur,
