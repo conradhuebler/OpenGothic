@@ -51,10 +51,6 @@ uvec2 pullMeshList() {
   return texelFetch(tileBins, ivec2((gl_WorkGroupID.xy*RTSM_BIN_SIZE)/RTSM_SMALL_TILE), 0).xy;
   }
 
-uint packPrimitiveId(uint meshlet, uint prim) {
-  return (meshlet << 8) | prim;
-  }
-
 // ray managment
 vec3 rayOrigin(ivec2 frag, float depth, const vec3 normal) {
   const vec2 fragCoord = ((frag.xy+0.5)*scene.screenResInv)*2.0 - vec2(1.0);

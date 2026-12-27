@@ -101,6 +101,22 @@ uint unpackBucketId(uint v) {
   return v >> 8;
   }
 
+// A triangle of a meshlet in the scratch buffer, in one word: where the meshlet starts and which of its 64
+// triangles. A meshlet starts on an even word, so 27 bits of address are enough for the 512 MB the buffer grows to.
+// (Eight bits for the triangle left 24 for the address, which is exactly the first 64 MB: beyond them the address was
+// cut off, the pass read whatever lay there as a triangle and as its texture number, and the device was lost.)
+uint packPrimitiveId(uint meshlet, uint prim) {
+  return (meshlet << 5) | prim;
+  }
+
+uint unpackPrimitiveMeshlet(uint pkg) {
+  return (pkg >> 5) & ~1u;
+  }
+
+uint unpackPrimitiveIndex(uint pkg) {
+  return pkg & 0x3F;
+  }
+
 // omni-lights
 uint rayToFace(vec3 d) {
   const vec3 ad = abs(d);
