@@ -41,7 +41,7 @@ PATCHES = {
     "quickLootItems": "Quickloot nimmt auch lose Gegenstände in der Nähe mit",
     "quickLootNoTheft": "Quickloot lässt fremdes Eigentum liegen",
     "quickLootMouse": "Quickloot auch mit der rechten Maustaste",
-    "allView": "Sammelbildschirm: Inventar, Logbuch, Charakter und Handwerk zusammen (I, B, L)",
+    "allView": "Sammelbildschirm: Inventar, Logbuch, Charakter und Handwerk auf einem Bildschirm",
     "allViewPause": "Sammelbildschirm: das Spiel wartet, solange er offen ist",
     "advInventory": "Inventar: Kategorie-Reiter (Q/E oder Klick), Suche (F), eigener Bestand beim Handel",
     "itemPreview": "Inventar: gewählter Gegenstand dreht sich groß im Vordergrund",

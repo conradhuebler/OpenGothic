@@ -456,6 +456,9 @@ void MainWindow::paintEvent(PaintEvent& event) {
           const int left   = std::max(pad,margins().left);
           const int right  = w()-std::max(pad,margins().right);
           int       barY   = h()-std::max(pad,margins().bottom);
+          // the combined screen covers the bars and shows the values itself
+          if(overview.isActive())
+            showHealthBar = showManaBar = showSwimBar = false;
           if(showHealthBar) {
             drawBar(p,modBar(world->script().dmaHealthBar(*pl),barHp), centered ? w()/2 : left, barY, hp,
                     (centered ? AlignHCenter : AlignLeft) | AlignBottom);

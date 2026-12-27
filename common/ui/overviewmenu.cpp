@@ -4,6 +4,7 @@
 #include <Tempest/Application>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <set>
 
@@ -59,7 +60,11 @@ std::string stationTitle(const std::string& station) {
     return std::string(UiText::tr("Rune table"));
   if(station=="MOBSI_SMITHWEAPON")
     return std::string(UiText::tr("Forge"));
-  return station.starts_with("MOBSI_") ? station.substr(6) : station;
+  // a station of a mod: its constant is all there is, in capitals
+  std::string name = station.starts_with("MOBSI_") ? station.substr(6) : station;
+  for(size_t i=1; i<name.size(); ++i)
+    name[i] = name[i]=='_' ? ' ' : char(std::tolower(static_cast<unsigned char>(name[i])));
+  return name;
   }
 
 // "|" separated names of the skill levels of a talent
@@ -288,8 +293,13 @@ void OverviewMenu::refreshCharacter() {
     const int v     = g2 ? player->hitChance(Talent(i)) : player->talentValue(Talent(i));
     Row r;
     r.text  = name;
-    r.sub   = levelName(talV->get_string(i),skill);
-    r.right = v>0 ? std::string(string_frm(v,"%")) : std::string();
+    if(skill>0 || v>0) {
+      r.right = levelName(talV->get_string(i),skill);
+      if(r.right=="-" || r.right=="0")
+        r.right.clear();
+      if(v>0)
+        r.right += std::string(r.right.empty() ? "" : "  ") + std::string(string_frm(v,"%"));
+      }
     r.style = (skill>0 || v>0) ? Style::Normal : Style::Dim;
     r.id    = int(list.rows.size());
     list.rows.push_back(std::move(r));
@@ -386,12 +396,16 @@ void OverviewMenu::refreshCrafting() {
       recipes.push_back(r);
     }
   for(auto& r:recipes) {
+    std::set<std::string> named; // two kinds of one potion share their name
     for(auto& [item,n]:r.product) {
+      std::string name = script.itemName(item);
+      if(n>1)
+        name += std::string(string_frm(" x",n));
+      if(!named.insert(name).second)
+        continue;
       if(!r.name.empty())
         r.name += ", ";
-      r.name += script.itemName(item);
-      if(n>1)
-        r.name += std::string(string_frm(" x",n));
+      r.name += name;
       }
     }
   std::stable_sort(recipes.begin(),recipes.end(),[](const Recipe& a, const Recipe& b){ return a.station<b.station; });
@@ -455,7 +469,7 @@ void OverviewMenu::refreshCrafting() {
 auto OverviewMenu::color(Style s) const -> Color {
   switch(s) {
     case Style::Head: return Color(1.f, 0.85f, 0.3f, 1.f);
-    case Style::Dim:  return Color(0.62f,0.60f, 0.55f,1.f);
+    case Style::Dim:  return Color(0.76f,0.72f, 0.63f,1.f);
     case Style::Hi:   return Color(1.f, 0.95f, 0.75f,1.f);
     case Style::Good: return Color(0.70f,0.95f, 0.55f,1.f);
     case Style::Bad:  return Color(0.95f,0.55f, 0.45f,1.f);
@@ -537,7 +551,7 @@ void OverviewMenu::paintBox(Painter& p, const Rect& r, bool active) {
 
 int OverviewMenu::rowHeight(const Row& r, int width) const {
   auto& fnt   = Resources::font(scale);
-  auto& small = Resources::font(scale*0.85f);
+  auto& small = Resources::font(scale*0.9f);
   const int right = r.right.empty() ? 0 : fnt.textSize(r.right).w+fnt.pixelSize();
   int h = std::max(fnt.pixelSize(),fnt.textSize(std::max(1,width-right),r.text).h);
   if(!r.sub.empty())
@@ -547,12 +561,18 @@ int OverviewMenu::rowHeight(const Row& r, int width) const {
 
 int OverviewMenu::drawRow(Painter& p, const Row& r, int x, int y, int width, bool selected) {
   const int h = rowHeight(r,width);
-  if(selected && selT!=nullptr) {
-    p.setBrush(*selT);
-    p.drawRect(x-int(4*scale),y,width+int(8*scale),h, 0,0,selT->w(),selT->h());
+  if(selected) {
+    // a warm glow with a line above and below, as the chosen row of the dialogs and wheels
+    const Rect mark(x-int(5*scale),y,width+int(10*scale),h);
+    const int  t = std::max(1,int(scale));
+    p.setBrush(Color(0.94f,0.77f,0.45f,0.17f));
+    p.drawRect(mark.x,mark.y,mark.w,mark.h);
+    p.setBrush(Color(0.94f,0.77f,0.45f,0.7f));
+    p.drawRect(mark.x,mark.y,mark.w,t);
+    p.drawRect(mark.x,mark.y+mark.h-t,mark.w,t);
     }
   const auto fnt   = Resources::font(scale).tinted(color(selected && r.style==Style::Normal ? Style::Hi : r.style));
-  const auto small = Resources::font(scale*0.85f).tinted(color(Style::Dim));
+  const auto small = Resources::font(scale*0.9f).tinted(color(Style::Dim));
   const int  right = r.right.empty() ? 0 : fnt.textSize(r.right).w+fnt.pixelSize();
   const int  textW = std::max(1,width-right);
   const int  textH = std::max(fnt.pixelSize(),fnt.textSize(textW,r.text).h);
@@ -567,7 +587,7 @@ int OverviewMenu::drawRow(Painter& p, const Row& r, int x, int y, int width, boo
   }
 
 void OverviewMenu::paintChips(Painter& p, Tab tab, Rect& area, const std::vector<std::string>& names, size_t current) {
-  auto&     fnt  = Resources::font(scale*0.85f);
+  auto&     fnt  = Resources::font(scale*0.9f);
   const int padd = int(6*scale);
   const int h    = fnt.pixelSize()+padd;
   int       x    = area.x;
@@ -600,6 +620,15 @@ void OverviewMenu::paintList(Painter& p, Tab tab, const Rect& area) {
   auto& l = lists[tab];
   if(l.rows.empty() || area.h<=0)
     return;
+  if(tab==T_Character) {
+    int y = 0, last = int(l.rows.size());
+    while(last>0 && y+rowHeight(l.rows[size_t(last-1)],area.w)<=area.h) {
+      --last;
+      y += rowHeight(l.rows[size_t(last)],area.w);
+      }
+    l.scroll = std::min(l.scroll,last);
+    l.sel    = size_t(l.scroll);
+    }
   l.sel    = std::min(l.sel,l.rows.size()-1);
   l.scroll = std::clamp(l.scroll,0,int(l.rows.size())-1);
   if(int(l.sel)<l.scroll)
@@ -626,7 +655,7 @@ void OverviewMenu::paintList(Painter& p, Tab tab, const Rect& area) {
     hits.push_back({Rect(area.x,y,area.w,h),tab,Hit::Row,int(i)});
     y += h;
     }
-  auto& fnt = Resources::font(scale*0.85f);
+  auto& fnt = Resources::font(scale*0.9f);
   if(i<l.rows.size())
     fnt.tinted(color(Style::Head)).drawText(p,area.x+area.w-fnt.textSize("...").w,area.y+area.h,"...");
   if(l.scroll>0)
@@ -678,7 +707,7 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
     }
   else {
     // the same layout as behind: chips and gold line first
-    auto&     small = Resources::font(scale*0.85f);
+    auto&     small = Resources::font(scale*0.9f);
     const int padd  = int(6*scale);
     const int h     = small.pixelSize()+padd;
     int x = area.x, y = area.y;
@@ -774,7 +803,7 @@ void OverviewMenu::paint(Painter& p, bool front) {
   first = std::clamp(first,std::max(0,int(focus)-count+1),std::min(int(focus),int(T_Count)-count));
 
   const int headH = title.pixelSize()+int(12*scale);
-  const int helpH = Resources::font(scale*0.85f).pixelSize()+int(8*scale);
+  const int helpH = Resources::font(scale*0.9f).pixelSize()+int(8*scale);
 
   if(!front) {
     hits.clear();
@@ -834,8 +863,8 @@ void OverviewMenu::paint(Painter& p, bool front) {
     }
 
   if(!front) {
-    auto&      small = Resources::font(scale*0.85f);
-    const auto hint  = UiText::tr("Tab: next panel   Q/E: filter   Arrows: select   Enter: use   PgUp/PgDn: read   Esc: close");
+    auto&      small = Resources::font(scale*0.9f);
+    const auto hint  = UiText::tr("Left/Right: next panel   Q/E: filter   Up/Down: select   Enter: use   PgUp/PgDn: read   Esc: close");
     small.tinted(color(Style::Dim)).drawText(p,left,bottom-int(2*scale),hint);
     }
   }

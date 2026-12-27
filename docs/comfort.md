@@ -606,12 +606,12 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwäh
 
 ## Sammelbildschirm (`allView`, aus) 🤖
 
-*Mod-Optionen → Sammelbildschirm* oder `[PATCHES] allView=1`. I, B und L öffnen dann statt Inventar, Charakterfenster
-und Logbuch einen gemeinsamen Bildschirm mit vier Feldern: Inventar, Logbuch, Charakter, Handwerk. Bei breitem Bild
+*Mod-Optionen → Sammelbildschirm* oder `[PATCHES] allView=1`. Die Tasten für Inventar (Tab), Charakter (B) und Logbuch (L) öffnen dann statt
+deren Fenstern einen gemeinsamen Bildschirm mit vier Feldern: Inventar, Logbuch, Charakter, Handwerk. Bei breitem Bild
 stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben wechselt. Aus: alles wie vorher.
 
-- **Bedienung:** Tab oder die Reiter oben wechseln das Feld, I/B/L springen dorthin (ein zweites Mal schließt), Q/E
-  wechseln den Filter des Felds, Pfeile oder Laufrichtungen wählen, Enter benutzt oder legt an, Bild auf/ab liest
+- **Bedienung:** Links/Rechts oder die Reiter oben wechseln das Feld, die drei Tasten springen dorthin (ein zweites
+  Mal schließt), Q/E wechseln den Filter des Felds, Hoch/Runter wählen, Enter benutzt oder legt an, Bild auf/ab liest
   weiter, Esc oder rechte Maustaste schließen. Maus: Klick wählt, zweiter Klick auf einen Gegenstand benutzt ihn,
   Mausrad scrollt.
 - **Spiel wartet** (`allViewPause`, an): solange der Bildschirm offen ist, steht das Spiel. Angelegt wird sofort;
@@ -630,9 +630,10 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 - **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
   Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
   werden.
-- **Stand:** kompiliert; die Rezepte aus den Dialogen sind offline gegen die Skripte von Gothic II geprüft. Der
-  Bildschirm und die Stationsschritte aus den Animationen sind **noch nicht im Spiel gelaufen und nicht von einem
-  Menschen getestet**.
+- **Stand:** in skriptgesteuerten Läufen mit Gothic II und Velaya bei 3440x1384 und (nur Oberfläche) 1920x1080
+  angesehen: Felder, Filter, Ablegen einer Waffe, Benutzen eines Tranks, Rezepte, Stationsschritte Herd, Pfanne und
+  Schmiedefeuer. Amboss, Wassertrog und Schleifstein geben aus den Animationen keine Schritte. Maus nicht geprüft.
+  **Nicht von einem Menschen getestet.**
 
 ## Hechtsprung ins Wasser (`headerDive`, an) 🤖
 

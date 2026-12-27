@@ -328,6 +328,9 @@ std::vector<CraftRecipes::Recipe> CraftRecipes::read(zenkit::DaedalusScript& scr
     for(auto& [item,n]:c.found.madeFree)
       if(tools[{r.station,item}]<2 && c.found.made.empty())
         made[item] += n;
+    // the item of the station that comes back with the product is not part of it
+    if(made.size()>1)
+      std::erase_if(made,[&](const auto& m){ return tools[{r.station,m.first}]>=2; });
     for(auto& [item,n]:made)
       r.product.push_back({item,n});
     if(r.product.empty())

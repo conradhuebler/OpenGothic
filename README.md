@@ -148,9 +148,9 @@ Much of it is checked in test runs only, not in long play.
 - **Quest items in the journal:** what a running quest still wants you to bring, read from the dialog scripts, for any
   mod (`questNeeds`, off, or only what was mentioned, or all; AI-written, checked offline against scripts, not tested by a
   person, [docs/comfort.md](docs/comfort.md#quest-gegenst%C3%A4nde-im-logbuch-questneeds-aus-)).
-- **One screen for inventory, journal, character and crafting** (`allView`, off): I, B and L open it, in the textures
-  and fonts of the game; crafting is read from the scripts and only shown (AI-written, compiled but not yet run in the
-  game, [docs/comfort.md](docs/comfort.md#sammelbildschirm-allview-aus-)).
+- **One screen for inventory, journal, character and crafting** (`allView`, off): the keys for inventory, character and journal open it, in the textures
+  and fonts of the game; crafting is read from the scripts and only shown (AI-written, checked with scripted runs, not
+  by a person, [docs/comfort.md](docs/comfort.md#sammelbildschirm-allview-aus-)).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
 - **Attack input:** short taps and attacks pressed while a movement key is held are no longer lost, a held key counts

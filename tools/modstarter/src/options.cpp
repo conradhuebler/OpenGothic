@@ -217,7 +217,7 @@ const QVector<Page>& Options::pages() {
       }},
     {"comfort", T("Komfort"), T("Weniger Handgriffe beim Spielen."), {
       {T("Sammelbildschirm"), {
-        {"allView",      Kind::Switch, T("Alles auf einem"), T("I, B und L öffnen einen Bildschirm mit Inventar, Logbuch, Charakter und Handwerk.")},
+        {"allView",      Kind::Switch, T("Alles auf einem"), T("Die Tasten für Inventar, Charakter und Logbuch öffnen einen Bildschirm mit allem und dem Handwerk.")},
         {"allViewPause", Kind::Switch, T("Spiel wartet"), T("Solange der Sammelbildschirm offen ist, steht das Spiel."), "allView"},
         }},
       {T("Inventar und Beute"), {
