@@ -1,3 +1,4 @@
+#include <Tempest/SystemApi>
 #include <cstdlib>
 #include "game/compatibility/gapreport.h"
 #include "mainwindow.h"
@@ -2099,6 +2100,19 @@ void MainWindow::tickCamera(uint64_t dt) {
 
   if(dt==0)
     return;
+  if(photo!=nullptr) {
+    const auto name = photo->tick(dt);
+    if(!name.empty() && Gothic::inst().worldView()!=nullptr) {
+      auto tex = renderer.screenshoot(cmdId, Size(int(swapchain.w()),int(swapchain.h())));
+      auto pm  = device.readPixels(textureCast<const Texture2d&>(tex));
+      pm.save(name.c_str());
+      Log::i("OG_PHOTO: ",name);
+      }
+    if(photo->isDone())
+      Tempest::SystemApi::exit();
+    if(photo->holdsCamera())
+      return;
+    }
   if(camera.isToggleEnabled() && !camera.isCutscene())
     camera.setMode(solveCameraMode());
   if(startCameraPending && pl!=nullptr) {
