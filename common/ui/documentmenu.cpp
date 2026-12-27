@@ -18,6 +18,8 @@ static bool scriptKey(int32_t key) {
   return world!=nullptr && world->script().dmaDocumentKey(key);
   }
 
+DocumentMenu::~DocumentMenu() = default;
+
 DocumentMenu::DocumentMenu(const KeyCodec& key)
   :keycodec(key) {
   setFocusPolicy(NoFocus);
@@ -36,6 +38,7 @@ void DocumentMenu::show(const DocumentMenu::Show &doc) {
   pageMasks.clear();
   // as large as the screen can show it
   map = GeneratedMap::make(document, uint32_t(std::clamp(std::max(w(),h()), 1024, 2048)));
+  std::fill(std::begin(panKeys), std::end(panKeys), false);
   pageMasks.reserve(document.pages.size());
   for(auto& i:document.pages) {
     if(map!=nullptr)
@@ -78,6 +81,32 @@ void DocumentMenu::keyDownEvent(KeyEvent &e) {
     return;
     }
 
+  if(map!=nullptr && e.key!=Event::K_ESCAPE) {
+    const auto act = keycodec.tr(e);
+    if(e.key==Event::K_PageUp) {
+      zoomBy(1.5f);
+      return;
+      }
+    if(e.key==Event::K_PageDown) {
+      zoomBy(1.f/1.5f);
+      return;
+      }
+    if(e.key==Event::K_Home) {
+      map->showAll();
+      update();
+      return;
+      }
+    const bool dir[4] = {e.key==Event::K_Left  || act==KeyCodec::Left  || act==KeyCodec::RotateL,
+                         e.key==Event::K_Right || act==KeyCodec::Right || act==KeyCodec::RotateR,
+                         e.key==Event::K_Up    || act==KeyCodec::Forward,
+                         e.key==Event::K_Down  || act==KeyCodec::Back};
+    for(int i=0; i<4; ++i)
+      if(dir[i]) {
+        panKeys[i] = true;
+        return;
+        }
+    }
+
   if(e.key!=Event::K_ESCAPE && keycodec.tr(e)!=KeyCodec::Inventory){
     if(!scriptKey(KeyCodec::keyToScanCode(e.key)))
       e.ignore();
@@ -86,7 +115,62 @@ void DocumentMenu::keyDownEvent(KeyEvent &e) {
   close();
   }
 
-void DocumentMenu::keyUpEvent(KeyEvent&) {
+void DocumentMenu::keyUpEvent(KeyEvent& e) {
+  // any of the keys of a direction may have been released, the others set it again with their repeat
+  const auto act = keycodec.tr(e);
+  if(e.key==Event::K_Left  || act==KeyCodec::Left  || act==KeyCodec::RotateL)
+    panKeys[0] = false;
+  if(e.key==Event::K_Right || act==KeyCodec::Right || act==KeyCodec::RotateR)
+    panKeys[1] = false;
+  if(e.key==Event::K_Up    || act==KeyCodec::Forward)
+    panKeys[2] = false;
+  if(e.key==Event::K_Down  || act==KeyCodec::Back)
+    panKeys[3] = false;
+  }
+
+bool DocumentMenu::heroOnMap(float& u, float& v) const {
+  auto pl = Gothic::inst().player();
+  if(pl==nullptr || document.wbounds.w==0 || document.wbounds.h==0)
+    return false;
+  const auto pos = pl->position();
+  u = (pos.x-float(document.wbounds.x))/float(document.wbounds.w);
+  v = (pos.z-float(document.wbounds.y))/float(document.wbounds.h);
+  return true;
+  }
+
+void DocumentMenu::zoomBy(float factor) {
+  float u = -1, v = -1;
+  heroOnMap(u,v);
+  map->zoom(factor,u,v);
+  update();
+  }
+
+void DocumentMenu::zoomMap(int wheel) {
+  if(map!=nullptr && wheel!=0)
+    zoomBy(wheel>0 ? 1.25f : 0.8f);
+  }
+
+void DocumentMenu::dragMap(Point by) {
+  if(map==nullptr || by==Point())
+    return;
+  const Rect r = mapRect();
+  // the picture goes with the hand
+  map->pan(-float(by.x)/float(std::max(r.w,1)), -float(by.y)/float(std::max(r.h,1)));
+  update();
+  }
+
+void DocumentMenu::tick(uint64_t dt) {
+  if(map==nullptr || !active)
+    return;
+  const float step = 0.9f*float(std::min<uint64_t>(dt,50))/1000.f; // of what is in view, each second
+  const float dx   = float(panKeys[1]) - float(panKeys[0]);
+  const float dy   = float(panKeys[3]) - float(panKeys[2]);
+  if(dx!=0.f || dy!=0.f) {
+    map->pan(dx*step, dy*step);
+    update();
+    }
+  if(map->poll())
+    update();
   }
 
 void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
@@ -118,8 +202,9 @@ void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
 Rect DocumentMenu::mapRect() const {
   const int   aw = std::max(w()-margins().xMargin(), 1);
   const int   ah = std::max(h()-margins().yMargin(), 1);
-  const float k  = std::min(float(aw)*0.94f/float(map->w()), float(ah)*0.94f/float(map->h()));
-  const int   mw = int(k*float(map->w())), mh = int(k*float(map->h()));
+  const Size  s  = map->size();
+  const float k  = std::min(float(aw)*0.94f/float(s.w), float(ah)*0.94f/float(s.h));
+  const int   mw = int(k*float(s.w)), mh = int(k*float(s.h));
   return Rect(SafeArea::center(w(),mw,margins().left,margins().right),
               SafeArea::center(h(),mh,margins().top,margins().bottom), mw, mh);
   }
@@ -166,16 +251,12 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
   Painter p(e);
   if(map!=nullptr) {
     const Rect r = mapRect();
-    p.setBrush(*map);
-    p.drawRect(r.x,r.y,r.w,r.h, 0,0,map->w(),map->h());
-    if(pl!=nullptr) {
-      auto  pos = pl->position();
-      float wx  = (pos.x-float(document.wbounds.x))/float(document.wbounds.w);
-      float wy  = (pos.z-float(document.wbounds.y))/float(document.wbounds.h);
-      // a hero outside the town is not on the map of it
-      if(wx>=0.f && wx<=1.f && wy>=0.f && wy<=1.f)
-        paintCursor(p, wx, wy, r);
-      }
+    map->paint(p,r);
+    float u = 0, v = 0;
+    Point at;
+    // a hero outside the town is not on the map of it
+    if(heroOnMap(u,v) && map->onScreen(u,v,r,at))
+      paintCursor(p,at);
     return;
     }
   for(auto& i:document.pages) {
@@ -219,22 +300,19 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
       auto  pos = pl->position();
       float wx  = (pos.x-float(document.wbounds.x))/float(document.wbounds.w);
       float wy  = (pos.z-float(document.wbounds.y))/float(document.wbounds.h);
-      paintCursor(p, wx, wy, Rect(x,y,w,h));
+      paintCursor(p, Point(x+int(wx*float(w)), y+int(wy*float(h))));
       }
     x+=w;
     }
   }
 
-void DocumentMenu::paintCursor(Painter& p, float wx, float wy, const Rect& page) {
+void DocumentMenu::paintCursor(Painter& p, Point at) {
   auto pl = Gothic::inst().player();
   if(cursor==nullptr || pl==nullptr)
     return;
   p.setBrush(*cursor);
-  int cx = page.x+int(wx*float(page.w));
-  int cy = page.y+int(wy*float(page.h));
-
   p.pushState();
-  p.translate(cx,cy);
+  p.translate(at.x,at.y);
   p.rotate(-pl->rotation()-90);
   const float zoom = Gothic::interfaceZoom(this);
   const int   cw   = int(float(cursor->w())*zoom), ch = int(float(cursor->h())*zoom);

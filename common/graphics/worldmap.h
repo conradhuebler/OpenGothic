@@ -27,10 +27,21 @@ class WorldMap final {
     bool   isIndoor() const { return indoor; }
     size_t byteSize() const { return tris.capacity()*sizeof(Tri) + trees.capacity()*sizeof(Tree); }
 
-    // What to draw for a map item that claims to show `requested`: that area, unless it does not fit this level
-    Area   choose(const Area& requested) const;
-    // width x height of RGBA, the first row is the north edge
-    std::vector<uint8_t> render(const Area& area, uint32_t width, uint32_t height) const;
+    // A part of a picture of width x height pixels of an area; the pen is the size of strokes and symbols, 1 for a
+    // picture of 1536 pixels. Parts of the same picture fit together.
+    struct View final {
+      uint32_t width = 0, height = 0;
+      int      x = 0, y = 0;
+      uint32_t w = 0, h = 0;
+      float    pen = 1;
+      };
+
+    // What to draw for a map item that claims to show `requested`. whole: it is the map of the whole level, which is
+    // taken from the level itself. Else that area, unless it does not fit this level
+    Area   choose(const Area& requested, bool whole) const;
+    // RGBA of the part, the first row is the north edge
+    std::vector<uint8_t> render(const Area& area, const View& view) const;
+    static View wholeView(uint32_t width, uint32_t height);
     // size of the picture of an area, its longer side is `longSide`
     static void imageSize(const Area& area, uint32_t longSide, uint32_t& width, uint32_t& height);
 
@@ -62,6 +73,5 @@ class WorldMap final {
     std::vector<Tri>  tris;
     std::vector<Tree> trees;
     Area              ways;   // of the way net, the part of the level one can walk
-    std::vector<float> wayX, wayZ;
     bool              indoor = false;
   };
