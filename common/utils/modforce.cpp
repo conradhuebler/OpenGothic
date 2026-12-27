@@ -94,6 +94,7 @@ static const ModForce::Key allowed[] = {
   {"distantLands", 0, 1},
   {"farView", 0, 5},
   {"distantLandsDetail", 0, 1},
+  {"distantLandsBarrier", 0, 1},
   {"distantLandsHaze", 0, 200},
   {"cloudsFromSky", 0, 1},
   {"clouds3d", 0, 1},

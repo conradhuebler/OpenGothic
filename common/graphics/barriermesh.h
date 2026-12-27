@@ -37,6 +37,7 @@ class BarrierMesh final {
 
     struct Result final {
       zenkit::Mesh       land; // to draw; empty if no neighbour comes near
+      std::vector<uint8_t> part; // of each triangle: 0 the neighbour itself, 1 the body under it, 2 the cliff
       std::vector<Object> objects;
       zenkit::Mesh       wall; // collision only
       std::vector<float> line; // the wall seen from above: x, z, x, z of each piece
@@ -65,4 +66,5 @@ class BarrierMesh final {
     std::vector<uint8_t> shore; // points with land above the sea
     float                top = -1e9f;
     Result               out;
+    uint8_t              part = 0;
   };

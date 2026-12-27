@@ -3,7 +3,7 @@
 //   barrier <WORLD.ZEN> <archive or folder of archives>...
 // Fails (exit 1) if a way point or a piece of a way lies nearer to the wall than 30 m or behind it, or if land of the
 // level does. With BARRIER_MAP=<file.ppm> a top view is written, 2.5 m a pixel, north up: land of the level grey, its
-// ways yellow, the barrier green (brighter with height), the wall red. With BARRIER_OBJ=<file.obj> the land to draw.
+// ways yellow, the barrier green (brighter with height), the wall red. With BARRIER_RAW=<file> all triangles, for a picture without the game.
 // Build (ZenKit as built by the engine):
 //   g++ -std=c++20 -O2 -DZKNO_REM=1 -D_ZKEXPORT=1 -D_ZK_WITH_MMAP=1 -I lib/ZenKit/include -I common/graphics \
 //     tests/barrier/main.cpp common/graphics/backdropmesh.cpp common/graphics/barriermesh.cpp \
@@ -106,6 +106,35 @@ int main(int argc, char** argv) {
     auto          rd = file->open_read();
     w.load(rd.get(), zenkit::GameVersion::GOTHIC_2);
     barrier.add(w.world_mesh, n.place, &w.world_vobs);
+    // BARRIER_STATS: what of the neighbour lies in reach and is not shown, by texture, in m2
+    if(std::getenv("BARRIER_STATS")!=nullptr) {
+      const auto clear = barrier.clearance();
+      std::vector<double> area(w.world_mesh.materials.size(),0.0);
+      auto& m = w.world_mesh;
+      for(size_t i=0; i<m.polygons.material_indices.size(); ++i) {
+        float p[3][3];
+        bool  in = true;
+        for(int k=0; k<3; ++k) {
+          const auto& v = m.vertices[m.polygons.vertex_indices[i*3+size_t(k)]];
+          p[k][0] = v.x; p[k][1] = v.y; p[k][2] = v.z;
+          n.place.apply(p[k]);
+          const float e = clear->at(p[k][0],p[k][2]);
+          in = in && e>0.f && e<BarrierMesh::Reach && p[k][1]>own.seaLevel;
+          }
+        if(!in)
+          continue;
+        const float a[3] = {p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]}, b[3] = {p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]};
+        area[m.polygons.material_indices[i]] += 0.5*std::hypot(a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])*1e-4;
+        }
+      std::vector<std::pair<double,size_t>> order;
+      for(size_t i=0; i<area.size(); ++i)
+        order.push_back({-area[i],i});
+      std::sort(order.begin(), order.end());
+      const char* names[] = {"land","water","foliage","built","hidden"};
+      for(size_t i=0; i<order.size() && i<25; ++i)
+        std::printf("    %8.0f m2 %-8s %s\n", -order[i].first, names[int(BackdropMesh::kindOf(m.materials[order[i].second]))],
+                    m.materials[order[i].second].texture.c_str());
+      }
     }
   const auto clear = barrier.clearance();
   const auto r     = barrier.finish();
@@ -261,13 +290,26 @@ int main(int argc, char** argv) {
     out.write(reinterpret_cast<const char*>(img.data()), std::streamsize(img.size()));
     std::printf("  map %s: %d x %d, west edge x %.0f, north edge z %.0f\n", file, c.w, c.h, float(c.x0)*c.cell, float(c.z0+c.h-1)*c.cell);
     }
-  if(const char* file = std::getenv("BARRIER_OBJ")) {
-    std::ofstream out(file);
-    for(auto& v:r.land.vertices)
-      out << "v " << v.x*0.01f << " " << v.y*0.01f << " " << v.z*0.01f << "\n";
-    for(size_t i=0; i<r.land.polygons.vertex_indices.size(); i+=3)
-      out << "f " << r.land.polygons.vertex_indices[i]+1 << " " << r.land.polygons.vertex_indices[i+1]+1 << " "
-          << r.land.polygons.vertex_indices[i+2]+1 << "\n";
+  // BARRIER_RAW=<file>: triangles as 9 floats and a kind (0 neighbour, 1 body, 2 cliff, 3 the level, 4 its water)
+  if(const char* file = std::getenv("BARRIER_RAW")) {
+    std::ofstream out(file, std::ios::binary);
+    auto put = [&](const zenkit::Mesh& m, size_t tri, float kind) {
+      float v[10];
+      for(int k=0; k<3; ++k) {
+        const auto& p = m.vertices[m.polygons.vertex_indices[tri*3+size_t(k)]];
+        v[k*3] = p.x; v[k*3+1] = p.y; v[k*3+2] = p.z;
+        }
+      v[9] = kind;
+      out.write(reinterpret_cast<const char*>(v), sizeof(v));
+      };
+    for(size_t i=0; i<r.land.polygons.material_indices.size(); ++i)
+      put(r.land, i, float(r.part[i]));
+    for(size_t i=0; i<level.polygons.material_indices.size(); ++i) {
+      const auto kind = BackdropMesh::kindOf(level.materials[level.polygons.material_indices[i]]);
+      if(kind==BackdropMesh::Kind::Hidden || level.polygons.flags[i].is_portal)
+        continue;
+      put(level, i, kind==BackdropMesh::Kind::Water ? 4.f : 3.f);
+      }
     }
   return failed;
   }

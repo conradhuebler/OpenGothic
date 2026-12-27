@@ -138,33 +138,40 @@ float BarrierMesh::cap(float x, float z, float e) const {
   if(e<=0.f)
     return sea - CliffDepth + CliffSlope*e;
   // rock: bumps that grow behind the foot, which stays where it is
-  const float amp = std::min(e*0.35f, 500.f);
-  const float n   = 0.65f*noise(x,z,1800.f) + 0.35f*noise(x,z,650.f);
+  const float amp  = std::min(e*0.45f, 1100.f);
+  const float n    = 0.5f*noise(x,z,4500.f) + 0.3f*noise(x,z,1800.f) + 0.2f*noise(x,z,650.f);
   const float lean = 0.8f + 0.45f*noise(x,z,6000.f);
   return sea - CliffDepth + CliffSlope*lean*e + amp*(2.f*n-1.f);
   }
 
+// `height`: the lowest land around each point; what lies deeper is not the skin of the land
 void BarrierMesh::emit(const Corner tri[3], uint32_t material, int depth, bool topOnly, const std::vector<float>& height) {
   float edge = 0;
+  int   longest = 0;
   for(int i=0; i<3; ++i) {
     const auto& a = tri[i];
     const auto& b = tri[(i+1)%3];
-    edge = std::max(edge, std::hypot(a.pos[0]-b.pos[0], a.pos[1]-b.pos[1], a.pos[2]-b.pos[2]));
+    const float l = std::hypot(a.pos[0]-b.pos[0], a.pos[1]-b.pos[1], a.pos[2]-b.pos[2]);
+    if(l>edge) {
+      edge    = l;
+      longest = i;
+      }
     }
   const float lo = std::min({tri[0].s,tri[1].s,tri[2].s}), hi = std::max({tri[0].s,tri[1].s,tri[2].s});
   if(hi<-2.5f*edge)
     return;
-  if(edge>1000.f && depth<6 && lo<2.5f*edge) {
-    // the line of the cut bends: smaller pieces follow it
-    Corner m[3];
-    for(int i=0; i<3; ++i) {
-      m[i] = Corner::mix(tri[i], tri[(i+1)%3], 0.5f);
-      const float e = clear->at(m[i].pos[0], m[i].pos[2]);
-      m[i].s = std::min(cap(m[i].pos[0],m[i].pos[2],e)-m[i].pos[1], Reach-e);
-      }
-    const Corner sub[4][3] = {{tri[0],m[0],m[2]}, {m[0],tri[1],m[1]}, {m[2],m[1],tri[2]}, {m[0],m[1],m[2]}};
-    for(auto& s:sub)
-      emit(s,material,depth+1,topOnly,height);
+  if(edge>600.f && depth<16 && lo<2.5f*edge) {
+    // The line of the cut bends: smaller pieces follow it. Halved at its longest side, which the triangle on the
+    // other side of it halves at the same place, so the cut is one line
+    const auto& a = tri[longest];
+    const auto& b = tri[(longest+1)%3];
+    const auto& o = tri[(longest+2)%3];
+    Corner      m = Corner::mix(a,b,0.5f);
+    const float e = clear->at(m.pos[0], m.pos[2]);
+    m.s = std::min(cap(m.pos[0],m.pos[2],e)-m.pos[1], Reach-e);
+    const Corner one[3] = {a,m,o}, two[3] = {m,b,o};
+    emit(one,material,depth+1,topOnly,height);
+    emit(two,material,depth+1,topOnly,height);
     return;
     }
   if(hi<=0.f)
@@ -187,22 +194,18 @@ void BarrierMesh::emit(const Corner tri[3], uint32_t material, int depth, bool t
     for(int i=0; i<num; ++i)
       for(int k=0; k<3; ++k)
         c[k] += poly[i].pos[k]/float(num);
-    const int x = int(std::floor(c[0]/Cell))-clear->x0, z = int(std::floor(c[2]/Cell))-clear->z0;
-    if(x<0 || z<0 || x+1>=clear->w || z+1>=clear->h)
+    const int x = int(std::lround(c[0]/Cell))-clear->x0, z = int(std::lround(c[2]/Cell))-clear->z0;
+    if(x<0 || z<0 || x>=clear->w || z>=clear->h)
       return;
-    float low = 1e9f;
-    for(int k=0; k<4; ++k) {
-      const float y = height[size_t(x+(k&1) + (z+(k>>1))*clear->w)];
-      if(y>-1e8f)
-        low = std::min(low,y);
-      }
-    if(low>1e8f || c[1]<low-300.f)
+    const float low = height[size_t(x+z*clear->w)];
+    if(low<=-1e8f || c[1]<low-300.f)
       return;
     }
   auto& m = out.land;
   for(int t=0; t+2<num; ++t) {
     const Corner* v[3] = {&poly[0], &poly[t+1], &poly[t+2]};
     m.polygons.material_indices.push_back(material);
+    out.part.push_back(part);
     for(auto* p:v) {
       zenkit::VertexFeature f = {};
       f.texture = zenkit::Vec2(p->uv[0], p->uv[1]);
@@ -228,9 +231,13 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
   const float ang = place.yaw*3.14159265f/180.f;
   const float cs  = std::cos(ang), sn = std::sin(ang);
 
-  std::vector<Kind> kinds(mesh.materials.size());
-  for(size_t i=0; i<kinds.size(); ++i)
-    kinds[i] = BackdropMesh::kindOf(mesh.materials[i]);
+  // woods painted on faces that stand on the land (..._FAKE): shown, but no ground
+  std::vector<Kind>    kinds(mesh.materials.size());
+  std::vector<uint8_t> painted(mesh.materials.size(),0);
+  for(size_t i=0; i<kinds.size(); ++i) {
+    kinds[i]   = BackdropMesh::kindOf(mesh.materials[i]);
+    painted[i] = kinds[i]==Kind::Land && has(mesh.materials[i].texture,"_FAKE") ? 1 : 0;
+    }
 
   auto corner = [&](size_t tri, int k) {
     const auto& v = mesh.vertices[mesh.polygons.vertex_indices[tri*3+size_t(k)]];
@@ -248,7 +255,7 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
   for(size_t i=0; i<tris; ++i) {
     const auto mat  = mesh.polygons.material_indices[i];
     const auto kind = kinds[mat];
-    if((kind!=Kind::Land && kind!=Kind::Built) || mesh.polygons.flags[i].is_portal)
+    if((kind!=Kind::Land && kind!=Kind::Built) || painted[mat] || mesh.polygons.flags[i].is_portal)
       continue;
     const Corner p[3] = {corner(i,0), corner(i,1), corner(i,2)};
     const float  nx = (p[1].pos[1]-p[0].pos[1])*(p[2].pos[2]-p[0].pos[2]) - (p[1].pos[2]-p[0].pos[2])*(p[2].pos[1]-p[0].pos[1]);
@@ -319,32 +326,55 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
       break;
     }
 
-  // the body under the skin: nowhere above it, and cut by the cliff
-  std::vector<float>   body(count,-1e9f);
+  // The body under the skin: nowhere above it, and cut by the cliff. `skin`: the lowest land within 7.5 m, to tell
+  // a rock face, which reaches down to it, from a cave
+  std::vector<float>   body(count,-1e9f), skin(count,-1e9f), edge(count,-1e9f);
   std::vector<uint8_t> cliff(count,0);
-  for(int z=1; z+1<h; ++z)
-    for(int x=1; x+1<w; ++x) {
+  for(int z=3; z+3<h; ++z)
+    for(int x=3; x+3<w; ++x) {
       const size_t at = size_t(x+z*w);
       const float  e  = c.dist[at];
-      if(height[at]<=-1e8f || e<=0.f || e>Reach)
+      if(height[at]<=-1e8f || e<=0.f || e>Reach+4.f*Cell)
         continue;
-      float low = height[at];
-      for(int dz=-1; dz<=1; ++dz)
-        for(int dx=-1; dx<=1; ++dx)
-          low = std::min(low, height[size_t(x+dx+(z+dz)*w)]);
-      if(low<=-1e8f)
+      float low = height[at], wide = height[at];
+      for(int dz=-3; dz<=3; ++dz)
+        for(int dx=-3; dx<=3; ++dx) {
+          const float y = height[size_t(x+dx+(z+dz)*w)];
+          if(y>-1e8f)
+            wide = std::min(wide,y);
+          if(std::abs(dx)<=1 && std::abs(dz)<=1)
+            low = std::min(low,y);
+          }
+      skin[at] = wide;
+      if(low<=-1e8f || e>Reach)
         continue;
       low -= 25.f;
       const float top = cap(float(x+c.x0)*Cell, float(z+c.z0)*Cell, e);
-      cliff[at] = top<low-10.f ? 1 : 0;
-      body[at]  = std::max(std::min(low,top), sea-CliffDepth);
-      // where the real land stands above the cliff, it is cut there
+      // where the cliff cuts the land its face is the body, up to the land itself
+      cliff[at] = top<height[at]-10.f ? 1 : 0;
+      body[at]  = low;
+      edge[at]  = std::min(height[at]-25.f,top);
       if(std::min(height[at],top)>sea+20.f) {
         shore[at] = 1;
         this->top = std::max(this->top, std::min(height[at],top));
         out.area += Cell*Cell*1e-4f;
         }
       }
+
+  // At the cliff and beside it the body is the land as it is, so the crest is one line; farther in it sinks under
+  // the skin
+  {
+    std::vector<float> far(count);
+    for(size_t i=0; i<count; ++i)
+      far[i] = cliff[i] ? 0.f : 1e9f;
+    spread(far,w,h,Cell);
+    for(size_t i=0; i<count; ++i) {
+      if(body[i]<=-1e8f)
+        continue;
+      const float t = std::clamp((far[i]-2.f*Cell)/(4.f*Cell), 0.f, 1.f);
+      body[i] = std::max(edge[i] + (std::min(body[i],edge[i])-edge[i])*t, sea-CliffDepth);
+      }
+  }
 
   auto& m = out.land;
   std::vector<uint32_t> remap(mesh.materials.size(),uint32_t(-1));
@@ -387,12 +417,18 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
         q[k].uv[1] = q[k].pos[2]/400.f;
         q[k].s     = 1.f;
         }
-      const uint32_t look = material(face || ground[at[0]]==uint32_t(-1) ? rock : ground[at[0]]);
-      // wound like the land of the neighbour, face up
-      const int order[2][3] = {{0,2,1}, {1,2,3}};
+      // a steep piece is rock, whatever grows above it
+      float lowest = q[0].pos[1];
+      for(auto& v:q)
+        lowest = std::min(lowest,v.pos[1]);
+      const bool     steep = hi-lowest>1.2f*Cell;
+      const uint32_t look  = material(face || steep || ground[at[0]]==uint32_t(-1) ? rock : ground[at[0]]);
+      // wound like the land of the neighbour, face up; split along the diagonal that bends less
+      const bool flat03 = std::fabs(q[0].pos[1]-q[3].pos[1])<std::fabs(q[1].pos[1]-q[2].pos[1]);
+      const int  order[2][3] = {{0,2,flat03 ? 3 : 1}, {flat03 ? 0 : 1, flat03 ? 3 : 2, flat03 ? 1 : 3}};
       for(auto& o:order) {
         Corner t[3] = {q[o[0]], q[dir>0 ? o[1] : o[2]], q[dir>0 ? o[2] : o[1]]};
-        if(face) {
+        if(face || steep) {
           // a wall has no place in a texture laid from above: laid from the side it faces
           const float ax = t[1].pos[0]-t[0].pos[0], ay = t[1].pos[1]-t[0].pos[1], az = t[1].pos[2]-t[0].pos[2];
           const float bx = t[2].pos[0]-t[0].pos[0], by = t[2].pos[1]-t[0].pos[1], bz = t[2].pos[2]-t[0].pos[2];
@@ -405,13 +441,15 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
               }
             }
           }
-        emit(t,look,6,false,none);
+        part = face ? 2 : 1;
+        emit(t,look,99,false,none);
         }
       }
   out.body += m.polygons.material_indices.size()-before;
 
   // the land itself
-  const size_t skin = m.polygons.material_indices.size();
+  part = 0;
+  const size_t first = m.polygons.material_indices.size();
   for(size_t i=0; i<tris; ++i) {
     const auto mat  = mesh.polygons.material_indices[i];
     const auto kind = kinds[mat];
@@ -442,11 +480,11 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
     const float ny = (p[1].pos[2]-p[0].pos[2])*(p[2].pos[0]-p[0].pos[0]) - (p[1].pos[0]-p[0].pos[0])*(p[2].pos[2]-p[0].pos[2]);
     const float nx = (p[1].pos[1]-p[0].pos[1])*(p[2].pos[2]-p[0].pos[2]) - (p[1].pos[2]-p[0].pos[2])*(p[2].pos[1]-p[0].pos[1]);
     const float nz = (p[1].pos[0]-p[0].pos[0])*(p[2].pos[1]-p[0].pos[1]) - (p[1].pos[1]-p[0].pos[1])*(p[2].pos[0]-p[0].pos[0]);
-    if(ny*dir < -0.2f*std::hypot(nx,ny,nz))
-      continue; // faces down: the underside of an overhang or a roof of rock
-    emit(p, material(mat), 0, kind==Kind::Land, height);
+    if(!painted[mat] && ny*dir < -0.7f*std::hypot(nx,ny,nz))
+      continue; // faces down: the underside of an overhang or a roof of rock; a rock face may lean
+    emit(p, material(mat), 0, kind==Kind::Land && !painted[mat], skin);
     }
-  out.real += m.polygons.material_indices.size()-skin;
+  out.real += m.polygons.material_indices.size()-first;
 
   // its trees, where they stand on land that is shown; the stand-ins have theirs behind
   if(objects==nullptr)
