@@ -13,6 +13,7 @@
 
 layout(push_constant, std430) uniform Push {
   float seaLevel;
+  float farView;     // cm, nothing of the stand-ins past it: it has gone into the haze there (sky.frag)
   } push;
 
 layout(location = 0) in vec3 inPos;
@@ -121,6 +122,8 @@ void main() {
     discard;
   // the sea of the level lies over what is lower
   if(inPos.y<push.seaLevel)
+    discard;
+  if(length(inPos.xz - scene.camPos.xz)>push.farView)
     discard;
   const vec3 n = normalize(inNormal);
 #if defined(TEXTURED)

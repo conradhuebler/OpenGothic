@@ -220,6 +220,7 @@ class Renderer final {
       bool           distantLands       = true;
       int            distantDetail      = 1;
       float          distantHaze        = 1.f;
+      float          farView            = 1e9f; // cm, how far stand-ins are drawn
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           smoothTextures     = true;  // [PATCHES] smoothTextures: magnified textures without blocks

@@ -1117,12 +1117,12 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>0 coarser and bare, 1 finer and with trees.</translation>
     </message>
     <message>
-        <source>Ferne Lande</source>
-        <translation>Distant lands</translation>
+        <source>Fernsicht</source>
+        <translation>Far view</translation>
     </message>
     <message>
-        <source>Khorinis, Minental und Jharkendar sind voneinander aus in der Ferne zu sehen.</source>
-        <translation>Khorinis, the Valley of Mines and Jharkendar see each other afar.</translation>
+        <source>Wie weit Land hinter der Sichtweite und die Nachbarlande in Umrissen zu sehen sind: 0 aus, 1 bis 4 für 1, 2, 4, 8 km, 5 alles.</source>
+        <translation>How far land beyond the view distance and the neighbouring lands show in outline: 0 off, 1 to 4 for 1, 2, 4, 8 km, 5 all.</translation>
     </message>
     <message>
         <location filename="../src/options.cpp" line="150"/>

@@ -11,7 +11,7 @@ darauf, **niedrig** eines mit einem Punkt je 5 m ohne Bäume. Beide tragen die T
 
 Auch ohne Nachbarn gilt das Verfahren für **jede Außenwelt**: Was die eigene Welt jenseits der Sichtweite abschneidet,
 wird als grobe Silhouette ergänzt, die in den Dunst übergeht. Vorher schien dort das offene Meer durch. Das läuft,
-solange `distantLands` oder `openSea` an ist.
+solange `farView` oder `openSea` an ist.
 
 ## Was man nicht sehen soll
 
@@ -90,6 +90,14 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 
 **Hafen von Khorinis:** Südlich der Kais bleibt im Umkreis von 220 m offene See: Dort stand der Westkamm des Minentals
 unglaubwürdig nah. Die ferneren Berge sind vom Hafen aus zu sehen (außerhalb des Spiels gerendert).
+
+## Fernsicht
+
+Ein Regler für alles Ersatzland, eigenes wie Nachbarn: `[PATCHES] farView` (Seite Wasser, beide Starter): 0 aus, 1 bis 4
+für 1, 2, 4, 8 km, 5 alles (Vorgabe). Er ist unabhängig von der Sichtweite (`drawDistance`), die nur bestimmt, wie weit
+die Welt voll gezeichnet wird. Zum Ende der Fernsicht hin geht das Ersatzland im Dunst auf. Jenseits der Sichtweite
+(ab etwa der Hälfte davon) bleibt auch gezeichnetes Land nur in Umrissen. `farView` ersetzt den Schalter
+`farView`.
 
 ## Grenzen
 

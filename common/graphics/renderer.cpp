@@ -181,7 +181,10 @@ void Renderer::setupSettings() {
   settings.waterFoam          = std::isfinite(foam) ? std::clamp(foam, 0.f, 3.f) : 1.f;
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   settings.openSea            = Gothic::settingsGetI("PATCHES","openSea")!=0;
-  settings.distantLands       = Gothic::settingsGetI("PATCHES","distantLands")!=0;
+  // [PATCHES] farView: how far stand-ins are drawn beyond the draw distance: off, 1, 2, 4, 8 km, all
+  static const float farViews[] = {0.f, 100000.f, 200000.f, 400000.f, 800000.f, 1e9f};
+  settings.farView            = farViews[std::clamp(Gothic::settingsGetI("PATCHES","farView"),0,5)];
+  settings.distantLands       = settings.farView>0.f;
   settings.distantDetail      = std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1);
   settings.distantHaze        = float(std::clamp(Gothic::settingsGetI("PATCHES","distantLandsHaze"),0,200))*0.01f;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
@@ -2842,10 +2845,10 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
   auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
   const auto* tex   = land->textures();
   struct Push {
-    float seaLevel;
+    float seaLevel, farView;
     // of the open sea where there is one, its level may differ from that of the level's main water; and above it by a
     // margin, or low ground of a stand-in would cut holes into the waves
-    } push = {(scene.hasOpenSea() && land->hasSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin};
+    } push = {(scene.hasOpenSea() && land->hasSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin, settings.farView};
 
   // the level itself and its neighbours: only the latter are ever hidden
   auto draw = [&](bool color) {
@@ -2931,16 +2934,17 @@ void Renderer::drawSeaHaze(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
 // [PATCHES] distantLandsHaze: land lost in the haze by its distance alone, drawn or stood in for, see far_haze.glsl
 void Renderer::drawLandHaze(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
   // only where there is a sky, as the distant lands
-  if(wview.backdrop()==nullptr || !(settings.distantLands || settings.openSea) || settings.distantHaze<=0.f ||
+  if(wview.backdrop()==nullptr || !(settings.distantLands || settings.openSea) || (settings.distantHaze<=0.f && settings.farView>=1e9f) ||
      camera.isInWater() || sky.quality==PathTrace)
     return;
   struct Push {
-    float hasClouds3d = 0, strength = 0, hasBackdrop = 0, mistLevel = -1e9f;
+    float hasClouds3d = 0, strength = 0, hasBackdrop = 0, mistLevel = -1e9f, farView = 1e9f;
     } push;
   // banks of low cloud lie over a sea, a desert has none
   if(wview.backdrop()->hasSea())
     push.mistLevel = wview.backdrop()->seaLevel();
   push.strength    = settings.distantHaze;
+  push.farView     = settings.farView;
   push.hasBackdrop = backdropDrawn ? 1.f : 0.f;
 
   cmd.setDebugMarker("Land haze");

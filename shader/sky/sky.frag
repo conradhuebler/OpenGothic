@@ -39,6 +39,7 @@ layout(push_constant, std430) uniform Push {
   float strength;
   float hasBackdrop;
   float mistLevel;   // the sea the banks of low cloud lie on, far below without one
+  float farView;     // how far stand-ins are drawn
 #endif
   } push;
 #include "water/open_sea.glsl"
@@ -101,6 +102,9 @@ float landHaze() {
   const float end   = scene.clipInfo.x/(scene.clipInfo.y + scene.clipInfo.z);
   if(!isGBufWater(texelFetch(seaFlags, ivec2(gl_FragCoord.xy), 0).a))
     haze = max(haze, 0.82*min(push.strength, 1.0)*smoothstep(0.55*end, 1.1*end, dist));
+  // the far view ends in the haze, not at an edge
+  if(depth==1.0 && back<1.0)
+    haze = max(haze, smoothstep(0.6*push.farView, 0.97*push.farView, dist));
   const float sea   = openSeaHaze();
   const float land  = sea<0.999 ? clamp((haze-sea)/(1.0-sea), 0.0, 1.0) : 0.0;
   mistShare         = farMist(ray, dist);
