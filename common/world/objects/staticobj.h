@@ -1,5 +1,6 @@
 #pragma once
 
+#include "graphics/lightgroup.h"
 #include "graphics/objvisual.h"
 #include "vob.h"
 
@@ -13,6 +14,7 @@ class StaticObj : public Vob {
     std::string_view visualName() const override { return scheme; }
     bool  canTopple() const override { return true; }
     void  setFire(bool burns, float level) override;
+    void  lightBareFlame() override;
 
   private:
     void  moveEvent() override;
@@ -22,5 +24,8 @@ class StaticObj : public Vob {
     std::string scheme;
     bool        isFire = false;
     bool        isBlaze = false;
+    LightGroup::Light torchLight; // of lightBareFlame()
+    bool        hasTorchLight = false;
+    float       fireLevel = 1;
   };
 

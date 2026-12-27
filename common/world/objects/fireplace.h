@@ -7,9 +7,11 @@ class FirePlace : public Interactive {
   public:
     FirePlace(Vob* parent, World& world, const zenkit::VFire& vob, Flags flags);
 
-    // For a world whose scripts set no routine for its fire places: lanterns and torch holders are lit at night,
-    // and by day where no sun comes in. Other fire places stay as they are
-    void  keepLamp(bool enabled, bool night);
+    // [PATCHES] lampsAtNight: lanterns and torch holders are lit for the night, by the sunset of the day length
+    // (World::isLampNight), not at the hours of the scripts. script: the state the routine of the scripts asks for,
+    // -1 if they set none; then they are lit by day too where no sun comes in. Other fire places stay as they are
+    void  keepLamp(bool enabled, bool night, int32_t script);
+    bool  setMobState(std::string_view scheme, int32_t st) override;
 
   protected:
     void  load(Serialize& fin) override;
@@ -21,7 +23,7 @@ class FirePlace : public Interactive {
     std::string fireVobtreeName;
     std::string fireSlot;
     bool        isLamp  = false;
-    int8_t      lampLit = -1; // what keepLamp() has set; -1 nothing yet
+    bool        ownLamp = false; // keepLamp() has switched it, not the scripts
     int8_t      covered = -1; // in a room or under rock; -1 not looked up yet
   };
 

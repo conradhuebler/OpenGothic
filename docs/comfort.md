@@ -309,6 +309,11 @@ Gamepad-Rückmeldung). Dass der zweite Hieb zählt, hat der Nutzer im Spiel gese
 Lampen und Laternen im Freien brennen wie die Fackeln von Sonnenuntergang bis kurz vor Sonnenaufgang (mit „Feuer nur
 bei Leuten“ zusätzlich nur bei Leuten). **Nicht getestet.**
 
+Das gilt auch für die Laternenpfähle, die ein Skript schaltet (`Wld_SetMobRoutine` "FIREPLACE": Khorinis um 20 Uhr),
+und für Welten, deren Skripte gar nichts schalten (Legend of Ahssûn: dort blieben sie dunkel). „Feuer nur bei Leuten“
+wirkt auf diese Pfähle nicht. Eine Fackelflamme ohne jedes Licht in der Nähe (ebenfalls Ahssûn, an der Kneipe)
+bekommt eines. **Von keinem Menschen gesehen.**
+
 ## Ecken abkürzen (`pathShortcuts`, aus) 🤖
 
 Seite *Bewegung*. Figuren, die auf dem Wegnetz laufen, lassen den nächsten Wegpunkt aus, wenn der gerade Weg zum
