@@ -509,6 +509,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // 1: the neighbours with their own meshes, objects and textures; 0: a height field of 5 m
   defaults->set("PATCHES", "distantLandsDetail", 1);
   defaults->set("PATCHES", "distantLandsHaze", 100);
+  // walk across the border into a neighbour land; off until it has been seen in the game (docs/crossing.md)
+  defaults->set("PATCHES", "walkAcross",       0);
   // Gaps in distant mountains, where the rock of the level is one thin face: draw its back side as well, and hang
   // slopes from its open edges far from any way. Takes effect when a level is loaded
   defaults->set("PATCHES", "rimBackFaces",      0);

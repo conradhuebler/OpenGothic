@@ -36,6 +36,9 @@ class Backdrop final {
     void  start(int detail);
     void  load();
 
+    // [PATCHES] walkAcross
+    auto&  neighbours() const { return list; }
+    auto*  islandSpots() const { return island; }
     float  seaLevel()   const { return own.seaLevel; }
     // false for a desert or inland level: nothing there is cut at a sea or misted over it
     bool   hasSea()     const { return openSea; }
