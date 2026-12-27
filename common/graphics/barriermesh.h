@@ -1,0 +1,57 @@
+#pragma once
+
+#include <zenkit/Mesh.hh>
+
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+#include "backdropmesh.h"
+
+// Land of a neighbouring level that reaches near the ways of the current one ([PATCHES] distantLandsBarrier): its real
+// triangles with their materials, to be drawn like the level itself, on a closed body, so no face is seen from
+// behind; cut where it would come too near and closed there by a rock cliff into the sea. In the water before its
+// foot stands a wall nobody sees, which is all the collision it has: one sees the land and cannot enter it.
+// Farther out the stand-ins of BackdropMesh take over. No engine types in here, so it can be run on its own.
+class BarrierMesh final {
+  public:
+    static constexpr float Cell       = 250.f;   // cm between two points of its fields
+    static constexpr float OffWays    = 4000.f;  // cm the foot of the cliff stays off the ways of the level
+    static constexpr float OffLand    = 3000.f;  // and off its land, which has shores and islands without ways
+    // Water between two pieces of the level (a coast and its island) narrower than twice this stays open
+    static constexpr float Strait     = 15000.f;
+    static constexpr float Reach      = 30000.f; // cm behind the foot the land is real; beyond stands the stand-in
+    static constexpr float Overlap    = 3000.f;  // of the two
+    static constexpr float CliffSlope = 1.6f;
+    static constexpr float CliffDepth = 1500.f;  // cm under the sea the cliff begins
+    static constexpr float WallOff    = 600.f;   // cm the wall stands before the land
+
+    struct Result final {
+      zenkit::Mesh       land; // to draw; empty if no neighbour comes near
+      zenkit::Mesh       wall; // collision only
+      std::vector<float> line; // the wall seen from above: x, z, x, z of each piece
+      float              wallLow = 0, wallHigh = 0;
+      size_t             real = 0, body = 0; // triangles of the neighbours themselves, and of what closes them
+      float              area = 0;           // m2 of land above the sea
+      };
+
+    // `own`: the land of the level on points Cell apart, with its ways and open bays
+    explicit BarrierMesh(const BackdropMesh::Footprint& own);
+
+    // cm a place lies behind the foot of the cliffs; less than 0 where no neighbour is put
+    auto clearance() const -> std::shared_ptr<const BackdropMesh::Clearance> { return clear; }
+
+    void   add(const zenkit::Mesh& neighbour, const BackdropMesh::Place& place);
+    Result finish();
+
+  private:
+    struct Corner;
+    float cap(float x, float z, float e) const;
+    void  emit(const Corner tri[3], uint32_t material, int depth, bool top, const std::vector<float>& height);
+
+    std::shared_ptr<BackdropMesh::Clearance> clear;
+    float                sea = 0;
+    std::vector<uint8_t> shore; // points with land above the sea
+    float                top = -1e9f;
+    Result               out;
+  };

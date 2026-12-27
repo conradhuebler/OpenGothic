@@ -1,4 +1,5 @@
 #include "backdropmesh.h"
+#include "barriermesh.h"
 
 #include <zenkit/World.hh>
 
@@ -12,9 +13,7 @@
 
 namespace {
 
-// Built is land of the level, but never shown from afar: from there only the shape of a land is to be seen, no camps,
-// buildings, ornaments or what else its people and stories hold
-enum class Kind : uint8_t { Land, Water, Foliage, Built, Hidden };
+using Kind = BackdropMesh::Kind;
 
 // The level mesh also holds things that are no land: portals of rooms, occluders and leaves painted on flat faces
 Kind kindOf(const zenkit::Material& m) {
@@ -149,6 +148,22 @@ float seaLevelOf(const zenkit::Mesh& mesh) {
 
 }
 
+BackdropMesh::Kind BackdropMesh::kindOf(const zenkit::Material& m) {
+  return ::kindOf(m);
+  }
+
+float BackdropMesh::Clearance::at(float x, float z) const {
+  const float fx = x/cell-float(x0), fz = z/cell-float(z0);
+  const int   ix = int(std::floor(fx)), iz = int(std::floor(fz));
+  if(ix<0 || iz<0 || ix+1>=w || iz+1>=h)
+    return 1e9f;
+  const float  u  = fx-float(ix), v = fz-float(iz);
+  const size_t at = size_t(ix+iz*w);
+  const float  a  = dist[at]           + (dist[at+1]          -dist[at]          )*u;
+  const float  b  = dist[at+size_t(w)] + (dist[at+size_t(w)+1]-dist[at+size_t(w)])*u;
+  return a + (b-a)*v;
+  }
+
 void BackdropMesh::Place::apply(float p[3]) const {
   const float a = yaw*3.14159265f/180.f;
   const float c = std::cos(a), s = std::sin(a);
@@ -198,7 +213,7 @@ struct Known final {
 constexpr BackdropMesh::Bay Harbour = {{{-14000, -56000, 22000}}};
 // L'Hiver: also the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
 // runs, and the foot of the cliffs between the two
-constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}, 25000};
+constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}, 25000, 1};
 // and in all its lands the neighbours keep 250 m off the ways: the lands are laid into each other
 constexpr BackdropMesh::Bay KeptOffLHiver = {{}, 25000};
 
@@ -687,7 +702,18 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
 
   // how far each point is from the nearest way point of the level, in cm; kept off them, the neighbours end
   std::vector<float> walk;
-  if(own.bay.keepOff>0.f && !own.walked.empty()) {
+  const float        keepOff = own.near!=nullptr ? 1.f : own.bay.keepOff;
+  if(own.near!=nullptr) {
+    // near land stands there as a barrier: the stand-in begins behind it, at its full height
+    walk.resize(field.size());
+    for(int z=0; z<h; ++z)
+      for(int x=0; x<w; ++x) {
+        walk[size_t(x+z*w)] = own.near->at(float(x+x0)*Cell, float(z+z0)*Cell)<own.nearEnd ? 0.f : 1e9f;
+        if(walk[size_t(x+z*w)]<keepOff)
+          field[size_t(x+z*w)].y = -1e9f;
+        }
+    }
+  else if(own.bay.keepOff>0.f && !own.walked.empty()) {
     walk.assign(field.size(),1e9f);
     for(size_t i=0; i+1<own.walked.size(); i+=2) {
       const int x = int(std::lround(own.walked[i]/Cell))-x0, z = int(std::lround(own.walked[i+1]/Cell))-z0;
@@ -717,7 +743,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
           }
       }
     for(size_t i=0; i<field.size(); ++i)
-      if(walk[i]<own.bay.keepOff)
+      if(walk[i]<keepOff)
         field[i].y = -1e9f;
     }
 
@@ -805,7 +831,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     // kept off the ways: sea up to that distance, then a shore that rises gently, whatever stood there
     for(size_t i=0; i<walk.size(); ++i)
       if(ownY[i]<=-1e8f)
-        limit[i] = std::min(limit[i], walk[i]<own.bay.keepOff ? shore : sea-100.f+KeepOffSlope*(walk[i]-own.bay.keepOff));
+        limit[i] = std::min(limit[i], walk[i]<keepOff ? shore : sea-100.f+KeepOffSlope*(walk[i]-keepOff));
     const float side = Slope*Cell, corner = side*1.41421f;
     auto from = [&](int x, int z, int dx, int dz, float step) {
       if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
@@ -1202,7 +1228,7 @@ size_t BackdropMesh::hanging(const Data& data, size_t first, size_t last, float 
 
 std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list,
                                                const Footprint& own, int detail, const OpenFile& open,
-                                               const ColorOf& colorOf) {
+                                               const ColorOf& colorOf, BarrierMesh* near) {
   std::vector<std::string> errors;
   // the level itself beyond its draw distance: the outer shape of its land, so no cave mouth or hidden place shows
   {
@@ -1224,6 +1250,10 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
   Footprint        cut  = detail>0 ? fine : own;
   cut.bay    = own.bay;
   cut.walked = own.walked;
+  if(near!=nullptr) {
+    cut.near    = near->clearance();
+    cut.nearEnd = BarrierMesh::Reach-BarrierMesh::Overlap;
+    }
   Field            field;
   field.cell = cut.cell;
   struct Level {
@@ -1239,6 +1269,8 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
       auto w = std::make_unique<zenkit::World>();
       w->load(read.get(), zenkit::GameVersion::GOTHIC_2);
       add(out, field, w->world_mesh, i.place, own.seaLevel, colorOf);
+      if(near!=nullptr)
+        near->add(w->world_mesh, i.place);
       field.kept    = field.kept || i.keeps;
       w->world_mesh = zenkit::Mesh();
       if(detail>0)

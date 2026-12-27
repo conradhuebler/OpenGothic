@@ -13,6 +13,8 @@
 
 // Land seen from afar as a height field of its level mesh: closed from every side it is looked at, with walls down to
 // the sea at its open edges, one texture per point. Trees stand on it. No engine types in here, so it can be run on its own.
+class BarrierMesh;
+
 class BackdropMesh final {
   public:
     static constexpr float Cell     = 500.f; // cm between two points of the field
@@ -61,8 +63,20 @@ class BackdropMesh final {
       // are laid into each other, as those of L'Hiver, a stand-in must not rise out of the sea one swims in or lean
       // on the slope one walks. It then also stays KeepOffLand off all land of the level. Beyond it the stand-in comes up out of the sea at KeepOffSlope. 0: not kept off
       float  keepOff = 0;
+      // With near land as a barrier (BarrierMesh) only the first `open` circles stay open sea: the others were laid
+      // where a stand-in must not rise beside a way, which the barrier settles by its own distance
+      int    open    = 3;
 
       bool holds(float x, float z) const;
+      };
+
+    // cm a place lies behind the line where near land of a neighbour begins (BarrierMesh); negative before it
+    struct Clearance final {
+      int32_t            x0 = 0, z0 = 0, w = 0, h = 0; // in cells
+      float              cell = Cell;
+      std::vector<float> dist;
+
+      float at(float x, float z) const; // 1e9 outside of the field
       };
 
     // Where the current level has land above its sea, on the same points as the fields of the neighbours
@@ -74,6 +88,10 @@ class BackdropMesh final {
       std::vector<uint8_t> mask;                         // 1 on own land
       std::vector<float>   height;                       // of that land, -1e9 where it is only enclosed by it
       std::vector<float>   walked;                       // x, z of the way points of the level, for Bay::keepOff
+      // With it the neighbours are not kept off by Bay::keepOff: they end where less than nearEnd, before that
+      // stands their real land
+      std::shared_ptr<const Clearance> near;
+      float                nearEnd = 0;
 
       bool     own(int x, int z) const;
       bool     covers(float x, float z) const;
@@ -90,6 +108,11 @@ class BackdropMesh final {
       uint32_t texture(const std::string& name);
       };
 
+
+    // Built is land of the level, but never shown from afar: from there only the shape of a land is to be seen, no
+    // camps, buildings, ornaments or what else its people and stories hold
+    enum class Kind : uint8_t { Land, Water, Foliage, Built, Hidden };
+    static Kind kindOf(const zenkit::Material& m);
 
     // colour of a material, 0xAABBGGRR; 0 for one that is not to be drawn
     using ColorOf = std::function<uint32_t(const zenkit::Material&)>;
@@ -125,8 +148,9 @@ class BackdropMesh final {
 
     // All of it: first the land of the level itself, then the neighbours: detail -1 none, 0 their height field, 1 a
     // finer one with their trees on it. Returns what could not be loaded
+    // With `near`, land of the neighbours close to the ways goes there and the stand-ins begin behind it
     static std::vector<std::string> compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list, const Footprint& own,
-                                            int detail, const OpenFile& open, const ColorOf& colorOf);
+                                            int detail, const OpenFile& open, const ColorOf& colorOf, BarrierMesh* near = nullptr);
 
     // One field for all neighbours of a level: where two hold the same land, it is there once
     struct Point final {
