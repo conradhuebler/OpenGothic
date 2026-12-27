@@ -576,8 +576,11 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   const auto budget = size_t(std::clamp(Gothic::settingsGetI("ENGINE", "worldCacheMiB"),0,1024))*1024*1024;
   const bool softwareRayTracing = Shaders::options().doSoftwareRT;
   // openings are cut out of the raw mesh while the world is built ([PATCHES] realWindowsMode 1)
-  const bool keepMesh = Gothic::settingsGetI("PATCHES","realWindows")!=0 &&
-                        Gothic::settingsGetI("PATCHES","realWindowsMode")==1;
+  const bool keepMesh = ( Gothic::settingsGetI("PATCHES","realWindows")!=0 &&
+                        Gothic::settingsGetI("PATCHES","realWindowsMode")==1) ||
+                        // the stand-ins beyond the draw distance and the far lands are made from it (backdrop.cpp)
+                        (Gothic::settingsGetI("PATCHES","farView")>0 &&
+                         (Gothic::settingsGetI("PATCHES","distantLands")!=0 || Gothic::settingsGetI("PATCHES","openSea")!=0));
   // [PATCHES] rimBackFaces, rimSlopes: built with the level only while switched on
   const uint8_t rim = uint8_t((Gothic::settingsGetI("PATCHES","rimBackFaces")!=0 ? RimMesh::BackFaces : 0) |
                               (Gothic::settingsGetI("PATCHES","rimSlopes")!=0    ? RimMesh::Slopes    : 0));

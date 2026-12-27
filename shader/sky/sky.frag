@@ -66,6 +66,8 @@ float farMist(vec3 ray, float dist) {
     return 0.0;
   const float level = push.mistLevel;
   float sum = 0.0;
+  // toward the horizon the way grows without end: the banks are only read over a limited stretch of it
+  dist = min(dist, 600000.0);
   // the last part of the way to the pixel: what lies in front of the far land counts too
   for(int i=0; i<16; ++i) {
     const float at  = dist*(0.5 + 0.5*(float(i)+0.5)/16.0);
@@ -73,8 +75,10 @@ float farMist(vec3 ray, float dist) {
     // from near on gradually: a short ramp would draw its own arc across the sea
     const float far = 1.0 - exp(-max(at-35000.0, 0.0)/90000.0);
     const vec2  q   = (p.xz - scene.lowFog.zw)/26000.0;
-    const float n   = 0.65*mistLumps(q) + 0.35*mistLumps(q*2.7 + 9.0);
-    const float top = 2500.0 + 8500.0*mistLumps(q*0.6 + 4.0);
+    // where the samples lie farther apart than the lumps are wide they would draw stripes: their mean instead
+    const float step = dist*0.5/16.0;
+    const float n    = mix(0.65*mistLumps(q) + 0.35*mistLumps(q*2.7 + 9.0), 0.5, smoothstep(7000.0, 20000.0, step));
+    const float top = mix(2500.0 + 8500.0*mistLumps(q*0.6 + 4.0), 6750.0, smoothstep(12000.0, 30000.0, step));
     sum += far*smoothstep(0.30, 0.78, n)*(1.0 - smoothstep(top*0.4, top, p.y-level));
     }
   return (1.0 - exp(-sum/16.0*4.0*amount))*0.92;
@@ -108,6 +112,9 @@ float landHaze() {
   const float sea   = openSeaHaze();
   const float land  = sea<0.999 ? clamp((haze-sea)/(1.0-sea), 0.0, 1.0) : 0.0;
   mistShare         = farMist(ray, dist);
+  // over the open sea the banks thin out toward the horizon, above which there are none: no ruled edge
+  if(depth>=OpenSeaFarDepth)
+    mistShare *= smoothstep(0.0, 0.03, -ray.y);
   return 1.0 - (1.0-land)*(1.0-mistShare);
   }
 #endif
