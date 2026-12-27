@@ -1647,8 +1647,10 @@ void PlayerControl::implMove(uint64_t dt) {
           controllerBowShot.fired();
         return;
         }
-      // [PATCHES] holdToShoot: with the classic controls the action key, held, shoots arrow after arrow
-      if(!g2Ctrl && ctrl[KeyCodec::ActionGeneric] && Gothic::settingsGetI("PATCHES","holdToShoot")!=0)
+      // [PATCHES] holdToShoot: with the classic controls the forward key, held while aiming, shoots arrow after arrow
+      const bool holdShoot = !g2Ctrl && movement.forwardBackward.value()>0.f &&
+                             Gothic::settingsGetI("PATCHES","holdToShoot")!=0;
+      if(holdShoot && ctrl[KeyCodec::ActionGeneric])
         actrl[ActForward] = true;
       if(!actrl[ActForward])
         return;
@@ -1693,7 +1695,9 @@ void PlayerControl::implMove(uint64_t dt) {
     actrl[ActMove]         = false;
     if(ws!=WeaponState::Mage && !(g2Ctrl && (ws==WeaponState::Bow || ws==WeaponState::CBow))) {
       actrl[ActForward] = false;
-      if(!ctrl[Action::Forward])
+      // a bow with holdToShoot keeps knowing that the forward key is still down, for the next arrow
+      const bool bow = ws==WeaponState::Bow || ws==WeaponState::CBow;
+      if(!ctrl[Action::Forward] && !(bow && Gothic::settingsGetI("PATCHES","holdToShoot")!=0))
         movement.reset();
       }
     switch(ws) {

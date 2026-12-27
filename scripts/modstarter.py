@@ -59,7 +59,7 @@ PATCHES = {
     "generatedMap": "Karten: Welt- und Stadtkarte aus der Welt selbst zeichnen, auf Pergament (aus: die Bilder des Spiels)",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
-    "holdToShoot": "Bogen und Armbrust: gedrückt gehalten wird weiter geschossen",
+    "holdToShoot": "Bogen und Armbrust: Pfeil-hoch gehalten schießt weiter",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
     "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",

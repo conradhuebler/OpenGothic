@@ -863,8 +863,8 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>Keep shooting</translation>
     </message>
     <message>
-        <source>Gedrückt gehalten schießen Bogen und Armbrust weiter.</source>
-        <translation>Held, bow and crossbow keep shooting.</translation>
+        <source>Pfeil-hoch gehalten schießen Bogen und Armbrust weiter.</source>
+        <translation>With the forward key held, bow and crossbow keep shooting.</translation>
     </message>
     <message>
         <location filename="../src/options.cpp" line="118"/>

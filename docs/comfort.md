@@ -738,3 +738,9 @@ Schadenszonen der Welt (`oCTouchDamage`) sind davon unabhängig. In dieser Engin
 (`TouchDamage::takeDamage`, ein Fehler im Bestand, hier nicht geändert).
 
 Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
+
+## Dauerschuss mit Bogen und Armbrust
+
+`[PATCHES] holdToShoot` (an, beide Starter, kein Eintrag im Spielmenü: die Seite „Kampf“ ist voll). Klassische
+Steuerung: mit der Maus (Aktionstaste) zielen, Pfeil-hoch bzw. W gehalten schießt Pfeil um Pfeil. Freies Zielen mit
+der Gothic-2-Maussteuerung: Parieren gehalten und Aktion gehalten schießt weiter. Noch von keinem Menschen erprobt.
