@@ -1,0 +1,507 @@
+#include "backdropmesh.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <system_error>
+#include <unordered_map>
+
+namespace {
+
+enum class Kind : uint8_t { Land, Water, Foliage, Hidden };
+
+// The level mesh also holds things that are no land: portals of rooms, occluders and leaves painted on flat faces
+Kind kindOf(const zenkit::Material& m) {
+  if(m.group==zenkit::MaterialGroup::WATER)
+    return Kind::Water;
+  auto upper = [](std::string s) {
+    for(auto& c:s)
+      c = char(std::toupper(uint8_t(c)));
+    return s;
+    };
+  const std::string name = upper(m.name), tex = upper(m.texture);
+  if(tex.empty() || name.rfind("P:",0)==0 || name.rfind("PI:",0)==0 || name.find("GHOSTOCCLUDER")!=std::string::npos)
+    return Kind::Hidden;
+  for(auto key:{"LEAF","LEAVES","BUSH","PLANT","BRANCH","FERN","TREETOP","TREE_","_TREE","SPIDERWEB"})
+    if(tex.find(key)!=std::string::npos && tex.find("BARK")==std::string::npos && tex.find("STUMP")==std::string::npos)
+      return Kind::Foliage;
+  return Kind::Land;
+  }
+
+// Calls fn(x,z,y) for every point of the field a triangle covers as seen from above
+template<class F>
+void forPoints(const float p[3][3], const F& fn) {
+  const float cell = BackdropMesh::Cell;
+  const float d    = (p[1][0]-p[0][0])*(p[2][2]-p[0][2]) - (p[2][0]-p[0][0])*(p[1][2]-p[0][2]);
+  if(std::fabs(d)<1.f)
+    return; // a wall: its height is that of the land above and below it
+  const int x0 = int(std::ceil (std::min({p[0][0],p[1][0],p[2][0]})/cell));
+  const int x1 = int(std::floor(std::max({p[0][0],p[1][0],p[2][0]})/cell));
+  const int z0 = int(std::ceil (std::min({p[0][2],p[1][2],p[2][2]})/cell));
+  const int z1 = int(std::floor(std::max({p[0][2],p[1][2],p[2][2]})/cell));
+  for(int z=z0; z<=z1; ++z)
+    for(int x=x0; x<=x1; ++x) {
+      const float px = float(x)*cell, pz = float(z)*cell;
+      const float u  = ((px-p[0][0])*(p[2][2]-p[0][2]) - (p[2][0]-p[0][0])*(pz-p[0][2]))/d;
+      const float v  = ((p[1][0]-p[0][0])*(pz-p[0][2]) - (px-p[0][0])*(p[1][2]-p[0][2]))/d;
+      if(u<-0.001f || v<-0.001f || u+v>1.001f)
+        continue;
+      fn(x, z, p[0][1] + u*(p[1][1]-p[0][1]) + v*(p[2][1]-p[0][1]));
+      }
+  }
+
+void triangle(const zenkit::Mesh& mesh, size_t i, const float offset[3], float p[3][3]) {
+  for(int k=0; k<3; ++k) {
+    const auto& v = mesh.vertices[mesh.polygons.vertex_indices[i*3+size_t(k)]];
+    p[k][0] = v.x+offset[0];
+    p[k][1] = v.y+offset[1];
+    p[k][2] = v.z+offset[2];
+    }
+  }
+
+// The height of the largest flat water of a level
+float seaLevelOf(const zenkit::Mesh& mesh) {
+  std::unordered_map<int,double> area;
+  const float zero[3] = {};
+  for(size_t i=0; i<mesh.polygons.material_indices.size(); ++i) {
+    if(mesh.materials[mesh.polygons.material_indices[i]].group!=zenkit::MaterialGroup::WATER)
+      continue;
+    float p[3][3];
+    triangle(mesh,i,zero,p);
+    if(std::max({p[0][1],p[1][1],p[2][1]}) - std::min({p[0][1],p[1][1],p[2][1]})>5.f)
+      continue;
+    const float a = std::fabs((p[1][0]-p[0][0])*(p[2][2]-p[0][2]) - (p[2][0]-p[0][0])*(p[1][2]-p[0][2]));
+    area[int(std::lround(p[0][1]/10.f))] += a;
+    }
+  float  ret  = -1e9f;
+  double best = 0;
+  for(auto& i:area)
+    if(i.second>best) {
+      best = i.second;
+      ret  = float(i.first)*10.f;
+      }
+  return ret;
+  }
+
+}
+
+bool BackdropMesh::Footprint::own(int x, int z) const {
+  x -= x0;
+  z -= z0;
+  if(x<0 || z<0 || x>=w || z>=h)
+    return false;
+  return mask[size_t(x+z*w)]!=0;
+  }
+
+bool BackdropMesh::Footprint::covers(float x, float z) const {
+  return own(int(std::lround(x/Cell)), int(std::lround(z/Cell)));
+  }
+
+uint64_t BackdropMesh::Footprint::hash() const {
+  uint64_t ret = 1469598103934665603ull;
+  auto     add = [&ret](uint64_t v) { ret = (ret^v)*1099511628211ull; };
+  add(uint64_t(x0)); add(uint64_t(z0)); add(uint64_t(w)); add(uint64_t(h));
+  add(uint64_t(int64_t(seaLevel)));
+  for(auto i:mask)
+    add(i);
+  return ret;
+  }
+
+BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
+  Footprint ret;
+  ret.seaLevel = seaLevelOf(mesh);
+
+  const float  zero[3] = {};
+  const size_t tris    = mesh.polygons.material_indices.size();
+  if(tris==0)
+    return ret;
+
+  float lo[2] = {1e9f,1e9f}, hi[2] = {-1e9f,-1e9f};
+  for(auto id:mesh.polygons.vertex_indices) {
+    const auto& v = mesh.vertices[id];
+    lo[0] = std::min(lo[0],v.x); hi[0] = std::max(hi[0],v.x);
+    lo[1] = std::min(lo[1],v.z); hi[1] = std::max(hi[1],v.z);
+    }
+  constexpr int Edge = 8;
+  ret.x0 = int(std::floor(lo[0]/Cell)) - Edge;
+  ret.z0 = int(std::floor(lo[1]/Cell)) - Edge;
+  ret.w  = int(std::ceil (hi[0]/Cell)) + Edge - ret.x0 + 1;
+  ret.h  = int(std::ceil (hi[1]/Cell)) + Edge - ret.z0 + 1;
+
+  const int w = ret.w, h = ret.h;
+  std::vector<uint8_t> land(size_t(w)*size_t(h),0);
+  for(size_t i=0; i<tris; ++i) {
+    const auto kind = kindOf(mesh.materials[mesh.polygons.material_indices[i]]);
+    if(kind!=Kind::Land || mesh.polygons.flags[i].is_portal)
+      continue;
+    float p[3][3];
+    triangle(mesh,i,zero,p);
+    if(std::max({p[0][1],p[1][1],p[2][1]})<ret.seaLevel+30.f)
+      continue;
+    forPoints(p,[&](int x, int z, float y) {
+      if(y>ret.seaLevel+30.f)
+        land[size_t((x-ret.x0) + (z-ret.z0)*w)] = 1;
+      });
+    }
+
+  // Close narrow gaps, then everything that no way from the border leads to lies inside the level
+  auto grow = [w,h](std::vector<uint8_t>& m, uint8_t value) {
+    auto src = m;
+    for(int z=1; z+1<h; ++z)
+      for(int x=1; x+1<w; ++x) {
+        const size_t at = size_t(x+z*w);
+        if(src[at]!=value && (src[at-1]==value || src[at+1]==value || src[at-size_t(w)]==value || src[at+size_t(w)]==value))
+          m[at] = value;
+        }
+    };
+  grow(land,1); grow(land,1);
+  grow(land,0); grow(land,0);
+
+  std::vector<uint8_t> outside(land.size(),0);
+  std::vector<size_t>  stack = {0};
+  outside[0] = 1;
+  while(!stack.empty()) {
+    const size_t at = stack.back();
+    stack.pop_back();
+    const int x = int(at%size_t(w)), z = int(at/size_t(w));
+    const int nb[4][2] = {{x-1,z},{x+1,z},{x,z-1},{x,z+1}};
+    for(auto& n:nb) {
+      if(n[0]<0 || n[1]<0 || n[0]>=w || n[1]>=h)
+        continue;
+      const size_t j = size_t(n[0]+n[1]*w);
+      if(land[j] || outside[j])
+        continue;
+      outside[j] = 1;
+      stack.push_back(j);
+      }
+    }
+
+  ret.mask.resize(land.size());
+  for(size_t i=0; i<land.size(); ++i)
+    ret.mask[i] = outside[i] ? 0 : 1;
+  return ret;
+  }
+
+void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset[3], const Footprint& own,
+                         const ColorOf& colorOf) {
+  struct Point {
+    float    y     = -1e9f;
+    uint32_t color = 0;
+    uint32_t leaf  = 0;
+    float    leafY = -1e9f;
+    };
+
+  const size_t tris = mesh.polygons.material_indices.size();
+  if(tris==0)
+    return;
+
+  std::vector<uint32_t> colors(mesh.materials.size());
+  std::vector<Kind>     kinds (mesh.materials.size());
+  for(size_t i=0; i<mesh.materials.size(); ++i) {
+    kinds [i] = kindOf(mesh.materials[i]);
+    colors[i] = (kinds[i]==Kind::Land || kinds[i]==Kind::Foliage) ? colorOf(mesh.materials[i]) : 0;
+    }
+
+  float lo[2] = {1e9f,1e9f}, hi[2] = {-1e9f,-1e9f};
+  for(auto id:mesh.polygons.vertex_indices) {
+    const auto& v = mesh.vertices[id];
+    lo[0] = std::min(lo[0],v.x+offset[0]); hi[0] = std::max(hi[0],v.x+offset[0]);
+    lo[1] = std::min(lo[1],v.z+offset[2]); hi[1] = std::max(hi[1],v.z+offset[2]);
+    }
+  const int x0 = int(std::floor(lo[0]/Cell))-1, z0 = int(std::floor(lo[1]/Cell))-1;
+  const int w  = int(std::ceil (hi[0]/Cell))+2-x0, h = int(std::ceil(hi[1]/Cell))+2-z0;
+
+  std::vector<Point> field(size_t(w)*size_t(h));
+  for(size_t i=0; i<tris; ++i) {
+    const auto mat = mesh.polygons.material_indices[i];
+    if(colors[mat]==0 || mesh.polygons.flags[i].is_portal)
+      continue;
+    float p[3][3];
+    triangle(mesh,i,offset,p);
+    forPoints(p,[&](int x, int z, float y) {
+      auto& pt = field[size_t((x-x0) + (z-z0)*w)];
+      if(kinds[mat]==Kind::Foliage) {
+        if(y>pt.leafY) {
+          pt.leafY = y;
+          pt.leaf  = colors[mat];
+          }
+        }
+      else if(y>pt.y) {
+        pt.y     = y;
+        pt.color = colors[mat];
+        }
+      });
+    }
+
+  // nothing where the current level has land of its own
+  const float sea = own.seaLevel>-1e8f ? own.seaLevel : -1e9f;
+  for(int z=0; z<h; ++z)
+    for(int x=0; x<w; ++x) {
+      auto& pt = field[size_t(x+z*w)];
+      if(own.own(x+x0,z+z0))
+        pt.y = -1e9f;
+      }
+
+  // single points that fell between two triangles
+  auto src = field;
+  for(int z=1; z+1<h; ++z)
+    for(int x=1; x+1<w; ++x) {
+      const size_t at = size_t(x+z*w);
+      if(src[at].y>-1e8f || own.own(x+x0,z+z0))
+        continue;
+      float sum = 0;
+      int   num = 0;
+      for(size_t n:{at-1, at+1, at-size_t(w), at+size_t(w)})
+        if(src[n].y>-1e8f) {
+          sum += src[n].y;
+          ++num;
+          field[at].color = src[n].color;
+          }
+      if(num>=3)
+        field[at].y = sum/float(num);
+      }
+
+  // Ground below the sea is sea floor only under the neighbour's own sea. Elsewhere it is a basin among the mountains,
+  // as parts of Jharkendar: it stays land, or the sea would show through
+  if(sea>-1e8f) {
+    std::vector<uint8_t> wet(field.size(),0);
+    for(size_t i=0; i<tris; ++i) {
+      if(kinds[mesh.polygons.material_indices[i]]!=Kind::Water)
+        continue;
+      float p[3][3];
+      triangle(mesh,i,offset,p);
+      forPoints(p,[&](int x, int z, float y) {
+        if(std::fabs(y-sea)<200.f)
+          wet[size_t((x-x0) + (z-z0)*w)] = 1;
+        });
+      }
+    for(size_t i=0; i<field.size(); ++i)
+      if(!wet[i] && field[i].y>sea-6000.f && field[i].y<sea+20.f)
+        field[i].y = sea+20.f;
+    }
+
+  // Where the field ends, at own land or at the end of the neighbour's mesh, the mountains have no other side. Their
+  // flanks are made up: no steeper than Slope above the sea. Holes inside the field stay as they are
+  if(sea>-1e8f) {
+    std::vector<float>  limit(field.size(),1e9f);
+    std::vector<size_t> stack = {0};
+    limit[0] = sea;
+    while(!stack.empty()) {
+      const size_t at = stack.back();
+      stack.pop_back();
+      const int x = int(at%size_t(w)), z = int(at/size_t(w));
+      const int nb[4][2] = {{x-1,z},{x+1,z},{x,z-1},{x,z+1}};
+      for(auto& n:nb) {
+        if(n[0]<0 || n[1]<0 || n[0]>=w || n[1]>=h)
+          continue;
+        const size_t j = size_t(n[0]+n[1]*w);
+        if(field[j].y>-1e8f || limit[j]<=sea)
+          continue;
+        limit[j] = sea;
+        stack.push_back(j);
+        }
+      }
+    const float side = Slope*Cell, corner = side*1.41421f;
+    auto from = [&](int x, int z, int dx, int dz, float step) {
+      if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
+        return;
+      float& l = limit[size_t(x+z*w)];
+      l = std::min(l, limit[size_t(x+dx+(z+dz)*w)]+step);
+      };
+    for(int z=0; z<h; ++z)
+      for(int x=0; x<w; ++x) {
+        from(x,z,-1,0,side); from(x,z,0,-1,side); from(x,z,-1,-1,corner); from(x,z,1,-1,corner);
+        }
+    for(int z=h-1; z>=0; --z)
+      for(int x=w-1; x>=0; --x) {
+        from(x,z,1,0,side); from(x,z,0,1,side); from(x,z,1,1,corner); from(x,z,-1,1,corner);
+        }
+    std::vector<size_t> cut;
+    for(size_t i=0; i<field.size(); ++i)
+      if(field[i].y>limit[i]) {
+        field[i].y = limit[i];
+        cut.push_back(i);
+        }
+    // the steps of the field show on a made up flank: rounded off
+    for(int pass=0; pass<3; ++pass) {
+      const auto prev = field;
+      for(auto at:cut) {
+        const int x = int(at%size_t(w)), z = int(at/size_t(w));
+        float sum = 0;
+        int   num = 0;
+        for(int dz=-1; dz<=1; ++dz)
+          for(int dx=-1; dx<=1; ++dx) {
+            if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
+              continue;
+            const float y = prev[size_t(x+dx+(z+dz)*w)].y;
+            if(y>-1e8f) {
+              sum += y;
+              ++num;
+              }
+            }
+        field[at].y = sum/float(num);
+        }
+      }
+    }
+
+  // one colour per point is patchy where textures change: each leans toward its neighbours
+  {
+    const auto prev = field;
+    for(int z=1; z+1<h; ++z)
+      for(int x=1; x+1<w; ++x) {
+        const size_t at = size_t(x+z*w);
+        if(prev[at].y<=-1e8f)
+          continue;
+        uint32_t mixed = 0;
+        for(int c=0; c<24; c+=8) {
+          float sum = 2.f*float((prev[at].color>>c)&0xFF), num = 2.f;
+          for(size_t n:{at-1, at+1, at-size_t(w), at+size_t(w)})
+            if(prev[n].y>-1e8f) {
+              sum += float((prev[n].color>>c)&0xFF);
+              num += 1.f;
+              }
+          mixed |= uint32_t(sum/num)<<c;
+          }
+        field[at].color = mixed;
+        }
+  }
+
+  auto height = [&](int x, int z, float fallback) {
+    if(x<0 || z<0 || x>=w || z>=h)
+      return fallback;
+    const float y = field[size_t(x+z*w)].y;
+    return y>-1e8f ? y : fallback;
+    };
+
+  auto packNormal = [](float x, float y, float z) {
+    const float l = std::sqrt(x*x+y*y+z*z);
+    auto b = [l](float v) { return uint32_t(uint8_t(int8_t(std::lround(127.f*v/l)))); };
+    return b(x) | (b(y)<<8) | (b(z)<<16);
+    };
+
+  std::vector<uint32_t> id(field.size(),uint32_t(-1));
+  auto vertex = [&](int x, int z) {
+    auto& ret = id[size_t(x+z*w)];
+    if(ret!=uint32_t(-1))
+      return ret;
+    const auto& pt = field[size_t(x+z*w)];
+    Vertex v;
+    v.pos[0] = float(x+x0)*Cell;
+    v.pos[1] = pt.y;
+    v.pos[2] = float(z+z0)*Cell;
+    v.normal = packNormal(height(x-1,z,pt.y)-height(x+1,z,pt.y), 2.f*Cell, height(x,z-1,pt.y)-height(x,z+1,pt.y));
+    v.color  = pt.color | 0xFF000000u;
+    // a wood shows as darker, greener ground
+    if(pt.leaf!=0 && pt.leafY>pt.y) {
+      uint32_t mixed = 0xFF000000u;
+      for(int c=0; c<24; c+=8) {
+        const float ground = float((pt.color>>c)&0xFF), leaf = float((pt.leaf>>c)&0xFF);
+        mixed |= uint32_t(ground*0.35f + leaf*0.65f*0.8f)<<c;
+        }
+      v.color = mixed;
+      }
+    ret = uint32_t(out.vertices.size());
+    out.vertices.push_back(v);
+    return ret;
+    };
+
+  const size_t firstIndex = out.indices.size();
+  auto face = [&](uint32_t a, uint32_t b, uint32_t c) {
+    out.indices.push_back(a);
+    out.indices.push_back(b);
+    out.indices.push_back(c);
+    };
+  for(int z=0; z+1<h; ++z)
+    for(int x=0; x+1<w; ++x) {
+      const int  cx[4] = {x,x+1,x+1,x}, cz[4] = {z,z,z+1,z+1};
+      int        have[4] = {}, n = 0;
+      float      top = -1e9f;
+      for(int k=0; k<4; ++k)
+        if(field[size_t(cx[k]+cz[k]*w)].y>-1e8f) {
+          have[n++] = k;
+          top = std::max(top,field[size_t(cx[k]+cz[k]*w)].y);
+          }
+      if(n<3 || top<=sea)
+        continue;
+      uint32_t v[4] = {};
+      for(int k=0; k<n; ++k)
+        v[k] = vertex(cx[have[k]],cz[have[k]]);
+      face(v[0],v[1],v[2]);
+      if(n==4)
+        face(v[0],v[2],v[3]);
+      }
+
+  // skirts down to the sea where the field ends, so it does not hang in the air
+  if(sea<=-1e8f)
+    return;
+  std::unordered_map<uint64_t,int> edges;
+  auto key = [](uint32_t a, uint32_t b) { return (uint64_t(std::min(a,b))<<32) | std::max(a,b); };
+  const size_t lastIndex = out.indices.size();
+  for(size_t i=firstIndex; i<lastIndex; i+=3)
+    for(int k=0; k<3; ++k)
+      edges[key(out.indices[i+size_t(k)], out.indices[i+size_t((k+1)%3)])]++;
+  std::unordered_map<uint32_t,uint32_t> foot;
+  auto down = [&](uint32_t a) {
+    auto it = foot.find(a);
+    if(it!=foot.end())
+      return it->second;
+    Vertex v = out.vertices[a];
+    v.pos[1] = sea-100.f;
+    const uint32_t ret = uint32_t(out.vertices.size());
+    out.vertices.push_back(v);
+    foot.emplace(a,ret);
+    return ret;
+    };
+  for(size_t i=firstIndex; i<lastIndex; i+=3)
+    for(int k=0; k<3; ++k) {
+      const uint32_t a = out.indices[i+size_t(k)], b = out.indices[i+size_t((k+1)%3)];
+      if(edges[key(a,b)]!=1 || std::max(out.vertices[a].pos[1], out.vertices[b].pos[1])<sea+50.f)
+        continue;
+      const uint32_t da = down(a), db = down(b);
+      face(a,b,db);
+      face(a,db,da);
+      }
+  }
+
+static constexpr uint32_t CacheMagic = 0x31444B42; // "BKD1"
+
+bool BackdropMesh::load(Data& out, const std::filesystem::path& path) {
+  std::error_code ec;
+  const auto size = std::filesystem::file_size(path,ec);
+  if(ec || size<12)
+    return false;
+  FILE* f = std::fopen(path.string().c_str(),"rb");
+  if(f==nullptr)
+    return false;
+  uint32_t head[3] = {};
+  bool ok = std::fread(head,4,3,f)==3 && head[0]==CacheMagic &&
+            size==12 + uint64_t(head[1])*sizeof(Vertex) + uint64_t(head[2])*4;
+  if(ok) {
+    out.vertices.resize(head[1]);
+    out.indices .resize(head[2]);
+    ok = std::fread(out.vertices.data(),sizeof(Vertex),head[1],f)==head[1] &&
+         std::fread(out.indices .data(),4,             head[2],f)==head[2];
+    for(auto i:out.indices)
+      ok = ok && i<head[1];
+    }
+  std::fclose(f);
+  return ok;
+  }
+
+void BackdropMesh::save(const Data& data, const std::filesystem::path& path) {
+  std::error_code ec;
+  std::filesystem::create_directories(path.parent_path(),ec);
+  auto tmp = path;
+  tmp += ".tmp";
+  FILE* f = std::fopen(tmp.string().c_str(),"wb");
+  if(f==nullptr)
+    return;
+  const uint32_t head[3] = {CacheMagic, uint32_t(data.vertices.size()), uint32_t(data.indices.size())};
+  const bool ok = std::fwrite(head,4,3,f)==3 &&
+                  std::fwrite(data.vertices.data(),sizeof(Vertex),data.vertices.size(),f)==data.vertices.size() &&
+                  std::fwrite(data.indices .data(),4,             data.indices .size(),f)==data.indices .size();
+  if(std::fclose(f)==0 && ok)
+    std::filesystem::rename(tmp,path,ec); else
+    std::filesystem::remove(tmp,ec);
+  }

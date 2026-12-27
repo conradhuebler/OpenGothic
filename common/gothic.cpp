@@ -481,6 +481,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waveSwim",           0);
   // A sea that ends with the level goes on to the horizon
   defaults->set("PATCHES", "openSea",           1);
+  // The neighbouring lands of a level as distant scenery, see docs/distant-lands.md
+  defaults->set("PATCHES", "distantLands",      1);
   // Gaps in distant mountains, where the rock of the level is one thin face: draw its back side as well, and hang
   // slopes from its open edges far from any way. Takes effect when a level is loaded
   defaults->set("PATCHES", "rimBackFaces",      0);
