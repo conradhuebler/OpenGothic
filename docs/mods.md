@@ -187,3 +187,6 @@ and savegames name objects by number: a save made in the first session no longer
 (`inconsistent *.sav vs world`, seen with Odyssee). The numbers of the source are now kept next to the copy
 (`<copy>.ids`); saves written with the numbers of an older copy are recognised on load.
 Tested by machine (six Odyssee saves, autosave and reload), not yet by a person.
+
+Graphics from another mod, seen by the user in play (27.12.2026): Velaya with textures and models of L'Hiver loads and
+looks changed. Not looked at in detail (collision of replaced meshes, other targets).
