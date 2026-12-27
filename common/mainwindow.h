@@ -88,6 +88,8 @@ class MainWindow : public Tempest::Window {
 
     Tempest::Size playerBarSize() const;
     uint64_t lastGapFlush = 0;
+    // what loading leaves behind is freed in the first seconds of play (distant lands, prepared level): 0 for no visit due
+    uint64_t memoryTrimAt = 0;
     void paintXpBar(Tempest::Painter& p, const Npc& pl);
     void paintPatches(Tempest::Painter& p, World& world, Npc& pl, const Focus& focus);
     void paintBarValues(Tempest::Painter& p, const Npc& pl, bool health, bool mana, bool centered);

@@ -8,6 +8,17 @@
 #if defined(__linux__)
 #include <unistd.h>
 #endif
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
+// Loading frees hundreds of megabytes that glibc keeps for itself: hand them back to the system. Takes a few
+// milliseconds, so only where a pause is no matter (end of loading or saving)
+inline void releaseFreeMemory() noexcept {
+#if defined(__GLIBC__)
+  malloc_trim(0);
+#endif
+  }
 
 // Process resident memory excludes GPU allocations on most phones.
 inline std::string memoryInfo() {

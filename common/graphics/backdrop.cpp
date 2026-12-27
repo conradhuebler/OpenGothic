@@ -87,6 +87,11 @@ float Backdrop::hidden(const Vec3& camera) const {
 bool Backdrop::ready(int wanted) {
   if(wanted!=detail && !work.valid()) {
     detail = wanted;
+    auto source = level!=nullptr ? level : levelLater.lock();
+    if(source==nullptr) {
+      Log::i("distant lands: the level is no longer in memory, the new detail applies after loading");
+      return !ibo.isEmpty();
+      }
     if(!ibo.isEmpty()) {
       Resources::device().waitIdle();
       vbo      = VertexBuffer<Vertex>();
@@ -96,9 +101,13 @@ bool Backdrop::ready(int wanted) {
       }
     pending.reset();
     loaded.clear();
-    work = std::async(std::launch::async, &Backdrop::build, world, list, island, level, detail);
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail);
     }
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
+    if(level!=nullptr) {
+      levelLater = level;
+      level.reset();
+      }
     try {
       pending = std::make_unique<Result>(work.get());
       }

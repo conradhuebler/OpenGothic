@@ -17,6 +17,7 @@
 
 #include "shader.h"
 #include "utils/string_frm.h"
+#include "utils/hardwareclass.h"
 
 using namespace Tempest;
 
@@ -136,7 +137,8 @@ static ShadowMethod preferredShadowMethods() {
   auto& gpu = Resources::device().properties();
 
   ShadowMethod ret = ShadowMethod::ShadowMap;
-  if(gpu.type == DeviceType::Discrete && gpu.meshlets.meshShader && gpu.raytracing.rayQuery)
+  // on a card without ray tracing hardware the shadow maps are the cheaper way; -rtsm 1 still asks for the traced ones
+  if(gpu.type == DeviceType::Discrete && gpu.meshlets.meshShader && gpu.raytracing.rayQuery && HardwareClass::get().fastRayQuery)
     ret = ret | ShadowMethod::SoftwareRayTracing;
   return ret;
   }
@@ -202,7 +204,11 @@ const Shaders::Options& Shaders::options() {
 void Shaders::setupOptions() {
   auto& gpu = Resources::device().properties();
   opts.doBindless       = hasBindless();
-  opts.doRtScene        = gpu.raytracing.rayQuery && CommandLine::inst().isRayQuery();
+  // Without hardware made for ray tracing (integrated graphics, GeForce GTX with a driver that offers ray queries all
+  // the same) the rays are off unless -rt 1 asks for them
+  const bool rtWanted   = CommandLine::inst().isRayQuery() &&
+                          (HardwareClass::get().fastRayQuery || CommandLine::inst().hasRayQueryArg());
+  opts.doRtScene        = gpu.raytracing.rayQuery && rtWanted;
   opts.doRayQuery       = opts.doRtScene && opts.doBindless;
   opts.doMeshShading    = gpu.meshlets.meshShader && CommandLine::inst().isMeshShading();
   opts.doTesselation    = hasTesselation();

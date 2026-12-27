@@ -116,6 +116,9 @@ class Resources final {
     static const GthFont&            font(std::string_view fname, FontType type, const float scale);
 
     static const Tempest::Texture2d& fallbackTexture();
+    // [ENGINE] textureMaxSize: textures loaded from now on keep no level with a side longer than this, 0 for no limit
+    static void                      setTextureMaxSize(uint32_t size);
+    static uint32_t                  getTextureMaxSize();
     static const Tempest::Texture2d& fallbackBlack();
     static auto                      fallbackImage() -> const Tempest::StorageImage&;
     static Tempest::Texture2d        loadTextureUncached(std::string_view name, bool forceMips = false);
@@ -262,6 +265,7 @@ class Resources final {
     VdfsIndex                         assetIndex;
     std::mutex                       syncWorld;
     std::shared_ptr<const WorldData>  worldCache;
+    uint32_t                          textureMaxSize = 0;
 
     std::vector<uint8_t>              ddsBuf;
     Tempest::IndexBuffer<uint16_t>    cube;

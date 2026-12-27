@@ -43,6 +43,7 @@ class CommandLine {
     bool                isValidationMode()  const { return isDebug;      }
     bool                isWindowMode()      const { return isWindow;     }
     bool                isRayQuery()        const { return isRQuery;     }
+    bool                hasRayQueryArg()    const { return rtArg;        }
     GiMethod            isRtGi()            const { return isGi;         }
     bool                hasGiArg()          const { return giArg;        }
     bool                isMeshShading()     const { return isMeshSh;     }
@@ -95,6 +96,7 @@ class CommandLine {
     bool                isRQuery      = true;
     bool                isMeshSh      = true;
 #endif
+    bool                rtArg         = false;
     bool                isBindlessSh  = true;
     bool                bindlessArg   = false;
     GiMethod            isGi          = GiMethod::None;

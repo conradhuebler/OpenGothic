@@ -78,6 +78,11 @@ static Option under(const char* master, Option opt) {
   return opt;
   }
 
+void ModOptions::presetValues(int level, const std::function<void(const char*, const char*, int)>& fn) {
+  for(auto& i:presets)
+    fn(i.section,i.key,i.value[level]);
+  }
+
 const Option& ModOptions::quality() {
   static const Option ret = {"quality", "", Kind::Preset, "Quality",
                              "Sets what costs speed all at once; each can still be changed afterwards."};

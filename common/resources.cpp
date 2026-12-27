@@ -34,6 +34,7 @@
 #include "graphics/shaders.h"
 #include "dmusic/directmusic.h"
 #include "utils/atomicsave.h"
+#include "utils/ddsmips.h"
 #include "utils/fileext.h"
 #include "utils/gthfont.h"
 #include "utils/saveloadprofile.h"
@@ -526,6 +527,16 @@ const GthFont& Resources::font(std::string_view fname, FontType type, const floa
   return inst->implLoadFont(fname, type, scale);
   }
 
+void Resources::setTextureMaxSize(uint32_t size) {
+  inst->textureMaxSize = size;
+  if(size>0)
+    Log::i("Textures: sides longer than ",size," pixels load without their finest levels");
+  }
+
+uint32_t Resources::getTextureMaxSize() {
+  return inst->textureMaxSize;
+  }
+
 const Texture2d& Resources::fallbackTexture() {
   return inst->fallback;
   }
@@ -830,6 +841,9 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, zenkit::Read
     raw.resize(data.tell());
     data.seek(0, zenkit::Whence::BEG);
     data.read(raw.data(), raw.size());
+
+    if(textureMaxSize>0 && !isFont(name))
+      DdsMips::dropLargest(raw,textureMaxSize);
 
     Tempest::MemReader rd((uint8_t*)raw.data(), raw.size());
     Tempest::Pixmap    pm(rd);
