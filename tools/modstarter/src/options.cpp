@@ -57,6 +57,7 @@ const QVector<Default>& Options::patches() {
     {"cloudsFromSky",  true },
     {"normalMaps",     true },
     {"openSea",        true },
+    {"distantLands",   true },
         {"windAllTrees",   false},
     {"grassBend",      true },
     {"wetness",        true },
@@ -324,8 +325,9 @@ const QVector<Page>& Options::pages() {
         {"waterFoam",    Kind::Switch, T("Schaum"), T("Schaum am Ufer und auf hohen Wellen.")},
         {"waterRipples", Kind::Switch, T("Kräuselwellen"), T("Kleine Wellen auf dem Wasser.")},
         {"openSea",      Kind::Switch, T("Offenes Meer"), T("Hinter dem Rand einer Inselwelt geht das Meer bis zum Horizont weiter.")},
+        {"distantLands", Kind::Switch, T("Ferne Lande"), T("Khorinis, Minental und Jharkendar sind voneinander aus in der Ferne zu sehen.")},
         {"farView",      Kind::Range,  T("Fernsicht"), T("Wie weit Land hinter der Sichtweite und die Nachbarlande in Umrissen zu sehen sind: 0 aus, 1 bis 4 für 1, 2, 4, 8 km, 5 alles."), nullptr, {0,1,2,3,4,5}, T("")},
-        {"distantLandsDetail", Kind::Range, T("Ferne Lande: Details"), T("0 gröber und kahl, 1 feiner und mit Bäumen."), "farView", {0,1}, T("")},
+        {"distantLandsDetail", Kind::Range, T("Ferne Lande: Details"), T("0 gröber und kahl, 1 feiner und mit Bäumen."), "distantLands", {0,1}, T("")},
         {"distantLandsHaze", Kind::Range, T("Ferne Lande: Dunst"), T("Mehr lässt nur die Umrisse."), "farView", steps(0,200,10), T(" %")},
         }},
       {T("Himmel"), {

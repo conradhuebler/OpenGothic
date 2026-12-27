@@ -171,7 +171,9 @@ bool BackdropMesh::Footprint::covers(float x, float z) const {
 
 // Where the worlds of the game lie, seen from Khorinis, see docs/distant-lands.md. The Valley of Mines: the two level
 // changes of the ore trail on one spot, the two seas on one height, turned 15 degrees to the left as seen from the pass.
-// Jharkendar: Odyssee built its worlds with the mesh of ADDONWORLD at this place, the game does not say where it is.
+// Jharkendar: the game does not say where it is. Odyssee's worlds have it in their own coordinates (MODADDONWORLD, at
+// zero). For the game it is put so that its land meets that of Khorinis: 300 m west of where MODNEWWORLD holds its mesh,
+// at which a strait of 200 m lay between two lands meant as one island; 1 % of its land falls on Khorinis, and is cut.
 namespace {
 
 struct Known final {
@@ -188,7 +190,7 @@ constexpr BackdropMesh::Bay Harbour = {-14000, -56000, 22000};
 constexpr Known known[] = {
   {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
   {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
-  {"ADDONWORLD",    0, {{187500, 1500,  25000},  0}, {{  4703, -2188}, {  4703, -2188}}},
+  {"ADDONWORLD",    0, {{157500, 1500,  25000},  0}, {{  4703, -2188}, {  4703, -2188}}},
   {"MODNEWWORLD",   1, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
   {"MODOLDWORLD",   1, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
   {"MODADDONWORLD", 1, {{     0,    0,      0},  0}, {{101686, 46667}, {132197, 26963}}},

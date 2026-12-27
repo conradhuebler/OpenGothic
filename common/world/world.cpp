@@ -174,8 +174,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
       wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
                                         data->coast->reachesEdge()));
     // built beside the rest of the loading, so it is there with the world; switched on later, it comes while playing
-    const bool lands = Gothic::settingsGetI("PATCHES","farView")>0;
-    if(auto* land = wview->backdrop(); land!=nullptr && (lands || Gothic::settingsGetI("PATCHES","openSea")!=0))
+    const bool lands = Gothic::settingsGetI("PATCHES","distantLands")!=0 && Gothic::settingsGetI("PATCHES","farView")>0;
+    if(auto* land = wview->backdrop(); land!=nullptr && (Gothic::settingsGetI("PATCHES","farView")>0 || Gothic::settingsGetI("PATCHES","openSea")!=0))
       land->start(lands ? std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1) : -1);
     loadProgress(60);
     meshesFut.get();

@@ -36,7 +36,7 @@ Angaben von Khorinis aus gesehen, in cm; die Sicht von den anderen Welten aus re
 | Welt | Verschiebung x, y, z | Winkel | Woher |
 |---|---|---|---|
 | Minental (`OLDWORLD`, `MODOLDWORLD`) | 34882, 3330, -88499 | 15 | gewählt, siehe unten |
-| Jharkendar (`ADDONWORLD`) | 187500, 1500, 25000 | 0 | aus Odyssee übernommen |
+| Jharkendar (`ADDONWORLD`) | 157500, 1500, 25000 | 0 | an Khorinis herangerückt, siehe unten |
 | Jharkendar bei Odyssee (`MODADDONWORLD`) | 0, 0, 0 | 0 | die Welt liegt schon in Khorinis-Koordinaten |
 
 - **Die Koordinaten der Spielwelten passen nicht zusammen.** Alle drei liegen um den Nullpunkt und überdecken sich.
@@ -47,9 +47,12 @@ Angaben von Khorinis aus gesehen, in cm; die Sicht von den anderen Welten aus re
   nach links). Die Ränder beider Karten verzahnen sich bei keinem Winkel. Ab etwa 15 Grad erscheint hinter dem Pass
   offenes Wasser. 15 Grad folgt dem Eindruck eines Spielers, dass es weiter nach links gehört, so weit das ohne Löcher
   geht.
-- **Jharkendar:** `MODNEWWORLD` von Odyssee enthält rund 20 000 Dreiecke, die mit `ADDONWORLD` bei dieser Verschiebung
-  auf den Zentimeter übereinstimmen, `MODADDONWORLD` rund 195 000. Die Stelle haben die Autoren von Odyssee gewählt;
-  das Spiel selbst gibt keine an (nach Jharkendar führt ein magisches Portal). Für das Grundspiel gilt dieselbe.
+- **Jharkendar, Grundspiel:** Das Spiel gibt keine Stelle an (dorthin führt ein magisches Portal). Odyssees
+  `MODNEWWORLD` enthält `ADDONWORLD`-Netz bei 187500, 1500, 25000; dort lagen 207 m Wasser zwischen den Ländern. Gewählt
+  ist 157500: Die Länder stoßen aneinander (kleinster Abstand 5 m), 0,9 % von Jharkendars Land fallen auf Khorinis und
+  werden dort weggelassen (gemessen an den Landrastern, 5 m).
+- **Jharkendar bei Odyssee:** `MODADDONWORLD` liegt schon in Khorinis-Koordinaten (0, 0, 0), wie die Autoren es gebaut
+  haben. Beide Spiele haben eigene Einträge; `[BACKDROP]` überschreibt sie.
 
 ### Anderen Winkel probieren
 
@@ -59,7 +62,7 @@ steht Jharkendar mit darin (bei Odyssee `MODNEWWORLD=MODOLDWORLD.ZEN ... MODADDO
 ```ini
 [BACKDROP]
 ; 0 Grad
-NEWWORLD=OLDWORLD.ZEN 23766 3330 -88138 0 ADDONWORLD.ZEN 187500 1500 25000
+NEWWORLD=OLDWORLD.ZEN 23766 3330 -88138 0 ADDONWORLD.ZEN 157500 1500 25000
 ; 8 Grad:  OLDWORLD.ZEN 29684 3330 -88693 8
 ; 25 Grad: OLDWORLD.ZEN 42180 3330 -87128 25
 ; 30 Grad: OLDWORLD.ZEN 45712 3330 -85971 30
@@ -93,11 +96,11 @@ unglaubwürdig nah. Die ferneren Berge sind vom Hafen aus zu sehen (außerhalb d
 
 ## Fernsicht
 
-Ein Regler für alles Ersatzland, eigenes wie Nachbarn: `[PATCHES] farView` (Seite Wasser, beide Starter): 0 aus, 1 bis 4
-für 1, 2, 4, 8 km, 5 alles (Vorgabe). Er ist unabhängig von der Sichtweite (`drawDistance`), die nur bestimmt, wie weit
-die Welt voll gezeichnet wird. Zum Ende der Fernsicht hin geht das Ersatzland im Dunst auf. Jenseits der Sichtweite
-(ab etwa der Hälfte davon) bleibt auch gezeichnetes Land nur in Umrissen. `farView` ersetzt den Schalter
-`farView`.
+Wie weit Ersatzland, eigenes wie Nachbarn, jenseits der Sichtweite (`drawDistance`, volle Darstellung) zu sehen ist:
+`[PATCHES] farView` (Seite Wasser, beide Starter): 0 aus, 1 bis 4 für 1, 2, 4, 8 km, 5 alles (Vorgabe). Zum Ende hin
+geht es im Dunst auf. Jenseits der Sichtweite (ab etwa der Hälfte davon) bleibt auch gezeichnetes Land nur in Umrissen.
+Ob die **Nachbarwelten** überhaupt gezeigt werden, schaltet getrennt davon `distantLands`: Dass die Welten so
+zusammenliegen, ist eine Annahme.
 
 ## Grenzen
 
@@ -161,7 +164,7 @@ Eingebauten. Ein Eintrag mit unbekanntem Dateinamen (etwa `NONE`) schaltet die K
 ```ini
 ; Gothic.ini
 [BACKDROP]
-NEWWORLD=OLDWORLD.ZEN 23766 3330 -88138 ADDONWORLD.ZEN 187500 1500 25000
+NEWWORLD=OLDWORLD.ZEN 23766 3330 -88138 ADDONWORLD.ZEN 157500 1500 25000
 
 ; in der .ini einer Mod
 [OPENGOTHIC_BACKDROP]

@@ -87,6 +87,7 @@ static const ModForce::Key allowed[] = {
   {"normalMapStrength", 0, 200},
   {"seaStrength", 0, 300},
   {"openSea", 0, 1},
+  {"distantLands", 0, 1},
   {"farView", 0, 5},
   {"distantLandsDetail", 0, 1},
   {"distantLandsHaze", 0, 200},
