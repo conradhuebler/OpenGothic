@@ -51,19 +51,20 @@ void forPoints(const float p[3][3], const F& fn) {
       }
   }
 
-void triangle(const zenkit::Mesh& mesh, size_t i, const float offset[3], float p[3][3]) {
+void triangle(const zenkit::Mesh& mesh, size_t i, const BackdropMesh::Place& place, float p[3][3]) {
   for(int k=0; k<3; ++k) {
     const auto& v = mesh.vertices[mesh.polygons.vertex_indices[i*3+size_t(k)]];
-    p[k][0] = v.x+offset[0];
-    p[k][1] = v.y+offset[1];
-    p[k][2] = v.z+offset[2];
+    p[k][0] = v.x;
+    p[k][1] = v.y;
+    p[k][2] = v.z;
+    place.apply(p[k]);
     }
   }
 
 // The height of the largest flat water of a level
 float seaLevelOf(const zenkit::Mesh& mesh) {
   std::unordered_map<int,double> area;
-  const float zero[3] = {};
+  const BackdropMesh::Place zero;
   for(size_t i=0; i<mesh.polygons.material_indices.size(); ++i) {
     if(mesh.materials[mesh.polygons.material_indices[i]].group!=zenkit::MaterialGroup::WATER)
       continue;
@@ -86,6 +87,15 @@ float seaLevelOf(const zenkit::Mesh& mesh) {
 
 }
 
+void BackdropMesh::Place::apply(float p[3]) const {
+  const float a = yaw*3.14159265f/180.f;
+  const float c = std::cos(a), s = std::sin(a);
+  const float x = p[0], z = p[2];
+  p[0] = x*c - z*s + offset[0];
+  p[1] = p[1]      + offset[1];
+  p[2] = x*s + z*c + offset[2];
+  }
+
 bool BackdropMesh::Footprint::own(int x, int z) const {
   x -= x0;
   z -= z0;
@@ -98,6 +108,57 @@ bool BackdropMesh::Footprint::covers(float x, float z) const {
   return own(int(std::lround(x/Cell)), int(std::lround(z/Cell)));
   }
 
+// Where the worlds of the game lie, seen from Khorinis, see docs/distant-lands.md. The Valley of Mines: the two level
+// changes of the ore trail on one spot, the two seas on one height, turned 15 degrees to the left as seen from the pass.
+// Jharkendar: Odyssee built its worlds with the mesh of ADDONWORLD at this place, the game does not say where it is.
+namespace {
+
+struct Known final {
+  const char*         stem;
+  int                 family;       // the worlds of one game see each other
+  BackdropMesh::Place place;
+  float               island[2][2]; // spots with land, so a world of a mod under the same name is told apart
+  };
+
+constexpr Known known[] = {
+  {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}},
+  {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
+  {"ADDONWORLD",    0, {{187500, 1500,  25000},  0}, {{  4703, -2188}, {  4703, -2188}}},
+  {"MODNEWWORLD",   1, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}},
+  {"MODOLDWORLD",   1, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
+  {"MODADDONWORLD", 1, {{     0,    0,      0},  0}, {{101686, 46667}, {132197, 26963}}},
+  };
+
+// where `other` lies, seen from `from`
+BackdropMesh::Place seenFrom(const Known& from, const Known& other) {
+  BackdropMesh::Place back;
+  back.yaw = -from.place.yaw;
+  float p[3];
+  for(int i=0; i<3; ++i)
+    p[i] = other.place.offset[i]-from.place.offset[i];
+  back.apply(p);
+  BackdropMesh::Place ret;
+  for(int i=0; i<3; ++i)
+    ret.offset[i] = p[i];
+  ret.yaw = other.place.yaw-from.place.yaw;
+  return ret;
+  }
+}
+
+std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& stem, const float (*&island)[2]) {
+  std::vector<Neighbour> ret;
+  island = nullptr;
+  for(auto& from:known) {
+    if(stem!=from.stem)
+      continue;
+    island = from.island;
+    for(auto& other:known)
+      if(other.family==from.family && &other!=&from)
+        ret.push_back({std::string(other.stem)+".ZEN", seenFrom(from,other)});
+    }
+  return ret;
+  }
+
 uint64_t BackdropMesh::Footprint::hash() const {
   uint64_t ret = 1469598103934665603ull;
   auto     add = [&ret](uint64_t v) { ret = (ret^v)*1099511628211ull; };
@@ -105,6 +166,8 @@ uint64_t BackdropMesh::Footprint::hash() const {
   add(uint64_t(int64_t(seaLevel)));
   for(auto i:mask)
     add(i);
+  for(auto i:height)
+    add(uint64_t(int64_t(i)));
   return ret;
   }
 
@@ -112,7 +175,7 @@ BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
   Footprint ret;
   ret.seaLevel = seaLevelOf(mesh);
 
-  const float  zero[3] = {};
+  const Place  zero;
   const size_t tris    = mesh.polygons.material_indices.size();
   if(tris==0)
     return ret;
@@ -131,6 +194,7 @@ BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
 
   const int w = ret.w, h = ret.h;
   std::vector<uint8_t> land(size_t(w)*size_t(h),0);
+  ret.height.assign(land.size(),-1e9f);
   for(size_t i=0; i<tris; ++i) {
     const auto kind = kindOf(mesh.materials[mesh.polygons.material_indices[i]]);
     if(kind!=Kind::Land || mesh.polygons.flags[i].is_portal)
@@ -140,8 +204,11 @@ BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
     if(std::max({p[0][1],p[1][1],p[2][1]})<ret.seaLevel+30.f)
       continue;
     forPoints(p,[&](int x, int z, float y) {
-      if(y>ret.seaLevel+30.f)
-        land[size_t((x-ret.x0) + (z-ret.z0)*w)] = 1;
+      if(y<=ret.seaLevel+30.f)
+        return;
+      const size_t at = size_t((x-ret.x0) + (z-ret.z0)*w);
+      land[at]       = 1;
+      ret.height[at] = std::max(ret.height[at],y);
       });
     }
 
@@ -183,15 +250,7 @@ BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh) {
   return ret;
   }
 
-void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset[3], const Footprint& own,
-                         const ColorOf& colorOf) {
-  struct Point {
-    float    y     = -1e9f;
-    uint32_t color = 0;
-    uint32_t leaf  = 0;
-    float    leafY = -1e9f;
-    };
-
+void BackdropMesh::add(Field& f, const zenkit::Mesh& mesh, const Place& place, float seaLevel, const ColorOf& colorOf) {
   const size_t tris = mesh.polygons.material_indices.size();
   if(tris==0)
     return;
@@ -205,23 +264,45 @@ void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset
 
   float lo[2] = {1e9f,1e9f}, hi[2] = {-1e9f,-1e9f};
   for(auto id:mesh.polygons.vertex_indices) {
-    const auto& v = mesh.vertices[id];
-    lo[0] = std::min(lo[0],v.x+offset[0]); hi[0] = std::max(hi[0],v.x+offset[0]);
-    lo[1] = std::min(lo[1],v.z+offset[2]); hi[1] = std::max(hi[1],v.z+offset[2]);
+    const auto& v    = mesh.vertices[id];
+    float       p[3] = {v.x, v.y, v.z};
+    place.apply(p);
+    lo[0] = std::min(lo[0],p[0]); hi[0] = std::max(hi[0],p[0]);
+    lo[1] = std::min(lo[1],p[2]); hi[1] = std::max(hi[1],p[2]);
     }
-  const int x0 = int(std::floor(lo[0]/Cell))-1, z0 = int(std::floor(lo[1]/Cell))-1;
-  const int w  = int(std::ceil (hi[0]/Cell))+2-x0, h = int(std::ceil(hi[1]/Cell))+2-z0;
+  // grow the field to hold this level too
+  int x0 = int(std::floor(lo[0]/Cell))-1, z0 = int(std::floor(lo[1]/Cell))-1;
+  int x1 = int(std::ceil (hi[0]/Cell))+2, z1 = int(std::ceil (hi[1]/Cell))+2;
+  if(!f.points.empty()) {
+    x0 = std::min(x0,f.x0);
+    z0 = std::min(z0,f.z0);
+    x1 = std::max(x1,f.x0+f.w);
+    z1 = std::max(z1,f.z0+f.h);
+    }
+  if(x0!=f.x0 || z0!=f.z0 || x1-x0!=f.w || z1-z0!=f.h) {
+    std::vector<Point> next(size_t(x1-x0)*size_t(z1-z0));
+    for(int z=0; z<f.h; ++z)
+      for(int x=0; x<f.w; ++x)
+        next[size_t((x+f.x0-x0) + (z+f.z0-z0)*(x1-x0))] = f.points[size_t(x+z*f.w)];
+    f.points = std::move(next);
+    f.x0 = x0; f.z0 = z0;
+    f.w  = x1-x0; f.h = z1-z0;
+    }
 
-  std::vector<Point> field(size_t(w)*size_t(h));
+  const float sea = seaLevel>-1e8f ? seaLevel : -1e9f;
   for(size_t i=0; i<tris; ++i) {
-    const auto mat = mesh.polygons.material_indices[i];
-    if(colors[mat]==0 || mesh.polygons.flags[i].is_portal)
+    const auto mat  = mesh.polygons.material_indices[i];
+    const bool land = colors[mat]!=0 && !mesh.polygons.flags[i].is_portal;
+    if(!land && kinds[mat]!=Kind::Water)
       continue;
     float p[3][3];
-    triangle(mesh,i,offset,p);
+    triangle(mesh,i,place,p);
     forPoints(p,[&](int x, int z, float y) {
-      auto& pt = field[size_t((x-x0) + (z-z0)*w)];
-      if(kinds[mat]==Kind::Foliage) {
+      auto& pt = f.points[size_t((x-f.x0) + (z-f.z0)*f.w)];
+      if(kinds[mat]==Kind::Water) {
+        pt.wet = pt.wet || std::fabs(y-sea)<200.f;
+        }
+      else if(kinds[mat]==Kind::Foliage) {
         if(y>pt.leafY) {
           pt.leafY = y;
           pt.leaf  = colors[mat];
@@ -233,22 +314,21 @@ void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset
         }
       });
     }
+  }
 
-  // nothing where the current level has land of its own
-  const float sea = own.seaLevel>-1e8f ? own.seaLevel : -1e9f;
-  for(int z=0; z<h; ++z)
-    for(int x=0; x<w; ++x) {
-      auto& pt = field[size_t(x+z*w)];
-      if(own.own(x+x0,z+z0))
-        pt.y = -1e9f;
-      }
+void BackdropMesh::finish(Data& out, Field& f, const Footprint& own) {
+  if(f.points.empty())
+    return;
+  const int   x0    = f.x0, z0 = f.z0, w = f.w, h = f.h;
+  auto&       field = f.points;
+  const float sea   = own.seaLevel>-1e8f ? own.seaLevel : -1e9f;
 
   // single points that fell between two triangles
   auto src = field;
   for(int z=1; z+1<h; ++z)
     for(int x=1; x+1<w; ++x) {
       const size_t at = size_t(x+z*w);
-      if(src[at].y>-1e8f || own.own(x+x0,z+z0))
+      if(src[at].y>-1e8f)
         continue;
       float sum = 0;
       int   num = 0;
@@ -262,27 +342,32 @@ void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset
         field[at].y = sum/float(num);
       }
 
-  // Ground below the sea is sea floor only under the neighbour's own sea. Elsewhere it is a basin among the mountains,
+  // Ground below the sea is sea floor only under a sea of its world. Elsewhere it is a basin among the mountains,
   // as parts of Jharkendar: it stays land, or the sea would show through
-  if(sea>-1e8f) {
-    std::vector<uint8_t> wet(field.size(),0);
-    for(size_t i=0; i<tris; ++i) {
-      if(kinds[mesh.polygons.material_indices[i]]!=Kind::Water)
-        continue;
-      float p[3][3];
-      triangle(mesh,i,offset,p);
-      forPoints(p,[&](int x, int z, float y) {
-        if(std::fabs(y-sea)<200.f)
-          wet[size_t((x-x0) + (z-z0)*w)] = 1;
-        });
-      }
-    for(size_t i=0; i<field.size(); ++i)
-      if(!wet[i] && field[i].y>sea-6000.f && field[i].y<sea+20.f)
-        field[i].y = sea+20.f;
-    }
+  if(sea>-1e8f)
+    for(auto& pt:field)
+      if(!pt.wet && pt.y>sea-6000.f && pt.y<sea+20.f)
+        pt.y = sea+20.f;
 
-  // Where the field ends, at own land or at the end of the neighbour's mesh, the mountains have no other side. Their
-  // flanks are made up: no steeper than Slope above the sea. Holes inside the field stay as they are
+  // Nothing where the current level has land of its own, but for one row of points under its edge, so no crack shows
+  // between the two
+  auto ownAt = [&](int x, int z) { return own.own(x+x0,z+z0); };
+  std::vector<float> ownY(field.size(),-1e9f);
+  for(int z=0; z<h; ++z)
+    for(int x=0; x<w; ++x) {
+      if(!ownAt(x,z))
+        continue;
+      const size_t i = size_t(x+z*w);
+      ownY[i] = std::max(own.height[size_t((x+x0-own.x0) + (z+z0-own.z0)*own.w)], sea);
+      const bool edge = !ownAt(x-1,z) || !ownAt(x+1,z) || !ownAt(x,z-1) || !ownAt(x,z+1);
+      if(edge && field[i].y>sea && ownY[i]>sea+200.f)
+        field[i].y = std::min(field[i].y, ownY[i]-200.f); else
+        field[i].y = -1e9f;
+      }
+
+  // Where the field ends the mountains have no other side. Their flanks are made up, no steeper than Slope: down to
+  // the sea where the neighbour's mesh ends, and up from the height of the own land where that cut it off, so a pass
+  // closes instead of dropping to the sea behind the last rock of the level
   if(sea>-1e8f) {
     std::vector<float>  limit(field.size(),1e9f);
     std::vector<size_t> stack = {0};
@@ -296,12 +381,15 @@ void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset
         if(n[0]<0 || n[1]<0 || n[0]>=w || n[1]>=h)
           continue;
         const size_t j = size_t(n[0]+n[1]*w);
-        if(field[j].y>-1e8f || limit[j]<=sea)
+        if(field[j].y>-1e8f || ownAt(n[0],n[1]) || limit[j]<=sea)
           continue;
         limit[j] = sea;
         stack.push_back(j);
         }
       }
+    for(size_t i=0; i<field.size(); ++i)
+      if(ownY[i]>-1e8f)
+        limit[i] = ownY[i];
     const float side = Slope*Cell, corner = side*1.41421f;
     auto from = [&](int x, int z, int dx, int dz, float step) {
       if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
@@ -309,22 +397,25 @@ void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset
       float& l = limit[size_t(x+z*w)];
       l = std::min(l, limit[size_t(x+dx+(z+dz)*w)]+step);
       };
-    for(int z=0; z<h; ++z)
-      for(int x=0; x<w; ++x) {
-        from(x,z,-1,0,side); from(x,z,0,-1,side); from(x,z,-1,-1,corner); from(x,z,1,-1,corner);
-        }
-    for(int z=h-1; z>=0; --z)
-      for(int x=w-1; x>=0; --x) {
-        from(x,z,1,0,side); from(x,z,0,1,side); from(x,z,1,1,corner); from(x,z,-1,1,corner);
-        }
+    // twice: the seeds have heights of their own
+    for(int pass=0; pass<2; ++pass) {
+      for(int z=0; z<h; ++z)
+        for(int x=0; x<w; ++x) {
+          from(x,z,-1,0,side); from(x,z,0,-1,side); from(x,z,-1,-1,corner); from(x,z,1,-1,corner);
+          }
+      for(int z=h-1; z>=0; --z)
+        for(int x=w-1; x>=0; --x) {
+          from(x,z,1,0,side); from(x,z,0,1,side); from(x,z,1,1,corner); from(x,z,-1,1,corner);
+          }
+      }
     std::vector<size_t> cut;
     for(size_t i=0; i<field.size(); ++i)
-      if(field[i].y>limit[i]) {
+      if(ownY[i]<=-1e8f && field[i].y>limit[i]) {
         field[i].y = limit[i];
         cut.push_back(i);
         }
     // the steps of the field show on a made up flank: rounded off
-    for(int pass=0; pass<3; ++pass) {
+    for(int pass=0; pass<8; ++pass) {
       const auto prev = field;
       for(auto at:cut) {
         const int x = int(at%size_t(w)), z = int(at/size_t(w));
@@ -341,6 +432,29 @@ void BackdropMesh::build(Data& out, const zenkit::Mesh& mesh, const float offset
               }
             }
         field[at].y = sum/float(num);
+        }
+      }
+    // and their colours run into each other, the ground they were taken from is gone
+    for(int pass=0; pass<6; ++pass) {
+      const auto prev = field;
+      for(auto at:cut) {
+        const int x = int(at%size_t(w)), z = int(at/size_t(w));
+        uint32_t  mixed = 0;
+        for(int c=0; c<24; c+=8) {
+          float sum = 0, num = 0;
+          for(int dz=-1; dz<=1; ++dz)
+            for(int dx=-1; dx<=1; ++dx) {
+              if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
+                continue;
+              const auto& n = prev[size_t(x+dx+(z+dz)*w)];
+              if(n.y>-1e8f) {
+                sum += float((n.color>>c)&0xFF);
+                num += 1.f;
+                }
+              }
+          mixed |= uint32_t(sum/num)<<c;
+          }
+        field[at].color = mixed;
         }
       }
     }

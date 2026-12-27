@@ -18,12 +18,6 @@
 
 using namespace Tempest;
 
-// Where the neighbours of Khorinis lie, in cm of its level. The Valley of Mines: the two level changes of the ore
-// trail on one spot, the two seas on one height; no turn, both sides agree on north. Jharkendar: Odyssee built its
-// worlds with the mesh of ADDONWORLD at this place, the game itself does not say where it is.
-static constexpr const char* Khorinis        = "OLDWORLD.ZEN 23766 3330 -88138 ADDONWORLD.ZEN 187500 1500 25000";
-static constexpr const char* KhorinisOdyssee = "MODOLDWORLD.ZEN 23766 3330 -88138 MODADDONWORLD.ZEN 0 0 0";
-
 static std::string stemOf(std::string_view name) {
   if(auto at = name.find_last_of("/\\"); at!=std::string_view::npos)
     name.remove_prefix(at+1);
@@ -42,34 +36,35 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   std::string text(Gothic::settingsGetS("BACKDROP",stem));
   if(text.empty())
     text = std::string(Gothic::modSettingsGetS("OPENGOTHIC_BACKDROP",stem));
-  bool builtIn = false;
-  if(text.empty()) {
-    builtIn = true;
-    if(stem=="NEWWORLD")
-      text = Khorinis;
-    else if(stem=="MODNEWWORLD")
-      text = KhorinisOdyssee;
-    }
-
   std::vector<Neighbour> list;
+  const float          (*island)[2] = nullptr;
+  if(text.empty())
+    list = BackdropMesh::ofGame(stem,island);
+  // entries: file name, x, y, z and, if the world is turned, the angle
   for(size_t at=0; at<text.size(); ) {
     char      name[128] = {};
     Neighbour n;
+    auto&     off  = n.place.offset;
     int       used = 0;
-    if(std::sscanf(text.c_str()+at, "%127s %f %f %f%n", name, &n.offset[0], &n.offset[1], &n.offset[2], &used)!=4)
+    if(std::sscanf(text.c_str()+at, "%127s %f %f %f%n", name, &off[0], &off[1], &off[2], &used)!=4)
       break;
     at += size_t(used);
+    // the next word is an angle if it starts like a number, else the next file
+    const size_t next = text.find_first_not_of(" \t",at);
+    if(next!=std::string::npos && (std::isdigit(uint8_t(text[next])) || text[next]=='-' || text[next]=='+'))
+      if(std::sscanf(text.c_str()+next, "%f%n", &n.place.yaw, &used)==1)
+        at = next+size_t(used);
     n.zen = name;
-    if(Resources::vdfsIndex().find(n.zen)!=nullptr)
-      list.push_back(std::move(n));
+    list.push_back(std::move(n));
     }
+  std::erase_if(list, [](const Neighbour& n) { return Resources::vdfsIndex().find(n.zen)==nullptr; });
   if(list.empty() || level==nullptr)
     return nullptr;
 
   auto ret = std::unique_ptr<Backdrop>(new Backdrop());
   ret->world   = stem;
   ret->list    = std::move(list);
-  ret->builtIn = builtIn;
+  ret->island  = island;
   ret->level   = std::move(level);
   return ret;
   }
@@ -80,7 +75,7 @@ Backdrop::~Backdrop() {
 bool Backdrop::ready() {
   if(!started) {
     started = true;
-    work = std::async(std::launch::async, &Backdrop::build, world, list, builtIn, std::move(level));
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, std::move(level));
     }
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
     try {
@@ -119,7 +114,7 @@ static uint32_t colorOf(const zenkit::Material& m) {
   return 0xFF000000u | m.color.r | (uint32_t(m.color.g)<<8) | (uint32_t(m.color.b)<<16);
   }
 
-Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, bool builtIn,
+Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
                                  std::shared_ptr<const zenkit::Mesh> level) {
   Workers::setThreadName("Distant lands thread");
   const auto start = Application::tickCount();
@@ -129,10 +124,10 @@ Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Nei
   level = nullptr;
   ret.sea = own.seaLevel;
 
-  // A mod may use the name of Khorinis for a world of its own: the built in places are only for the island itself,
-  // which has its ore trail and the circle of stones at these spots
-  if(builtIn && !(own.covers(30696,-46102) && own.covers(82640,29946))) {
-    Log::i("distant lands: ", world, " is not the island of the game, none drawn");
+  // A mod may use a name of the game for a world of its own: the built in places are only for the worlds of the game,
+  // which have land at these spots
+  if(island!=nullptr && !(own.covers(island[0][0],island[0][1]) && own.covers(island[1][0],island[1][1]))) {
+    Log::i("distant lands: ", world, " is not the world of the game, none drawn");
     return ret;
     }
 
@@ -147,28 +142,31 @@ Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Nei
     add(uint64_t(read->tell()));
     for(auto c:i.zen)
       add(uint8_t(c));
-    for(float v:i.offset)
+    for(float v:i.place.offset)
       add(uint64_t(int64_t(v)));
+    add(uint64_t(int64_t(i.place.yaw*100.f)));
     }
-  constexpr int format = 3;
+  constexpr int format = 6;
   char file[256] = {};
   std::snprintf(file, sizeof(file), "backdrop-%s-%d-%016llx.bin", world.c_str(), format, static_cast<unsigned long long>(key));
   const auto path = std::filesystem::path("cache") / file;
 
   const bool cached = BackdropMesh::load(ret.data,path);
   if(!cached) {
+    BackdropMesh::Field field;
     for(auto& i:list) {
       try {
         zenkit::World w;
         auto          read = Resources::vdfsIndex().find(i.zen)->open_read();
         w.load(read.get(), zenkit::GameVersion::GOTHIC_2);
-        BackdropMesh::build(ret.data, w.world_mesh, i.offset, own, colorOf);
+        BackdropMesh::add(field, w.world_mesh, i.place, own.seaLevel, colorOf);
         }
       catch(const std::exception& e) {
         Log::e("distant lands: unable to load ", i.zen, ": ", e.what());
         return ret;
         }
       }
+    BackdropMesh::finish(ret.data, field, own);
     // copies made from older versions of these levels go
     std::error_code ec;
     const auto      prefix = "backdrop-" + world + "-";

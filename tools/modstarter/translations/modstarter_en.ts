@@ -1095,8 +1095,8 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>Distant lands</translation>
     </message>
     <message>
-        <source>Von Khorinis aus sind Minental und Jharkendar in der Ferne zu sehen.</source>
-        <translation>From Khorinis the Valley of Mines and Jharkendar are seen afar.</translation>
+        <source>Khorinis, Minental und Jharkendar sind voneinander aus in der Ferne zu sehen.</source>
+        <translation>Khorinis, the Valley of Mines and Jharkendar see each other afar.</translation>
     </message>
     <message>
         <location filename="../src/options.cpp" line="150"/>

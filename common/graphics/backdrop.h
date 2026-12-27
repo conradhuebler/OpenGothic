@@ -31,22 +31,19 @@ class Backdrop final {
     auto& indices()  const { return ibo; }
 
   private:
-    struct Neighbour final {
-      std::string zen;
-      float       offset[3] = {};
-      };
+    using Neighbour = BackdropMesh::Neighbour;
     struct Result final {
       BackdropMesh::Data data;
       float              sea = 0;
       };
 
     Backdrop() = default;
-    static Result build(const std::string& world, const std::vector<Neighbour>& list, bool builtIn,
+    static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
                         std::shared_ptr<const zenkit::Mesh> level);
 
     std::string                           world;
     std::vector<Neighbour>                list;
-    bool                                  builtIn = false;
+    const float                         (*island)[2] = nullptr; // two spots a world of the game has land on
     bool                                  started = false;
     std::shared_ptr<const zenkit::Mesh>   level;
     std::future<Result>                   work;
