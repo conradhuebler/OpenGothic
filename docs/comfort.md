@@ -699,3 +699,5 @@ Wer in Flammen steht oder hindurchläuft, verliert alle 0,5 s bis zu 10 Lebenspu
 
 Schadenszonen der Welt (`oCTouchDamage`) sind davon unabhängig. In dieser Engine *erhöhen* sie die Lebenspunkte
 (`TouchDamage::takeDamage`, ein Fehler im Bestand, hier nicht geändert).
+
+Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
