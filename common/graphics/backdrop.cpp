@@ -89,13 +89,13 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
 Backdrop::~Backdrop() {
   }
 
-bool Backdrop::ready(int wanted) {
+void Backdrop::start(int wanted) {
   if(wanted!=detail && !work.valid()) {
     detail = wanted;
     auto source = level!=nullptr ? level : levelLater.lock();
     if(source==nullptr) {
       Log::i("distant lands: the level is no longer in memory, the new detail applies after loading");
-      return !ibo.isEmpty();
+      return;
       }
     if(!ibo.isEmpty()) {
       Resources::device().waitIdle();
@@ -107,6 +107,20 @@ bool Backdrop::ready(int wanted) {
     loaded.clear();
     work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea, bay);
     }
+  }
+
+void Backdrop::load() {
+  const auto start = Application::tickCount();
+  if(work.valid())
+    work.wait();
+  // upload() takes the textures a few at a time
+  while(work.valid() || pending!=nullptr)
+    ready(detail);
+  Log::i("distant lands: loading waited ", Application::tickCount()-start, " ms");
+  }
+
+bool Backdrop::ready(int wanted) {
+  start(wanted);
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
     if(level!=nullptr) {
       levelLater = level;
