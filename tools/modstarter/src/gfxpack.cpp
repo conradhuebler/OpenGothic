@@ -142,6 +142,8 @@ struct Layer {
   std::map<QByteArray,Where>       files;  // the one the engine would take
   std::map<QByteArray,std::set<Place>> paths; // the places a name has in the virtual file system
 
+  mutable std::unique_ptr<std::map<QByteArray,QByteArrayList>> numbered;
+
   Layer() = default;
   Layer(const QStringList& archives, const QStringList& loose): archives(archives), loose(loose) {
     for(auto& root:loose) {
@@ -171,7 +173,38 @@ struct Layer {
     paths[place.back()].insert(place);
     }
   bool has(const QByteArray& name) const { return files.count(name)>0; }
+
+  // The pictures of animations and variants, by the name without the numbers
+  const std::map<QByteArray,QByteArrayList>& variants() const;
   };
+
+// "X_A12-C.TEX" becomes "X_A-C.TEX"; false if there is no number
+static bool withoutNumbers(const QByteArray& name, QByteArray& out) {
+  bool found = false;
+  out.clear();
+  for(qsizetype i=0; i<name.size(); ++i) {
+    out += name[i];
+    if(name[i]=='_' && i+2<name.size() && (name[i+1]=='A' || name[i+1]=='V' || name[i+1]=='C') &&
+       name[i+2]>='0' && name[i+2]<='9') {
+      out += name[++i];
+      while(i+1<name.size() && name[i+1]>='0' && name[i+1]<='9')
+        ++i;
+      found = true;
+      }
+    }
+  return found;
+  }
+
+const std::map<QByteArray,QByteArrayList>& Layer::variants() const {
+  if(numbered==nullptr) {
+    numbered = std::make_unique<std::map<QByteArray,QByteArrayList>>();
+    QByteArray key;
+    for(auto& [name,where]:files)
+      if(withoutNumbers(name,key))
+        (*numbered)[key] += name;
+    }
+  return *numbered;
+  }
 
 static QByteArray read(const Where& where) {
   QFile f(where.path);
@@ -311,25 +344,12 @@ QVector<Offer> GfxPack::offers(const Mod& targetMod, const QVector<Mod>& mods) {
 
 // A texture and the other pictures of its animation or variants
 static QByteArrayList frames(const QByteArray& name, const Layer& layer) {
-  static const QRegularExpression frame("_([AVC])[0-9]+");
-  const auto text  = QString::fromLatin1(name);
-  auto       match = frame.globalMatch(text);
-  if(!match.hasNext())
+  QByteArray key;
+  if(!withoutNumbers(name,key))
     return layer.has(name) ? QByteArrayList{name} : QByteArrayList();
-  QString   pattern;
-  qsizetype at = 0;
-  while(match.hasNext()) {
-    const auto m = match.next();
-    pattern += QRegularExpression::escape(text.mid(at,m.capturedStart()-at)) + "_" + m.captured(1) + "[0-9]+";
-    at = m.capturedEnd();
-    }
-  pattern += QRegularExpression::escape(text.mid(at));
-  const QRegularExpression re(QRegularExpression::anchoredPattern(pattern));
-  QByteArrayList ret;
-  for(auto& [other,where]:layer.files)
-    if(re.match(QString::fromLatin1(other)).hasMatch())
-      ret += other;
-  return ret;
+  const auto& all = layer.variants();
+  const auto  i   = all.find(key);
+  return i==all.end() ? QByteArrayList() : i->second;
   }
 
 using Cache = std::map<QByteArray,std::set<QByteArray>>;

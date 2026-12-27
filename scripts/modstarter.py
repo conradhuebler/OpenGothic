@@ -237,8 +237,11 @@ def child(folder, *names):
 
 def read_ini(path):
     ini = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
+    text = path.read_text(encoding="cp1252", errors="replace")
+    # some mods write about themselves above the first section
+    start = re.search(r"(?m)^[ \t]*\[", text)
     try:
-        ini.read_string(path.read_text(encoding="cp1252", errors="replace"))
+        ini.read_string(text[start.start():] if start else text)
     except configparser.Error:
         return None
     return ini

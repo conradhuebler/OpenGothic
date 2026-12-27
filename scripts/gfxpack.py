@@ -85,6 +85,7 @@ class Layer:
         self.archives, self.loose = archives, loose
         self.files = {}  # name -> (file, offset, size, compressed) of the one the engine would take
         self.paths = {}  # name -> places it has in the virtual file system
+        self._variants = None
         for root in loose:
             for path in files_below(root):
                 size = path.stat().st_size
@@ -99,6 +100,15 @@ class Layer:
     def add(self, inside, where):
         self.files[inside[-1]] = where
         self.paths.setdefault(inside[-1], set()).add(inside)
+
+    def variants(self):
+        """The pictures of animations and variants, by the name without the numbers."""
+        if self._variants is None:
+            self._variants = {}
+            for name in self.files:
+                if FRAME.search(name):
+                    self._variants.setdefault(FRAME.sub(rb"_\1", name), []).append(name)
+        return self._variants
 
 
 def read(where):
@@ -208,9 +218,7 @@ def frames(name, layer):
     """A texture and the other pictures of its animation or variants."""
     if not FRAME.search(name):
         return [name] if name in layer.files else []
-    pattern = b"".join(b"_" + part + b"[0-9]+" if i % 2 else re.escape(part) for i, part in enumerate(FRAME.split(name)))
-    pattern = re.compile(pattern)
-    return sorted(n for n in layer.files if pattern.fullmatch(n))
+    return sorted(layer.variants().get(FRAME.sub(rb"_\1", name), []))
 
 
 def references(files, name, layers, cache):
