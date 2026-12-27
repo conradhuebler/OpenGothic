@@ -744,3 +744,18 @@ Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
 `[PATCHES] holdToShoot` (an, beide Starter, kein Eintrag im Spielmenü: die Seite „Kampf“ ist voll). Klassische
 Steuerung: mit der Maus (Aktionstaste) zielen, Pfeil-hoch bzw. W gehalten schießt Pfeil um Pfeil. Freies Zielen mit
 der Gothic-2-Maussteuerung: Parieren gehalten und Aktion gehalten schießt weiter. Noch von keinem Menschen erprobt.
+
+## Vorschau beim Lehrer (`learnPreview`, an) 🤖
+
+`[PATCHES] learnPreview` (beide Starter, Mod-Optionen „Figuren“). Unter jeder Dialogwahl, die Lernpunkte kostet,
+steht eine zweite Zeile: alter und neuer Wert, Kosten in Lernpunkten (und Gold) und was übrig bleibt, oder dass es
+nicht reicht. Nach dem Lernen erscheint oben eine Zeile mit neuem Wert und übrigen Lernpunkten.
+
+Die Zahlen stammen aus den Skripten der Mod selbst (`common/game/learnpreview.cpp`): die Funktion der Wahl wird in
+einem eigenen Interpreter trocken ausgeführt, alle Schreibzugriffe gehen in eine Kopie. Damit gelten die Schwellen
+und Grenzen der jeweiligen Mod. Lässt sich eine Funktion nicht verfolgen, die nach den Lernpunkten fragt, steht nur
+„Lernpunkte: N“ da. Grenzen: Funktionen, die eine Mod mit Ikarus/LeGo zur Laufzeit ersetzt, sieht der Trockenlauf
+nicht; Unterricht, der nur Gold und keine Lernpunkte kostet, bekommt keine Vorschau.
+
+Prüfung ohne Spiel: `tests/learnpreview` führt alle Funktionen einer `GOTHIC.DAT` bzw. `VELAYA.DAT` trocken aus
+und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).

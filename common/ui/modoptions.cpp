@@ -155,6 +155,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"fireDamage",      P, Kind::Switch, "Fire burns",         "Flames hurt the hero, and others while they fight; armor against fire protects."},
       {"darkSight",       P, Kind::Range,  "Hiding in the dark", "Enemies and witnesses see less far into the dark; 0 as in the game.",
                           {0,25,50,75,100}, " %"},
+      {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},
       }},
     {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},

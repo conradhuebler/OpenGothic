@@ -60,6 +60,7 @@ PATCHES = {
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
     "holdToShoot": "Bogen und Armbrust: Pfeil-hoch gehalten schießt weiter",
+    "learnPreview": "Lehrer: neuer Wert, Kosten und übrige Lernpunkte bei jeder Wahl und nach dem Lernen",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
     "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
@@ -134,7 +135,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
 
 # How the window arranges the switches and numbers, like the pages of the game menu
 GROUPS = {
-    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds"],
+    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds", "learnPreview"],
     "Sammelbildschirm": ["allView", "allViewPause"],
     "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                            "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],

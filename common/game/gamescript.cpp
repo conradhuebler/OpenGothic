@@ -1,5 +1,6 @@
 #include "game/compatibility/gapreport.h"
 #include "gamescript.h"
+#include "game/learnpreview.h"
 
 #include <Tempest/Log>
 #include <Tempest/SoundEffect>
@@ -1707,6 +1708,9 @@ void GameScript::exec(const GameScript::DlgChoice &dlg, Npc& player, Npc& npc) {
     player.stopAnim("");
   auto& pl = player.handle();
 
+  const bool      tellLearned = player.isPlayer() && Gothic::settingsGetI("PATCHES","learnPreview")!=0;
+  const LearnStats before     = tellLearned ? learnStats(player) : LearnStats();
+
   if(info.information==int(dlg.scriptFn)) {
     setNpcInfoKnown(pl,info);
     } else {
@@ -1717,6 +1721,151 @@ void GameScript::exec(const GameScript::DlgChoice &dlg, Npc& player, Npc& npc) {
       }
     }
   callCallback(vm, vm.find_symbol_by_index(dlg.scriptFn));
+  if(tellLearned)
+    printLearned(before,player);
+  }
+
+GameScript::LearnStats GameScript::learnStats(Npc& npc) {
+  LearnStats ret;
+  ret.lp   = npc.handle().lp;
+  auto* g  = vm.find_symbol_by_name("ITMI_GOLD");
+  ret.gold = g!=nullptr ? int(npc.itemCount(g->index())) : 0;
+  for(int i=0; i<ATR_MAX; ++i)
+    ret.atr[i] = npc.attribute(Attribute(i));
+  for(int i=0; i<int(zenkit::INpc::hitchance_count); ++i) {
+    ret.hit [i] = npc.hitChance(Talent(i));
+    ret.rank[i] = npc.talentSkill(Talent(i));
+    }
+  ret.circle = npc.talentSkill(TALENT_MAGE);
+  return ret;
+  }
+
+// what a lesson changes, "Strength 30 -> 31, One-handed 20 % -> 25 %"
+static std::string learnChanges(const std::vector<LearnPreview::Change>& changes) {
+  static const char* attr[]   = {nullptr,"Life",nullptr,"Mana","Strength","Dexterity"};
+  static const char* weapon[] = {nullptr,"One-handed","Two-handed","Bow","Crossbow"};
+  std::string ret;
+  auto add = [&](std::string_view name, int before, int after, std::string_view unit) {
+    if(!ret.empty())
+      ret += ", ";
+    ret += name;
+    ret += ' ' + std::to_string(before);
+    ret += unit;
+    ret += " -> " + std::to_string(after);
+    ret += unit;
+    };
+  for(auto& c:changes) {
+    if(c.kind==LearnPreview::Kind::Attribute && c.index>0 && c.index<6 && attr[c.index]!=nullptr)
+      add(UiText::tr(attr[c.index]),c.before,c.after,"");
+    if(c.kind==LearnPreview::Kind::HitChance && c.index>0 && c.index<5)
+      add(UiText::tr(weapon[c.index]),c.before,c.after," %");
+    }
+  for(auto& c:changes) {
+    if(c.kind!=LearnPreview::Kind::TalentSkill)
+      continue;
+    if(c.index==TALENT_MAGE)
+      add(UiText::tr("Magic circle"),c.before,c.after,"");
+    if(c.index>0 && c.index<5)
+      add(std::string(UiText::tr(weapon[c.index]))+' '+std::string(UiText::tr("rank")),c.before,c.after,"");
+    }
+  return ret;
+  }
+
+void GameScript::printLearned(const LearnStats& before, Npc& npc) {
+  const LearnStats after = learnStats(npc);
+  if(after.lp>=before.lp)
+    return;
+  std::vector<LearnPreview::Change> changes;
+  auto add = [&](LearnPreview::Kind kind, int index, int b, int a) {
+    if(a!=b)
+      changes.push_back({kind,index,b,a});
+    };
+  for(int i=0; i<ATR_MAX; ++i)
+    add(LearnPreview::Kind::Attribute,i,before.atr[i],after.atr[i]);
+  for(int i=0; i<int(zenkit::INpc::hitchance_count); ++i) {
+    add(LearnPreview::Kind::HitChance,i,before.hit[i],after.hit[i]);
+    add(LearnPreview::Kind::TalentSkill,i,before.rank[i],after.rank[i]);
+    }
+  add(LearnPreview::Kind::TalentSkill,TALENT_MAGE,before.circle,after.circle);
+
+  std::string text = learnChanges(changes);
+  if(!text.empty())
+    text += ", ";
+  text += std::string(UiText::tr("Learning points")) + ": " + std::to_string(after.lp);
+  if(after.gold<before.gold)
+    text += ", Gold: " + std::to_string(after.gold);
+  Gothic::inst().onPrint(text);
+  }
+
+std::string GameScript::learnPreview(const DlgChoice& dlg, Npc& player, Npc& npc) {
+  if(dlg.handle==nullptr || dlg.isTrade || dlg.isInput || !player.isPlayer() ||
+     Gothic::settingsGetI("PATCHES","learnPreview")==0)
+    return "";
+
+  struct Host : LearnPreview::Host {
+    Host(GameScript& owner):owner(owner) {}
+    GameScript& owner;
+
+    Npc* find(const zenkit::DaedalusInstance& i) {
+      return static_cast<Npc*>(static_cast<const zenkit::INpc&>(i).user_ptr);
+      }
+    int talentSkill(const zenkit::DaedalusInstance& i, int t) override {
+      auto* n = find(i);
+      return n!=nullptr && t>=0 && t<TALENT_MAX_G2 ? n->talentSkill(Talent(t)) : 0;
+      }
+    int talentValue(const zenkit::DaedalusInstance& i, int t) override {
+      auto* n = find(i);
+      return n!=nullptr && t>=0 && t<TALENT_MAX_G2 ? n->talentValue(Talent(t)) : 0;
+      }
+    int itemCount(const zenkit::DaedalusInstance& i, uint32_t item) override {
+      auto* n = find(i);
+      return n!=nullptr ? int(n->itemCount(item)) : 0;
+      }
+    bool knowsInfo(uint32_t who, uint32_t info) override {
+      return owner.dlgKnownInfos.count({who,info})!=0;
+      }
+    bool isDead(const zenkit::DaedalusInstance& i) override {
+      auto* n = find(i);
+      return n==nullptr || n->attribute(ATR_HITPOINTS)<=0;
+      }
+    std::shared_ptr<zenkit::DaedalusInstance> npc(uint32_t symbol) override {
+      auto* n = owner.world().findNpcByInstance(symbol);
+      return n!=nullptr ? n->handlePtr() : nullptr;
+      }
+    } host(*this);
+
+  ScopeVar self (*vm.global_self(),  npc.handlePtr());
+  ScopeVar other(*vm.global_other(), player.handlePtr());
+
+  auto*      g = vm.find_symbol_by_name("ITMI_GOLD");
+  const auto r = LearnPreview::simulate(vm,dlg.scriptFn,player.handlePtr(),g!=nullptr ? g->index() : 0,host);
+
+  const int lp = player.handle().lp;
+  if(!r.followed) {
+    // no numbers that could be wrong: only what the hero has, for a choice that looks at it
+    return r.asksLp ? std::string(UiText::tr("Learning points")) + ": " + std::to_string(lp) : std::string();
+    }
+  if(r.lpCost<=0)
+    return "";
+
+  const int gold = g!=nullptr ? int(player.itemCount(g->index())) : 0;
+  std::string ret = learnChanges(r.changes);
+  if(!ret.empty())
+    ret += "  ";
+  std::string cost = std::to_string(r.lpCost) + " LP";
+  if(r.goldCost>0)
+    cost += ", " + std::to_string(r.goldCost) + " Gold";
+  std::string left;
+  if(r.lpCost>lp || r.goldCost>gold) {
+    left = std::string(UiText::tr("not enough, you have ")) + std::to_string(lp) + " LP";
+    if(r.goldCost>0)
+      left += ", " + std::to_string(gold) + " Gold";
+    } else {
+    left = std::string(UiText::tr("left ")) + std::to_string(lp-r.lpCost) + " LP";
+    if(r.goldCost>0)
+      left += ", " + std::to_string(gold-r.goldCost) + " Gold";
+    }
+  return ret + "(" + cost + "; " + left + ")";
   }
 
 void GameScript::printCannotUseError(Npc& npc, int32_t atr, int32_t nValue) {
