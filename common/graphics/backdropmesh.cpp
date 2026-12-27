@@ -158,6 +158,13 @@ void BackdropMesh::Place::apply(float p[3]) const {
   p[2] = x*s + z*c + offset[2];
   }
 
+bool BackdropMesh::Bay::holds(float x, float z) const {
+  for(auto& c:at)
+    if(c.radius>0.f && std::hypot(x-c.x, z-c.z)<c.radius)
+      return true;
+  return false;
+  }
+
 bool BackdropMesh::Footprint::own(int x, int z) const {
   x -= x0;
   z -= z0;
@@ -188,20 +195,24 @@ struct Known final {
   };
 
 // the water off the quays of Khorinis, south of the harbour
-constexpr BackdropMesh::Bay Harbour = {-14000, -56000, 22000};
+constexpr BackdropMesh::Bay Harbour = {{{-14000, -56000, 22000}}};
+// L'Hiver: also the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
+// runs, and the foot of the cliffs between the two
+constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}};
 
 // L'Hiver Edition (Spine 201) keeps the names of the game's worlds but adds land: Khorinis runs 260 m further south
 // behind the ore trail, down to a sea with islands, and the Valley of Mines got a coast with islands in its northwest; a
-// third way (the coast way) joins the two at sea level. With the places of the game the Valley's coast would stand on
-// that new way. Here the Valley lies beyond a strait south of Khorinis: turned as in the game, as close as no land of
-// one comes within 75 m of a way of the other (eine-welt/werkzeug/lhiver_frei.py); the two ends of the coast way are
-// then 220 m apart. The three changes of level do not fit one place (docs/distant-lands.md). Heights from the seas
-// (-667, -4028, -2151). Jharkendar 50 m further north than in the game, off the grown mountains. Told by ground that
-// only L'Hiver has; these rows come first.
+// third way (the coast way) joins the two at sea level. The lands lie against each other, no strait between
+// (eine-welt/werkzeug/lhiver_fuge.py): the Valley turned by the weighted mean of what the walking directions at the
+// three changes of level say (ore trail and mine 1, coast way 0.1) and moved by the weighted fit of the three pairs of
+// points; Jharkendar moved towards Khorinis until the rims meet. The three changes do not fit one place
+// (docs/distant-lands.md), so 16 ha of Khorinis and the Valley lie on each other. The level one stands in is whole;
+// seen from the third, the Valley keeps that ground, as the more compact of the two, then Khorinis: the order of
+// these rows. Heights from the seas (-667, -4028, -2151). Told by ground that only L'Hiver has; these rows come first.
 constexpr Known known[] = {
-  {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, Harbour, { 29059,   116,-57681}, true},
-  {"OLDWORLD",      2, {{ 89000, 3361,-126000}, 15}, {{-30103, 34428}, {  6930, 42036}}, {},      {-30103, -2321, 34428}, true},
-  {"ADDONWORLD",    2, {{ 92938, 1484, 102148},  0}, {{-28121, 23623}, {  4703, -2188}}, {},      {-28121, -1543, 23623}, true},
+  {"OLDWORLD",      2, {{ 42650, 3361, -74610}, 29}, {{-30103, 34428}, {  6930, 42036}}, {},            {-30103, -2321, 34428}, true},
+  {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, HarbourLHiver, { 29059,   116,-57681}, true},
+  {"ADDONWORLD",    2, {{ 91419, 1484,  95058},  0}, {{-28121, 23623}, {  4703, -2188}}, {},            {-28121, -1543, 23623}, true},
   {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
   {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
   {"ADDONWORLD",    0, {{ 92938, 1424,  97148},  0}, {{  4703, -2188}, {  4703, -2188}}},
@@ -343,7 +354,7 @@ std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& ste
     bay    = from.bay;
     for(auto& other:known)
       if(other.family==from.family && &other!=&from)
-        ret.push_back({std::string(other.stem)+".ZEN", seenFrom(from,other)});
+        ret.push_back({std::string(other.stem)+".ZEN", seenFrom(from,other), from.edition});
     if(from.edition && edition!=nullptr)
       *edition = "L'Hiver Edition";
     break;
@@ -533,6 +544,13 @@ void BackdropMesh::add(Data& out, Field& f, const zenkit::Mesh& mesh, const Plac
     }
 
   const float sea = seaLevel>-1e8f ? seaLevel : -1e9f;
+  // land above the sea that an earlier level holds and keeps
+  std::vector<uint8_t> taken;
+  if(f.kept) {
+    taken.resize(f.points.size());
+    for(size_t i=0; i<taken.size(); ++i)
+      taken[i] = f.points[i].y>sea+SeaMargin ? 1 : 0;
+    }
   size_t      rock = 0;
   const float line = snowLine(mesh,place,sea,rock);
   for(size_t i=0; i<tris; ++i) {
@@ -543,7 +561,10 @@ void BackdropMesh::add(Data& out, Field& f, const zenkit::Mesh& mesh, const Plac
     float p[3][3];
     triangle(mesh,i,place,p);
     forPoints(Cell,p,[&](int x, int z, float y) {
-      auto& pt = f.points[size_t((x-f.x0) + (z-f.z0)*f.w)];
+      const size_t at = size_t((x-f.x0) + (z-f.z0)*f.w);
+      if(!taken.empty() && taken[at]!=0)
+        return;
+      auto& pt = f.points[at];
       if(kinds[mat]==Kind::Water) {
         pt.wet = pt.wet || std::fabs(y-sea)<200.f;
         }
@@ -655,7 +676,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
   // the bay: open sea, with the flanks around it coming down to the water. After the holes are closed, or it would be
   // filled again
   auto inBay = [&](int x, int z) {
-    return own.bay.radius>0.f && std::hypot(float(x+x0)*Cell-own.bay.x, float(z+z0)*Cell-own.bay.z)<own.bay.radius;
+    return own.bay.holds(float(x+x0)*Cell, float(z+z0)*Cell);
     };
   for(int z=0; z<h; ++z)
     for(int x=0; x<w; ++x)
@@ -1175,6 +1196,7 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
       auto w = std::make_unique<zenkit::World>();
       w->load(read.get(), zenkit::GameVersion::GOTHIC_2);
       add(out, field, w->world_mesh, i.place, own.seaLevel, colorOf);
+      field.kept    = field.kept || i.keeps;
       w->world_mesh = zenkit::Mesh();
       if(detail>0)
         levels.push_back({std::move(w), i.place});

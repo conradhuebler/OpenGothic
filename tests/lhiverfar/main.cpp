@@ -1,6 +1,8 @@
 // Which neighbours a world gets as distant lands and where, without the game: for checking that L'Hiver Edition is
 // told from the game and from other mods. Original data is read from the player's own installation, nothing is kept.
 //   lhiverfar <WORLD.ZEN> <archive or folder of archives>...
+// With LHIVERFAR_MAP=<file.ppm> a top view of what was built is written, 5 m a pixel, north up: the land of the level
+// itself grey, the stand-ins of the neighbours brown (brighter with height), nothing where they are hidden.
 // Build (ZenKit as built by the engine):
 //   g++ -std=c++20 -O2 -DZKNO_REM=1 -D_ZKEXPORT=1 -D_ZK_WITH_MMAP=1 -I lib/ZenKit/include -I common/graphics \
 //     tests/lhiverfar/main.cpp common/graphics/backdropmesh.cpp build/lib/ZenKit/libzenkit.a \
@@ -10,8 +12,12 @@
 #include <zenkit/Vfs.hh>
 #include <zenkit/World.hh>
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <vector>
 
 int main(int argc, char** argv) {
   if(argc<3) {
@@ -61,7 +67,8 @@ int main(int argc, char** argv) {
     if(!base.empty())
       list = BackdropMesh::ofGame(base,island,bay,level.get(),&edition);
     }
-  const auto own = BackdropMesh::footprint(*level, BackdropMesh::Cell, nullptr);
+  auto own = BackdropMesh::footprint(*level, BackdropMesh::Cell, nullptr);
+  own.bay  = bay;
   const bool onIsland = island==nullptr || (own.covers(island[0][0],island[0][1]) && own.covers(island[1][0],island[1][1]));
   std::printf("%s: %s%s%s, land at the two spots: %s, sea level %.0f\n", stem.c_str(), edition!=nullptr ? edition : "the game's places",
               base.empty() ? "" : ", built on ", base.c_str(), onIsland ? "yes" : "NO (no neighbours)", own.seaLevel);
@@ -80,5 +87,32 @@ int main(int argc, char** argv) {
     std::printf("  error: %s\n", e.c_str());
   std::printf("  %zu triangles (own %zu), open edges in the air %zu\n", data.indices.size()/3, data.ownIndices/3,
               BackdropMesh::hanging(data,0,data.treeStart,own.seaLevel));
+  if(const char* file = std::getenv("LHIVERFAR_MAP")) {
+    float lo[2] = {1e9f,1e9f}, hi[2] = {-1e9f,-1e9f};
+    for(auto& v:data.vertices) {
+      lo[0] = std::min(lo[0],v.pos[0]); hi[0] = std::max(hi[0],v.pos[0]);
+      lo[1] = std::min(lo[1],v.pos[2]); hi[1] = std::max(hi[1],v.pos[2]);
+      }
+    const float cell = 500.f;
+    const int   w = int((hi[0]-lo[0])/cell)+1, h = int((hi[1]-lo[1])/cell)+1;
+    std::vector<uint8_t> img(size_t(w)*size_t(h)*3, 0);
+    for(size_t i=0; i<data.treeStart; ++i) {
+      const auto& v = data.vertices[data.indices[i]];
+      if(v.pos[1]<own.seaLevel+BackdropMesh::SeaMargin)
+        continue;
+      const int   x = int((v.pos[0]-lo[0])/cell), z = h-1-int((v.pos[2]-lo[1])/cell);
+      const float t = std::min(1.f,(v.pos[1]-own.seaLevel)/15000.f);
+      auto*       px = &img[(size_t(x)+size_t(z)*size_t(w))*3];
+      if(i<data.ownIndices) {
+        px[0] = px[1] = px[2] = uint8_t(70.f+120.f*t);
+        } else {
+        px[0] = uint8_t(120.f+135.f*t); px[1] = uint8_t(80.f+120.f*t); px[2] = uint8_t(30.f+60.f*t);
+        }
+      }
+    std::ofstream out(file, std::ios::binary);
+    out << "P6\n" << w << " " << h << "\n255\n";
+    out.write(reinterpret_cast<const char*>(img.data()), std::streamsize(img.size()));
+    std::printf("  map %s: %d x %d, west edge x %.0f, north edge z %.0f\n", file, w, h, lo[0], hi[1]);
+    }
   return 0;
   }

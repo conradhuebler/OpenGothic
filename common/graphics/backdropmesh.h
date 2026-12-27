@@ -48,9 +48,15 @@ class BackdropMesh final {
       };
 
     // Open sea where a neighbour would stand implausibly close, as off the quays of Khorinis, where the squeezed pass
-    // puts the western range of the Valley of Mines a stone's throw away. In cm of the level; none with radius 0
+    // puts the western range of the Valley of Mines a stone's throw away: up to three circles, in cm of the level; none
+    // with radius 0
     struct Bay final {
-      float x = 0, z = 0, radius = 0;
+      struct Circle final {
+        float x = 0, z = 0, radius = 0;
+        };
+      Circle at[3];
+
+      bool holds(float x, float z) const;
       };
 
     // Where the current level has land above its sea, on the same points as the fields of the neighbours
@@ -84,6 +90,8 @@ class BackdropMesh final {
     struct Neighbour final {
       std::string zen;
       Place       place;
+      // ground it holds stays its own, however high a neighbour listed after it stands there. Without it the higher wins
+      bool        keeps = false;
       };
 
     // The world of the game a level of another name is built on, by vertices they share at the same places, as Velaya on
@@ -130,6 +138,7 @@ class BackdropMesh final {
       int                x0 = 0, z0 = 0, w = 0, h = 0; // in cells
       float              cell = Cell;
       std::vector<Point> points;
+      bool               kept = false; // land that is in it stays as it is: what is added only fills the rest
       };
 
     // Puts the land of `level`, placed into the current level with its sea at `seaLevel`, into the field
