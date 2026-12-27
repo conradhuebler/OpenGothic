@@ -63,6 +63,7 @@ static const ModForce::Key allowed[] = {
   {"dofStrength", 0, 100},
   {"sharpen", 0, 1},
   {"sharpenStrength", 0, 100},
+  {"smoothTextures", 0, 1},
   {"nightBrightness", 0, 200},
   {"minBrightness", 0, 100},
   {"darkCaves", 0, 100},

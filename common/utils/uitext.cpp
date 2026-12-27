@@ -293,6 +293,8 @@ const Entry entries[] = {
   {"Sharpen", "Nachschärfen", nullptr, nullptr},
   {"Sharpens the picture, but not together with TAA, FSR or DLSS.", "Schärft das Bild nach, aber nicht zusammen mit TAA, FSR oder DLSS.", nullptr, nullptr},
   {"Sharpen strength", "Schärfe", nullptr, nullptr},
+  {"Smooth textures", "Texturen glätten", nullptr, nullptr},
+  {"Walls and ground seen from very close show no blocks, but a fine grain.", "Wände und Boden aus der Nähe ohne Klötze, dafür mit feinem Korn.", nullptr, nullptr},
   {"How strongly the picture is sharpened.",
    "So stark wird das Bild nachgeschärft.", nullptr, nullptr},
   {"Texture relief", "Relief auf Texturen", nullptr, nullptr},

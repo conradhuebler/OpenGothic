@@ -179,6 +179,7 @@ const std::vector<Page>& ModOptions::pages() {
       under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
       {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
       under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
+      {"smoothTextures",  P, Kind::Switch, "Smooth textures",   "Walls and ground seen from very close show no blocks, but a fine grain."},
       }},
     // everything that says how light or dark the world is without a lamp; the lamps are on the page of the fires
     {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and darkness", "Nights, moonlight, indirect light and the length of the day.", {

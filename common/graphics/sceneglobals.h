@@ -260,6 +260,7 @@ class SceneGlobals final {
       Tempest::Vec4                   seaSwell   = {-0.825336f, -0.564642f, 0.f, 0.f}; // xy: where the swell runs, z: arrival of a wave at the camera, w: turn of the ripples
       float                           caveDark   = 0;  // [PATCHES] darkCaves underground, 0..1
       float                           darkRooms  = 0;  // [PATCHES] darkCaves as set
+      float                           smoothTextures = 0; // [PATCHES] smoothTextures: of magnified textures
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -275,6 +276,7 @@ class SceneGlobals final {
     void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setBumpMapping(float strength) { uboGlobalCpu.bumpMapping = strength; }
     void                              setNormalMapStrength(float s) { uboGlobalCpu.normalMapStrength = s; }
+    void                              setSmoothTextures(bool s) { uboGlobalCpu.smoothTextures = s ? 1.f : 0.f; }
     void                              setAmbientScale(float s) { uboGlobalCpu.ambientScale = s; }
     void                              setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {
       uboGlobalCpu.weather   = w;

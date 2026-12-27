@@ -123,6 +123,9 @@ Much of it is checked in test runs only, not in long play.
   room the street (`realRooms`). People, doors and furniture that moves are seen there too, drawn a second time for the
   window. Checked by the AI in scripted runs, not tested by a person; see
   [docs/windows.md](docs/windows.md).
+- **Smooth textures close up:** walls and ground right before the camera no longer break into hard edged blocks
+  under *Texture relief*, and magnified textures are filtered smoothly with a fine computed grain (`smoothTextures`,
+  on; AI-written, not tested by a person, [docs/close-up-textures.md](docs/close-up-textures.md)).
 - **Normal maps** of texture packs, named as for the D3D11 renderer (`normalMaps`; none ship with the games; tested
   with generated maps in scripted runs, not by a person, [docs/normal-maps.md](docs/normal-maps.md)).
 - **Weather:** overcast days, rain, building thunderstorms with branched lightning, gales, fog and April weather (passing showers, sun, gusts and a rainbow), drawn from the day

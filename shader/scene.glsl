@@ -100,6 +100,7 @@ struct SceneDesc {
   vec4  seaSwell;        // xy: where the swell of the open sea runs, z: when a wave from there gets to the camera, w: turn of the ripples to go with it
   float caveDark;        // [PATCHES] darkCaves while the eye is underground, 0..1
   float darkRooms;       // [PATCHES] darkCaves as set, 0..1
+  float smoothTextures;  // [PATCHES] smoothTextures: 1 to smooth magnified textures of walls and ground, else 0
   };
 
 // A cell of CoastMap (common/graphics/coastmap.h), unpacked in water/coast.glsl

@@ -58,6 +58,7 @@ class WorldView {
     void setWaterFoam(float strength) { sGlobal.setWaterFoam(strength); }
     void setBumpMapping(float strength) { sGlobal.setBumpMapping(strength); }
     void setNormalMapStrength(float strength) { sGlobal.setNormalMapStrength(strength); }
+    void setSmoothTextures(bool smooth) { sGlobal.setSmoothTextures(smooth); }
     void setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck);
     void setHazeStrength(float strength) { sGlobal.setHazeStrength(strength); }
     void setSunRays(float strength) { sGlobal.setSunRays(strength); }

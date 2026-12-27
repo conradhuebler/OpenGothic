@@ -187,6 +187,7 @@ void Renderer::setupSettings() {
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
   settings.normalMapStrength  = Gothic::settingsGetI("PATCHES","normalMaps")!=0 && std::isfinite(normals)
                                 ? std::clamp(normals, 0.f, 3.f) : 0.f;
+  settings.smoothTextures     = Gothic::settingsGetI("PATCHES","smoothTextures")!=0;
   settings.stainedGlass       = float(std::clamp(Gothic::settingsGetI("PATCHES","stainedGlass"),0,200))*0.01f;
   settings.realWindows        = Gothic::settingsGetI("PATCHES","realWindows")!=0;
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
@@ -565,6 +566,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setWaterFoam(settings.waterFoam);
   wview.setBumpMapping(settings.bumpMapping);
   wview.setNormalMapStrength(settings.normalMapStrength);
+  wview.setSmoothTextures(settings.smoothTextures);
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   // [PATCHES] nightBrightness in percent: the light from all around at night, over an hour of dusk and dawn

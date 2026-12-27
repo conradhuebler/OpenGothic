@@ -1036,6 +1036,16 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../src/options.cpp" line="276"/>
+        <source>Texturen glätten</source>
+        <translation>Smooth textures</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="276"/>
+        <source>Wände und Boden aus der Nähe ohne Klötze, dafür mit feinem Korn.</source>
+        <translation>Walls and ground seen from very close show no blocks, but a fine grain.</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="140"/>
         <source>So stark wird das Bild nachgeschärft.</source>
         <translation type="unfinished"></translation>

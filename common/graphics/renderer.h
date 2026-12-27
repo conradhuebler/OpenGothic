@@ -219,6 +219,7 @@ class Renderer final {
       bool           distantLands       = true;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
+      bool           smoothTextures     = true;  // [PATCHES] smoothTextures: magnified textures without blocks
       bool           lowFog             = false; // ground fog or low clouds are asked for
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none

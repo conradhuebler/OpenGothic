@@ -46,6 +46,7 @@ const QVector<Default>& Options::patches() {
     {"dofGameplay",    false},
     {"fireDamage",     false},
     {"sharpen",        false},
+    {"smoothTextures", true },
     {"weather",        false},
     {"bumpMapping",    false},
     {"waterRipples",   true },
@@ -272,6 +273,7 @@ const QVector<Page>& Options::pages() {
         {"dofStrength", Kind::Range,  T("Unschärfe"), T("Wie stark die Unschärfe ist."), "dof", percent, T(" %")},
         {"sharpen",         Kind::Switch, T("Nachschärfen"), T("Schärft das Bild nach, aber nicht zusammen mit TAA, FSR oder DLSS.")},
         {"sharpenStrength", Kind::Range,  T("Schärfe"), T("So stark wird das Bild nachgeschärft."), "sharpen", percent, T(" %")},
+        {"smoothTextures",  Kind::Switch, T("Texturen glätten"), T("Wände und Boden aus der Nähe ohne Klötze, dafür mit feinem Korn.")},
         }},
       {T("Licht und Dunkelheit"), {
         {"nightBrightness", Kind::Range, T("Nachthelligkeit"), T("Licht in der Nacht: 200 % ist halb so viel wie im Spiel, weniger macht dunklere Nächte."), nullptr, steps(0,200,10), T(" %")},

@@ -198,6 +198,79 @@ vec2 textureUv() {
 #endif
   }
 
+#if defined(GBUFFER) && defined(MAT_UV) && !defined(ATEST) && (MESH_TYPE!=T_PFX)
+#define SMOOTH_TEXTURES
+#endif
+
+#if defined(GBUFFER) && defined(MAT_UV) && !defined(ATEST) && (MESH_TYPE!=T_PFX)
+// 0 where a texel covers at most a pixel, up to 1 from two pixels on, along the axis magnified most
+float magnification(vec2 uv, vec2 size) {
+  const float rho = min(length(dFdx(uv)*size), length(dFdy(uv)*size));
+  return 1.0 - smoothstep(0.5, 1.0, rho);
+  }
+#endif
+
+#if defined(SMOOTH_TEXTURES)
+// Cubic B-spline filtering from four bilinear taps: C. Sigg, M. Hadwiger, "Fast Third-Order Texture Filtering",
+// GPU Gems 2, chapter 20, 2005. The gradients of the surface keep mip level and anisotropy of the plain lookup.
+vec4 textureBSpline(uint tId, vec2 uv, vec2 size, vec2 dx, vec2 dy) {
+  const vec2 st  = uv*size - vec2(0.5);
+  const vec2 i   = floor(st);
+  const vec2 f   = st - i;
+  const vec2 f2  = f*f;
+  const vec2 f3  = f2*f;
+  const vec2 w0  = (vec2(1.0) - 3.0*f + 3.0*f2 - f3)/6.0;
+  const vec2 w1  = (vec2(4.0) - 6.0*f2 + 3.0*f3)/6.0;
+  const vec2 w3  = f3/6.0;
+  const vec2 g0  = w0 + w1;
+  const vec2 g1  = vec2(1.0) - g0;
+  const vec2 p0  = (i - vec2(0.5) + w1/g0)/size;
+  const vec2 p1  = (i + vec2(1.5) + w3/g1)/size;
+
+#if defined(BINDLESS)
+  nonuniformEXT uint id = tId;
+#else
+  const         uint id = 0;
+#endif
+  const vec4 a = textureGrad(sampler2D(textureMain[id], samplerMain), vec2(p0.x, p0.y), dx, dy);
+  const vec4 b = textureGrad(sampler2D(textureMain[id], samplerMain), vec2(p1.x, p0.y), dx, dy);
+  const vec4 c = textureGrad(sampler2D(textureMain[id], samplerMain), vec2(p0.x, p1.y), dx, dy);
+  const vec4 d = textureGrad(sampler2D(textureMain[id], samplerMain), vec2(p1.x, p1.y), dx, dy);
+  return mix(mix(d, c, g0.x), mix(b, a, g0.x), g0.y);
+  }
+
+float grainHash(ivec2 p) {
+  uint h = uint(p.x)*0x8da6b343u ^ uint(p.y)*0xd8163841u;
+  h = (h ^ (h>>13u))*0x5bd1e995u;
+  return float(h>>8u)/float(0xffffffu);
+  }
+
+// value noise in -1..1, repeating with the texture
+float grainNoise(vec2 p, ivec2 period) {
+  const vec2  i  = floor(p);
+  const vec2  f  = p - i;
+  const vec2  s  = f*f*(3.0 - 2.0*f);
+  const ivec2 a  = ivec2(mod(i,      vec2(period)));
+  const ivec2 b  = ivec2(mod(i+1.0,  vec2(period)));
+  return mix(mix(grainHash(a),               grainHash(ivec2(b.x,a.y)), s.x),
+             mix(grainHash(ivec2(a.x,b.y)),  grainHash(b),              s.x), s.y)*2.0 - 1.0;
+  }
+
+// Brightness of a detail finer than the texels, which the texture does not have. Each octave comes in only where its
+// cells are a few pixels wide, so it does not flicker.
+float textureGrain(vec2 uv, vec2 size, float rho) {
+  float ret = 0.0;
+  for(int i=0; i<2; ++i) {
+    const float freq = i==0 ? 1.0 : 3.0; // cells per texel
+    const float amp  = i==0 ? 0.11 : 0.08;
+    const float see  = smoothstep(2.0, 6.0, 1.0/max(rho*freq, 1e-6));
+    if(see>0.0)
+      ret += amp*see*grainNoise(uv*size*freq, ivec2(size*freq));
+    }
+  return 1.0 + ret;
+  }
+#endif
+
 vec4 diffuseTex() {
 #if !defined(SIMPLE_MAT) && (MESH_TYPE!=T_PFX)
   float alphaWeight = bucket[bucketId].alphaWeight;
@@ -213,6 +286,20 @@ vec4 diffuseTex() {
 #endif
 
   vec4 tex = texture(sampler2D(textureMain[tId], samplerMain), uv, scene.mipBias);
+
+#if defined(SMOOTH_TEXTURES)
+  // walls and ground: not on characters and animals, where the grain would be dirt on the skin
+  if(scene.smoothTextures>0.0 && (bucket[bucketId].flags&(BK_SKIN|BK_MORPH))==0u) {
+    const vec2  size = vec2(textureSize(sampler2D(textureMain[tId], samplerMain), 0));
+    const float mag  = magnification(uv, size);
+    const vec2  dx   = dFdx(uv), dy = dFdy(uv); // outside of the branch, which not all pixels of a quad take
+    if(mag>0.0) {
+      const float rho = min(length(dx*size), length(dy*size));
+      tex      = mix(tex, textureBSpline(bucketId, uv, size, dx, dy), mag);
+      tex.rgb *= textureGrain(uv, size, rho);
+      }
+    }
+#endif
 
 #if !defined(SIMPLE_MAT)
   tex.a *= alphaWeight;
@@ -234,6 +321,16 @@ float bumpHeight(vec2 uv) {
   return dot(texture(sampler2D(textureMain[tId], samplerMain), uv, scene.mipBias).rgb, vec3(0.2126, 0.7152, 0.0722));
   }
 
+// inside of branches, where the gradients must be given
+float bumpHeight(vec2 uv, vec2 dx, vec2 dy) {
+#if defined(BINDLESS)
+  nonuniformEXT uint tId = bucketId;
+#else
+  const         uint tId = 0;
+#endif
+  return dot(textureGrad(sampler2D(textureMain[tId], samplerMain), uv, dx, dy).rgb, vec3(0.2126, 0.7152, 0.0722));
+  }
+
 // Relief for textures that come without a normal map: the brightness of the texture stands in for its height,
 // dark is deep. Perturbs the normal from screen-space derivatives, no tangents needed: Mikkelsen, "Bump Mapping
 // Unparametrized Surfaces on the GPU", Journal of Graphics, GPU, and Game Tools 15(1), 2010,
@@ -251,8 +348,29 @@ vec3 bumpNormal(vec3 normal, float height0) {
   // The relief is as deep as a share of the texture's size on the surface, whatever the density of its texels
   const float cmPerUv = length(sigmaS)/max(length(uvS), 1e-6);
   const float depth   = 0.012*scene.bumpMapping*cmPerUv;
-  const float dBs     = (bumpHeight(shInp.uv + uvS) - height0)*depth;
-  const float dBt     = (bumpHeight(shInp.uv + uvT) - height0)*depth;
+  float dBs           = (bumpHeight(shInp.uv + uvS) - height0)*depth;
+  float dBt           = (bumpHeight(shInp.uv + uvT) - height0)*depth;
+  // Magnified, the differences from one pixel to the next are the slope of one texel interval, the same up to the next
+  // texel and then another: the light shows hard edged blocks. Differences over the two neighbouring texels change
+  // without a jump.
+  if(scene.smoothTextures>0.0) {
+#if defined(BINDLESS)
+    nonuniformEXT uint tId = bucketId;
+#else
+    const         uint tId = 0;
+#endif
+    const vec2  size = vec2(textureSize(sampler2D(textureMain[tId], samplerMain), 0));
+    const float mag  = magnification(shInp.uv, size);
+    if(mag>0.0) {
+      const vec2 e    = vec2(1.0)/size;
+      const vec2 du   = vec2(e.x, 0), dv = vec2(0, e.y);
+      const vec2 grad = vec2(bumpHeight(shInp.uv+du, uvS, uvT) - bumpHeight(shInp.uv-du, uvS, uvT),
+                             bumpHeight(shInp.uv+dv, uvS, uvT) - bumpHeight(shInp.uv-dv, uvS, uvT))*(0.5*size);
+      // and calmer: from so close, the full depth turns the block noise of the compressed texture into ridges
+      dBs = mix(dBs, dot(grad, uvS)*depth*0.6, mag);
+      dBt = mix(dBt, dot(grad, uvT)*depth*0.6, mag);
+      }
+    }
 
   const vec3  r1   = cross(sigmaT, normal);
   const vec3  r2   = cross(normal, sigmaS);

@@ -501,6 +501,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "rimSlopes",         0);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
+  // Textures of walls and ground seen from very close: no blocks in the relief, no diamonds between the texels, a fine
+  // grain, see docs/close-up-textures.md
+  defaults->set("PATCHES", "smoothTextures",    1);
   // Normal maps of texture packs, see docs/normal-maps.md; without maps nothing changes. Strength in percent
   defaults->set("PATCHES", "normalMaps",        1);
   defaults->set("PATCHES", "normalMapStrength", 100);
