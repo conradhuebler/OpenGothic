@@ -308,7 +308,7 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   const vec2  wdir  = seaSwellDir();
   // From far off and from high up single caps are not to be told apart: they go over into an even tint of the water
   const float away  = length(vec3(pos.x, scene.coastLevel, pos.y) - scene.camPos);
-  const float afar  = smoothstep(5000.0, 30000.0, away);
+  const float afar  = smoothstep(15000.0, 60000.0, away);
   // wind comes in gusts, hundreds of meters wide, that travel: more caps in them than between
   const vec2  blown = pos - wdir*(seaTime()*900.0);
   const float gust  = 0.25 + 1.5*smoothstep(0.25, 0.75, 0.65*valueNoise(blown/23000.0) + 0.35*valueNoise(blown/7100.0 + vec2(13.0)));
@@ -322,9 +322,22 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   const float time = seaTime();
   // Caps smaller than a pixel: what is left is how white the sea is on average
   const float seen = 1.0 - smoothstep(250.0, 800.0, foamLength);
-  ret.veil = mix(0.4*share*(1.0-seen), 0.22*share*gust, afar);
-  // Seen flat across the water a pixel is far longer than a cap: it shows as a faint dash
-  ret.thin = clamp(700.0/max(minLength, 1.0), 0.2, 1.0);
+  // Farther off the caps still stand out as white dashes along the crests, thicker in a gust, at places of their own
+  // (noise, no lattice); where a pixel can't hold a dash either, only their mean is left
+  float far = 0.0;
+  if(afar>0.0) {
+    const vec2  side = vec2(-wdir.y, wdir.x);
+    const vec2  w    = pos - wdir*(seaTime()*500.0) + stray*1800.0;
+    const vec2  q    = vec2(dot(w,side)/1500.0, dot(w,wdir)/550.0);
+    const float n    = 0.6*valueNoise(q) + 0.4*valueNoise(vec2(q.x*0.8+q.y*0.6, q.y*0.8-q.x*0.6)*2.3 + vec2(19.0));
+    const float thr  = 0.80 - 0.22*min(share*gust, 0.6);
+    const float dash = smoothstep(thr, thr+0.07, n);
+    const float held = 1.0 - smoothstep(600.0, 2400.0, foamLength);
+    far = mix(0.25*min(share*gust, 0.6), 0.9*dash, held);
+    }
+  ret.veil = mix(0.4*share*(1.0-seen), far, afar);
+  // Seen flat across the water a pixel is far longer than a cap: it shows as a dash
+  ret.thin = clamp(1500.0/max(minLength, 1.0), 0.45, 1.0);
   if(seen>0.0) {
     // The rim of the foam is no straight line, neither along the crest nor at its sides
     const float jag   = 0.07*(valueNoise(pos*0.004) - 0.5) + 0.03*(valueNoise(pos*0.013 + vec2(5.0)) - 0.5);

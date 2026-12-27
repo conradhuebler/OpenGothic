@@ -275,6 +275,11 @@ vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
   if(!found)
     uv = uvAlt;
 
+  // The colour read is that of the scene without its water: a ray that hits water, as the back of the next wave, would
+  // show the dark ground under it, in flat black flecks. Water mirrored in water is little else than the sky
+  if(found && !underWater && isGBufWater(textureLod(gbufDiffuse,uv,0).a))
+    return reflectionMiss(start, refl, sky);
+
   const vec3  reflection = textureLod(sceneColor,uv,0).rgb;
   const float edge       = (traced || underWater) ? min(min(uv.x, 1.0-uv.x), min(uv.y, 1.0-uv.y)) : uv.y;
   const float att        = smoothstep(0, underWater ? 0.04 : (traced ? 0.06 : 0.1), edge);

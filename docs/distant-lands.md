@@ -139,8 +139,8 @@ Der schwache Nebel des Himmelsmodells direkt vor der Kamera (`fog.frag`) bleibt 
 
 Ersatzland tiefer als 60 cm über dem Meer wird nicht gezeichnet, damit es keine Löcher in die Wellen schneidet.
 Stehendes Wasser 50 bis 100 cm über dem Meer zählt als Meer (bei Odyssee rund 100 ha vor Jharkendar, vorher eine
-glatte Platte mit gerader Kante). Schaumkronen stehen nicht mehr in einem Raster, kommen in Böenfeldern und gehen ab
-etwa 50 bis 300 m in eine gleichmäßige Tönung über.
+glatte Platte mit gerader Kante). Schaumkronen stehen nicht mehr in einem Raster, kommen in Böenfeldern und werden ab etwa 150 bis 600 m zu weißen
+Strichen längs der Kämme; erst wo ein Bildpunkt keinen mehr hält, bleibt eine gleichmäßige Tönung.
 
 ## Andere Welten einstellen
 
