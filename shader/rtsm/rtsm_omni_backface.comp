@@ -36,10 +36,6 @@ void storeBin(uint lightId, uint ptr, uint num) {
   imageStore(lightBins, ivec2(lightId,0), ivec4(ptr,num,0,0));
   }
 
-uint packPrimitiveId(uint meshlet, uint prim) {
-  return (meshlet << 8) | prim;
-  }
-
 bool isPrimitiveVisible(const uint ptr, const uint primId, const LightSource lx) {
   uint ptrM = ptr;
 

@@ -52,10 +52,6 @@ ivec2 fragCoord = ivec2(gl_GlobalInvocationID.xy);
 //const ivec2 TileSize = ivec2(RTSM_SMALL_TILE);
 const ivec2 TileSize = ivec2(RTSM_LIGHT_TILE);
 
-uint packPrimitiveId(uint meshlet, uint prim) {
-  return (meshlet << 8) | prim;
-  }
-
 // visibility
 shared uint  planeBits;
 shared vec4  planeBbox[6];
@@ -141,8 +137,8 @@ void processPrimitives(const uint tilePtr, const uint inPrimitives, const LightS
 
   for(uint i=laneID; i<inPrimitives; i+=NumThreads) {
     const uint  pkg    = pos.data[tilePtr + i];
-    const uint  ptr    = (pkg >> 8);
-    const uint  primId = pkg & 0xFF;
+    const uint  ptr    = unpackPrimitiveMeshlet(pkg);
+    const uint  primId = unpackPrimitiveIndex(pkg);
 
     if(!isPrimitiveVisible(ptr, primId, src))
       continue;

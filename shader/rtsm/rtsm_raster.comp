@@ -132,8 +132,8 @@ float triangleArea(const vec2 da, const vec2 db) {
 void pullPrimitives(const uint pkg) {
   const uint  laneID = gl_LocalInvocationIndex;
 
-  const uint  ptr  = (pkg >> 8);
-  const uint  pId  = pkg & 0xFF;
+  const uint  ptr  = unpackPrimitiveMeshlet(pkg);
+  const uint  pId  = unpackPrimitiveIndex(pkg);
   const uvec4 tri  = pullPrimitiveFull(ptr+MeshletHeaderSize, pId);
   const uint  ptrV = ptr + MeshletHeaderSize + MaxPrim;
 

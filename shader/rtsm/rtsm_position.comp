@@ -463,8 +463,11 @@ void main() {
 
   const uint visVertCount = vertexCount(vertCount);
   const uint size         = MeshletHeaderSize + MaxPrim + visVertCount*4;
-  if(laneId==0)
-    posPtr = allocScratch(size);
+  if(laneId==0) {
+    // on an even word, see packPrimitiveId
+    const uint ptr = allocScratch(size+1);
+    posPtr = ptr==NULL ? NULL : (ptr+1u) & ~1u;
+    }
   barrier();
 
   if(posPtr==NULL) {

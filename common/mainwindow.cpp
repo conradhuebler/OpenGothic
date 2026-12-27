@@ -2521,8 +2521,6 @@ void MainWindow::render(){
       // GPU rendering is not done, pass to next frame
       return;
       }
-    Resources::resetRecycled(cmdId);
-
     CommandBuffer& cmd = commands[cmdId];
     const auto acquireStart = Clock::now();
     // A lost swapchain must not consume a sample or finish a recording that will never be submitted.
@@ -2538,6 +2536,9 @@ void MainWindow::render(){
       }
 #endif
     const auto acquireTime = Clock::now()-acquireStart;
+    // Only for a frame that is drawn and submitted: emptying a slot twice without a submit in between would free
+    // what was recycled after the frame that is still on its way
+    Resources::resetRecycled(cmdId);
 
     {
     CpuTrace trace("OpenGothic::UI");
