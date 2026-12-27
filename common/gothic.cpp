@@ -67,6 +67,7 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
     if(split!=std::string::npos)
       wrldDef = wrldDef.substr(split+1);
     plDef      = modFile->getS("SETTINGS","PLAYER");
+    startDef   = modFile->getS("SETTINGS","STARTPOINT");
     gameDatDef = modFile->getS("FILES","GAME");
     ouDef      = modFile->getS("FILES","OUTPUTUNITS");
     // a mod that changes the game scripts without giving the original away (utils/datpatch.h)
@@ -390,6 +391,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "darkSight",        0);
   // Walking or fighting in the flames of a fire hurts
   defaults->set("PATCHES", "fireDamage",       0);
+  // No way out of the world, for mods that are played on one level only
+  defaults->set("PATCHES", "noLevelChange",    0);
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "darkCaves",       0);
   defaults->set("PATCHES", "nightBrightness", 100);
@@ -611,6 +614,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   if(!desc.wrldDef.empty())
     wrldDef = std::move(desc.wrldDef);
   plDef      = std::move(desc.plDef);
+  startDef   = std::move(desc.startDef);
   gameDatDef = std::move(desc.gameDatDef);
   ouDef      = std::move(desc.ouDef);
   gameDatPatch = std::move(desc.gameDatPatch);

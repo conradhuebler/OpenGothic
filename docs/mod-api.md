@@ -85,3 +85,10 @@ Gothic II gives the file back byte by byte (148 KB for 7.7 MB).
 
 - The paladin ship in the harbor of Khorinis cannot be hidden: its hull is part of the level mesh.
 - Window light per house; a very tall column of smoke; somebody carrying a load while following.
+
+## Keeping a mod on one level, and where it starts
+
+- `[OPENGOTHIC_FORCE] noLevelChange=1` in the mod ini: level change triggers (portals, passes, ships) do nothing.
+- `[SETTINGS] STARTPOINT=<way point>`: a new game puts the hero there instead of at the start of the world.
+
+🤖 AI-written, only compiled file by file, not linked, not run, not tested by a person.

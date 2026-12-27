@@ -184,6 +184,11 @@ void World::createPlayer(std::string_view cls) {
   if(id==size_t(-1))
     return;
   std::string_view waypoint = wmatrix->startPoint().name;
+  if(auto at = Gothic::inst().defaultStartPoint(); !at.empty()) {
+    if(findPoint(at,false)!=nullptr)
+      waypoint = at; else
+      Tempest::Log::e("STARTPOINT of the mod not found: ",at);
+    }
   auto             npc      = std::make_unique<Npc>(*this, id, waypoint, NpcProcessPolicy::Player);
   npcPlayer = wobj.insertPlayer(std::move(npc), waypoint);
   game.script()->setInstanceNPC("HERO",*npcPlayer);
@@ -781,6 +786,17 @@ void World::disableCollizionZone(CollisionZone& z) {
   }
 
 void World::triggerChangeWorld(std::string_view world, std::string_view wayPoint) {
+  if(Gothic::settingsGetI("PATCHES","noLevelChange")!=0) {
+    // the trigger fires as long as somebody stands in it
+    static uint64_t said = 0;
+    const auto now = tickCount();
+    if(said==0 || now<said || now-said>4000) {
+      said = now;
+      Tempest::Log::i("level change to ",world," refused: [PATCHES] noLevelChange");
+      Gothic::inst().onPrint("Der Weg ist versperrt.");
+      }
+    return;
+    }
   game.changeWorld(world,wayPoint);
   }
 
