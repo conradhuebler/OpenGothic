@@ -859,6 +859,14 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Dauerschuss</source>
+        <translation>Keep shooting</translation>
+    </message>
+    <message>
+        <source>Gedrückt gehalten schießen Bogen und Armbrust weiter.</source>
+        <translation>Held, bow and crossbow keep shooting.</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="118"/>
         <source>Freunde schonen</source>
         <translation type="unfinished"></translation>

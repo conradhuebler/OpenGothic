@@ -1609,8 +1609,9 @@ void PlayerControl::implMove(uint64_t dt) {
     pl.aimBow();
     if(actrl[ActForward]) {
       const auto aimState = pl.bodyStateMasked();
+      // one arrow for a press; held, it goes on where holdToShoot is on
       if((aimState==BS_AIMNEAR || aimState==BS_AIMFAR) && pl.shootBow(nullptr))
-        actrl[ActForward] = false;
+        actrl[ActForward] = ctrl[Action::ActionGeneric] && Gothic::settingsGetI("PATCHES","holdToShoot")!=0;
       }
     return;
     }
@@ -1646,6 +1647,9 @@ void PlayerControl::implMove(uint64_t dt) {
           controllerBowShot.fired();
         return;
         }
+      // [PATCHES] holdToShoot: with the classic controls the action key, held, shoots arrow after arrow
+      if(!g2Ctrl && ctrl[KeyCodec::ActionGeneric] && Gothic::settingsGetI("PATCHES","holdToShoot")!=0)
+        actrl[ActForward] = true;
       if(!actrl[ActForward])
         return;
       }

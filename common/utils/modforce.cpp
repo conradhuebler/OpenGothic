@@ -42,6 +42,7 @@ static const ModForce::Key allowed[] = {
   {"aimSpread", 0, 300},
   {"noFriendlyFire", 0, 1},
   {"attackBuffer", 0, 1},
+  {"holdToShoot", 0, 1},
   {"meleeReach", 0, 80},
   {"dodgeByDistance", 0, 1},
   {"splash", 0, 1},
