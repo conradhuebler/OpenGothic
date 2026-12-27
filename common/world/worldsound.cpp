@@ -24,6 +24,11 @@
 const float WorldSound::maxDist   = 7000; // 70 meters
 const float WorldSound::talkRange = 2000;
 
+// what is left of a sound that comes from another room, from under the ground or from above it
+static const float separatedVolume = 0.1f;
+// the wide sounds of coast and wind are placed without a care for rocks and are heard anywhere
+static const float separatedRange  = 4000;
+
 struct WorldSound::WSound final {
   Sound          current;
   std::string    eff0;
@@ -312,6 +317,7 @@ Sound WorldSound::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& po
   static float fixupMultiplyer = 2.f;
 
   std::lock_guard guard(sync);
+  ret.val->walls = false; // the one you talk to is heard, wherever the camera is
   initSlot(*ret.val);
   ret.setVolume(fixupMultiplyer);
   effect.emplace_back(ret.val);
@@ -340,6 +346,8 @@ Sound WorldSound::addSound(SoundType type, const Tempest::Sound& snd, const Temp
     return ret;
 
   std::lock_guard guard(sync);
+  ret.val->ambient = type==SoundType::T_Ambient;
+  ret.val->walls   = type!=SoundType::T_Ambient;
   initSlot(*ret.val);
 
   switch(type) {
@@ -361,9 +369,6 @@ Sound WorldSound::addSound(SoundType type, const Tempest::Sound& snd, const Temp
 
   ret.setVolume(ret.volume() * volumeMul);
   ret.setLooping(loop);
-  if(type==T_Ambient) {
-    ret.setAmbient(true);
-    }
   ret.play();
   return ret;
   }
@@ -388,7 +393,11 @@ void WorldSound::tick(Npc& player) {
   std::lock_guard lock(sync);
 
   auto cx = game.camera().listenerPosition();
-  plPos = cx.pos;
+  plPos      = cx.pos;
+  heroPos    = player.position() + Tempest::Vec3(0,160,0);
+  plInRoom   = !owner.roomAt(plPos).empty();
+  heroInRoom = !owner.roomAt(heroPos).empty();
+  rooms      = Gothic::settingsGetI("PATCHES","soundRooms")!=0;
 
   game.updateListenerPos(cx);
 
@@ -434,6 +443,8 @@ void WorldSound::tick(Npc& player) {
 
     i.current        = Gothic::inst().emitWorldSound(T_Vob, name, i.pos, i.sndRadius, false, i.volume, &owner);
     i.current.setAmbient(i.ambient);
+    if(!i.current.isEmpty())
+      initSlot(*i.current.val);
     i.fullVolume = i.current.volume();
     if(i.fire<1)
       i.current.setVolume(i.fullVolume*i.fire);
@@ -595,33 +606,44 @@ void WorldSound::tickSlot(Effect& slot) {
     slot.eff.play();
     }
 
-  if(slot.ambient) {
-    slot.setOcclusion(1.f);
-    } else {
-    // The occlusion ray is costly and changes slowly, so it's refreshed at 10 Hz
-    const uint64_t now = owner.tickCount();
-    if(now<slot.occTime)
-      return;
-    slot.occTime = now+100;
+  // The occlusion rays are costly and change slowly, so they are refreshed at 10 Hz
+  const uint64_t now = owner.tickCount();
+  if(now<slot.occTime)
+    return;
+  slot.occTime = now+100;
 
-    auto  dyn  = owner.physic();
-    auto  head = plPos;
-    auto  pos  = slot.pos;
-    float occ  = 1;
-
-    if((pos-head).quadLength()<slot.maxDist*slot.maxDist)
-      occ = dyn->soundOclusion(head, pos);
-    // a step behind a wall or out of its shadow is heard as a swell, not as a switch
-    const float want = std::max(0.f,1.f-occ);
-    slot.setOcclusion(slot.occ + std::clamp(want-slot.occ, -0.15f, 0.15f));
-    }
+  // a step behind a wall or out of its shadow is heard as a swell, not as a switch
+  const float want = audibility(slot);
+  slot.setOcclusion(slot.occ + std::clamp(want-slot.occ, -0.15f, 0.15f));
   }
 
 void WorldSound::initSlot(WorldSound::Effect& slot) {
-  auto  dyn = owner.physic();
-  auto  pos = slot.pos;
-  float occ = dyn->soundOclusion(plPos, pos);
-  slot.setOcclusion(std::max(0.f,1.f-occ));
+  slot.setOcclusion(audibility(slot));
+  }
+
+// How much of a sound arrives at the camera, 0 to 1
+float WorldSound::audibility(Effect& slot) const {
+  auto  dyn  = owner.physic();
+  float gain = 1;
+  // sounds that the world does not dampen (sndObstruction) go without the ray through the walls
+  if(!slot.ambient) {
+    float occ = 1;
+    if((slot.pos-plPos).quadLength()<slot.maxDist*slot.maxDist)
+      occ = dyn->soundOclusion(plPos, slot.pos);
+    gain = std::max(0.f,1.f-occ);
+    }
+
+  // The floor of a crypt is a single surface and many sounds are never dampened: keep rooms and the underground
+  // apart from the outside. What is next to the hero is his own, even with the camera behind a wall
+  if(gain<=separatedVolume || !slot.walls || slot.maxDist>separatedRange ||
+     (slot.pos-heroPos).quadLength()<300.f*300.f || !rooms)
+    return gain;
+  if(slot.inRoom<0)
+    slot.inRoom = owner.roomAt(slot.pos).empty() ? 0 : 1;
+  if(dyn->soundSeparated(slot.pos, slot.inRoom==1, plPos,   plInRoom) &&
+     dyn->soundSeparated(slot.pos, slot.inRoom==1, heroPos, heroInRoom))
+    return separatedVolume;
+  return gain;
   }
 
 // A zone whose piece is in no file must not take the music over: the huge zone INTRO_INV of Gothic 2

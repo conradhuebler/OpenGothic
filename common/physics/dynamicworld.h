@@ -285,6 +285,10 @@ class DynamicWorld final {
     float          ceilingDepth (const Tempest::Vec3& center, const Tempest::Vec3& halfSize) const;
     RayQueryResult rayNpc       (const Tempest::Vec3& from, const Tempest::Vec3& to, const Npc* except) const;
     float          soundOclusion(const Tempest::Vec3& from, const Tempest::Vec3& to) const;
+    /// sound source and ear on two sides of the mesh of the world: one of them in a room and the other not, or a
+    /// floor or ceiling between their heights, and no line of sight
+    bool           soundSeparated(const Tempest::Vec3& source, bool sourceInRoom,
+                                  const Tempest::Vec3& ear, bool earInRoom) const;
 
     NpcItem        addGhostObj  (const Skeleton* src);
     Item           addStaticObj (const PhysicMeshShape *src, const Tempest::Matrix4x4& m);

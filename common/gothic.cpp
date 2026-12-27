@@ -310,6 +310,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // A swing pressed during a flinch, a parry, a step back or shortly before the combo window is not lost but follows
   defaults->set("PATCHES", "attackBuffer",    1);
   defaults->set("PATCHES", "holdToShoot",     1);
+  // Sounds of a room or from under the ground are only faint outside of it, and the other way round
+  defaults->set("PATCHES", "soundRooms",      1);
   // Log what becomes of every melee press
   defaults->set("PATCHES", "attackLog",       0);
   // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone
