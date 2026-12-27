@@ -92,3 +92,12 @@ Gothic II gives the file back byte by byte (148 KB for 7.7 MB).
 - `[SETTINGS] STARTPOINT=<way point>`: a new game puts the hero there instead of at the start of the world.
 
 🤖 AI-written, only compiled file by file, not linked, not run, not tested by a person.
+
+## Own loading pictures
+
+- A script variable `var string OG_LOADSCREEN;` names the picture (`"NAME.TGA"`) shown while a savegame is loaded or
+  the world changes during play. It is saved with the game, so every chapter can have its own.
+- The picture of a new game and of loading from the main menu is `LOADING.TGA`. A mod replaces it with an archive
+  (`Data/*.vdf`) holding `_WORK/DATA/TEXTURES/_COMPILED/LOADING-C.TEX` that is newer than the game's.
+
+🤖 AI-written, only compiled file by file, not linked, not run, not tested by a person.

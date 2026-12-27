@@ -1006,7 +1006,9 @@ void Gothic::finishSave(bool wait) {
   }
 
 std::string Gothic::loadingBannerName(GameScript* script, std::string_view fallback) {
-  std::string alt = script==nullptr ? std::string() : script->dmaLoadingTexture();
+  std::string alt = script==nullptr ? std::string() : script->modLoadingTexture();
+  if(alt.empty() && script!=nullptr)
+    alt = script->dmaLoadingTexture();
   for(auto& c:alt)
     c = char(std::toupper(static_cast<unsigned char>(c)));
   if(alt.size()>4 && alt.compare(alt.size()-4,4,".TGA")==0) {
