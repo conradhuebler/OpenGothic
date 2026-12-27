@@ -93,6 +93,8 @@ class Camera final {
     float              azimuth() const;
 
     void               setSpin(const Tempest::PointF& p);
+    // a fixed camera for pictures: stands at from, looks at to, and is not moved by the game any more
+    void               setPhoto(const Tempest::Vec3& from, const Tempest::Vec3& to);
     void               setZoom(float zoom);
     void               setTarget(const Tempest::Vec3& pos);
 

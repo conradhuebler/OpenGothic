@@ -2,6 +2,7 @@
 
 #include <bitset>
 
+#include "ui/photoshoot.h"
 #include "utils/gamepadactivity.h"
 #include "utils/radialinput.h"
 #include "utils/frametimings.h"
@@ -166,6 +167,7 @@ class MainWindow : public Tempest::Window {
     bool                 hdrRequested = false;
     Tempest::TextureAtlas atlas;
     Shaders               shaders;
+    std::unique_ptr<Photoshoot> photo = Photoshoot::fromEnvironment(); // OG_PHOTO
     Renderer              renderer;
 
     Tempest::VectorImage  uiLayer, numOverlay;

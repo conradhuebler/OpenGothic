@@ -101,3 +101,10 @@ Gothic II gives the file back byte by byte (148 KB for 7.7 MB).
   (`Data/*.vdf`) holding `_WORK/DATA/TEXTURES/_COMPILED/LOADING-C.TEX` that is newer than the game's.
 
 🤖 AI-written, only compiled file by file, not linked, not run, not tested by a person.
+
+## Pictures of a scene
+
+`OG_PHOTO=<scene file> OG_PHOTO_OUT=<folder>` takes pictures of a scene and ends the game, see
+`common/ui/photoshoot.h` for the commands. For loading pictures a mod makes on the player's own machine.
+
+🤖 AI-written, only compiled file by file, not linked, not run, not tested by a person.

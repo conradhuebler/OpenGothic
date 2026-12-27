@@ -333,6 +333,14 @@ void Camera::toggleDebug() {
   dbg = !dbg;
   }
 
+void Camera::setPhoto(const Vec3& from, const Vec3& to) {
+  camMarvinMod = M_Freeze;
+  origin       = from;
+  state.target = to;
+  inter.target = to;
+  angles       = calcLookAtAngles(from,to,Vec3(),Vec3());
+  }
+
 void Camera::setSpin(const PointF &p) {
   state.spin = /*angleMod*/(Vec3(p.x,p.y,0));
   }
