@@ -107,6 +107,11 @@ und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum vers
 wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über
 einige Meter aus (`shader/lighting/cave_dark.glsl`, `Renderer::updateCaveDark`).
 
+🤖 Mit `[PATCHES] skyLight=1` ([Himmelslicht nach Ort](sky-visibility.md), Standard aus, im Spiel nicht gesehen) tritt
+an die Stelle dieser Regel der je Welt berechnete Anteil des Himmelslichts. „Dunkle Höhlen“ nimmt dann das Licht des
+Sondengitters dort zurück, wo weniger als 2 % des Himmelslichts ankommen, für jede Fläche einzeln und unabhängig davon,
+wo die Kamera steht. Ohne Sondengitter hat der Regler dann keine Aufgabe mehr.
+
 Das Verfahren 4 wird nicht weiter gepflegt und ist nur noch über die `Gothic.ini` wählbar (siehe
 [comfort.md](comfort.md)); dort lässt der Regler in der Molerat-Höhle unter der Brücke graue Flecken (von Conrad
 am 26.12.2026 im Spiel gesehen). Beim indirekten Licht Verfahren 4 gilt der Regler auch für geschlossene Räume (Treppenhaus im Leuchtturm): Jede

@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "graphics/skyvis.h"
 
 #include <Tempest/Application>
 #include <Tempest/Color>
@@ -4650,6 +4651,10 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
   // [PATCHES] darkCaves, see lighting/cave_dark.glsl
   cmd.setBinding(10, view.sceneGlobals().roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(11, zbuffer, Sampler::nearest());
+  // [PATCHES] skyLight, see lighting/sky_vis.glsl
+  cmd.setBinding(12, view.sceneGlobals().skyVisIndex);
+  cmd.setBinding(13, view.sceneGlobals().skyVisProbes);
+  cmd.setBinding(14, view.sceneGlobals().skyVisSees);
   if(settings.giMethod==GiMethod::IrrC && settings.zCloudShadowScale) {
     cmd.setBinding(3, surf.irrImage, Sampler::nearest(ClampMode::ClampToEdge));
     cmd.setBinding(4, ssao.ssaoBlur, Sampler::nearest(ClampMode::ClampToEdge)); //TODO: remove once splatting is working
@@ -4722,6 +4727,29 @@ void Renderer::updateCaveDark(WorldView& wview, const Vec3& eye) {
   const float strength = float(std::clamp(Gothic::settingsGetI("PATCHES","darkCaves"),0,100))*0.01f;
   auto        world    = Gothic::inst().world();
   wview.setDarkRooms(strength);
+  // [PATCHES] skyLight: the computed light of the sky takes the place of the rule below, for each surface in the
+  // shader and here for the haze in front of the eye
+  std::shared_ptr<const SkyVis> sky;
+  if(world!=nullptr && Gothic::settingsGetI("PATCHES","skyLight")!=0)
+    sky = world->skyVis();
+  wview.setSkyVis(sky);
+  if(sky!=nullptr) {
+    float v[6] = {};
+    sky->sample(eye, Vec3(0,0,0), v);
+    // the mean of the six directions, next to the same on open land: (1 + albedo + 4*(0.5+0.5*albedo))/6
+    const float share = (v[0]+v[1]+v[2]+v[3]+v[4]+v[5])/(3.f+3.f*sky->albedo);
+    const uint64_t now = Application::tickCount();
+    cave.target = 1.f - std::clamp(share, 0.f, 1.f);
+    if(cave.looked==0 || now-cave.looked>1000)
+      cave.now = cave.target;
+    cave.looked = now;
+    const float dt = cave.time==0 ? 0.f : std::min(float(now-cave.time)*0.001f, 0.1f);
+    cave.time = now;
+    cave.now += (cave.target-cave.now)*std::min(dt*1.5f, 1.f);
+    cave.dark = cave.now;
+    wview.setCaveDark(cave.dark);
+    return;
+    }
   if(strength<=0 || world==nullptr) {
     cave = {};
     wview.setCaveDark(0);

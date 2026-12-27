@@ -1,4 +1,5 @@
 #include "world.h"
+#include "graphics/skyvisjob.h"
 
 #include "world/segment.h"
 #include "world/objects/interactive.h"
@@ -95,6 +96,10 @@ static std::vector<std::string> vobMeshes(const zenkit::World& world) {
   return ret;
   }
 
+std::shared_ptr<const SkyVis> World::skyVis() const {
+  return skyLight!=nullptr ? skyLight->result() : nullptr;
+  }
+
 World::World(GameSession& game, std::string_view file, bool startup, std::function<void(int)> loadProgress)
   :wname(std::move(file)), game(game), wsound(game,*this), wobj(*this) {
   if(Resources::vdfsIndex().find(wname)==nullptr) {
@@ -108,6 +113,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
                                                                   : zenkit::GameVersion::GOTHIC_2);
     const auto& world = data->world;
     roof    = data->roof;
+    skyLight = data->skyVis;
     meadow  = data->meadow;
     topView = data->map;
     windows = data->windows;

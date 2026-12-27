@@ -508,6 +508,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   auto& cache = inst->worldCache;
   if(cache && cache->source==source && cache->version==version && (cache->rim&rim)==rim &&
      (!keepMesh || !cache->world.world_mesh.polygons.material_indices.empty()) &&
+     (cache->skyVis!=nullptr || Gothic::settingsGetI("PATCHES","skyLight")==0) &&
      cache->softwareRayTracing==softwareRayTracing && cache->cacheBytes<=budget) {
     if(SaveLoadProfile::enabled())
       Log::i("[SaveLoad] static world cache hit: ",name);
@@ -591,6 +592,15 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   data->meadow    = meadow.get();
   data->windows   = windows.get();
   data->map       = map.get();
+  // [PATCHES] skyLight: the light of the sky by place, read or computed beside the game (SkyVisJob)
+  if(Gothic::settingsGetI("PATCHES","skyLight")!=0) {
+    SaveLoadProfile::Timer time("load/sky-light-geometry");
+    auto open = [](std::string_view file) -> std::unique_ptr<zenkit::Read> {
+      const auto* node = Resources::vdfsIndex().find(file);
+      return node!=nullptr ? node->open_read() : nullptr;
+      };
+    data->skyVis = std::make_shared<SkyVisJob>(std::string(name), SkyVis::collect(data->world, open));
+    }
   // Discard the raw mesh after both prepared representations are ready.
   if(!keepMesh)
     data->world.world_mesh = zenkit::Mesh();
