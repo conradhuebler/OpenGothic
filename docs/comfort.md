@@ -632,7 +632,7 @@ Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
   steht immer passend zum gezeigten Ausschnitt.
 - **Zoom und Verschieben:** Mausrad oder Bild auf / Bild ab; der erste Schritt hinein geht zum Helden. Verschieben mit
   gedrückter linker Maustaste, den Pfeiltasten oder den Lauftasten. Pos1 zeigt wieder alles. Beim Heranzoomen werden
-  die sichtbaren Teile feiner neu gezeichnet (Kacheln, in einem eigenen Thread, je einige Zehntelsekunden); bis dahin
+  die sichtbaren Teile feiner neu gezeichnet (Kacheln, in einem eigenen Thread, je etwa 0,15 s); bis dahin
   steht das vergrößerte Gesamtbild da. Nur mit Maus und Tastatur, nicht für Touch und Gamepad.
 - **Original bleibt:** bei Karten mit eigenen Eintragungen (Schatzkarte, Questkarten wie Schrein, Höhlen, Ornamente,
   Trollzacken), bei Karten einer anderen als der geladenen Welt, in Welten, die überwiegend unter einer Decke liegen
