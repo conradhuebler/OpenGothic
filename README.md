@@ -72,6 +72,10 @@ Much of it is checked in test runs only, not in long play.
 - **Light settings in one place:** the page *Licht und Dunkelheit* holds night, moon, indirect light and the length of
   day and dusk; the log names settings of `Gothic.ini` that are no longer read (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md)).
+- **Computed sky light** (`[PATCHES] skyLight`, off by default): how far daylight reaches into caves and houses is
+  computed once per level by tracing rays against its geometry, and takes the place of the rule of "dark caves" and
+  of the even light in closed places (AI-written, the numbers checked against a reference of many rays, not seen in
+  the game, [docs/sky-visibility.md](docs/sky-visibility.md)).
 - **Quality presets** *Niedrig*, *Mittel*, *Hoch* in the mod options and both starters set everything that costs speed
   at once (AI-written, scripted runs only, [docs/comfort.md](docs/comfort.md#qualitätsstufen)).
 - **Graphics:** bloom, depth of field, sharpening, swell running from the open sea to the land, whitecaps in wind,
@@ -150,7 +154,8 @@ Much of it is checked in test runs only, not in long play.
 - **Head first into deep water:** a jump or drop that ends in deep water dives, without the acrobatics talent
   (`headerDive`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#hechtsprung-ins-wasser-headerdive-an-)).
 - **Drawn maps:** the map of the world and of the town can be drawn from the level itself as ink on parchment
-  (`generatedMap`, off; not tested by a person, [docs/comfort.md](docs/comfort.md#gezeichnete-karten-generatedmap-aus-)).
+  (`generatedMap`, off), with zoom and pan (not tested by a person,
+  [docs/comfort.md](docs/comfort.md#gezeichnete-karten-generatedmap-aus-)).
   The hero is shown again on the maps of Velaya.
 - **Events of combined animations:** mining ore is heard and sparks again (checked without the game window, not tested
   by a person, [docs/animation.md](docs/animation.md#ger%C3%A4usche-und-funken-beim-erzhacken-anicomb-)).

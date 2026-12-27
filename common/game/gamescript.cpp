@@ -194,6 +194,13 @@ auto GameScript::dmaSaveWorldName(std::string_view fallback) -> std::string {
   return dma==nullptr ? std::string(fallback) : dma->saveWorldName(fallback);
   }
 
+auto GameScript::modLoadingTexture() -> std::string {
+  auto* sym = vm.find_symbol_by_name("OG_LOADSCREEN");
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::STRING)
+    return std::string();
+  return sym->get_string();
+  }
+
 auto GameScript::dmaLoadingTexture() -> std::string {
   return dma==nullptr ? std::string() : dma->loadingTexture();
   }

@@ -9,10 +9,12 @@
 #include <vector>
 
 class KeyCodec;
+class GeneratedMap;
 
 class DocumentMenu : public Tempest::Widget {
   public:
     DocumentMenu(const KeyCodec& key);
+    ~DocumentMenu();
 
     enum Flags : uint8_t {
       F_None,
@@ -51,6 +53,10 @@ class DocumentMenu : public Tempest::Widget {
     bool hasPageAt(Tempest::Point pos) const;
     void close();
     void tick(uint64_t dt);
+    // a generated map is shown, which can be zoomed and moved
+    bool hasMap() const { return active && map!=nullptr; }
+    void zoomMap(int wheel);
+    void dragMap(Tempest::Point by);
 
     void keyDownEvent(Tempest::KeyEvent &e);
     void keyUpEvent  (Tempest::KeyEvent &e);
@@ -69,11 +75,14 @@ class DocumentMenu : public Tempest::Widget {
 
     void                      computeLayout(float& scale, float& k, int& x, int& y) const;
     Tempest::Rect             mapRect() const;
-    void                      paintCursor(Tempest::Painter& p, float wx, float wy, const Tempest::Rect& page);
+    void                      paintCursor(Tempest::Painter& p, Tempest::Point at);
+    bool                      heroOnMap(float& u, float& v) const;
+    void                      zoomBy(float factor);
 
     DocumentMenu::Show        document;
     // in place of the picture of a map item, see GeneratedMap
-    std::shared_ptr<const Tempest::Texture2d> map;
+    std::unique_ptr<GeneratedMap> map;
+    bool                      panKeys[4] = {}; // held: left, right, up, down
     std::vector<PageMask>     pageMasks;
     const KeyCodec&           keycodec;
     const Tempest::Texture2d* cursor = nullptr;

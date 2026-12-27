@@ -1,4 +1,5 @@
 #include "world.h"
+#include "graphics/skyvisjob.h"
 
 #include "world/segment.h"
 #include "world/objects/interactive.h"
@@ -95,6 +96,10 @@ static std::vector<std::string> vobMeshes(const zenkit::World& world) {
   return ret;
   }
 
+std::shared_ptr<const SkyVis> World::skyVis() const {
+  return skyLight!=nullptr ? skyLight->result() : nullptr;
+  }
+
 static std::string upperName(std::string_view name) {
   std::string ret(name);
   for(char& c:ret)
@@ -115,6 +120,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
                                                                   : zenkit::GameVersion::GOTHIC_2);
     const auto& world = data->world;
     roof    = data->roof;
+    skyLight = data->skyVis;
     meadow  = data->meadow;
     topView = data->map;
     windows = data->windows;

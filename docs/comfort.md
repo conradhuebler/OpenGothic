@@ -626,9 +626,14 @@ Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
 
 - **Woher die Angaben kommen:** Höhen und Ufer aus dem Weltnetz; Gebäude aus den Dachtexturen, Wege aus den Pfad- und
   Pflastertexturen, Wald aus den Baumobjekten und den Laubflächen des Weltnetzes.
-- **Ausschnitt:** der des Kartengegenstands (`Doc_SetLevelCoords`), eine Stadtkarte zeigt also die Stadt. Passen die
-  Koordinaten nicht zur Welt (weniger als 95 % der Wegpunkte auf einer Weltkarte, oder ganz daneben), wird der Ausschnitt
-  nach dem Wegnetz erweitert oder ersetzt. Der Held steht immer passend zum gezeigten Ausschnitt.
+- **Ausschnitt:** Eine Weltkarte zeigt die ganze begehbare Welt: alle zusammenhängenden Teile des Wegnetzes mit etwas
+  Rand. Die Koordinaten des Kartengegenstands zählen dabei nicht, denn Mods mit eigener oder erweiterter Welt
+  (Odyssee) behalten oft die des Originals. Eine Stadtkarte (`…_City`) zeigt den Ausschnitt ihres Gegenstands. Der Held
+  steht immer passend zum gezeigten Ausschnitt.
+- **Zoom und Verschieben:** Mausrad oder Bild auf / Bild ab; der erste Schritt hinein geht zum Helden. Verschieben mit
+  gedrückter linker Maustaste, den Pfeiltasten oder den Lauftasten. Pos1 zeigt wieder alles. Beim Heranzoomen werden
+  die sichtbaren Teile feiner neu gezeichnet (Kacheln, in einem eigenen Thread, je etwa 0,15 s); bis dahin
+  steht das vergrößerte Gesamtbild da. Nur mit Maus und Tastatur, nicht für Touch und Gamepad.
 - **Original bleibt:** bei Karten mit eigenen Eintragungen (Schatzkarte, Questkarten wie Schrein, Höhlen, Ornamente,
   Trollzacken), bei Karten einer anderen als der geladenen Welt, in Welten, die überwiegend unter einer Decke liegen
   (z. B. Dracheninsel), und bei Karten, die ein Mod per Skriptbibliothek selbst zeichnet (Archolos). Ersetzt werden
@@ -639,8 +644,9 @@ Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
 - **Nebenbei behoben:** Auf den Karten von Velaya fehlte die Markierung des Helden, weil die Welt als `Velaya.zen`
   geladen und mit `velaya.zen` verglichen wurde. Das gilt unabhängig vom Schalter.
 
-Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Minental und Jharkendar angesehen. **Nicht im
-Spiel gesehen:** Anzeige, Position des Helden, Zwischenspeicher.
+Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Odyssees Khorinis, Minental und Jharkendar
+angesehen, dazu zwei benachbarte Kacheln auf ihre Naht. Conrad hat die erste Fassung am 26.12.2026 in Odyssee gesehen
+(Karte anders, Welt abgeschnitten). **Noch nicht im Spiel gesehen:** ganze Welt, Zoom und Verschieben.
 
 ## Verstecken im Dunkeln (`darkSight`, aus)
 

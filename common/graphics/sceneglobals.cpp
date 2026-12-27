@@ -7,6 +7,7 @@
 
 #include "graphics/coastmap.h"
 #include "graphics/roofmap.h"
+#include "graphics/skyvis.h"
 #include "graphics/shaders.h"
 #include "graphics/sky/sky.h"
 #include "worldview.h"
@@ -34,6 +35,7 @@ SceneGlobals::SceneGlobals() {
 
   for(auto& i:shadowMap)
     i = &Resources::fallbackBlack();
+  setSkyVis(nullptr);
 
   vsmPageData = nullptr;
   vsmPageTbl  = nullptr;
@@ -253,6 +255,53 @@ void SceneGlobals::setWaterFalls(const FallMap* map, const Tempest::Vec3& camera
     }
   for(auto& i:uboGlobalCpu.waterFalls)
     i = Tempest::Vec4();
+  }
+
+void SceneGlobals::setSkyVis(std::shared_ptr<const SkyVis> vis) {
+  if(vis==skyVis && !skyVisIndex.isEmpty())
+    return;
+  if(!skyVisIndex.isEmpty()) {
+    Resources::recycle(std::move(skyVisIndex));
+    Resources::recycle(std::move(skyVisProbes));
+    Resources::recycle(std::move(skyVisSees));
+    }
+  skyVis = std::move(vis);
+  // the head of the index, as sky_vis.glsl reads it; all zero: there is no data
+  std::vector<uint32_t> index(16, 0);
+  static const uint32_t none[2] = {};
+  if(skyVis==nullptr || skyVis->isEmpty()) {
+    skyVis       = nullptr;
+    skyVisIndex  = Resources::ssbo(index.data(), index.size()*sizeof(index[0]));
+    skyVisProbes = Resources::ssbo(none, sizeof(none));
+    skyVisSees   = Resources::ssbo(none, sizeof(none));
+    return;
+    }
+  auto bits = [](float f) {
+    uint32_t u = 0;
+    std::memcpy(&u, &f, sizeof(u));
+    return u;
+    };
+  const auto& v = *skyVis;
+  index[0] = uint32_t(v.dims[0]);
+  index[1] = uint32_t(v.dims[1]);
+  index[2] = uint32_t(v.dims[2]);
+  index[3] = uint32_t(v.sees.size());
+  index[4] = bits(v.origin.x);
+  index[5] = bits(v.origin.y);
+  index[6] = bits(v.origin.z);
+  index[7] = bits(v.cell);
+  index[8] = bits(v.albedo);
+  index[9] = uint32_t(v.coarse.size());
+  index.insert(index.end(), v.index.begin(), v.index.end());
+  skyVisIndex = Resources::ssbo(index.data(), index.size()*sizeof(index[0]));
+
+  static_assert(sizeof(SkyVis::Probe)==8, "sky_vis.glsl reads a probe as two words");
+  std::vector<SkyVis::Probe> probes;
+  probes.reserve(v.coarse.size()+v.bricks.size());
+  probes.insert(probes.end(), v.coarse.begin(), v.coarse.end());
+  probes.insert(probes.end(), v.bricks.begin(), v.bricks.end());
+  skyVisProbes = Resources::ssbo(probes.data(), probes.size()*sizeof(probes[0]));
+  skyVisSees   = v.sees.empty() ? Resources::ssbo(none, sizeof(none)) : Resources::ssbo(v.sees.data(), v.sees.size()*sizeof(v.sees[0]));
   }
 
 void SceneGlobals::setRoof(const RoofMap* map) {
