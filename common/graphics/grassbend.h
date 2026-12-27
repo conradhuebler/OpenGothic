@@ -30,6 +30,8 @@ class GrassBend final {
     struct Walker {
       Tempest::Vec3 last;
       uint64_t      seen = 0;
+      Tempest::Vec3 before;    // place in the frame before
+      float         speed = 0; // cm per second, smoothed
       };
 
     std::vector<Trail>                    trail;

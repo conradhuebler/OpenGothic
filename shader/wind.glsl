@@ -61,8 +61,8 @@ bool softPlant(inout float amplitude) {
 
 // Away from the characters near the plant, see GrassBend. base: local height of the foot of the plant
 vec3 bendOffset(float base, vec3 local, vec3 world, bool prev) {
-  const float Radius = 120.0; // cm around the feet
-  const float Reach = 95.0; // cm the tip of a plant gives way
+  const float Radius = 55.0; // cm around the feet: what legs and body would touch
+  const float Reach = 45.0; // cm the tip of a plant gives way
   const float height = local.y - base;
   const int   count  = prev ? scene.grassBendCount.y : scene.grassBendCount.x;
   if(height<=0.0 || count==0)
@@ -75,12 +75,14 @@ vec3 bendOffset(float base, vec3 local, vec3 world, bool prev) {
     const vec4 w  = prev ? scene.grassBendPrev[i] : scene.grassBend[i];
     const vec3 d  = world - w.xyz;
     const float r2 = dot(d.xz, d.xz);
+    // someone running pushes a little farther (w above 1)
+    const float radius = Radius*clamp(abs(w.w), 1.0, 1.25);
     // d.y: above the feet. What is far above or below them is not walked through
-    if(r2>=Radius*Radius || d.y<=-90.0 || d.y>=220.0)
+    if(r2>=radius*radius || d.y<=-90.0 || d.y>=220.0)
       continue;
     const float r = sqrt(r2);
     // the foot of a plant stays. A group of plants on a slope is one mesh, so the ground is taken from the feet
-    const float k = (1.0 - smoothstep(0.45*Radius, Radius, r)) *
+    const float k = (1.0 - smoothstep(0.4*radius, radius, r)) *
                     smoothstep(-50.0, 30.0, d.y) * (1.0 - smoothstep(150.0, 220.0, d.y));
     // nothing to push away from right at the middle, there it is only trodden down
     away += (d.xz/max(r,1.0)) * (k*w.w*min(r/10.0, 1.0));

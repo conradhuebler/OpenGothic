@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "graphics/dynamic/frustrum.h"
@@ -34,6 +35,7 @@ class Grass final {
     static constexpr uint32_t Stems         = 3;
     static constexpr uint32_t StemVertices  = 438;
     static constexpr uint32_t NettleVertices = 804;
+    static constexpr uint32_t DandyVertices  = 222;
 
     Grass();
     ~Grass();
@@ -59,10 +61,16 @@ class Grass final {
       uint32_t flower = 0;
       uint32_t herb   = 0;
       uint32_t nettle = 0; // the first of the herbs
+      uint32_t wort   = 0; // then these, the dandelions last
       uint8_t  cls    = 0;
       // plants of the four parts below the rank last asked for, so that standing still searches nothing
       uint32_t limit  = 0;
-      uint32_t shown[4] = {};
+      uint32_t bloom  = 0;
+      uint32_t shown[5] = {};
+      // plants of a rank from fromRank on grow in since born: what was planted where it can be seen already
+      double   born     = 0;
+      uint32_t fromRank = 256;
+      uint32_t fromBloom = 256; // the same for flowers and yellow herbs
       float    minY   = 0, maxY = 0;
       };
 
@@ -71,7 +79,8 @@ class Grass final {
     static constexpr int Classes = 3;
     struct Class {
       float    from   = 0;   // nearest distance (cm) its tiles hold enough plants for
-      uint32_t rank   = 256; // plants of a rank below this
+      uint32_t rank   = 256; // grass and nettles of a rank below this
+      uint32_t bloom  = 256; // flowers and yellow herbs, which stay farther
       uint32_t grass  = 0, flower = 0, herb = 0; // room of a slot
       size_t   first  = 0, slots = 0;            // its slots
       size_t   at     = 0;                       // of its first slot in the buffer
@@ -91,12 +100,15 @@ class Grass final {
       uint32_t vertices      = 0;
       uint32_t kind          = 0; // 0 grass, 1 flowers, 2 herbs
       float    dist          = 0;
+      float    grow          = 1;
+      float    from          = 1;
       };
 
     void clear();
     void plant(const World& world, Patch& tile, const Class& cls, std::vector<Clump>& out);
     void setup();
     auto offset(size_t slot) const -> size_t;
+    void schedule(const World& world, const Tempest::Vec3& camera, double now);
     auto ground(uint32_t texture) -> const Ground&;
 
     std::shared_ptr<const MeadowMap> map;
@@ -107,6 +119,10 @@ class Grass final {
     std::vector<uint32_t>            dirty[Resources::MaxFramesInFlight];
     Tempest::StorageBuffer           gpu[Resources::MaxFramesInFlight];
     std::vector<Draw>                draws;
+    // height of what stands on the ground, per half meter of a tile, so that planting it again asks no rays
+    std::unordered_map<uint64_t,std::array<float,256>> rays;
+    Tempest::Vec3                    lastCamera;
+    Tempest::Vec3                    moving;   // of the camera, cm per frame, smoothed
 
     int                              grassPercent  = 0;
     int                              flowerPercent = 0;

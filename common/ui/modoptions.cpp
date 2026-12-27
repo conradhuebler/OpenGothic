@@ -242,7 +242,7 @@ const std::vector<Page>& ModOptions::pages() {
       }},
     {"OPENGOTHIC_MODOPTIONS_PLANTS", 1, "Meadows and plants", "Grass and flowers on the meadows, and how plants move.", {
       {"grassDensity",    P, Kind::Range,  "Grass",             "Dense grass and nettles on the meadows, made by the engine; 0 for none.", steps(0,200,25), " %"},
-      {"flowerDensity",   P, Kind::Range,  "Flowers",           "Daisies, poppies, cornflowers, buttercups, bellflowers, dandelions and St John's wort on the meadows; 0 for none.", steps(0,200,25), " %"},
+      {"flowerDensity",   P, Kind::Range,  "Flowers",           "Daisies, poppies, cornflowers, buttercups, bellflowers, clover, yarrow, dandelions and more on the meadows; 0 for none.", steps(0,200,25), " %"},
       {"grassDistance",   P, Kind::Range,  "Grass view distance", "How far this grass and the flowers are drawn; farther costs some speed.", steps(20,100,10), " m"},
       {"grassThinning",   P, Kind::Range,  "Thinning far away", "Fewer plants far off, drawn wider for it: more is faster. 100 % is the usual, 0 none.", steps(0,300,25), " %"},
       {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
