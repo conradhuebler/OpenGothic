@@ -57,7 +57,11 @@ Vob::Vob(Vob* parent, World& owner, const zenkit::VirtualObject& vob, Flags flag
     if(i->type==zenkit::VirtualObjectType::zCVobLight && !reinterpret_cast<const zenkit::VLight&>(*i).is_static)
       dynamicLight = true;
 
+  // world streaming: the level's own container gives its plants and decoration away (docs/seamless-world.md)
+  const bool container = parent==nullptr && vob.type==zenkit::VirtualObjectType::zCVobLevelCompo;
   for(auto& i:vob.children) {
+    if(container && owner.takeForStream(i))
+      continue;
     auto p = Vob::load(this,owner,*i,flags);
     if(p==nullptr)
       continue;

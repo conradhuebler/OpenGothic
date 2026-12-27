@@ -16,6 +16,7 @@
 #include "world/waypath.h"
 
 #include <cstdint>
+#include <utility>
 #include <optional>
 #include <string>
 
@@ -122,6 +123,16 @@ class Npc final {
     void       setProcessPolicy(NpcProcessPolicy t);
     auto       processPolicy() const -> NpcProcessPolicy { return aiPolicy; }
     void       setPoseInterval(uint64_t ms) { visual.setPoseInterval(ms); }
+    // World streaming: a far character is ticked every few frames, with the time since its last tick.
+    // False while it is held back
+    static constexpr uint64_t SlowTickMs = 66;
+    bool       gatherTick(uint64_t& dt, bool hold) {
+      tickDebt += dt;
+      if(hold && tickDebt<4*SlowTickMs)
+        return false;
+      dt = std::exchange(tickDebt,0);
+      return true;
+      }
 
     bool       isPlayer() const;
 
@@ -799,6 +810,7 @@ class Npc final {
     uint64_t                       outWaitTime=0;
 
     uint64_t                       aiOutputBarrier=0;
+    uint64_t                       tickDebt=0;
     NpcProcessPolicy               aiPolicy=NpcProcessPolicy::AiNormal;
     AiState                        aiState;
     ScriptFn                       aiPrevState;

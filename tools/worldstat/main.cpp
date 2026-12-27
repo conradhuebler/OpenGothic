@@ -5,6 +5,8 @@
 //                 [--rays n]        rays down onto the ground, for the time of one (default 200000)
 //                 [--no-maps]       skip the maps of coast, roofs, waterfalls, meadows and the drawn map
 //                 [--times n]       the level n times side by side, for what a larger one would cost
+//                 [--objects]       world streaming: which objects would be streamed, and with --data what the
+//                                   collision of one costs to put into the level and to take out again
 #include "graphics/coastmap.h"
 #include "graphics/fallmap.h"
 #include "graphics/meadowmap.h"
@@ -12,8 +14,11 @@
 #include "graphics/roofmap.h"
 #include "graphics/worldmap.h"
 #include "physics/dynamicworld.h"
+#include "physics/physicmeshshape.h"
+#include "world/worldstream.h"
 #include "world/waterflow.h"
 
+#include <zenkit/MultiResolutionMesh.hh>
 #include <zenkit/Vfs.hh>
 #include <zenkit/World.hh>
 
@@ -96,6 +101,124 @@ static zenkit::Mesh cut(const zenkit::Mesh& src, const std::vector<uint32_t>& tr
   return m;
   }
 
+// World streaming: what of the level would come and go, and what the collision of it costs while the game runs.
+// The drawn part of an object needs the graphics device and is not measured here.
+static void objects(const zenkit::World& world, zenkit::Vfs& vfs, std::shared_ptr<const DynamicWorld::Landscape> land, bool meshes) {
+  std::vector<const zenkit::VirtualObject*> stream;
+  std::map<std::string, size_t>             kinds, stayKinds;
+  size_t                                    stay = 0, nested = 0, named = 0, solid = 0, other = 0, collide = 0;
+  std::vector<std::shared_ptr<zenkit::VirtualObject>> all;
+  for(auto& v:world.world_vobs) {
+    all.push_back(v);
+    // the objects of a level of the games hang below one container, which gives them away
+    if(v->type==zenkit::VirtualObjectType::zCVobLevelCompo)
+      all.insert(all.end(), v->children.begin(), v->children.end());
+    }
+  for(auto& v:all) {
+    if(WorldStream::isStreamable(*v)) {
+      stream.push_back(v.get());
+      ++kinds[upper(v->visual->name)];
+      collide += v->cd_dynamic ? 1 : 0;
+      continue;
+      }
+    ++stay;
+    if(v->type!=zenkit::VirtualObjectType::zCVob)
+      ++other;
+    else if(!v->children.empty())
+      ++nested;
+    else if(!v->vob_name.empty())
+      ++named;
+    else if(v->visual!=nullptr && v->cd_dynamic) {
+      ++solid;
+      ++stayKinds[upper(v->visual->name)];
+      }
+    }
+  std::printf("objects at the top of the level: %zu could be streamed (%zu kinds, %zu with collision), %zu stay\n", stream.size(),
+              kinds.size(), collide, stay);
+  std::printf("  stay: %zu of another type, %zu with children, %zu with a name, %zu solid and no plant, %zu else\n", other, nested,
+              named, solid, stay-other-nested-named-solid);
+  std::vector<std::pair<size_t, std::string>> top;
+  for(auto& k:stayKinds)
+    top.emplace_back(k.second, k.first);
+  std::sort(top.rbegin(), top.rend());
+  for(size_t i = 0; i<top.size() && i<8; ++i)
+    std::printf("    solid, stays: %6zu %s\n", top[i].first, top[i].second.c_str());
+  Vec3 lo(1e9f, 0, 1e9f), hi(-1e9f, 0, -1e9f);
+  for(auto& v:world.world_mesh.vertices) {
+    lo = Vec3(std::min(lo.x, v.x), 0, std::min(lo.z, v.z));
+    hi = Vec3(std::max(hi.x, v.x), 0, std::max(hi.z, v.z));
+    }
+  const bool large = std::max(hi.x-lo.x, hi.z-lo.z)>=WorldStream::AutoExtent || WorldStream::countStreamable(world)>=WorldStream::AutoObjects;
+  std::printf("  by its size the level is %s\n", large ? "streamed" : "held whole (the path of every level so far)");
+  if(!meshes || stream.empty())
+    return;
+
+  // the collision of each kind, as the engine prepares it once while the level loads
+  std::map<std::string, std::unique_ptr<PhysicMeshShape>> shapes;
+  Step                                                    step;
+  for(auto& k:kinds) {
+    std::string name = k.first;
+    if(name.size()>4)
+      name.replace(name.size()-3, 3, "MRM");
+    auto* node = vfs.find(name);
+    if(node==nullptr)
+      continue;
+    try {
+      zenkit::MultiResolutionMesh zmsh;
+      auto                        rd = node->open_read();
+      zmsh.load(rd.get());
+      if(zmsh.sub_meshes.empty())
+        continue;
+      PackedMesh packed(zmsh, PackedMesh::PK_Visual);
+      shapes[k.first].reset(PhysicMeshShape::load(PackedMesh(packed)));
+      }
+    catch(const std::exception&) {
+      }
+    }
+  char note[96];
+  std::snprintf(note, sizeof(note), "%zu kinds, once while the level loads", kinds.size());
+  step.done("meshes of the streamed objects", note);
+
+  DynamicWorld                    w(nullptr, land);
+  std::vector<DynamicWorld::Item> items;
+  std::vector<const zenkit::VirtualObject*> solid2;
+  for(auto* v:stream)
+    if(v->cd_dynamic && shapes[upper(v->visual->name)]!=nullptr)
+      solid2.push_back(v);
+  items.reserve(solid2.size());
+  const double m0 = residentMiB();
+  double       t0 = now();
+  for(auto* v:solid2) {
+    Tempest::Matrix4x4 m(v->rotation.columns[0].x, v->rotation.columns[1].x, v->rotation.columns[2].x, v->position.x,
+                         v->rotation.columns[0].y, v->rotation.columns[1].y, v->rotation.columns[2].y, v->position.y,
+                         v->rotation.columns[0].z, v->rotation.columns[1].z, v->rotation.columns[2].z, v->position.z,
+                         0, 0, 0, 1);
+    auto it = w.addStaticObj(shapes[upper(v->visual->name)].get(), m);
+    it.setObjMatrix(m);
+    items.emplace_back(std::move(it));
+    }
+  const double tAdd = now()-t0, mAdd = residentMiB()-m0;
+  // rays with every object in the level, as while the game runs
+  std::mt19937 rnd(5);
+  size_t       hit = 0;
+  t0 = now();
+  for(size_t i = 0; i<200000 && !solid2.empty(); ++i) {
+    auto* v = solid2[rnd()%solid2.size()];
+    auto  r = w.landRay(Vec3(v->position.x+float(rnd()%600)-300.f, v->position.y+2000.f, v->position.z+float(rnd()%600)-300.f), 5000);
+    hit    += r.hasCol ? 1 : 0;
+    }
+  const double tRay = now()-t0;
+  t0 = now();
+  // the farthest go first in the game; here in the order of the level, backwards
+  while(!items.empty())
+    items.pop_back();
+  const double tDel = now()-t0;
+  const double n    = double(std::max<size_t>(1, solid2.size()));
+  std::printf("collision of %zu streamed objects: into the level %.2f us each, out again %.2f us each, %.0f bytes each; "
+              "ray near them %.2f us (%zu hit the ground)\n", solid2.size(), tAdd*1000.0/n, tDel*1000.0/n, mAdd*1048576.0/n,
+              tRay*1000.0/200000.0, hit);
+  }
+
 int main(int argc, char** argv) {
   std::string              file, worldName;
   std::vector<std::string> data;
@@ -103,8 +226,13 @@ int main(int argc, char** argv) {
   size_t                   rays   = 200000;
   bool                     doMaps = true;
   int                      times  = 1;
+  bool                     doObjects = false;
   for(int i = 1; i<argc; ++i) {
     const std::string a = argv[i];
+    if(a=="--objects") {
+      doObjects = true;
+      continue;
+      }
     if(a=="--data" && i+1<argc)
       data.push_back(argv[++i]);
     else if(a=="--world" && i+1<argc)
@@ -128,10 +256,7 @@ int main(int argc, char** argv) {
   Step          step;
   zenkit::Vfs   vfs;
   zenkit::World world;
-  if(!file.empty()) {
-    auto rd = zenkit::Read::from(std::filesystem::path(file));
-    world.load(rd.get(), zenkit::GameVersion::GOTHIC_2);
-    } else {
+  {
     std::vector<std::filesystem::path> archives;
     for(auto& d:data) {
       std::error_code ec;
@@ -149,6 +274,12 @@ int main(int argc, char** argv) {
       catch(const std::exception&) {
         }
       }
+  }
+  if(!file.empty()) {
+    step = Step();
+    auto rd = zenkit::Read::from(std::filesystem::path(file));
+    world.load(rd.get(), zenkit::GameVersion::GOTHIC_2);
+    } else {
     auto* node = vfs.find(upper(worldName));
     if(node==nullptr) {
       std::fprintf(stderr, "no %s in the archives\n", worldName.c_str());
@@ -274,6 +405,9 @@ int main(int argc, char** argv) {
     else
       std::printf("flowing water: none\n");
   }
+
+  if(doObjects)
+    objects(world, vfs, land, !data.empty());
 
   if(tile<=0)
     return 0;

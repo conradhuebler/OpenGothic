@@ -487,6 +487,7 @@ bool ModWorld::shipLaunch(std::string_view id, int speed) {
 
 void ModWorld::breakBox(const Box& b, bool animate, int* count) {
   std::vector<Vob*> found;
+  world.adoptVobs(b.lo,b.hi);
   world.forEachVob([&](Vob& v) {
     const auto name = v.visualName();
     if(!(FileExt::hasExt(name,"3DS") || FileExt::hasExt(name,"ASC") || FileExt::hasExt(name,"MDS") || FileExt::hasExt(name,"MRM")))

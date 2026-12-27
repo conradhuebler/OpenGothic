@@ -704,7 +704,7 @@ void VisualObjects::drawFigures(Encoder<CommandBuffer>& cmd, const std::vector<u
   }
 
 bool VisualObjects::updateRtScene(RtScene& out) {
-  if(!out.isUpdateRequired())
+  if(!out.isUpdateRequired(scene.tickCount))
     return false;
   for(auto& obj:objects) {
     if(obj.isEmpty())
@@ -718,7 +718,7 @@ bool VisualObjects::updateRtScene(RtScene& out) {
       out.addInstance(obj.pos, *blas, mat, *mesh, obj.iboOff, obj.iboLen, toRtCategory(obj.type));
       }
     }
-  out.buildTlas();
+  out.buildTlas(scene.tickCount);
   return true;
   }
 
@@ -726,8 +726,7 @@ bool VisualObjects::replaceTexture(const Texture2d& source, const Texture2d& rep
   if(!bucketsMem.replaceTexture(source,replacement))
     return false;
   // Ray queries have a separate texture descriptor array from rasterization.
-  Material mat;
-  notifyTlas(mat,RtScene::Landscape);
+  scene.rtScene.notifyNow();
   return true;
   }
 

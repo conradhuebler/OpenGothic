@@ -114,6 +114,8 @@ class WorldView {
 
     void drawHiZ        (Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     uint32_t staticRevision() const { return visuals.staticRevision(); }
+    // world streaming: objects of the level come and go while the game runs (RtScene::setStreamed)
+    void     setStreamed(bool s) { sGlobal.rtScene.setStreamed(s); }
     void prepareShadow  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t layer,
                          uint8_t types = DrawCommands::AllTypes);
     void drawShadow     (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t frameId, uint8_t layer,

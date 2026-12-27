@@ -2,6 +2,7 @@
 #include "graphics/skyvisjob.h"
 
 #include "world/segment.h"
+#include "world/worldstream.h"
 #include "world/objects/interactive.h"
 #include "worlddata.h"
 #include "utils/saveloadprofile.h"
@@ -176,8 +177,21 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
 
     globFx.reset(new GlobalEffects(*this));
     wmatrix.reset(new WayMatrix(this, *world.way_net));
-    for(auto& vob:world.world_vobs)
-      wobj.addRoot(vob,startup);
+    // a large level: plants and decoration exist only around the viewer (docs/seamless-world.md)
+    if(WorldStream::isWanted(wname,world))
+      wstream.reset(new WorldStream(*this));
+    wstreamCollects = wstream!=nullptr;
+    for(auto& vob:world.world_vobs) {
+      if(!takeForStream(vob))
+        wobj.addRoot(vob,startup);
+      }
+    wstreamCollects = false;
+    if(wstream!=nullptr && wstream->isEmpty())
+      wstream.reset(); // a large level without anything to stream stays as it was
+    if(wstream!=nullptr) {
+      wstream->build();
+      wview->setStreamed(true);
+      }
     Resources::dropPreparedMeshes();
 
     wmatrix->buildIndex();
@@ -581,6 +595,8 @@ void World::tick(uint64_t dt) {
   if(!doTicks)
     return;
   modState.tickShips(dt);
+  if(wstream!=nullptr)
+    wstream->tick();
   wobj.tick(dt,dt);
   modState.tick(dt);
   fireVobs.tick(dt);
@@ -1289,6 +1305,7 @@ void World::setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks) {
 bool World::setVobsAt(std::string_view visual, const Tempest::Vec3& at, float radius, bool show, Tempest::Matrix4x4* found) {
   const auto name = upperName(visual);
   bool       ret  = false;
+  adoptVobs(at-Tempest::Vec3(radius,radius,radius), at+Tempest::Vec3(radius,radius,radius));
   wobj.forEachVob([&](Vob& v) {
     if((v.position()-at).quadLength()>radius*radius || upperName(v.visualName())!=name)
       return;
@@ -1302,6 +1319,25 @@ bool World::setVobsAt(std::string_view visual, const Tempest::Vec3& at, float ra
 
 void World::forEachVob(const std::function<void(Vob&)>& f) {
   wobj.forEachVob(f);
+  }
+
+void World::adoptVobs(const Tempest::Vec3& lo, const Tempest::Vec3& hi) {
+  if(wstream==nullptr)
+    return;
+  std::vector<std::unique_ptr<Vob>> taken;
+  wstream->adopt(lo,hi,taken);
+  wobj.adoptRoots(std::move(taken));
+  }
+
+bool World::isStreamed() const {
+  return wstream!=nullptr;
+  }
+
+bool World::takeForStream(const std::shared_ptr<zenkit::VirtualObject>& vob) {
+  if(!wstreamCollects || !WorldStream::isStreamable(*vob))
+    return false;
+  wstream->add(vob);
+  return true;
   }
 
 float World::seaState() const {

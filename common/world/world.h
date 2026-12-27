@@ -41,6 +41,7 @@ class TriggerUntouch;
 class VersionInfo;
 class GlobalFx;
 class Vob;
+class WorldStream;
 
 class World final {
   public:
@@ -288,6 +289,10 @@ class World final {
     bool                 setVobsAt(std::string_view visual, const Tempest::Vec3& at, float radius, bool show, Tempest::Matrix4x4* found=nullptr);
     float                seaState() const;
     void                 forEachVob(const std::function<void(Vob&)>& f);
+    // world streaming: what a mod changes in the box stays in the level for good, far from the player or not
+    void                 adoptVobs(const Tempest::Vec3& lo, const Tempest::Vec3& hi);
+    bool                 isStreamed() const;
+    bool                 takeForStream(const std::shared_ptr<zenkit::VirtualObject>& vob);
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
@@ -331,6 +336,8 @@ class World final {
     ZoneFog                               fogZones;
     WorldObjects                          wobj;
     ModWorld                              modState{*this}; // after wobj: its vobs die first
+    std::unique_ptr<WorldStream>          wstream;         // none in a level that is held whole
+    bool                                  wstreamCollects = false; // while the objects of the level are made
     std::unique_ptr<Npc>                  lvlInspector;
 
     auto         roomAt(const zenkit::BspNode &node) -> std::string_view;

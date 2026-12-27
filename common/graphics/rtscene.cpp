@@ -23,8 +23,17 @@ void RtScene::notifyTlas(const Material& mat, Category cat) const {
   needToUpdate = true;
   }
 
-bool RtScene::isUpdateRequired() const {
-  return needToUpdate;
+void RtScene::notifyNow() const {
+  needToUpdate = true;
+  urgent       = true;
+  }
+
+bool RtScene::isUpdateRequired(uint64_t now) const {
+  if(!needToUpdate)
+    return false;
+  if(streamed && !urgent && now>=builtAt && now<builtAt+MinPeriod)
+    return false;
+  return true;
   }
 
 uint32_t RtScene::aquireBucketId(const Material& mat, const StaticMesh& mesh) {
@@ -81,11 +90,13 @@ void RtScene::addInstance(const Matrix4x4& pos, const AccelerationStructure& bla
   if(mat.alpha==Material::Solid && cat==Landscape) {
     build.staticOpaque.geom  .push_back({mesh.vbo, mesh.ibo, firstIndex, iboLength});
     build.staticOpaque.rtDesc.push_back(desc);
+    build.staticOpaque.slices.push_back({&mesh.vbo, &mesh.ibo, firstIndex, iboLength});
     return;
     }
   if(mat.alpha==Material::AlphaTest && cat==Landscape) {
     build.staticAt.geom  .push_back({mesh.vbo, mesh.ibo, firstIndex, iboLength});
     build.staticAt.rtDesc.push_back(desc);
+    build.staticAt.slices.push_back({&mesh.vbo, &mesh.ibo, firstIndex, iboLength});
     return;
     }
 
@@ -93,9 +104,16 @@ void RtScene::addInstance(const Matrix4x4& pos, const AccelerationStructure& bla
   build.rtDesc.push_back(desc);
   }
 
-void RtScene::addInstance(const BuildBlas& ctx, Tempest::AccelerationStructure& blas, RtInstanceFlags flags, uint8_t mask) {
-  auto& device = Resources::device();
-  blas = device.blas(ctx.geom);
+void RtScene::addInstance(const BuildBlas& ctx, Tempest::AccelerationStructure& blas, std::vector<Slice>& held,
+                          RtInstanceFlags flags, uint8_t mask) {
+  // In a streamed level the same geometry, in the same order, keeps its structure: building it anew for a million
+  // triangles, whenever a tree comes or goes, is what would stall the frame
+  if(!streamed || blas.isEmpty() || held!=ctx.slices) {
+    auto& device = Resources::device();
+    Resources::recycle(std::move(blas));
+    blas = device.blas(ctx.geom);
+    held = ctx.slices;
+    }
 
   Tempest::RtInstance ix;
   ix.mat   = Matrix4x4::mkIdentity();
@@ -109,15 +127,14 @@ void RtScene::addInstance(const BuildBlas& ctx, Tempest::AccelerationStructure& 
   build.rtDesc.insert(build.rtDesc.end(), ctx.rtDesc.begin(), ctx.rtDesc.end());
   }
 
-void RtScene::buildTlas() {
+void RtScene::buildTlas(uint64_t now) {
   needToUpdate = false;
-
-  Resources::recycle(std::move(blasStaticOpaque));
-  Resources::recycle(std::move(blasStaticAt));
+  urgent       = false;
+  builtAt      = now;
 
   // the level as a whole, seen by every mask; CM_Level finds the opaque part of it alone
-  addInstance(build.staticOpaque, blasStaticOpaque, Tempest::RtInstanceFlags::Opaque, 0xFF);
-  addInstance(build.staticAt, blasStaticAt, Tempest::RtInstanceFlags::NonOpaque, uint8_t(0xFF & ~CM_Level));
+  addInstance(build.staticOpaque, blasStaticOpaque, heldOpaque, Tempest::RtInstanceFlags::Opaque, 0xFF);
+  addInstance(build.staticAt, blasStaticAt, heldAt, Tempest::RtInstanceFlags::NonOpaque, uint8_t(0xFF & ~CM_Level));
 
   Resources::recycle(std::move(tex));
   Resources::recycle(std::move(vbo));

@@ -126,6 +126,7 @@ class WorldObjects final {
     void           invalidateVobIndex();
     // every vob of the level with all that hangs at it
     void           forEachVob(const std::function<void(Vob&)>& f);
+    void           adoptRoots(std::vector<std::unique_ptr<Vob>>&& vobs);
 
     Interactive*   validateInteractive(Interactive *def);
     Npc*           validateNpc        (Npc         *def);
@@ -174,6 +175,7 @@ class WorldObjects final {
 
     std::vector<CollisionZone*>        collisionZn;
     std::vector<std::unique_ptr<Vob>>  rootVobs;
+    uint64_t                           tickNo = 0;
     struct ScriptObject {
       std::string          visual;
       std::unique_ptr<Vob>  object;

@@ -36,11 +36,17 @@ class RtScene {
       };
 
     void notifyTlas(const Material& m, RtScene::Category cat) const;
-    bool isUpdateRequired() const;
+    // what refers to a resource that is about to go: no waiting in a streamed level
+    void notifyNow() const;
+    bool isUpdateRequired(uint64_t now) const;
+    // World streaming: objects come and go all the time. The structure of the level is kept as long as its geometry
+    // is the same, and the list of instances is rebuilt at most every MinPeriod. No mesh is released meanwhile, so
+    // the older list stays valid
+    void setStreamed(bool s) { streamed = s; }
 
     void addInstance(const Tempest::Matrix4x4& pos, const Tempest::AccelerationStructure& blas,
                      const Material& mat, const StaticMesh& mesh, size_t firstIndex, size_t iboLength, Category cat);
-    void buildTlas();
+    void buildTlas(uint64_t now);
 
     Tempest::AccelerationStructure             tlas;
 
@@ -50,9 +56,18 @@ class RtScene {
     Tempest::StorageBuffer                     rtDesc;
 
   private:
+    struct Slice {
+      const void* vbo   = nullptr;
+      const void* ibo   = nullptr;
+      size_t      first = 0;
+      size_t      size  = 0;
+      bool        operator==(const Slice&) const = default;
+      };
+
     struct BuildBlas {
       std::vector<Tempest::RtGeometry> geom;
       std::vector<RtObjectDesc>        rtDesc;
+      std::vector<Slice>               slices;
       };
 
     struct Build {
@@ -68,12 +83,19 @@ class RtScene {
       };
 
     uint32_t aquireBucketId(const Material& mat, const StaticMesh& mesh);
-    void     addInstance(const BuildBlas& build, Tempest::AccelerationStructure& blas, Tempest::RtInstanceFlags flags, uint8_t mask);
+    void     addInstance(const BuildBlas& build, Tempest::AccelerationStructure& blas, std::vector<Slice>& held,
+                         Tempest::RtInstanceFlags flags, uint8_t mask);
+
+    static constexpr uint64_t      MinPeriod = 250; // ms of game time
 
     Build                          build;
     Tempest::AccelerationStructure blasStaticOpaque;
     Tempest::AccelerationStructure blasStaticAt;
+    std::vector<Slice>             heldOpaque, heldAt;
 
     mutable bool                   needToUpdate = true;
+    mutable bool                   urgent       = true;
+    bool                           streamed     = false;
+    uint64_t                       builtAt      = 0;
   };
 

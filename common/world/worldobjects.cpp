@@ -1,5 +1,6 @@
 #include "graphics/worldview.h"
 #include "worldobjects.h"
+#include "world/worldstream.h"
 
 #include "world/triggers/touchdamage.h"
 
@@ -258,11 +259,23 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
   auto       camera  = Gothic::inst().camera();
   const bool freeCam = (camera!=nullptr && camera->isFree());
   auto       pl      = owner.player();
+  // World streaming: people far from the player think every few frames, with the time that has passed since. Each
+  // has its own frame of the turn, so the work is spread evenly
+  const float    slowDist = (owner.isStreamed() && pl!=nullptr) ? WorldStream::slowNpcDistance() : 0.f;
+  const uint64_t slowTurn = std::clamp<uint64_t>(Npc::SlowTickMs/std::max<uint64_t>(dt,1), 1, 4);
+  const Vec3     slowAt   = pl!=nullptr ? pl->position() : Vec3();
+  ++tickNo;
   for(size_t i=0; i<npcArr.size(); ++i) {
     auto& npc = *npcArr[i];
     uint64_t d = (pl==&npc ? dtPlayer : dt);
     if(freeCam && pl==&npc)
       continue;
+    if(slowDist>0 && pl!=&npc) {
+      const bool hold = npc.processPolicy()==NpcProcessPolicy::AiFar2 && (tickNo+i)%slowTurn!=0 &&
+                        (npc.position()-slowAt).quadLength()>slowDist*slowDist;
+      if(!npc.gatherTick(d,hold))
+        continue;
+      }
     npc.tick(d);
     }
 
@@ -1006,6 +1019,11 @@ void WorldObjects::addRoot(const std::shared_ptr<zenkit::VirtualObject>& vob, bo
   if(p==nullptr)
     return;
   rootVobs.emplace_back(std::move(p));
+  }
+
+void WorldObjects::adoptRoots(std::vector<std::unique_ptr<Vob>>&& vobs) {
+  for(auto& v:vobs)
+    rootVobs.emplace_back(std::move(v));
   }
 
 Vob* WorldObjects::addScriptObject(std::string_view visual, const Tempest::Matrix4x4& transform) {

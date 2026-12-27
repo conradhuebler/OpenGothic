@@ -483,6 +483,14 @@ Gothic::Gothic(GameModDescriptor desc) {
   // The waves of the sea carry the swimming hero along or hold him back, needs waterCoast
   defaults->set("ENGINE", "waveSwim",           0);
   defaults->set("ENGINE", "waterCurrent",       0);
+  // World streaming (docs/seamless-world.md): 0 off, 1 for levels that ask for it or are large, 2 for every level
+  defaults->set("ENGINE", "worldStreaming",     1);
+  // metres around the camera in which streamed objects exist, 0: as far as the view goes
+  defaults->set("ENGINE", "streamRadius",       0);
+  // streamed objects at a time; the radius shrinks to hold it, 0: no limit
+  defaults->set("ENGINE", "streamMaxObjects",   150000);
+  // metres from the player beyond which people think only every few frames in a streamed level, 0: every frame
+  defaults->set("ENGINE", "streamNpcDistance",  150);
   // A sea that ends with the level goes on to the horizon
   defaults->set("PATCHES", "openSea",           1);
   // The neighbouring lands of a level as distant scenery, see docs/distant-lands.md
