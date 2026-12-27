@@ -88,6 +88,9 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
   0,2 ms. 0,7 bis 1,4 Mio. Dreiecke in hoch. Texturspeicher nicht gemessen.
 - **Prüfung:** `BackdropMesh::hanging` zählt offene Kanten in der Luft; in allen sechs Welten und beiden Stufen 0.
 
+**Hafen von Khorinis:** Südlich der Kais bleibt im Umkreis von 220 m offene See: Dort stand der Westkamm des Minentals
+unglaubwürdig nah. Die ferneren Berge sind vom Hafen aus zu sehen (außerhalb des Spiels gerendert).
+
 ## Grenzen
 
 - Aus der Nähe (Berge wenige hundert Meter entfernt) sieht man die Stufen des Höhenfelds und gestreckte Texturen.
