@@ -82,8 +82,8 @@ Ausschnitt mit Striegistal.
 | 3 | Im Spiel messen: Laden, Bildrate, Speicher mit Freiberg 1643 | offen, braucht ein Fenster |
 | 4 | Weltwechsel an dieselbe Stelle mit derselben Blickrichtung, Überblendung | offen, klein |
 | 5 | Wald und Bewuchs als Streuung statt als Objekte, mit Stämmen als einfache Kollision und Fernform | offen, groß; Baustein 3 nimmt den Druck heraus, ersetzt ihn aber nicht |
-| 6 | Figuren fern vom Spieler seltener rechnen (heute jede in jedem Bild) | in diesem Zweig (Baustein 3), nur in nachgeladenen Welten, im Spiel ungesehen |
-| 6a | Bewuchs und Dekoration nur um den Betrachter (Baustein 3) | in diesem Zweig, Regeln getestet ohne Spiel, im Spiel ungesehen |
+| 6 | Figuren fern vom Spieler seltener rechnen (heute jede in jedem Bild) | in diesem Zweig (Baustein 3), nur in nachgeladenen Welten, im Spiel gelaufen, Verhalten der Figuren von niemandem beobachtet |
+| 6a | Bewuchs und Dekoration nur um den Betrachter (Baustein 3) | in diesem Zweig, Regeln getestet ohne Spiel, im Spiel von der KI belastet |
 | 7 | Städtebau: Gebäudemodelle, Bauzustände, benutzbare Dinge (Betten, Ambosse) zur Laufzeit | offen |
 | 8 | Treibende Gegenstände (Auftrieb) | offen, es schwimmt heute nichts |
 | 9 | Karten je Welt feiner als 4000 Zellen, Strahlen tiefer als 200 m | offen, erst bei 11 x 6 km oder tiefen Schächten |
@@ -143,8 +143,8 @@ Der Schalter steht noch in keinem Menü und in keinem Starter.
 
 ## Baustein 3: Nachladen nach Entfernung (world streaming)
 
-Status: 🤖 KI-geschrieben. ⚙️ Die Regeln (welche Objekte wann da sind) sind automatisch getestet. Gebaut, **im Spiel
-nicht gelaufen**: kein Bild gesehen, kein Belastungstest. Vor dem ersten Gebrauch steht der Test unten.
+Status: 🤖 KI-geschrieben. ⚙️ Die Regeln (welche Objekte wann da sind) sind automatisch getestet. Im Spiel von der
+KI mit gesteuerter Kamera belastet (Abschnitt „Im Spiel gemessen“); **von keinem Menschen gespielt oder gesehen**.
 
 Code: `common/world/streamgrid.cpp` (Regeln, ohne Engine), `common/world/worldstream.cpp` (Anbindung),
 `common/graphics/rtscene.cpp`, `WorldObjects::tick`. Test: `WorldStreamTests` (`tests/worldstream/main.cpp`).
@@ -156,7 +156,7 @@ Messung: `WorldStatTool --objects`.
 |---|---|---|
 | Bewuchs und Dekoration (Bäume, Büsche, Farn, Gras, Zierrat ohne Kollision) | **ja**, in Kacheln von 128 m | wächst mit der Fläche; in Freiberg 31 175 von 31 877 Objekten |
 | deren Kollision | **ja**, zusammen mit dem Objekt | ein Körper kostet 2,5 µs hinein, 0,3 µs hinaus, 0,7 kB |
-| Raytracing: Liste der Objekte | **ja**, höchstens viermal je Sekunde neu | sonst bei jedem Baum neu |
+| Raytracing: Liste der Objekte | **ja**, höchstens alle 2 s neu, nach einem Sprung sofort | ein Neuaufbau kostet 5 ms bei 17 000 Einträgen |
 | Raytracing: Struktur des Geländes | bleibt, **wird nicht mehr neu gebaut** | wurde bisher bei jeder Änderung eines festen Objekts für das ganze Gelände neu gebaut |
 | Figuren | bleiben alle; **fern vom Spieler seltener gerechnet** | 1,5 ms je Bild bei 500 Figuren, eine Stadt hat mehr |
 | Gelände: gezeichnetes Netz, Kollision | nein | 174 MiB und 59 MiB, 507 und 170 bei dreifacher Größe; fertig in 1 bis 2 s. Ein Nachladen bräuchte eine Fernform des Geländes und das Freigeben von Puffern der Grafikkarte im laufenden Spiel |
@@ -180,6 +180,7 @@ Messung: `WorldStatTool --objects`.
   192 m). Hin- und Herlaufen an einer Grenze ändert nichts.
 - **Reihenfolge:** das Nächste zuerst hinein, das Fernste zuerst hinaus.
 - **Budget:** alle 250 ms eine Portion von höchstens 1,5 ms; fehlen mehr als 1500 Objekte, in jedem Bild 3 ms.
+  Die Zeit wird nach je vier Objekten geprüft, eine Portion kann also etwas länger werden (gemessen bis 3,5 ms).
 - **Um Kamera und Spieler (150 m)** fehlt nie etwas: das wird ohne Budget sofort gemacht.
 - **Sprung** (Teleport, Schnitt der Kamera über mehr als 256 m) und **erstes Bild einer Welt:** alles auf einmal.
   Ein langes Bild statt eines Waldes, der hereinwächst.
@@ -195,7 +196,7 @@ Messung: `WorldStatTool --objects`.
   Laden von jeder Art ein Objekt angelegt und wieder entfernt.
 - Kommen und Gehen ändert nur Einträge in den Listen der Szene. Diese Wege benutzt die Engine schon für Gegenstände
   und eingefügte Objekte; ersetzte Puffer gehen dort durch `Resources::recycle`.
-- Die Raytracing-Liste darf deshalb bis zu 250 ms alt sein: was sie nennt, existiert noch. Eine getauschte Textur
+- Die Raytracing-Liste darf deshalb bis zu 2 s alt sein: was sie nennt, existiert noch. Eine getauschte Textur
   (`replaceTexture`) erzwingt weiterhin sofort eine neue Liste.
 
 ### Einschalten
@@ -234,7 +235,7 @@ Ohne Spiel, `WorldStreamTests`:
 - Dringendes zuerst, dann nach Entfernung; die Obergrenze hält, die nahen bleiben.
 - Herausgenommene Objekte kommen nie wieder; kein Objekt wird doppelt gemacht oder doppelt entfernt (4000 Schritte
   mit Sprüngen).
-- Gespielter Weg, je Portion 100 Objekte (das entspricht 15 µs je Objekt, eine Annahme, siehe unten):
+- Gespielter Weg, je Portion 100 Objekte (das entspricht 15 µs je Objekt; im Spiel gemessen sind 1,5 bis 2,5 µs):
 
 | Weg | Objekte zugleich | je Bild höchstens | nächste Lücke |
 |---|---|---|---|
@@ -248,27 +249,53 @@ Ohne Spiel, `WorldStreamTests`:
   im Bild. Die Planung kostet 8 µs je Bild.
 - Alle Welten der Spiele und Archolos bleiben nach der Größenregel ganz (`WorldStatTool --objects`).
 
-**Nicht geprüft**, weil dafür das Spiel laufen muss:
+### Im Spiel gemessen (KI, 27.12.2026)
 
-- Was ein Objekt beim Einhängen in die Szene kostet. Gemessen ist nur die Kollision (2,5 µs). Die 15 µs der Tabelle
-  sind geschätzt. Das Protokoll nennt jede Portion über 4 ms (`world streaming: … objects took … us`).
-- Ob das erste Bild und ein Sprung als Ruck auffallen (in Freiberg rund 8 000 Objekte auf einmal).
-- Verhalten der Grafikkarte über lange Zeit, Speicher, Bildrate, Schatten und Raytracing an der Grenze.
-- Ob seltener gerechnete Figuren sich anders verhalten (Tagesablauf, Verfolgung über weite Strecken).
+RTX 5070 Ti, 3440 x 1384, Bildtakt 60 Hz. Die Kamera wird von einer Szenendatei geführt (`OG_PHOTO`, neue Befehle
+`glide`, `herofollows`, `saveat` in `common/ui/photoshoot.h`); sie fliegt geradeaus von Ort zu Ort, der Held springt
+mit. Skripte, Protokolle und Bilder: `~/Games/opengothic/stream-shots/`.
 
-### Test im Spiel (steht aus)
+| Lauf | Ergebnis |
+|---|---|
+| Khorinis, `worldStreaming=2`, Radius nach Sicht (deckt die Insel) | 6 233 Objekte in 9 ms angelegt; 8 Bilder gleichen denen ohne Nachladen (mittlere Abweichung um 1 von 255) |
+| Khorinis, Radius 250 m, 63 Flüge mit 62 bis 143 m/s, Held springt jedes Mal mit | 97 144 Objekte gemacht, 93 299 entfernt; längste Portion 2,6 ms; Speicher des Prozesses gleichbleibend 1,8 GB; kein Fehler |
+| dasselbe, längstes Bild je Flug | 23 bis 24 ms; ohne Nachladen 18 ms |
+| Khorinis: alten Spielstand laden, in der nachgeladenen Welt speichern | Spielstand geschrieben, Spiel läuft weiter |
+| diesen Spielstand laden, mit und ohne Nachladen | Bilder gleich (Abweichung unter 1 von 255) |
+| Freiberg 1643, ohne Schalter | schaltet sich ein: 31 175 Objekte in 609 Kacheln; beim Start 31 138 Objekte in 77 ms; 5 Bilder gleich denen ohne Nachladen |
+| Freiberg, Radius 400 m, 9 Flüge über 0,5 bis 3 km mit bis zu 150 m/s | 19 637 gemacht, 19 556 entfernt; längste Portion 3,5 ms; längstes Bild je Flug 18 bis 22 ms bei 60 Bildern je Sekunde |
+| Kernel-Protokoll über alle Läufe | keine Xid-Meldung der Grafikkarte |
 
-1. Khorinis mit `worldStreaming=2`: 6 208 Objekte kommen und gehen bei gewohntem Inhalt. Freie Kamera
-   (Marvin-Modus) schnell quer über die Insel und zurück, mehrmals; Teleport zwischen Stadt, Kloster und Hof.
-2. Freiberg ohne Schalter: reiten oder fliegen vom Stadtwald zur Mulde und zurück.
-3. Im Protokoll: `world streaming:`-Zeilen (Zahl beim Start, Dauer, Portionen über 4 ms), kein Fehler der
-   Grafikkarte. Im Bild: kein Baum, der vor den Augen erscheint oder verschwindet; kein Ruck außer beim Sprung.
-4. Speichern, laden, an dieselbe Stelle zurück: gleicher Wald.
+- Ein Objekt kostet beim Einhängen 1,5 µs (Khorinis, meist ohne Kollision) bis 2,5 µs (Freiberg, mit Kollision);
+  angenommen waren 15 µs.
+- **Ein kleiner Ruck bleibt:** Während der Fahrt ist alle 2 s ein Bild um etwa 5 ms länger (23 statt 18 ms), weil
+  die Raytracing-Liste neu gebaut wird (`device.tlas`, 4,8 ms bei 17 000 Einträgen). Bei 60 Hz ist das ein
+  ausgelassenes Bild alle 2 s. Ohne Raytracing entfällt er. Die Zeit wächst mit der Zahl der Objekte im Radius.
+- Gefunden und behoben im Test: die Größenregel sah in der Engine 0 m (das Weltnetz ist beim Anlegen der Objekte
+  schon geleert) und schaltete Freiberg nicht ein; die Suche nach Texturen beim Bau der Raytracing-Liste war linear.
+- Bei der Sichtweite der Testeinstellung (Radius 3628 m) ist in Freiberg fast die ganze Welt im Radius; der Gewinn
+  kommt erst mit der größeren Welt oder kürzerer Sicht.
+
+**Nicht geprüft:**
+
+- Von einem Menschen gespielt: Gehen, Reiten, Kämpfen im Wald, ob der Ruck von 5 ms auffällt.
+- Ob seltener gerechnete Figuren sich anders verhalten (Tagesablauf, Verfolgung über weite Strecken). Die Läufe
+  hatten Figuren, aber niemand hat ihnen zugesehen.
+- Stunden am Stück, andere Grafikkarten, wenig Grafikspeicher.
+- Eine Welt mit über 100 000 Objekten im Spiel (nur die Regeln sind damit getestet).
+- `OG_VobsBreak` und Schiffe in einer nachgeladenen Welt.
+
+### Test durch einen Menschen (steht aus)
+
+1. Freiberg ohne Schalter: gehen und reiten vom Stadtwald zur Mulde und zurück; Schnellreise oder Teleport.
+2. Khorinis mit `worldStreaming=2` und `streamRadius=250`: dort verschwinden ferne Bäume sichtbar, das ist in
+   diesem Test gewollt; es darf nichts abstürzen und nahe nichts fehlen.
+3. Im Protokoll: `world streaming:`-Zeilen (Zahl beim Start, Dauer, Portionen über 4 ms, Summe am Ende der Welt).
 
 ### Grenzen
 
 - Ein Baum mit Kollision fehlt jenseits des Radius auch für Figuren: ein Tier, das dort frei läuft, kann durch
   einen Stamm gehen und beim Näherkommen des Spielers darin stehen.
-- Raytracing sieht ferne Objekte bis zu 250 ms verspätet.
+- Raytracing sieht ferne Objekte bis zu 2 s verspätet.
 - Der Wald als Objekte bleibt teuer im Bild; Streuung mit Fernform (Schritt 5) ist damit nicht ersetzt.
 - Jenseits der Sichtweite gibt es keine Fernform: Wälder enden an der fernen Schnittebene wie bisher.

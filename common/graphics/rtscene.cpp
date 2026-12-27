@@ -37,12 +37,9 @@ bool RtScene::isUpdateRequired(uint64_t now) const {
   }
 
 uint32_t RtScene::aquireBucketId(const Material& mat, const StaticMesh& mesh) {
-  for(size_t i=build.tex.size(); i>0; ) {
-    --i;
-    if(mat.tex!=build.tex[i] || &mesh.vbo!=build.vbo[i] || &mesh.ibo!=build.ibo[i])
-      continue;
-    return uint32_t(i);
-    }
+  const auto ret = build.bucket.try_emplace(Build::Key{mat.tex,&mesh.vbo,&mesh.ibo}, uint32_t(build.tex.size()));
+  if(!ret.second)
+    return ret.first->second;
   build.tex.push_back(mat.tex);
   build.vbo.push_back(&mesh.vbo);
   build.ibo.push_back(&mesh.ibo);

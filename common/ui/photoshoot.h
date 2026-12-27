@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Tempest/Point>
+#include <Tempest/Vec>
 
 #include <memory>
 #include <string>
@@ -17,6 +18,10 @@
 //   fire <id> <place> <size 1..3>   object <id> <visual> <place> <yaw> <flags>
 //   npc <instance> <way point> <goal way point or -> <torch 0|1>
 //   at <seconds> [seconds ...]      when the pictures are taken, after the scene is set up
+//   glide <seconds>                 the camera travels from view to view in a straight line (tests of large levels);
+//                                   the log names the longest frame of each way
+//   herofollows                     the hero jumps to what each view looks at
+//   saveat <seconds>                a quick save at that moment, for tests of saving and loading
 class Photoshoot {
   public:
     static std::unique_ptr<Photoshoot> fromEnvironment();
@@ -46,6 +51,10 @@ class Photoshoot {
     Spot                     hero;
     std::string              folder, scene;
     uint64_t                 elapsed = 0, settle = 0;
+    uint64_t                 glideMs = 0, glideAt = 0, worstFrame = 0, frames = 0;
+    Tempest::Vec3            lastFrom, lastTo;
+    bool                     hasLast = false, heroFollows = false;
+    float                    saveAt = -1;
     size_t                   nextTime = 0, nextView = 0;
     bool                     ready = false, done = false;
   };

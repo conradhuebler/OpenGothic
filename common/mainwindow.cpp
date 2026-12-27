@@ -2237,10 +2237,14 @@ void MainWindow::saveGame(std::string_view slot, std::string_view name) {
     }
   if(!Gothic::inst().isInGameAndAlive())
     return;
-  if(dialogs.isActive())
+  if(dialogs.isActive()) {
+    Log::i("No save: a dialog is open");
     return;
-  if(auto w = Gothic::inst().world(); w!=nullptr && w->currentCs()!=nullptr)
+    }
+  if(auto w = Gothic::inst().world(); w!=nullptr && w->currentCs()!=nullptr) {
+    Log::i("No save: a camera scene runs");
     return;
+    }
   if(auto w = Gothic::inst().world(); w!=nullptr && w->script().dmaSaveDisabled()) {
     // CoM does not let the player save in its scenes
     Log::i("The scripts of the mod do not allow saving now (ENABLESAVEGAME)");

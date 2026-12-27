@@ -178,7 +178,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     globFx.reset(new GlobalEffects(*this));
     wmatrix.reset(new WayMatrix(this, *world.way_net));
     // a large level: plants and decoration exist only around the viewer (docs/seamless-world.md)
-    if(WorldStream::isWanted(wname,world))
+    const auto box = wview->bbox();
+    if(WorldStream::isWanted(wname,world,std::max(box.second.x-box.first.x, box.second.z-box.first.z)))
       wstream.reset(new WorldStream(*this));
     wstreamCollects = wstream!=nullptr;
     for(auto& vob:world.world_vobs) {

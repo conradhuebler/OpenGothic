@@ -34,7 +34,9 @@ class WorldStream final {
     static bool isStreamable(const zenkit::VirtualObject& vob);
     static bool isPlant(std::string_view visual);
     static size_t countStreamable(const zenkit::World& world);
-    static bool isWanted(std::string_view worldName, const zenkit::World& world);
+    // extent: cm, the longer side of the level. Not taken from the mesh of the level file: the engine has emptied
+    // it by the time the objects are made
+    static bool isWanted(std::string_view worldName, const zenkit::World& world, float extent);
     // far people are ticked less often in a streamed level; cm from the player, 0: never
     static float slowNpcDistance();
 
@@ -68,4 +70,6 @@ class WorldStream final {
     uint64_t reportAt    = 0;
     bool     filled      = false;
     Tempest::Vec3 lastEye;
+    // for the log at the end of the level
+    uint64_t made = 0, removed = 0, longest = 0, longestFill = 0, jumps = 0;
   };

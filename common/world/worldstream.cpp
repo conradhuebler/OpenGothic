@@ -10,6 +10,7 @@
 
 #include "camera.h"
 #include "gothic.h"
+#include "graphics/worldview.h"
 #include "resources.h"
 #include "utils/fileext.h"
 #include "world/objects/npc.h"
@@ -85,7 +86,7 @@ static std::string stemOf(std::string_view world) {
   return upperName(world);
   }
 
-bool WorldStream::isWanted(std::string_view worldName, const zenkit::World& world) {
+bool WorldStream::isWanted(std::string_view worldName, const zenkit::World& world, float extent) {
   const int mode = Gothic::settingsGetI("ENGINE","worldStreaming");
   if(mode<=Off)
     return false;
@@ -94,24 +95,7 @@ bool WorldStream::isWanted(std::string_view worldName, const zenkit::World& worl
   // the mod says it: [OPENGOTHIC_STREAM] <level>=1, or 0 to keep a large level whole
   if(const auto told = Gothic::modSettingsGetS("OPENGOTHIC_STREAM",stemOf(worldName)); !told.empty())
     return told[0]!='0';
-
-  const size_t objects = countStreamable(world);
-  if(objects>=AutoObjects)
-    return true;
-  Vec2 lo(0,0), hi(0,0);
-  bool first = true;
-  for(auto& p:world.world_mesh.vertices) {
-    if(first) {
-      lo    = Vec2(p.x,p.z);
-      hi    = lo;
-      first = false;
-      }
-    lo.x = std::min(lo.x,p.x);
-    lo.y = std::min(lo.y,p.z);
-    hi.x = std::max(hi.x,p.x);
-    hi.y = std::max(hi.y,p.z);
-    }
-  return std::max(hi.x-lo.x,hi.y-lo.y)>=AutoExtent;
+  return extent>=AutoExtent || countStreamable(world)>=AutoObjects;
   }
 
 float WorldStream::slowNpcDistance() {
@@ -123,6 +107,8 @@ WorldStream::WorldStream(World& owner)
   }
 
 WorldStream::~WorldStream() {
+  Log::i("world streaming: ",made," objects made and ",removed," removed in all, longest portion ",
+         longest," us, ",jumps," fills at once (longest ",longestFill," us)");
   }
 
 void WorldStream::add(const std::shared_ptr<zenkit::VirtualObject>& vob) {
@@ -168,6 +154,7 @@ StreamGrid::View WorldStream::view() const {
 
 void WorldStream::make(uint32_t id) {
   vobs[id] = Vob::load(nullptr,owner,*source[id],Vob::Static);
+  ++made;
   }
 
 void WorldStream::tick() {
@@ -198,6 +185,10 @@ void WorldStream::tick() {
     }
   if(!filled) {
     filled = true;
+    ++jumps;
+    if(auto* view = owner.view())
+      view->rtSceneNow();
+    longestFill = std::max<uint64_t>(longestFill,uint64_t(us()));
     Log::i("world streaming: ",done," objects at once, ",grid.live()," of ",grid.size()," live, ",int(us()/1000),
            " ms, radius ",int(grid.radius()/100.f)," m");
     return;
@@ -213,6 +204,7 @@ void WorldStream::tick() {
         vobs[id].reset();
         more = true;
         ++done;
+        ++removed;
         }
       for(int i=0; i<4 && grid.nextMake(id,false); ++i) {
         make(id);
@@ -222,6 +214,7 @@ void WorldStream::tick() {
       }
     }
 
+  longest = std::max<uint64_t>(longest,uint64_t(us()));
   // what a test in the game looks for: a portion that took longer than a frame can spare
   if(const auto spent = us(); spent>4000 && now>=reportAt) {
     reportAt = now+2000;

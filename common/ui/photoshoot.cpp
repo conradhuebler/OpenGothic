@@ -120,6 +120,17 @@ void Photoshoot::setup() {
       if(goal!="-")
         mod.march("photo_"+at+instance,goal);
       }
+    else if(cmd=="glide") {
+      float sec = 0;
+      s >> sec;
+      glideMs = uint64_t(std::max(sec,0.f)*1000.f);
+      }
+    else if(cmd=="saveat") {
+      s >> saveAt;
+      }
+    else if(cmd=="herofollows") {
+      heroFollows = true;
+      }
     else if(cmd=="at") {
       for(float t=0; s >> t; )
         times.push_back(t);
@@ -163,16 +174,47 @@ std::string Photoshoot::tick(uint64_t dt) {
     return "";
     }
   camera->setPhoto(from,to);
+  if(saveAt>=0 && float(elapsed)>=saveAt*1000.f) {
+    saveAt = -1;
+    auto& g = Gothic::inst();
+    Log::i("OG_PHOTO: quick save (idle ",g.checkLoading()==Gothic::LoadState::Idle,", alive ",g.isInGameAndAlive(),
+           ", pending ",g.isSavePending(),", scene ",world->currentCs()!=nullptr,", scripts forbid ",
+           world->script().dmaSaveDisabled(),")");
+    g.save("save_slot_9.sav","stream test");
+    }
 
   // every view is taken at each of the times: all views first, then wait for the next moment
   if(float(elapsed)<times[nextTime]*1000.f) {
     settle = 0;
     return "";
     }
+  if(glideMs>0 && hasLast && glideAt<glideMs) {
+    if(glideAt==0 && heroFollows)
+      Gothic::inst().player()->setPosition(to);
+    // the first frame of the way holds the reading of the last picture
+    worstFrame = glideAt==0 ? 0 : std::max(worstFrame,dt);
+    glideAt   += dt;
+    ++frames;
+    const float k = std::min(float(glideAt)/float(glideMs),1.f);
+    camera->setPhoto(lastFrom+(from-lastFrom)*k, lastTo+(to-lastTo)*k);
+    if(glideAt>=glideMs)
+      Log::i("OG_PHOTO: glide to ",v.name,": ",(from-lastFrom).length()/100.f," m in ",frames," frames, longest ",worstFrame," ms");
+    return "";
+    }
+  if(settle==0 && heroFollows && glideMs==0)
+    Gothic::inst().player()->setPosition(to);
   settle += dt;
+  worstFrame = std::max(worstFrame,dt);
   if(settle<cameraMs)
     return "";
-  settle = 0;
+  Log::i("OG_PHOTO: at ",v.name,": longest frame ",worstFrame," ms");
+  settle     = 0;
+  glideAt    = 0;
+  worstFrame = 0;
+  frames     = 0;
+  lastFrom   = from;
+  lastTo     = to;
+  hasLast    = true;
   const std::string name = scene+"_"+v.name+"_"+std::to_string(nextTime+1)+".png";
   if(++nextView==views.size()) {
     nextView = 0;
