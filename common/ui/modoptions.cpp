@@ -108,6 +108,10 @@ const std::vector<Page>& ModOptions::pages() {
       {"questNeeds",  P, Kind::Choice, "Quest items",         "The journal says what a quest still wants you to bring.", {0,1,2}, "",
        "Off|Mentioned only|All"},
       }},
+    {"OPENGOTHIC_MODOPTIONS_OVERVIEW", 0, "Combined screen", "Inventory, journal, character and crafting on one screen.", {
+      {"allView",         P, Kind::Switch, "One screen for all",  "The keys for inventory, character and journal open one screen with all of them and crafting."},
+      under("allView", {"allViewPause", P, Kind::Switch, "Game waits", "The game stands still while the combined screen is open."}),
+      }},
     {"OPENGOTHIC_MODOPTIONS_INVENTORY", 0, "Inventory and loot", "Quick loot, inventory and item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
       under("quickLoot",      {"quickLootItems",   P, Kind::Switch, "Loose items too", "G also picks up what lies around, and owners notice a theft."}),

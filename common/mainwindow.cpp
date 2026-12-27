@@ -46,7 +46,7 @@ using namespace Tempest;
 
 MainWindow::MainWindow(Device& device)
   : Window(Maximized),device(device),swapchain(device,hwnd()),
-    atlas(device),rootMenu(keycodec),inventory(keycodec),
+    atlas(device),rootMenu(keycodec),inventory(keycodec),overview(keycodec),
     dialogs(inventory),document(keycodec),
     console(*this),
     player(dialogs,inventory)
@@ -223,6 +223,7 @@ MainWindow::~MainWindow() {
   device.waitIdle();
   takeWidget(&dialogs);
   takeWidget(&inventory);
+  takeWidget(&overview);
   takeWidget(&chapter);
   takeWidget(&document);
   takeWidget(&video);
@@ -249,6 +250,7 @@ void MainWindow::setupUi() {
   addWidget(&document);
   addWidget(&dialogs);
   addWidget(&inventory);
+  addWidget(&overview);
   addWidget(&chapter);
   addWidget(&video);
   addWidget(&rootMenu);
@@ -454,6 +456,9 @@ void MainWindow::paintEvent(PaintEvent& event) {
           const int left   = std::max(pad,margins().left);
           const int right  = w()-std::max(pad,margins().right);
           int       barY   = h()-std::max(pad,margins().bottom);
+          // the combined screen covers the bars and shows the values itself
+          if(overview.isActive())
+            showHealthBar = showManaBar = showSwimBar = false;
           if(showHealthBar) {
             drawBar(p,modBar(world->script().dmaHealthBar(*pl),barHp), centered ? w()/2 : left, barY, hp,
                     (centered ? AlignHCenter : AlignLeft) | AlignBottom);
@@ -464,7 +469,7 @@ void MainWindow::paintEvent(PaintEvent& event) {
                     (centered ? AlignHCenter : AlignRight) | AlignBottom);
             if(centered) barY-=row;
             }
-          if(Gothic::settingsGetI("PATCHES","xpBar")!=0 && !inventory.isActive())
+          if(Gothic::settingsGetI("PATCHES","xpBar")!=0 && !inventory.isActive() && !overview.isActive())
             paintXpBar(p,*pl);
           paintPatches(p,*world,*pl,focus);
           paintBarValues(p,*pl,showHealthBar,showManaBar,centered);
@@ -670,7 +675,7 @@ void MainWindow::mouseDownEvent(MouseEvent &event) {
   flushReleases(releaseLatch.take(uint8_t(act)));
   player.onKeyPressed(act,KeyEvent::K_NoKey,mapping);
   if(event.button==Event::ButtonRight && Gothic::settingsGetI("PATCHES","quickLootMouse")!=0 &&
-     !rootMenu.isActive() && !inventory.isActive() && !dialogs.isActive())
+     !rootMenu.isActive() && !inventory.isActive() && !overview.isActive() && !dialogs.isActive())
     player.quickLoot();
   }
 
@@ -720,7 +725,7 @@ void MainWindow::tickMouse(uint64_t dt) {
     dMouse = Point();
     return;
     }
-  if(rootMenu.isActive() || dialogs.isActive() || inventory.isActive()) {
+  if(rootMenu.isActive() || dialogs.isActive() || inventory.isActive() || overview.isActive()) {
     uiPointer = true;
     }
   else if(uiPointer) {
@@ -881,7 +886,7 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
   if(pressed) Feedback::setGamepad(false);
   Event::KeyType key = Event::K_NoKey;
   const bool uiActive = video.isActive() || rootMenu.isActive() || chapter.isActive() ||
-                        document.isActive() || dialogs.isActive() || inventory.isActive();
+                        document.isActive() || dialogs.isActive() || inventory.isActive() || overview.isActive();
   if(command==TouchInput::Command::Stats || command==TouchInput::Command::Journal) {
     auto& gothic = Gothic::inst();
     auto* pl     = gothic.player();
@@ -1250,6 +1255,14 @@ void MainWindow::keyDownEvent(KeyEvent &event) {
       return;
       }
     }
+  if(overview.isActive()){
+    event.accept();
+    overview.keyDownEvent(event);
+    if(event.isAccepted()){
+      uiKeyUp=&overview;
+      return;
+      }
+    }
   uiKeyUp=nullptr;
 
   swapShifts(event);
@@ -1333,6 +1346,12 @@ void MainWindow::keyRepeatEvent(KeyEvent& event) {
     if(event.isAccepted())
       return;
     }
+  if(uiKeyUp==&overview && overview.isActive()){
+    const auto act = keycodec.tr(event);
+    if(act==KeyCodec::Forward || act==KeyCodec::Back || act==KeyCodec::Left || act==KeyCodec::Right ||
+       event.key==Event::K_Up || event.key==Event::K_Down)
+      overview.keyDownEvent(event);
+    }
   if(uiKeyUp==&inventory){
     inventory.keyRepeatEvent(event);
     if(event.isAccepted())
@@ -1368,6 +1387,10 @@ void MainWindow::keyUpEvent(KeyEvent &event) {
     if(event.isAccepted())
       return;
     }
+  if(uiKeyUp==&overview){
+    uiKeyUp=nullptr;
+    return;
+    }
   if(uiKeyUp==&inventory){
     inventory.keyUpEvent(event);
     if(event.isAccepted())
@@ -1395,6 +1418,19 @@ void MainWindow::keyUpEvent(KeyEvent &event) {
       w->script().closeScriptMap();
     clearInput();
     return;
+    }
+
+  // [PATCHES] allView: one screen for the three keys
+  if((act==KeyCodec::Inventory || act==KeyCodec::Status || act==KeyCodec::Log) && OverviewMenu::enabled() &&
+     !dialogs.isActive() && !inventory.isActive() && !rootMenu.isActive()) {
+    auto pl = Gothic::inst().player();
+    if(pl!=nullptr && !pl->isDown()) {
+      overview.open(*pl, act==KeyCodec::Inventory ? OverviewMenu::T_Inventory :
+                         (act==KeyCodec::Status ? OverviewMenu::T_Character : OverviewMenu::T_Quests));
+      clearInput();
+      releaseLatch.add({uint32_t(event.key),uint8_t(act),uint8_t(mapping)});
+      return;
+      }
     }
 
   std::string_view menuEv;
@@ -1619,7 +1655,7 @@ void MainWindow::paintPatches(Painter& p, World& world, Npc& pl, const Focus& fo
     drawBar(p,barMisc, w()/2, h()-std::max(10,margins().bottom)-playerBarSize().h*3, v, AlignHCenter | AlignBottom);
     }
 
-  if(Gothic::settingsGetI("PATCHES","compass")!=0 && !inventory.isActive() && !dialogs.isActive()) {
+  if(Gothic::settingsGetI("PATCHES","compass")!=0 && !inventory.isActive() && !overview.isActive() && !dialogs.isActive()) {
     auto       right = view;
     const int  text  = Resources::font(view.scale).pixelSize();
     // below the experience bar and the clock, which have the corner already
@@ -1630,7 +1666,7 @@ void MainWindow::paintPatches(Painter& p, World& world, Npc& pl, const Focus& fo
     PatchHud::paintCompass(p,pl,right);
     }
 
-  if(Gothic::settingsGetI("PATCHES","stats")!=0) {
+  if(Gothic::settingsGetI("PATCHES","stats")!=0 && !overview.isActive()) {
     auto  left = view;
     auto& fnt  = Resources::font(view.scale);
     if(Gothic::inst().doFrate())
@@ -1923,8 +1959,11 @@ uint64_t MainWindow::tick() {
   Gothic::inst().finishSave();
   if(auto* w = Gothic::inst().world()) {
     // a script (CoM, fistfight) closes the inventory of the player
-    if(w->script().dmaTakeInventoryClose() && inventory.isActive())
-      inventory.close();
+    if(w->script().dmaTakeInventoryClose()) {
+      if(inventory.isActive())
+        inventory.close();
+      overview.close();
+      }
     }
   auto time = Application::tickCount();
   auto dt   = time-lastTick;
@@ -2000,9 +2039,12 @@ uint64_t MainWindow::tick() {
   dialogs.tick(dt);
   document.tick(dt);
   inventory.tick(dt);
+  overview.tick();
   Gothic::inst().tick(dt);
+  if(dialogs.isActive() || document.isActive())
+    overview.close();
   const bool uiActive = rootMenu.isActive() || chapter.isActive() || document.isActive() ||
-                        dialogs.isActive() || inventory.isActive() || console.isActive();
+                        dialogs.isActive() || inventory.isActive() || overview.isActive() || console.isActive();
   player.tickFocus(!uiActive);
 
   if(dialogs.isActive())
@@ -2318,6 +2360,7 @@ void MainWindow::onStartLoading() {
 #endif
   player   .clearInput();
   inventory.onWorldChanged();
+  overview .onWorldChanged();
   dialogs  .onWorldChanged();
   }
 
@@ -2338,6 +2381,7 @@ void MainWindow::onWorldLoaded() {
 
   player   .clearInput();
   inventory.onWorldChanged();
+  overview .onWorldChanged();
   dialogs  .onWorldChanged();
 
   device.waitIdle();
@@ -2416,6 +2460,7 @@ void MainWindow::onBenchmarkFinished() {
 void MainWindow::setGameImpl(std::unique_ptr<GameSession> &&w) {
   // clear pointers to outdated game-state
   inventory.onWorldChanged();
+  overview .onWorldChanged();
   dialogs  .onWorldChanged();
   Gothic::inst().setGame(std::move(w));
   }
@@ -2588,6 +2633,7 @@ void MainWindow::render(){
       numOverlay.clear();
       PaintEvent p(numOverlay,atlas,this->w(),this->h());
       inventory.paintNumOverlay(p);
+      overview.paintNumOverlay(p);
 #if defined(__ANDROID__)
       paintControllerOverlay(p,showFps ? fpsMargin+fpsFont.pixelSize() : 0);
       const Point fpsOrigin = {overlaySafeArea.x, overlaySafeArea.y};
@@ -2648,7 +2694,7 @@ void MainWindow::render(){
     CpuTrace trace("OpenGothic::record");
     auto enc = cmd.startEncoding(device,captureGpu || reportGpu);
     renderer.setDialogFocus(dialogs.speakerPositions());
-    renderer.draw(*output,enc,cmdId,uiMesh[cmdId],numMesh[cmdId],inventory,video,
+    renderer.draw(*output,enc,cmdId,uiMesh[cmdId],numMesh[cmdId],inventory,overview,video,
                   swapchain.hdrMaxLuminance());
     if(Gothic::inst().isMarvinEnabled()) {
       renderer.drawDbgCounters(enc);

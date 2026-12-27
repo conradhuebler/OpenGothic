@@ -21,6 +21,7 @@
 #include "game/aistate.h"
 #include "game/questlog.h"
 #include "game/questneeds.h"
+#include "game/craftrecipes.h"
 #include "game/damagecalculator.h"
 
 class GameSession;
@@ -296,6 +297,12 @@ class GameScript final {
     std::string_view messageByName (std::string_view id) const;
     /// [PATCHES] questNeeds: what the hero still has to bring for a running quest, lines for the journal
     std::string      questNeedsText(const QuestLog::Quest& quest);
+    /// same, "mode" as the setting questNeeds
+    std::string      questNeedsText(const QuestLog::Quest& quest, int mode);
+    /// name of an item instance that need not be in the world
+    std::string      itemName(uint32_t item);
+    /// what the hero can make at the stations, from his dialogs (combined screen)
+    auto             craftRecipes() -> const std::vector<CraftRecipes::Recipe>&;
     uint32_t         messageTime   (std::string_view id) const;
     auto             messageSound  (std::string_view id, bool sync = false) const -> std::shared_ptr<const Tempest::Sound>;
 
@@ -639,6 +646,7 @@ class GameScript final {
     std::vector<std::shared_ptr<zenkit::IInfo>>                 dialogsInfo;
     std::unique_ptr<QuestNeeds>                                 questNeeds;
     std::unordered_map<uint32_t,std::string>                    questItemNames;
+    std::unique_ptr<std::vector<CraftRecipes::Recipe>>          recipes;
     zenkit::CutsceneLibrary                                     dialogs;
     AsyncSpeech                                                 speech;
     std::unordered_map<size_t,AiState>                          aiStates;

@@ -1,0 +1,154 @@
+#pragma once
+
+#include <Tempest/Widget>
+#include <Tempest/Painter>
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include "graphics/inventoryrenderer.h"
+#include "game/inventory.h"
+
+class Npc;
+class GthFont;
+class KeyCodec;
+
+/*
+  [PATCHES] allView: inventory, quest log, character values and crafting on one screen, in the fonts and textures of the
+  game. Off by default; the screens of the game stay as they are then.
+
+  The screen only reads, except that an item of the inventory can be used or put on as in the inventory of the game.
+  */
+class OverviewMenu : public Tempest::Widget {
+  public:
+    enum Tab : uint8_t {
+      T_Inventory,
+      T_Quests,
+      T_Character,
+      T_Crafting,
+      T_Count,
+      };
+
+    explicit OverviewMenu(const KeyCodec& key);
+    ~OverviewMenu() override;
+
+    static bool enabled();
+
+    void open (Npc& pl, Tab tab);
+    void close();
+    // only while the game goes on behind the screen (allViewPause=0)
+    void tick();
+    bool isActive() const { return active; }
+    void onWorldChanged();
+    void draw(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+    void paintNumOverlay(Tempest::PaintEvent& e);
+
+    void keyDownEvent   (Tempest::KeyEvent&   e) override;
+    void keyUpEvent     (Tempest::KeyEvent&   e) override;
+    void mouseDownEvent (Tempest::MouseEvent& e) override;
+    void mouseMoveEvent (Tempest::MouseEvent& e) override;
+    void mouseWheelEvent(Tempest::MouseEvent& e) override;
+
+  protected:
+    void paintEvent(Tempest::PaintEvent& e) override;
+
+  private:
+    enum class Style : uint8_t { Normal, Head, Dim, Hi, Good, Bad };
+
+    struct Row {
+      std::string text;
+      std::string sub;              // smaller line below, dim
+      std::string right;            // right aligned on the first line
+      Style       style    = Style::Normal;
+      int         id       = -1;    // selectable if >=0
+      };
+
+    struct List {
+      std::vector<Row> rows;
+      size_t           sel    = 0;  // index of the row
+      int              scroll = 0;  // first row shown
+      int              detailScroll = 0;
+      };
+
+    struct Hit {
+      Tempest::Rect rect;
+      Tab           tab;
+      enum Kind : uint8_t { Title, Chip, Row, Cell, Detail, Area } kind;
+      int           id = 0;
+      };
+
+    void refresh();
+    void refreshQuests();
+    void refreshCharacter();
+    void refreshCrafting();
+    void findStations();
+
+    void paint      (Tempest::Painter& p, bool front);
+    void paintInventory(Tempest::Painter& p, const Tempest::Rect& area, bool front);
+    void paintList  (Tempest::Painter& p, Tab tab, const Tempest::Rect& area);
+    void paintDetail(Tempest::Painter& p, Tab tab, const Tempest::Rect& area, const std::vector<Row>& rows);
+    void paintChips (Tempest::Painter& p, Tab tab, Tempest::Rect& area, const std::vector<std::string>& names, size_t current);
+    void paintBox   (Tempest::Painter& p, const Tempest::Rect& r, bool focus);
+    int  rowHeight  (const Row& r, int width) const;
+    int  drawRow    (Tempest::Painter& p, const Row& r, int x, int y, int width, bool selected);
+    auto color      (Style s) const -> Tempest::Color;
+    auto detailRows (Tab tab) const -> std::vector<Row>;
+
+    void setFocus   (Tab t);
+    void setSub     (Tab t, int delta, bool absolute=false);
+    void move       (int dx, int dy);
+    void moveList   (List& l, int delta);
+    void activate   ();
+    void useItem    (uint8_t slotHint);
+
+    bool canUseItems() const;
+    auto inventoryCount() const -> size_t;
+    auto itemAt     (size_t i) const -> Inventory::Iterator;
+    auto categoryMask() const -> uint32_t;
+
+    const KeyCodec&   keycodec;
+    InventoryRenderer renderer;
+    Npc*              player = nullptr;
+    bool              active = false;
+    bool              paused = false;
+    uint64_t          refreshed = 0;
+
+    Tab               focus  = T_Inventory;
+    int               first  = 0;           // first panel shown
+    float             scale  = 1.f;
+    size_t            itemSel    = 0;
+    int               itemScroll = 0;
+    int               columns    = 1;
+    int               gridRows   = 1;
+    size_t            category   = 0;
+    size_t            questTab   = 0;
+    size_t            craftTab   = 0;
+    int               scrollDelta = 0;
+
+    std::array<List,T_Count> lists;
+    std::vector<Hit>         hits;
+
+    struct Quest {
+      size_t      id = 0;
+      std::string needs;
+      };
+    std::vector<Quest>       quests;
+
+    struct Recipe {
+      std::string                             station;
+      std::string                             name;
+      std::vector<std::pair<uint32_t,int>>    needs;
+      std::vector<std::pair<uint32_t,int>>    product;
+      std::vector<std::pair<uint32_t,uint16_t>> talents;
+      bool                                    fromAnim = false;
+      };
+    std::vector<Recipe>      recipes;
+    std::vector<Recipe>      stations; // from the mobs of the world and their animations
+
+    const Tempest::Texture2d* slot = nullptr;
+    const Tempest::Texture2d* selT = nullptr;
+    const Tempest::Texture2d* selU = nullptr;
+    const Tempest::Texture2d* back = nullptr;
+    const Tempest::Texture2d* menu = nullptr;
+  };
