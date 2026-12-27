@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "backdropmesh.h"
+#include "barriermesh.h"
 
 // Land seen from afar, no collision and no rays: of the level itself where the draw distance cuts it off, so the open
 // sea does not show in its place, and with [PATCHES] distantLands of its neighbouring levels
@@ -30,11 +31,14 @@ class Backdrop final {
 
     // Starts the work on the first call and again when `detail` changes (-1: no neighbours, 0 low, 1 high); true once
     // there is something to draw.
+    // `barrier`: land of the neighbours near the ways stands there itself, see BarrierMesh
     // Main thread only
-    bool  ready(int detail);
+    bool  ready(int detail, bool barrier);
     // While the world is loading, from its thread: start early, then wait and upload, so all is there with the world
-    void  start(int detail);
+    void  start(int detail, bool barrier);
     void  load();
+    // Once after each build: the near land to draw and its wall, both empty if there is none (any more)
+    auto  takeNearLand() -> std::unique_ptr<BarrierMesh::Result> { return std::move(nearLand); }
 
     float  seaLevel()   const { return own.seaLevel; }
     // false for a desert or inland level: nothing there is cut at a sea or misted over it
@@ -53,12 +57,13 @@ class Backdrop final {
     struct Result final {
       BackdropMesh::Data      data;
       BackdropMesh::Footprint own;
+      BarrierMesh::Result     near;
       float                   dust = 0;
       };
 
     Backdrop() = default;
     static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                        std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea,
+                        std::shared_ptr<const zenkit::Mesh> level, int detail, bool barrier, bool openSea,
                         BackdropMesh::Bay bay, std::vector<float> walked);
     void          upload();
 
@@ -71,6 +76,8 @@ class Backdrop final {
     // after the first build: does not hold the prepared level in memory once nothing else does ([ENGINE] worldCacheMiB)
     std::weak_ptr<const zenkit::Mesh>           levelLater;
     int                                         detail   = -2;
+    bool                                        barrier  = false;
+    std::unique_ptr<BarrierMesh::Result>        nearLand;
     bool                                        openSea  = false;
     float                                       ownDust   = 0;
     float                                       fixedDust = -1; // from an ini or the name of the level

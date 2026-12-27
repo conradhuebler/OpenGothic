@@ -102,9 +102,10 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
 Backdrop::~Backdrop() {
   }
 
-void Backdrop::start(int wanted) {
-  if(wanted!=detail && !work.valid()) {
-    detail = wanted;
+void Backdrop::start(int wanted, bool wantedBarrier) {
+  if((wanted!=detail || wantedBarrier!=barrier) && !work.valid()) {
+    detail  = wanted;
+    barrier = wantedBarrier;
     auto source = level!=nullptr ? level : levelLater.lock();
     if(source==nullptr) {
       Log::i("distant lands: the level is no longer in memory, the new detail applies after loading");
@@ -118,7 +119,7 @@ void Backdrop::start(int wanted) {
       }
     pending.reset();
     loaded.clear();
-    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea, bay, walked);
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, barrier, openSea, bay, walked);
     }
   }
 
@@ -128,12 +129,12 @@ void Backdrop::load() {
     work.wait();
   // upload() takes the textures a few at a time
   while(work.valid() || pending!=nullptr)
-    ready(detail);
+    ready(detail,barrier);
   Log::i("distant lands: loading waited ", Application::tickCount()-start, " ms");
   }
 
-bool Backdrop::ready(int wanted) {
-  start(wanted);
+bool Backdrop::ready(int wanted, bool wantedBarrier) {
+  start(wanted,wantedBarrier);
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
     if(level!=nullptr) {
       levelLater = level;
@@ -163,8 +164,9 @@ void Backdrop::upload() {
         return;
       }
     }
-  own     = std::move(pending->own);
-  ownDust = pending->dust;
+  own      = std::move(pending->own);
+  ownDust  = pending->dust;
+  nearLand = std::make_unique<BarrierMesh::Result>(std::move(pending->near));
   if(!data.indices.empty()) {
     if(textured) {
       // a texture that is nowhere to be found leaves the average colour of the material
@@ -205,7 +207,7 @@ static uint32_t colorOf(const zenkit::Material& m) {
   }
 
 Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                                 std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea,
+                                 std::shared_ptr<const zenkit::Mesh> level, int detail, bool barrier, bool openSea,
                                  BackdropMesh::Bay bay, std::vector<float> walked) {
   Workers::setThreadName("Distant lands thread");
   const auto start = Application::tickCount();
@@ -236,8 +238,23 @@ Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Nei
     return node!=nullptr ? node->open_read() : nullptr;
     };
   ret.dust = BackdropMesh::dustOf(*level, color);
-  for(auto& error:BackdropMesh::compose(ret.data, *level, near, ret.own, detail, open, color))
+  // [PATCHES] distantLandsBarrier: only where the lands are laid into each other, so that neighbours are kept off the ways
+  std::unique_ptr<BarrierMesh> wall;
+  if(barrier && openSea && bay.keepOff>0.f && detail>=0 && !near.empty()) {
+    for(int i=bay.open; i<3; ++i)
+      ret.own.bay.at[i].radius = 0;
+    auto fine = BackdropMesh::footprint(*level, BarrierMesh::Cell, &ret.own.seaLevel);
+    fine.bay    = ret.own.bay;
+    fine.walked = ret.own.walked;
+    wall.reset(new BarrierMesh(fine));
+    }
+  for(auto& error:BackdropMesh::compose(ret.data, *level, near, ret.own, detail, open, color, wall.get()))
     Log::e("distant lands: ", error);
+  if(wall!=nullptr) {
+    ret.near = wall->finish();
+    Log::i("distant lands of ", world, ": near land as a barrier, ", int(ret.near.area*1e-4f), " ha, ", ret.near.real, " + ",
+           ret.near.body, " triangles, wall of ", ret.near.line.size()/4, " pieces");
+    }
   Log::i("distant lands of ", world, ", detail ", detail, ": ", ret.data.indices.size()/3, " triangles, ",
          ret.data.textures.size(), " textures, built in ", Application::tickCount()-start, " ms");
   return ret;

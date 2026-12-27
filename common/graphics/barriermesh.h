@@ -1,9 +1,11 @@
 #pragma once
 
 #include <zenkit/Mesh.hh>
+#include <zenkit/vobs/VirtualObject.hh>
 
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "backdropmesh.h"
@@ -26,8 +28,16 @@ class BarrierMesh final {
     static constexpr float CliffDepth = 1500.f;  // cm under the sea the cliff begins
     static constexpr float WallOff    = 600.f;   // cm the wall stands before the land
 
+    // a tree of the neighbour that stands on that land
+    struct Object final {
+      std::string visual;
+      float       pos[3] = {};
+      float       rot[9] = {}; // its columns
+      };
+
     struct Result final {
       zenkit::Mesh       land; // to draw; empty if no neighbour comes near
+      std::vector<Object> objects;
       zenkit::Mesh       wall; // collision only
       std::vector<float> line; // the wall seen from above: x, z, x, z of each piece
       float              wallLow = 0, wallHigh = 0;
@@ -41,7 +51,8 @@ class BarrierMesh final {
     // cm a place lies behind the foot of the cliffs; less than 0 where no neighbour is put
     auto clearance() const -> std::shared_ptr<const BackdropMesh::Clearance> { return clear; }
 
-    void   add(const zenkit::Mesh& neighbour, const BackdropMesh::Place& place);
+    using Vobs = std::vector<std::shared_ptr<zenkit::VirtualObject>>;
+    void   add(const zenkit::Mesh& neighbour, const BackdropMesh::Place& place, const Vobs* objects = nullptr);
     Result finish();
 
   private:

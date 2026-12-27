@@ -152,6 +152,15 @@ BackdropMesh::Kind BackdropMesh::kindOf(const zenkit::Material& m) {
   return ::kindOf(m);
   }
 
+bool BackdropMesh::isTree(const std::string& name) {
+  bool tree = false;
+  for(auto key:{"TREE","PINE","_FIR","TANNE","BAUM","OAK","BIRCH","PALM"})
+    tree = tree || name.find(key)!=std::string::npos;
+  for(auto key:{"HOUSE","HUT","PLANK","LADDER","BRIDGE","STUMP","TRUNK","ROOT"})
+    tree = tree && name.find(key)==std::string::npos;
+  return tree;
+  }
+
 float BackdropMesh::Clearance::at(float x, float z) const {
   const float fx = x/cell-float(x0), fz = z/cell-float(z0);
   const int   ix = int(std::floor(fx)), iz = int(std::floor(fz));
@@ -1136,12 +1145,7 @@ static void addTrees(BackdropMesh::Data& out, const zenkit::World& w, const Back
     std::string name = vob->visual->name;
     for(auto& c:name)
       c = char(std::toupper(uint8_t(c)));
-    bool tree = false;
-    for(auto key:{"TREE","PINE","_FIR","TANNE","BAUM","OAK","BIRCH","PALM"})
-      tree = tree || name.find(key)!=std::string::npos;
-    for(auto key:{"HOUSE","HUT","PLANK","LADDER","BRIDGE","STUMP","TRUNK","ROOT"})
-      tree = tree && name.find(key)==std::string::npos;
-    if(!tree)
+    if(!BackdropMesh::isTree(name))
       continue;
     if(auto at = name.rfind('.'); at!=std::string::npos)
       name.resize(at);
@@ -1270,7 +1274,7 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
       w->load(read.get(), zenkit::GameVersion::GOTHIC_2);
       add(out, field, w->world_mesh, i.place, own.seaLevel, colorOf);
       if(near!=nullptr)
-        near->add(w->world_mesh, i.place);
+        near->add(w->world_mesh, i.place, &w->world_vobs);
       field.kept    = field.kept || i.keeps;
       w->world_mesh = zenkit::Mesh();
       if(detail>0)

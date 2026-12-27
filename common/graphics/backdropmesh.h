@@ -113,6 +113,8 @@ class BackdropMesh final {
     // camps, buildings, ornaments or what else its people and stories hold
     enum class Kind : uint8_t { Land, Water, Foliage, Built, Hidden };
     static Kind kindOf(const zenkit::Material& m);
+    // of the objects of a neighbour only trees are shown; `name` of the visual in upper case
+    static bool isTree(const std::string& name);
 
     // colour of a material, 0xAABBGGRR; 0 for one that is not to be drawn
     using ColorOf = std::function<uint32_t(const zenkit::Material&)>;

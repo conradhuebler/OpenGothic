@@ -105,12 +105,12 @@ int main(int argc, char** argv) {
     zenkit::World w;
     auto          rd = file->open_read();
     w.load(rd.get(), zenkit::GameVersion::GOTHIC_2);
-    barrier.add(w.world_mesh, n.place);
+    barrier.add(w.world_mesh, n.place, &w.world_vobs);
     }
   const auto clear = barrier.clearance();
   const auto r     = barrier.finish();
-  std::printf("  land: %.1f ha above the sea, %zu triangles of the neighbours, %zu of the body, %zu materials\n", r.area*1e-4f,
-              r.real, r.body, r.land.materials.size());
+  std::printf("  land: %.1f ha above the sea, %zu triangles of the neighbours, %zu of the body, %zu materials, %zu trees\n",
+              r.area*1e-4f, r.real, r.body, r.land.materials.size(), r.objects.size());
   std::printf("  wall: %zu pieces, %.0f m long, from %.0f to %.0f (sea %.0f)\n", r.line.size()/4, [&] {
     double l = 0;
     for(size_t i=0; i+3<r.line.size(); i+=4)
@@ -152,6 +152,26 @@ int main(int argc, char** argv) {
     nearWay = std::min(nearWay,best);
     if(cross%2!=0)
       ++behind;
+    }
+  // the way points one sees the barrier best from
+  if(world.way_net!=nullptr) {
+    std::vector<std::pair<float,std::string>> seen;
+    for(auto& p:world.way_net->points) {
+      float best = 1e9f, bx = 0, bz = 0;
+      for(size_t i=0; i+3<r.line.size(); i+=4)
+        if(const float d = toPiece(p->position.x,p->position.z,&r.line[i]); d<best) {
+          best = d;
+          bx   = r.line[i];
+          bz   = r.line[i+1];
+          }
+      char text[256];
+      std::snprintf(text,sizeof(text),"%s at %.0f %.0f %.0f, wall at %.0f %.0f", p->name.c_str(), p->position.x, p->position.y,
+                    p->position.z, bx, bz);
+      seen.push_back({best,text});
+      }
+    std::sort(seen.begin(), seen.end());
+    for(size_t i=0; i<seen.size() && i<size_t(std::atoi(std::getenv("BARRIER_NEAR")!=nullptr ? std::getenv("BARRIER_NEAR") : "5")); ++i)
+      std::printf("    %.0f m: %s\n", seen[i].first/100.f, seen[i].second.c_str());
     }
   // land of the level, on its own points
   size_t landBehind = 0;

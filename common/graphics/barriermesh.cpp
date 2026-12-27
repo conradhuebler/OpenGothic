@@ -217,7 +217,7 @@ void BarrierMesh::emit(const Corner tri[3], uint32_t material, int depth, bool t
     }
   }
 
-void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place) {
+void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place, const Vobs* objects) {
   using Kind = BackdropMesh::Kind;
   const auto&  c     = *clear;
   const int    w     = c.w, h = c.h;
@@ -447,6 +447,48 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
     emit(p, material(mat), 0, kind==Kind::Land, height);
     }
   out.real += m.polygons.material_indices.size()-skin;
+
+  // its trees, where they stand on land that is shown; the stand-ins have theirs behind
+  if(objects==nullptr)
+    return;
+  std::vector<const zenkit::VirtualObject*> stack;
+  for(auto& v:*objects)
+    stack.push_back(v.get());
+  while(!stack.empty() && out.objects.size()<6000) {
+    auto* vob = stack.back();
+    stack.pop_back();
+    for(auto& child:vob->children)
+      stack.push_back(child.get());
+    if(vob->visual==nullptr || vob->type==zenkit::VirtualObjectType::oCItem ||
+       (vob->visual->type!=zenkit::VisualType::MESH && vob->visual->type!=zenkit::VisualType::MULTI_RESOLUTION_MESH))
+      continue;
+    std::string name = vob->visual->name;
+    for(auto& ch:name)
+      ch = char(std::toupper(uint8_t(ch)));
+    if(!BackdropMesh::isTree(name))
+      continue;
+    Object o;
+    o.pos[0] = vob->position.x; o.pos[1] = vob->position.y; o.pos[2] = vob->position.z;
+    place.apply(o.pos);
+    const float e = c.at(o.pos[0],o.pos[2]);
+    if(e<=0.f || e>Reach-Overlap)
+      continue;
+    const int x = int(std::lround(o.pos[0]/Cell))-c.x0, z = int(std::lround(o.pos[2]/Cell))-c.z0;
+    if(x<0 || z<0 || x>=w || z>=h)
+      continue;
+    const float y = height[size_t(x+z*w)];
+    // not where the cliff took its ground, nor in a cave under the land
+    if(y<=-1e8f || y<sea+50.f || cap(o.pos[0],o.pos[2],e)<y+100.f || o.pos[1]<y-1500.f)
+      continue;
+    for(int k=0; k<3; ++k) {
+      const auto& col = vob->rotation.columns[k];
+      o.rot[k*3+0] = col.x*cs - col.z*sn;
+      o.rot[k*3+1] = col.y;
+      o.rot[k*3+2] = col.x*sn + col.z*cs;
+      }
+    o.visual = vob->visual->name;
+    out.objects.push_back(std::move(o));
+    }
   }
 
 BarrierMesh::Result BarrierMesh::finish() {

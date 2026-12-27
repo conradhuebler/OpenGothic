@@ -19,6 +19,7 @@
 #include <Tempest/Painter>
 
 #include "graphics/mesh/submesh/packedmesh.h"
+#include "physics/physicmeshshape.h"
 #include "graphics/visualfx.h"
 #include "graphics/windowglass.h"
 #include "world/objects/globalfx.h"
@@ -177,13 +178,24 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
           walked.push_back(p->position.x);
           walked.push_back(p->position.z);
           }
+      // and every 5 m of the ways between them
+      if(world.way_net!=nullptr)
+        for(auto& e:world.way_net->edges) {
+          const auto a = e.first->position, b = e.second->position;
+          const int  n = int(std::hypot(b.x-a.x, b.z-a.z)/500.f);
+          for(int i=1; i<=n; ++i) {
+            walked.push_back(a.x + (b.x-a.x)*float(i)/float(n+1));
+            walked.push_back(a.z + (b.z-a.z)*float(i)/float(n+1));
+            }
+          }
       wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
                                         data->coast->reachesEdge(), std::move(walked)));
       }
     // built beside the rest of the loading, so it is there with the world; switched on later, it comes while playing
     const bool lands = Gothic::settingsGetI("PATCHES","distantLands")!=0 && Gothic::settingsGetI("PATCHES","farView")>0;
     if(auto* land = wview->backdrop(); land!=nullptr && (Gothic::settingsGetI("PATCHES","farView")>0 || Gothic::settingsGetI("PATCHES","openSea")!=0))
-      land->start(lands ? std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1) : -1);
+      land->start(lands ? std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1) : -1,
+                  Gothic::settingsGetI("PATCHES","distantLandsBarrier")!=0);
     loadProgress(60);
     meshesFut.get();
     time.step("load/mesh-jobs-and-bsp");
@@ -218,6 +230,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     time.step("load/vobs-and-waypoints");
     if(auto* land = wview->backdrop()) {
       land->load();
+      applyNearLand();
       time.step("load/distant-lands");
       }
     loadProgress(100);
@@ -229,6 +242,58 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
   }
 
 World::~World() {
+  }
+
+// [PATCHES] distantLandsBarrier: land of a neighbour near the ways is drawn like the level and has a wall before it.
+// Nothing of it is saved. Main thread, or the loading one while nothing runs yet
+void World::applyNearLand() {
+  auto* land = wview!=nullptr ? wview->backdrop() : nullptr;
+  if(land==nullptr)
+    return;
+  auto near = land->takeNearLand();
+  if(near==nullptr)
+    return;
+  barrierWall = DynamicWorld::Item();
+  barrierShape.reset();
+  barrierTrees.clear();
+  wview->setNearLand(near->land);
+  for(auto& o:near->objects) {
+    auto tree = wview->addStaticView(o.visual);
+    tree.setObjMatrix(Tempest::Matrix4x4(o.rot[0], o.rot[3], o.rot[6], o.pos[0],
+                                         o.rot[1], o.rot[4], o.rot[7], o.pos[1],
+                                         o.rot[2], o.rot[5], o.rot[8], o.pos[2],
+                                         0,        0,        0,        1));
+    barrierTrees.push_back(std::move(tree));
+    }
+  if(!near->wall.polygons.material_indices.empty()) {
+    barrierShape.reset(PhysicMeshShape::load(PackedMesh(near->wall,PackedMesh::PK_Physic)));
+    if(barrierShape!=nullptr) {
+      Tempest::Matrix4x4 m;
+      m.identity();
+      barrierWall = wdynamic->addStaticObj(barrierShape.get(),m);
+      }
+    }
+  // OG_BARRIER_TEST: rays and spheres through every tenth piece of the wall, from both sides, as the game casts them
+  if(std::getenv("OG_BARRIER_TEST")!=nullptr && !near->line.empty()) {
+    size_t all = 0, rays = 0, sweeps = 0;
+    for(size_t i=0; i+3<near->line.size(); i+=40) {
+      const float* s  = &near->line[i];
+      const float  dx = s[2]-s[0], dz = s[3]-s[1], l = std::hypot(dx,dz);
+      if(l<10.f)
+        continue;
+      for(float side:{-1.f,1.f}) {
+        const Tempest::Vec3 mid((s[0]+s[2])*0.5f, land->seaLevel()+100.f, (s[1]+s[3])*0.5f);
+        const Tempest::Vec3 n(-dz/l*side, 0, dx/l*side);
+        ++all;
+        if(wdynamic->ray(mid+n*800.f, mid-n*800.f).hasCol)
+          ++rays;
+        if(wdynamic->sweep(mid+n*800.f, mid-n*800.f, 40.f).hasCol)
+          ++sweeps;
+        }
+      }
+    Tempest::Log::i("barrier test: of ", all, " tries across the wall ", rays, " rays and ", sweeps, " spheres were stopped; ",
+                    barrierTrees.size(), " trees");
+    }
   }
 
 void World::createPlayer(std::string_view cls) {
@@ -614,6 +679,7 @@ void World::tick(uint64_t dt) {
   if(!doTicks)
     return;
   modState.tickShips(dt);
+  applyNearLand();
   if(wstream!=nullptr)
     wstream->tick();
   wobj.tick(dt,dt);

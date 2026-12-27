@@ -376,3 +376,14 @@ bool WorldView::replaceTexture(const Texture2d& source, const Texture2d& replace
 void WorldView::postFrameupdate() {
   visuals.postFrameupdate();
   }
+
+void WorldView::setNearLand(const zenkit::Mesh& mesh) {
+  if(nearLand!=nullptr) {
+    Resources::device().waitIdle();
+    nearLand.reset();
+    }
+  if(mesh.polygons.material_indices.empty())
+    return;
+  PackedMesh packed(mesh,PackedMesh::PK_Visual);
+  nearLand.reset(new Landscape(visuals,packed));
+  }

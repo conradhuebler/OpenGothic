@@ -220,6 +220,7 @@ class Renderer final {
       bool           openSea            = true;
       bool           distantLands       = true;
       int            distantDetail      = 1;
+      bool           distantBarrier     = false;
       float          distantHaze        = 1.f;
       float          farView            = 1e9f; // cm, how far stand-ins are drawn
       float          bumpMapping        = 0;

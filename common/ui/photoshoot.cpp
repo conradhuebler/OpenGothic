@@ -47,6 +47,10 @@ static bool readSpot(std::istream& s, std::string& point, int& right, int& up, i
 static bool place(World& world, const std::string& point, int right, int up, int forward, Vec3& out) {
   // HERO: where the hero stands and looks, for a picture from the place of a save
   Vec3 from, dir;
+  if(point=="@") {
+    out = Vec3(float(right),float(up),float(forward));
+    return true;
+    }
   if(point=="HERO" && Gothic::inst().player()!=nullptr) {
     const auto* pl = Gothic::inst().player();
     const float a  = pl->rotationRad();
