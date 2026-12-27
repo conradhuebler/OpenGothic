@@ -78,6 +78,7 @@ const Entry entries[] = {
   {"Magic",                   "Magie",                   "Magia",                   "Магия"},
   {"Potions",                 "Tränke",                  "Mikstury",                "Зелья"},
   {"Food",                    "Nahrung",                 "Jedzenie",                "Еда"},
+  {"New", "Neu", nullptr, nullptr},
   {"Maps and documents",      "Karten und Dokumente",    "Mapy i dokumenty",        "Карты и документы"},
 
   {"Resolution",              "Auflösung",               "Rozdzielczość",           "Разрешение"},

@@ -49,6 +49,7 @@ struct Category {
 
 const Category categories[] = {
   {"All",                0},
+  {"New",                Inventory::CatRecent}, // what came in last, newest first
   {"Weapons",            ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_MUN},
   {"Armor",              ITM_CAT_ARMOR},
   {"Magic",              uint32_t(ITM_CAT_MAGIC)|ITM_CAT_RUNE},
