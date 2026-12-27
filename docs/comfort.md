@@ -806,3 +806,9 @@ nicht; Unterricht, der nur Gold und keine Lernpunkte kostet, bekommt keine Vorsc
 
 Prüfung ohne Spiel: `tests/learnpreview` führt alle Funktionen einer `GOTHIC.DAT` bzw. `VELAYA.DAT` trocken aus
 und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).
+
+## Ein Lichtkreis für Fackeln, Laternen und Lampen
+
+Getragene und feste Fackeln, Laternen und Öllampen leuchten gleich stark und gleich weit (9 m bei `lampReach` 100,
+der Regler „Reichweite der Lampen“ gilt damit auch für Fackeln). Kerzen und Lagerfeuer bleiben nach ihrer Größe.
+Noch von keinem Menschen angesehen.

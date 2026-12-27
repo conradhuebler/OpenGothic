@@ -604,16 +604,15 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
                        npc.qDistTo(pl.position()) < r*r;
     if(want && std::find(barred.begin(),barred.end(),size_t(npc.handle().symbol_index()))!=barred.end())
       want = false;
-    if(want && lit>0 && owner.view()!=nullptr) {
-      // a little farther to put it out than to light it, as above
-      const float keep = npc.isUsingNightTorch() ? 0.85f : 1.f;
+    // lights only decide about taking one out: who carries a torch at night does not put it away for walking past a lamp
+    if(want && lit>0 && !npc.isUsingNightTorch() && owner.view()!=nullptr) {
       lamps.clear();
       owner.view()->lights().lightsNear(npc.position(), lit*2.5f, lamps);
       float nearest = lit*lit*6.25f;
       for(auto& l:lamps)
         if(l.lit && !l.carried)
           nearest = std::min(nearest, (l.pos-npc.position()).quadLength());
-      if(nearest<lit*lit*keep*keep)
+      if(nearest<lit*lit)
         want = false;
       else if(nearest<lit*lit*6.25f) {
         const uint32_t h = (npc.handle().id*2654435761u + uint32_t(nightNo)*40503u) >> 13;

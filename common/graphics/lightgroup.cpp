@@ -51,6 +51,8 @@ static const float bakedStrength = 0.7f;
 static const float bakedMaxLum   = 0.35f;
 // no surface gets brighter than this part of the color of the flame, however close
 static const float flameMaxLum = 0.4f;
+// of torches, lanterns and lamps at [PATCHES] lampReach 100 (reachSmall is 2 there)
+static const float PostReach   = 450.f;
 
 static float hash01(uint32_t v) {
   v ^= v >> 16; v *= 0x7feb352du;
@@ -476,9 +478,12 @@ LightGroup::LightSsbo LightGroup::mkShadowed(const LightSource& l, size_t id) co
     return ssbo;
     }
   // the shader has color*Fd_Lambert*0.25 * range^2/distance^2, see lightFalloff; here the same with strength^2
-  const float strength = f.strength*l.flameSize();
+  // Torches, carried or fixed, lanterns and lamps light alike, whatever their size: the same strength and the same
+  // circle. Candles and camp fires stay what their size makes them
+  const bool  post     = l.flame()==LightSource::Flame::Lamp || l.flame()==LightSource::Flame::Torch;
+  const float strength = post ? flames[size_t(LightSource::Flame::Torch)].strength : f.strength*l.flameSize();
   // the inverse square under the longer reach is the same, only the edge of the circle moves out
-  const float reach    = clampRange(strength*f.reach*(small ? reachSmall : 1.f));
+  const float reach    = clampRange(post ? PostReach*reachSmall : strength*f.reach*(small ? reachSmall : 1.f));
   // an animated range of the world stays as a breathing of the flame
   const float breath   = l.range()>0 ? l.currentRange()/l.range() : 1.f;
   const float t        = float(tickCount%(1u<<22))*0.001f;
