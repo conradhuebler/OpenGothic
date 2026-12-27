@@ -78,6 +78,9 @@ void main() {
     refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(rings.x, 0, rings.y)*0.5);
     }
 
+  wx.normal  = seenNormal(wx.normal,  view);
+  refrNormal = seenNormal(refrNormal, view);
+
   // Deep water: nothing comes up but the light the water itself scatters (waterShading with no bottom)
   const float f     = fresnel(reflect(view, wx.normal), wx.normal, IorWater);
   vec3        color = waterHaze()*(1.0-f);

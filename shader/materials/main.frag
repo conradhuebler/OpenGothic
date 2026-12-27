@@ -730,6 +730,15 @@ void mainWater(vec4 t) {
     refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(rings.x, 0, rings.y)*0.5);
     }
 
+  {
+    const vec3 eye = normalize(shInp.pos - scene.camPos);
+    if(eye.y<0.0 && shInp.pos.y<scene.camPos.y) {
+      // the sign is turned below for front faces, the waves' own normal points up
+      wx.normal  = seenNormal(wx.normal,  eye);
+      refrNormal = seenNormal(refrNormal, eye);
+      }
+    }
+
   if(gl_FrontFacing) {
     // BROKEN: water mesh is two sided
     wx.normal  = -wx.normal;
