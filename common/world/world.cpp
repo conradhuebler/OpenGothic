@@ -121,6 +121,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
                                                                   : zenkit::GameVersion::GOTHIC_2);
     const auto& world = data->world;
     roof    = data->roof;
+    vobIdCached = data->vobIdCached;
     skyLight = data->skyVis;
     meadow  = data->meadow;
     topView = data->map;

@@ -2,6 +2,7 @@
 
 #include "graphics/mesh/shipkit.h"
 
+#include <fstream>
 #include <Tempest/MemReader>
 #include <Tempest/Pixmap>
 #include <Tempest/Device>
@@ -140,7 +141,7 @@ const zenkit::VfsNode* VdfsIndex::find(std::string_view name) const {
 // Text ZEN archives (common in mods) take seconds to parse, so a binary copy is kept next to the saves.
 // Bump the format when the cached data or ZenKit's archive output changes.
 static std::filesystem::path worldCachePath(std::string_view name, const zenkit::VfsNode& source, size_t bytes, zenkit::GameVersion version) {
-  constexpr int format = 1;
+  constexpr int format = 2;
   std::string file(name);
   file += "."+std::to_string(int64_t(source.time()))+"-"+std::to_string(bytes)+"-"+std::to_string(int(version))+"-"+std::to_string(format)+".bin";
   return std::filesystem::path("cache") / file;
@@ -181,6 +182,68 @@ static void storeCachedWorld(const zenkit::World& world, std::string_view name, 
   catch(const std::exception& e) {
     Log::e("unable to write world cache \"", path.string(), "\": ", e.what());
     }
+  }
+
+// numbers of all objects of the level, in the order of the object tree
+static void vobIds(std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, std::vector<uint32_t*>& out) {
+  for(auto& i:vobs) {
+    out.push_back(&i->id);
+    vobIds(i->children,out);
+    }
+  }
+
+static std::filesystem::path vobIdPath(std::filesystem::path cache) {
+  cache += ".ids";
+  return cache;
+  }
+
+// Gives a level read from the binary copy the numbers of its source again
+static bool restoreVobIds(zenkit::World& world, const std::filesystem::path& cache,
+                          std::unordered_map<uint32_t,uint32_t>& cached) {
+  std::vector<uint32_t*> ids;
+  vobIds(world.world_vobs,ids);
+  std::vector<uint32_t> source(ids.size());
+  const size_t bytes = source.size()*sizeof(uint32_t);
+  std::error_code error;
+  if(std::filesystem::file_size(vobIdPath(cache),error)!=bytes || error)
+    return false;
+  std::ifstream in(vobIdPath(cache),std::ios::binary);
+  if(!in.read(reinterpret_cast<char*>(source.data()),std::streamsize(bytes)))
+    return false;
+  for(size_t i=0; i<ids.size(); ++i) {
+    cached[source[i]] = *ids[i];
+    *ids[i] = source[i];
+    }
+  return true;
+  }
+
+// Notes the numbers of a freshly parsed level next to its binary copy and learns what the copy calls them
+static void storeVobIds(zenkit::World& world, const std::filesystem::path& cache, zenkit::GameVersion version,
+                        std::unordered_map<uint32_t,uint32_t>& cached) {
+  std::vector<uint32_t*> ids;
+  vobIds(world.world_vobs,ids);
+  std::vector<uint32_t> source(ids.size());
+  for(size_t i=0; i<ids.size(); ++i)
+    source[i] = *ids[i];
+  try {
+    AtomicSave::replace(vobIdPath(cache), [&](const std::filesystem::path& temporary) {
+      std::ofstream out(temporary,std::ios::binary);
+      out.write(reinterpret_cast<const char*>(source.data()),std::streamsize(source.size()*sizeof(uint32_t)));
+      });
+    }
+  catch(const std::exception& e) {
+    Log::e("unable to write world cache \"", vobIdPath(cache).string(), "\": ", e.what());
+    return;
+    }
+  zenkit::World copy;
+  if(!loadCachedWorld(copy,cache,version))
+    return;
+  std::vector<uint32_t*> other;
+  vobIds(copy.world_vobs,other);
+  if(other.size()!=ids.size())
+    return;
+  for(size_t i=0; i<ids.size(); ++i)
+    cached[source[i]] = *other[i];
   }
 
 static void emplaceTag(char* buf, char tag){
@@ -528,7 +591,12 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   const auto sourceBytes = input->tell();
   input->seek(0,zenkit::Whence::BEG);
   const auto cachePath = worldCachePath(name, *source, sourceBytes, version);
-  if(!loadCachedWorld(data->world, cachePath, version)) {
+  bool fromCache = loadCachedWorld(data->world, cachePath, version);
+  if(fromCache && !restoreVobIds(data->world, cachePath, data->vobIdCached)) {
+    data->world = zenkit::World();
+    fromCache   = false;
+    }
+  if(!fromCache) {
     auto archive = zenkit::ReadArchive::from(input.get());
     zenkit::ArchiveObject root;
     if(!archive->read_object_begin(root) || root.class_name!="oCWorld:zCWorld")
@@ -539,6 +607,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
       // Unused by the renderer and the largest part of the copy
       data->world.world_mesh.lightmaps.clear();
       storeCachedWorld(data->world, name, cachePath, version);
+      storeVobIds(data->world, cachePath, version, data->vobIdCached);
       time.step("load/world-cache-store");
       }
     } else {

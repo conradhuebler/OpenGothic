@@ -117,8 +117,30 @@ void WorldObjects::load(Serialize &fin) {
     items.add(itemArr.back().get());
     }
 
+  // A save may name the objects as the binary copy of the level numbers them: take the numbering that fits
+  std::unordered_map<uint32_t,uint32_t> back;
+  if(!owner.vobIdCached.empty() && fin.version()>41) {
+    size_t asSource=0, asCopy=0;
+    for(auto& i:rootVobs) {
+      asSource += i->saveMismatch(fin,nullptr);
+      asCopy   += i->saveMismatch(fin,&owner.vobIdCached);
+      }
+    if(asCopy<asSource) {
+      Log::i("savegame: object numbers of the level's binary copy");
+      for(auto& i:owner.vobIdCached)
+        back[i.second] = i.first;
+      for(auto& i:rootVobs)
+        i->renumber(owner.vobIdCached);
+      }
+    }
+
   for(auto& i:rootVobs)
     i->loadVobTree(fin);
+
+  if(!back.empty()) {
+    for(auto& i:rootVobs)
+      i->renumber(back);
+    }
 
   fin.setEntry("worlds/",fin.worldName(),"/triggerEvents");
   fin.read(sz);

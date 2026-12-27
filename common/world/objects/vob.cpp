@@ -324,6 +324,31 @@ void Vob::loadVobTree(Serialize& fin) {
     }
   }
 
+size_t Vob::saveMismatch(Serialize& fin, const std::unordered_map<uint32_t,uint32_t>* ids) const {
+  size_t ret = 0;
+  for(auto& i:child)
+    ret += i->saveMismatch(fin,ids);
+  if(vobObjectID==uint32_t(-1) || vobType==zenkit::VirtualObjectType::zCVob)
+    return ret;
+  uint32_t id = vobObjectID;
+  if(ids!=nullptr) {
+    if(auto it=ids->find(id); it!=ids->end())
+      id = it->second;
+    }
+  if(!fin.setEntry("worlds/",fin.worldName(),"/mobsi/",id,"/data"))
+    return ret+1;
+  uint8_t type = 0;
+  fin.read(type);
+  return ret + (type!=uint8_t(vobType) ? 1 : 0);
+  }
+
+void Vob::renumber(const std::unordered_map<uint32_t,uint32_t>& ids) {
+  for(auto& i:child)
+    i->renumber(ids);
+  if(auto it=ids.find(vobObjectID); it!=ids.end())
+    vobObjectID = it->second;
+  }
+
 void Vob::save(Serialize& fout) const {
   fout.setEntry("worlds/",fout.worldName(),"/mobsi/",vobObjectID,"/data");
   fout.write(uint8_t(vobType),pos,local);
@@ -337,8 +362,10 @@ void Vob::load(Serialize& fin) {
   fin.read(savValue,pos,local);
 
   if(fin.version() > 41) {
-    if(savValue!=type)
+    if(savValue!=type) {
+      Log::e("savegame: object ",vobObjectID," is of type ",int(type)," in the world and of type ",int(savValue)," in the save");
       throw std::logic_error("inconsistent *.sav vs world");
+      }
     }
   moveEvent();
   }

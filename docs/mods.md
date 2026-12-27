@@ -152,3 +152,11 @@ hits Velaya and 20 palms over Odyssee's island Tamora. State: the sky of Velaya 
 
 23.12.2026, build 5f2a99c9, automatic: all 63 worlds of the installed games and mods load (`-w <world>`, a new game)
 and run for 12 seconds without a crash. Looks, quests, level changes and savegames are not covered by it.
+
+## Savegames and the binary copy of a level
+
+A text level is copied to `cache/` in binary form on its first load. Writing that copy numbers the objects anew,
+and savegames name objects by number: a save made in the first session no longer loaded in a later one
+(`inconsistent *.sav vs world`, seen with Odyssee). The numbers of the source are now kept next to the copy
+(`<copy>.ids`); saves written with the numbers of an older copy are recognised on load.
+Tested by machine (six Odyssee saves, autosave and reload), not yet by a person.

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <unordered_map>
+#include <cstdint>
+
 #include <zenkit/World.hh>
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/coastmap.h"
@@ -13,6 +16,10 @@
 
 // Original level data only. Never retain a GameSession, renderer, NPC or script VM here.
 struct WorldData {
+  // Writing the binary copy of a level numbers its objects anew. Savegames name objects by number: the world keeps
+  // the numbers of the source, this is what each of them is called in the copy (for saves written before that).
+  std::unordered_map<uint32_t,uint32_t> vobIdCached;
+
   const zenkit::VfsNode* source = nullptr;
   zenkit::GameVersion version = zenkit::GameVersion::GOTHIC_2;
   bool softwareRayTracing = false;

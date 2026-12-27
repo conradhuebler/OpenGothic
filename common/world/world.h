@@ -45,6 +45,9 @@ class WorldStream;
 
 class World final {
   public:
+    // numbers the objects have in savegames written from the binary copy of the level, see WorldData
+    std::unordered_map<uint32_t,uint32_t> vobIdCached;
+
     World()=delete;
     World(const World&)=delete;
     World(GameSession& game, std::string_view file, bool startup, std::function<void(int)> loadProgress);

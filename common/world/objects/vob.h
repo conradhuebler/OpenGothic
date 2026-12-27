@@ -1,5 +1,6 @@
 #pragma once
 
+#include <unordered_map>
 #include <Tempest/Matrix4x4>
 #include <Tempest/Vec>
 
@@ -32,6 +33,9 @@ class Vob {
     virtual void  save(Serialize& fout) const;
 
     void          loadVobTree(Serialize& fin);
+    // how many objects of this tree the savegame does not know under these numbers, or knows as something else
+    size_t        saveMismatch(Serialize& fin, const std::unordered_map<uint32_t,uint32_t>* ids) const;
+    void          renumber(const std::unordered_map<uint32_t,uint32_t>& ids);
     virtual void  load(Serialize& fin);
 
     Tempest::Vec3 position() const;
