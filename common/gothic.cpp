@@ -497,6 +497,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "openSea",           1);
   // The neighbouring lands of a level as distant scenery, see docs/distant-lands.md
   defaults->set("PATCHES", "distantLands",      1);
+  defaults->set("PATCHES", "farView",           5);
   // 1: the neighbours with their own meshes, objects and textures; 0: a height field of 5 m
   defaults->set("PATCHES", "distantLandsDetail", 1);
   defaults->set("PATCHES", "distantLandsHaze", 100);

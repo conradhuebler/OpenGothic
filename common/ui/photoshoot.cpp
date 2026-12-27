@@ -45,15 +45,25 @@ static bool readSpot(std::istream& s, std::string& point, int& right, int& up, i
   }
 
 static bool place(World& world, const std::string& point, int right, int up, int forward, Vec3& out) {
-  const auto* wp = world.findPoint(point,false);
-  if(wp==nullptr) {
-    Log::e("OG_PHOTO: way point not found: ",point);
-    return false;
+  // HERO: where the hero stands and looks, for a picture from the place of a save
+  Vec3 from, dir;
+  if(point=="HERO" && Gothic::inst().player()!=nullptr) {
+    const auto* pl = Gothic::inst().player();
+    const float a  = pl->rotationRad();
+    from = pl->position();
+    dir  = Vec3(-std::sin(a),0,std::cos(a));
+    } else {
+    const auto* wp = world.findPoint(point,false);
+    if(wp==nullptr) {
+      Log::e("OG_PHOTO: way point not found: ",point);
+      return false;
+      }
+    from = wp->position();
+    dir  = wp->direction();
     }
-  Vec3 dir = wp->direction();
   dir.y = 0;
   dir = dir.quadLength()<0.001f ? Vec3(0,0,1) : Vec3::normalize(dir);
-  out = wp->position() + Vec3(dir.z,0,-dir.x)*float(right) + dir*float(forward) + Vec3(0,float(up),0);
+  out = from + Vec3(dir.z,0,-dir.x)*float(right) + dir*float(forward) + Vec3(0,float(up),0);
   return true;
   }
 

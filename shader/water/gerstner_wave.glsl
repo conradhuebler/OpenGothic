@@ -250,4 +250,12 @@ Wave wave(vec3 pos, float minLength) {
   return wave(pos,minLength,iterations,waveAmplitude());
   }
 
+// The normals of waves a pixel only sums up can point away from the eye, as no surface that is seen does: no glitter
+// there and nothing mirrored, in hard edged black patches. Turned until just seen. view: from the eye to the water
+vec3 seenNormal(vec3 n, vec3 view) {
+  const float least = 0.06;
+  const float c     = dot(n, -view);
+  return c<least ? normalize(n - view*(least-c)) : n;
+  }
+
 #endif

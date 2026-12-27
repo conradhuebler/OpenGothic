@@ -295,12 +295,22 @@ float breakingSpot(vec2 at, int crest, float chance, float ragged) {
 // water breaks for as long as it is in it and leaves the foam behind, which stays where it is and thins out within
 // seconds. Which patches, differs from crest to crest. In a gale the wind draws the foam out into long streaks.
 // minLength: the longer side of a pixel on the water, foamLength: see foamLength()
+// Of the far whitecaps: white dashes along the crests, at places of their own (noise, no lattice). w: along the wind's
+// grid of the sea, moving with it
+float capDash(vec2 w, vec2 wdir, float thr) {
+  const vec2  q = vec2(dot(w,vec2(-wdir.y,wdir.x))/1500.0, dot(w,wdir)/550.0);
+  const float n = 0.6*valueNoise(q) + 0.4*valueNoise(vec2(q.x*0.8+q.y*0.6, q.y*0.8-q.x*0.6)*2.3 + vec2(19.0));
+  return smoothstep(thr, thr+0.07, n);
+  }
+
 Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float shore) {
   Whitecap ret = Whitecap(0.0, 0.0, 0.0, 1.0);
   const float wind  = seaWindSpeed();
   // None in sheltered water: in a bay, and in the lee of land, where the map leaves a third of the sea (CoastMap::pack).
   // In the shallows the surf does the breaking
-  const float where = c.sea*smoothstep(0.45, 0.8, c.open)*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
+  // In a gale the wind tears the crests over deep water near a shore as well, not the surf alone
+  const float gale  = smoothstep(12.0, 25.0, wind);
+  const float where = c.sea*smoothstep(0.45, 0.8, c.open)*(1.0-shore*(1.0-0.6*gale))*smoothstep(100.0, 350.0, c.depth);
   // The paper counts what is white at a glance; the patches here also hold foam that has thinned to a net
   const float share = min(4.0*whitecapShare(wind), 0.6)*where;
   if(share<0.0005)
@@ -308,7 +318,7 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   const vec2  wdir  = seaSwellDir();
   // From far off and from high up single caps are not to be told apart: they go over into an even tint of the water
   const float away  = length(vec3(pos.x, scene.coastLevel, pos.y) - scene.camPos);
-  const float afar  = smoothstep(15000.0, 60000.0, away);
+  const float afar  = smoothstep(10000.0, 40000.0, away);
   // wind comes in gusts, hundreds of meters wide, that travel: more caps in them than between
   const vec2  blown = pos - wdir*(seaTime()*900.0);
   const float gust  = 0.25 + 1.5*smoothstep(0.25, 0.75, 0.65*valueNoise(blown/23000.0) + 0.35*valueNoise(blown/7100.0 + vec2(13.0)));
@@ -326,13 +336,15 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   // (noise, no lattice); where a pixel can't hold a dash either, only their mean is left
   float far = 0.0;
   if(afar>0.0) {
-    const vec2  side = vec2(-wdir.y, wdir.x);
     const vec2  w    = pos - wdir*(seaTime()*500.0) + stray*1800.0;
-    const vec2  q    = vec2(dot(w,side)/1500.0, dot(w,wdir)/550.0);
-    const float n    = 0.6*valueNoise(q) + 0.4*valueNoise(vec2(q.x*0.8+q.y*0.6, q.y*0.8-q.x*0.6)*2.3 + vec2(19.0));
-    const float thr  = 0.80 - 0.22*min(share*gust, 0.6);
-    const float dash = smoothstep(thr, thr+0.07, n);
-    const float held = 1.0 - smoothstep(600.0, 2400.0, foamLength);
+    // Seen from low down the crests stand before the troughs behind them: what is white on them covers the water as
+    // high as a crest is, up to where the ray clears it, and more of what is seen is white
+    const float high = max(scene.camPos.y - scene.coastLevel, 100.0);
+    const float flat_ = 1.0 - smoothstep(0.02, 0.15, high/away);
+    const vec2  back = normalize(scene.camPos.xz - pos + vec2(1e-3))*min(80.0*away/high, 2500.0);
+    const float thr  = 0.80 - 0.22*min(share*gust, 0.6) - 0.05*flat_;
+    const float dash = max(capDash(w,wdir,thr), max(0.8*capDash(w+back*0.5,wdir,thr), 0.6*capDash(w+back,wdir,thr)));
+    const float held = 1.0 - smoothstep(800.0, 5000.0, foamLength);
     far = mix(0.25*min(share*gust, 0.6), 0.9*dash, held);
     }
   ret.veil = mix(0.4*share*(1.0-seen), far, afar);

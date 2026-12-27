@@ -157,7 +157,8 @@ vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal, float visible) {
   if(nl<=0.0 || nv<=0.0)
     return vec3(0);
 
-  const float minLength = max(length(dFdx(pos)), length(dFdy(pos)));
+  // the size of the pixel on the water from its ray, for the same reason as the ray itself (main)
+  const float minLength = distance(pos, scene.camPos)*max(length(dFdx(view)), length(dFdy(view)))/max(abs(view.y), 0.002);
   // The sun is a disc and the surface is never perfectly smooth: on still water this shows as a round spot
   const float alpha2    = 0.015*0.015 + 2.0*rippleRoughness(minLength, scene.waterRipples);
 
@@ -171,13 +172,17 @@ vec3 sunGlitter(vec3 pos, vec3 view, vec3 normal, float visible) {
 
 // How much of the direct light reaches this place of the water: none behind a mountain or in the shadow of a cloud
 float lightVisible(vec3 pos, vec3 normal) {
+  // far water gets no shadow of land: seen flat, the shadows stood in the glitter in blocks
+  const float far = smoothstep(3000.0, 6000.0, distance(pos.xz, scene.camPos.xz));
+  if(far>=1.0)
+    return cloudSunLocal(pos);
 #if defined(RAY_QUERY)
   const float shadow = isSunBlocked(pos + normal*2.0) ? 0.0 : 1.0;
 #else
   // Reads as lit when the shadows are not made with shadow maps
   const float shadow = calcShadow(vec4(pos,1), 0, scene, textureSm0, textureSm1);
 #endif
-  return shadow * cloudSunLocal(pos);
+  return mix(shadow, 1.0, far) * cloudSunLocal(pos);
   }
 
 vec3 ssr(vec3 orig, vec3 start, vec3 refl, const float depth, vec3 sky) {
@@ -367,7 +372,10 @@ void main() {
     }
   const float ior     = (underWater ? IorAir : IorWater);
 
-  const vec3  view    = normalize(start - camPos);
+  // The ray of the pixel, not the way to the place out of the depth buffer: far off that place is steps beside the ray,
+  // and the sharp glitter of the sun stood there in black blocks
+  const vec4  ray     = scene.viewProjectLwcInv*vec4(fragCoord.x, fragCoord.y, 1.0, 1.0);
+  const vec3  view    = normalize(ray.xyz/ray.w);
         vec3  refl    = reflect(view, normal);
   // before the ray is bent up: the share the water shader left for it (main.frag, open_sea.frag)
   const float share   = underWater ? 0.0 : fresnel(refl,normal,ior);

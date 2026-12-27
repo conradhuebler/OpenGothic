@@ -819,3 +819,5 @@ Spiel noch Velaya haben Klänge für Schnee oder Matsch, es werden nur vorhanden
   (sie verschiebt Pfützenränder ein wenig) kennt die CPU nicht.
 - Offline an Velaya geprüft (Höhle und Leuchtturm trocken, freier Boden mit Pfützen und Graupel).
   **Im Spiel nicht getestet, nicht angehört.**
+
+Bei Sturm (ab etwa 12 m/s Wind) reißen Schaumkronen auch in Küstennähe über tiefem Wasser auf, nicht nur die Brandung.

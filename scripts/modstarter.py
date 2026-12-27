@@ -143,7 +143,7 @@ GROUPS = {
     "Feuer": ["realFire"],
     "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps", "rimBackFaces",
                            "rimSlopes"],
-    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands",
+    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands", "farView",
                "distantLandsDetail", "distantLandsHaze"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend", "windAllTrees"],
@@ -628,6 +628,7 @@ def window(cfg):
              "questNeeds": ("Quest-Gegenstände (0 aus, 1 nur Erwähntes, 2 alles):", 0, 2, 1, ""),
              "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, ""),
              "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, ""),
+             "farView": ("Fernsicht (0 aus, 1 bis 4: 1/2/4/8 km, 5 alles):", 0, 5, 1, ""),
              "distantLandsDetail": ("Ferne Lande, Details (0 niedrig, 1 hoch):", 0, 1, 1, ""),
              "distantLandsHaze": ("Ferne Lande, Dunst:", 0, 200, 10, " %")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")

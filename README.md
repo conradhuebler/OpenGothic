@@ -89,7 +89,7 @@ Much of it is checked in test runs only, not in long play.
   foam (AI-written, checked by the AI in the game window only, see [docs/weather-water.md](docs/weather-water.md)). Past the edge of an island
   world the sea goes on to the horizon (AI-written, see [docs/weather-water.md](docs/weather-water.md#offenes-meer-)).
 - **Distant lands:** Khorinis, the Valley of Mines and Jharkendar see each other on the horizon, as textured height
-  fields, finer with trees or coarser and bare (`distantLands`, on; `distantLandsDetail`; no camps or buildings
+  fields, finer with trees or coarser and bare (`distantLands`, on; how far: `farView`; `distantLandsDetail`; no camps or buildings
   shown; open water instead of the one range that stood right off the quays of Khorinis). Land cut off by the view distance no longer shows open sea in its place
   (AI-written, checked offline, not tested by a person, [docs/distant-lands.md](docs/distant-lands.md)).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the

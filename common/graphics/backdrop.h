@@ -30,6 +30,9 @@ class Backdrop final {
     // there is something to draw.
     // Main thread only
     bool  ready(int detail);
+    // While the world is loading, from its thread: start early, then wait and upload, so all is there with the world
+    void  start(int detail);
+    void  load();
 
     float  seaLevel()   const { return own.seaLevel; }
     // false for a desert or inland level: nothing there is cut at a sea or misted over it
