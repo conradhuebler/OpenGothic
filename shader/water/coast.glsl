@@ -217,9 +217,9 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const float fade   = 1.0 - smoothstep(0.6, 2.0, k*minLength);
 
   // How far this crest is on its way to breaking here. Not every crest goes over in the same way: along stretches of
-  // some twenty meters it does with more force, next to them it only spills
+  // some ten meters it does with more force, next to them it only spills
   const float ratio  = green*set/max(limit,1.0);
-  const float gate   = smoothstep(0.35, 0.65, valueNoise(pos*0.0005 + vec2(wrapId*5.17, wrapId*9.31)));
+  const float gate   = smoothstep(0.35, 0.65, valueNoise(pos*0.0009 + vec2(wrapId*5.17, wrapId*9.31)));
   const float plunge = plunging(depth, c.travelTime, height)*gate*beach;
   const float lean   = smoothstep(0.35, 0.9, ratio)*(0.45 + 0.55*gate)*smoothstep(0.0, 60.0, c.depth);
   const float broke  = smoothstep(0.85, 1.2, ratio);
@@ -271,7 +271,10 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   // Where a crest plunges it turns white at its lip first, then the water it throws ahead of itself covers the
   // whole front down into the trough
   const float lip    = gate*plunge*smoothstep(0.65, 0.85, ratio)*max(smoothstep(0.93, 0.98, phaseF), 1.0 - smoothstep(0.02, 0.07, phaseF));
-  const float impact = broke*plunge*max(smoothstep(0.78, 0.87, phaseF), 1.0 - smoothstep(0.0, 0.1, phaseF))*(0.75 + 0.5*valueNoise(pos*0.008 + vec2(seaTime()*1.7, 0.0)));
+  // Torn: it falls in heaps and tongues, not as one slab along the shore
+  const float fall   = phaseF + 0.14*(valueNoise(pos*0.0028 + vec2(foamId*3.1, 0.0)) - 0.5);
+  const float impact = broke*plunge*max(smoothstep(0.84, 0.93, fall)*step(0.5, phaseF), 1.0 - smoothstep(0.0, 0.1, phaseF))*
+                       (0.35 + 0.55*valueNoise(pos*0.006 + vec2(seaTime()*1.7, 0.0)));
   w.foam  = max(w.foam, min(max(lip, impact), 1.0)*wet);
   w.trail = exp(-2.6*phaseF)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)*wet;
   // Against a shore the wave slaps and leaves white water at its foot until the next one comes: at rocks and quays,

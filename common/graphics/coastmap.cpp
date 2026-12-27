@@ -888,7 +888,7 @@ CoastMap::Wave CoastMap::wave(float x, float z, uint32_t tickCount, float seaSta
     const float level  = 0.35f*std::min(green*0.7f, limit)*beach;
     // the breaking crest, see coastWaves and plunging in coast.glsl
     const float ratio  = green*set/std::max(limit,1.f);
-    const float gate   = smoothstep(0.35f, 0.65f, valueNoise(x*0.0005f+float(id)*5.17f, z*0.0005f+float(id)*9.31f));
+    const float gate   = smoothstep(0.35f, 0.65f, valueNoise(x*0.0009f+float(id)*5.17f, z*0.0009f+float(id)*9.31f));
     const float slope  = 2.f*std::sqrt(depth/981.f)/std::max(c.travelTime, 0.3f);
     const float xi     = slope/std::sqrt(std::max(height, 1.f)/4441.f);
     const float plunge = smoothstep(0.5f, 1.2f, xi)*(1.f - smoothstep(3.3f, 5.f, xi))*gate*beach;

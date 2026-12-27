@@ -632,7 +632,7 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
   (H Wellenhöhe, L₀ Wellenlänge im Tiefen), Battjes, „Surf Similarity“, Proc. 14th ICCE (1974), 466–480,
   doi:10.9753/icce.v14.26. Die Neigung ist die eines gleichmäßigen Strands, auf dem die Welle so lange zum Ufer
   braucht wie nach der Küstenkarte. Beim Überschlagen wird zuerst die Lippe weiß, dann die ganze Front bis ins Tal,
-  und die Welle verliert bis zu 30 % Höhe. Nur abschnittsweise (Flecken von etwa 20 m, je Welle andere) überschlägt
+  und die Welle verliert bis zu 30 % Höhe. Nur abschnittsweise (Flecken von etwa 10 m, je Welle andere) überschlägt
   ein Kamm kräftig, dazwischen schäumt er nur. Auf dem letzten Meter Tiefe läuft das Wasser schnell auf und langsam
   ab. Die Schwellen und Stärken sind nach Augenmaß gewählt. Die Wasserfläche bleibt eine Höhenfläche: Ein wirklich
   überhängender Kamm und Gischt fehlen. Kein eigener Schalter (`waterCoast`, `seaStrength`, `waterFoam`).
