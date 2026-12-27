@@ -86,6 +86,10 @@ class BackdropMesh final {
       Place       place;
       };
 
+    // The world of the game a level of another name is built on, by vertices they share at the same places, as Velaya on
+    // the island of Khorinis; empty for none, and for one that is much larger than it, which may hold the others already
+    static std::string builtOn(const zenkit::Mesh& level);
+
     // The other worlds of the game as seen from the world `stem` (upper case), empty for a world of its own. `island`
     // gets two spots that world has land on, so a world of a mod under the same name is told apart
     static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Bay& bay);
