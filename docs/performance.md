@@ -11,6 +11,9 @@ stehen 16,7 ms zur Verfügung. Auf dieser Karte ist keine Optimierung nötig.
 Für ältere Karten sind die größten Hebel: Auflösung, 3D-Wolken, indirektes Licht (GI) und die Schatten der Lampen
 bei Nacht. Dafür gibt es jetzt die [Qualitätsstufen](#qualitätsstufen-).
 
+Was Grafik- und Arbeitsspeicher belegt und welche Vorgaben das Spiel nach der Grafikkarte wählt, steht in
+[performance-lowend.md](performance-lowend.md).
+
 ## Grundlast (ms je Bild, Mittel aus drei Läufen)
 
 „Deine“ = `Gothic.ini` von Velaya. „Standard“ = Vorgaben der Engine (fast leere `Gothic.ini`).

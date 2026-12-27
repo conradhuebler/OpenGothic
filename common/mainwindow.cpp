@@ -1937,13 +1937,23 @@ uint64_t MainWindow::tick() {
     lastGapFlush = time;
     GapReport::flush();
     }
+  if(memoryTrimAt!=0 && time>=memoryTrimAt && Gothic::inst().checkLoading()==Gothic::LoadState::Idle) {
+    memoryTrimAt = 0;
+    const auto before = memoryInfo();
+    const auto start  = Application::tickCount();
+    releaseFreeMemory();
+    Log::i("Memory after settling:",memoryInfo()," (before handing back free memory:",before,", took ms=",Application::tickCount()-start,")");
+    }
 
   auto st = Gothic::inst().checkLoading();
   if(st==Gothic::LoadState::Finalize || st==Gothic::LoadState::FailedLoad || st==Gothic::LoadState::FailedSave) {
     Gothic::inst().finishLoading();
     // the system often closes the game for memory right after a load, before the first status line (saves end here too)
-    if(const auto mem = memoryInfo(); !mem.empty() && st==Gothic::LoadState::Finalize)
-      Log::i("Memory after load or save:",mem);
+    if(const auto before = memoryInfo(); !before.empty() && st==Gothic::LoadState::Finalize) {
+      releaseFreeMemory();
+      Log::i("Memory after load or save:",memoryInfo()," (before handing back free memory:",before,")");
+      memoryTrimAt = time+20000;
+      }
     if(st==Gothic::LoadState::FailedLoad) {
       rootMenu.setMainMenu();
       Gothic::inst().onPrint("unable to load savegame file");

@@ -59,6 +59,8 @@ class Backdrop final {
     const float                               (*island)[2] = nullptr; // two spots a world of the game has land on
     BackdropMesh::Calm                          calm;
     std::shared_ptr<const zenkit::Mesh>         level;
+    // after the first build: does not hold the prepared level in memory once nothing else does ([ENGINE] worldCacheMiB)
+    std::weak_ptr<const zenkit::Mesh>           levelLater;
     int                                         detail   = -2;
     size_t                                      ownCount = 0;
     std::future<Result>                         work;

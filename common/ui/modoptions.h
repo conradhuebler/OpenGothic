@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +44,8 @@ namespace ModOptions {
   const std::vector<Page>& pages();
   // Low, medium or high for everything that costs speed, or custom; stands above the list of pages
   const Option&            quality();
+  // What the quality preset `level` (0 low, 1 medium, 2 high) sets
+  void                     presetValues(int level, const std::function<void(const char* sec, const char* key, int value)>& fn);
   const Page*              find(std::string_view menu);
   bool                     isMenu(std::string_view menu);
 

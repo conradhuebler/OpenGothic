@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "resources.h"
+#include "utils/ddsmips.h"
 
 using namespace Tempest;
 
@@ -176,6 +177,7 @@ NormalMaps::Entry NormalMaps::load(const std::string& stem) {
   if(raw.empty())
     return ret;
   try {
+    DdsMips::dropLargest(raw,Resources::getTextureMaxSize());
     Pixmap pm;
     if(!decodeBc5(raw,pm)) {
       MemReader rd(raw.data(),raw.size());

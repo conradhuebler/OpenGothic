@@ -31,6 +31,8 @@
 #include "utils/fileutil.h"
 #include "utils/fileext.h"
 #include "utils/gamedetection.h"
+#include "utils/hardwareclass.h"
+#include "ui/modoptions.h"
 #include "utils/inifile.h"
 #include "utils/saveslot.h"
 #include "utils/string_frm.h"
@@ -590,6 +592,19 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "zWindCycleTime",     4);
   defaults->set("ENGINE", "zWindCycleTimeVar",  6);
 
+#if !defined(__MOBILE_PLATFORM__)
+  {
+  // A weak graphics card starts with the low quality preset, and with less kept in memory. These are defaults:
+  // what Gothic.ini names is not touched, see docs/performance-lowend.md
+  const auto& hw = HardwareClass::get();
+  if(hw.level==HardwareClass::Low)
+    ModOptions::presetValues(0,[this](const char* sec, const char* key, int value) { defaults->set(sec,key,value); });
+  defaults->set("ENGINE", "worldCacheMiB",  hw.worldCacheMiB);
+  // Largest side of a texture in pixels: larger ones load without their finest levels. 0 for no limit
+  defaults->set("ENGINE", "textureMaxSize", int(hw.textureMaxSize));
+  }
+#endif
+
   defaults->set("KEYS", "keyEnd",         "0100");
   defaults->set("KEYS", "keyHeal",        "2300");
   defaults->set("KEYS", "keyPotion",      "1900");
@@ -618,6 +633,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("KEYS", "keyShowLog",     "31002600");
   defaults->set("KEYS", "keyShowMap",     "3200");
   }
+
+  Resources::setTextureMaxSize(uint32_t(std::clamp(settingsGetI("ENGINE","textureMaxSize"),0,16384)));
 
   modFile    = std::move(desc.modFile);
   if(modFile!=nullptr)

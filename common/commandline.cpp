@@ -251,8 +251,10 @@ CommandLine::CommandLine(int argc, const char** argv) {
       }
     else if(arg=="-rt") {
       ++i;
-      if(i<argc)
+      if(i<argc) {
         isRQuery = boolArg(argv[i]);
+        rtArg    = true;
+        }
       }
     else if(arg=="-taa") {
       ++i;
