@@ -42,6 +42,7 @@ inline V3 normalized(const V3& a) {
   return l>0 ? a*(1.f/l) : V3(0, 1, 0);
   }
 
+// PCG hash (O'Neill), in the form of Jarzynski, Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020, supplement
 inline uint32_t pcg(uint32_t& state) {
   state = state*747796405u + 2891336453u;
   const uint32_t word = ((state >> ((state >> 28u) + 4u)) ^ state)*277803737u;
@@ -146,7 +147,8 @@ void SkyVis::Tracer::Impl::build(const Geometry& g) {
     const int axis = ext.x>=ext.y && ext.x>=ext.z ? 0 : (ext.y>=ext.z ? 1 : 2);
     uint32_t  cut  = 0;
     if(j.count>4 && ext[axis]>1e-3f) {
-      // binned surface area heuristic along the longest axis
+      // binned surface area heuristic along the longest axis (Wald, "On fast Construction of SAH-based Bounding
+      // Volume Hierarchies", IEEE Symposium on Interactive Ray Tracing 2007, doi:10.1109/RT.2007.4342588)
       struct Bin {
         V3       lo = V3(1e30f, 1e30f, 1e30f), hi = V3(-1e30f, -1e30f, -1e30f);
         uint32_t n = 0;
@@ -256,6 +258,8 @@ bool SkyVis::Tracer::Impl::trace(const V3& o, const V3& d, float tMax, float& tH
   while(top>0) {
     const Node& n = node[stack[--top]];
     if(n.count>0) {
+      // Moeller, Trumbore, "Fast, Minimum Storage Ray-Triangle Intersection", Journal of Graphics Tools 2(1), 1997,
+      // doi:10.1080/10867651.1997.10487468
       for(uint32_t i=n.first; i<n.first+n.count; ++i) {
         const Tri&  t   = tri[i];
         const V3    p   = cross(d, t.e2);
@@ -420,8 +424,7 @@ uint64_t SkyVis::Geometry::hash() const {
     }
   for(size_t i=0; i+1<idx.size(); i+=2)
     mix(uint64_t(idx[i]) | (uint64_t(idx[i+1])<<32));
-  for(auto a:albedo)
-    mix(a);
+  // The albedo is left out: a texture pack must not make the game compute a level anew that was computed ahead
   return h;
   }
 
@@ -444,8 +447,9 @@ uint32_t SkyVis::Quality::tag() const {
 // The numbers of both are measured, see docs/sky-visibility.md
 SkyVis::Quality SkyVis::quick() {
   Quality q;
-  q.voxel   = 400;
-  q.rays    = 128;
+  // the spacing decides how much light gets through walls, the rays hardly matter
+  q.voxel   = 200;
+  q.rays    = 64;
   q.bounces = 3;
   return q;
   }
@@ -672,7 +676,7 @@ SkyVis::Geometry SkyVis::collect(const zenkit::World& world, const Opener& open,
   }
 
 // Triangle against a box around center with half size h (Akenine-Moeller, "Fast 3D Triangle-Box Overlap Testing",
-// Journal of Graphics Tools 6(1), 2001), by separating axes
+// Journal of Graphics Tools 6(1), 2001, doi:10.1080/10867651.2001.10487535), by separating axes
 static bool triangleInBox(V3 a, V3 b, V3 c, const V3& center, float h) {
   a = a-center;
   b = b-center;

@@ -80,7 +80,7 @@ int main() {
   {
     // The floor in the middle of a square shaft sees the sky through the opening. The share of the irradiance is
     // the configuration factor of a surface element to a parallel rectangle one of whose corners lies on its
-    // normal, four times for the four quarters of the opening (Howell, catalog of configuration factors, B-4):
+    // normal, four times for the four quarters of the opening (Howell, "A Catalog of Radiation Heat Transfer Configuration Factors", B-3, thermalradiation.net):
     //   F = 1/(2 pi) * ( A/sqrt(1+A^2) * atan(B/sqrt(1+A^2)) + B/sqrt(1+B^2) * atan(A/sqrt(1+B^2)) ),  A = a/h, B = b/h
     const float  w = 400, h = 570;
     const double A = double(w)*0.5/double(h), s = std::sqrt(1.0+A*A);

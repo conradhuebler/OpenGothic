@@ -40,7 +40,9 @@ static float dist(const Vec3& a, const Vec3& b) {
   return std::sqrt((a.x-b.x)*(a.x-b.x) + (a.y-b.y)*(a.y-b.y) + (a.z-b.z)*(a.z-b.z));
   }
 
-// CIE Standard General Sky, relative luminance of a sky element (ISO 15469:2004 / CIE S 011/E:2003):
+// CIE Standard General Sky, relative luminance of a sky element (ISO 15469:2004(E) / CIE S 011/E:2003; the standard
+// itself was not at hand, formula and numbers are as other works give them, e.g. Tsang, Li, Li, Frontiers in
+// Sustainable Cities 4, 2022, doi:10.3389/frsc.2022.792997, table 1):
 // L ~ phi(Z) f(chi), with the gradation phi(Z) = 1 + a exp(b / cos Z) and the indicatrix
 // f(chi) = 1 + c (exp(d chi) - exp(d pi/2)) + e cos^2 chi. Z: angle from the zenith, chi: angle to the sun.
 struct CieSky {
@@ -559,7 +561,8 @@ int main(int argc, char** argv) {
       };
     std::vector<Row> row;
     row.resize(size_t(points));
-    // clear sky (CIE type 12) with the sun at 60 and at 20 degrees over the horizon, in the south
+    // clear sky (CIE type 12, "standard clear sky, low luminance turbidity": a -1, b -0.32, c 10, d -3, e 0.45) with
+    // the sun at 60 and at 20 degrees over the horizon. Only ratios are used, so the norm to the zenith is left out
     const CieSky sky[2] = {{-1.f, -0.32f, 10.f, -3.f, 0.45f, Vec3(0, std::sin(1.047f), std::cos(1.047f))},
                            {-1.f, -0.32f, 10.f, -3.f, 0.45f, Vec3(0, std::sin(0.349f), std::cos(0.349f))}};
     std::function<float(const Vec3&)> skyFn[2] = {sky[0], sky[1]};

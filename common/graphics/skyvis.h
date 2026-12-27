@@ -11,8 +11,9 @@
 #include <vector>
 
 // How much of the light of the sky reaches each place of a level, computed once per level by tracing rays against
-// its geometry (docs/sky-visibility.md). Stored for six directions of a surface (an "ambient cube": Mitchell,
-// McTaggart, Green, "Shading in Valve's Source Engine", SIGGRAPH 2006 course) on a coarse grid over the whole level
+// its geometry (docs/sky-visibility.md). Stored for six directions of a surface (an "ambient cube", as described
+// by Mitchell, McTaggart, Green, "Shading in Valve's Source Engine", ch. 7 of the SIGGRAPH 2006 course "Advanced
+// Real-Time Rendering in 3D Graphics and Games") on a coarse grid over the whole level
 // and on bricks of a finer grid where the light changes within a cell.
 //
 // A value is the irradiance of a surface facing along an axis, in units of the irradiance of a level surface under
@@ -26,7 +27,7 @@ class SkyVis final {
       std::vector<uint8_t>       albedo;             // per triangle, in 1/255: share of the light it throws back
       float                      landAlbedo = 0;     // the same for the land as a whole, by the area that faces up
 
-      uint64_t hash() const;
+      uint64_t hash() const; // of the places of the triangles
       };
 
     // Opens a file of the game by its name (a mesh or a texture), nullptr if there is none
