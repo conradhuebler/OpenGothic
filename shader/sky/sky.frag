@@ -95,7 +95,12 @@ float landHaze() {
   if(depth>=OpenSeaFarDepth && scene.openSea.x>0.0 && ray.y<-1e-4 && isGBufWater(texelFetch(seaFlags, ivec2(gl_FragCoord.xy), 0).a))
     dist = max(dist, (scene.openSea.y - scene.camPos.y)/ray.y);
   const float thick = 1.0 + 6.0*scene.weather.z + 2.0*scene.weather.x;
-  const float haze  = farHaze(dist, thick, push.strength);
+  float       haze  = farHaze(dist, thick, push.strength);
+  // Where the draw distance ends, the land goes over into outlines: from a good way before it, on the drawn land as on
+  // the stand-in, so there is no edge. Never less haze than by the distance alone; the sea has its own
+  const float end   = scene.clipInfo.x/(scene.clipInfo.y + scene.clipInfo.z);
+  if(!isGBufWater(texelFetch(seaFlags, ivec2(gl_FragCoord.xy), 0).a))
+    haze = max(haze, 0.82*min(push.strength, 1.0)*smoothstep(0.55*end, 1.1*end, dist));
   const float sea   = openSeaHaze();
   const float land  = sea<0.999 ? clamp((haze-sea)/(1.0-sea), 0.0, 1.0) : 0.0;
   mistShare         = farMist(ray, dist);
