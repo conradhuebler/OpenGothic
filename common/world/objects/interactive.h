@@ -124,6 +124,7 @@ class Interactive : public Vob {
     void                setVobVisual(bool show, bool collideDynamic) override;
     float               extendedSearchRadius() const override;
     virtual void        onStateChanged(){}
+    void                setState(int st);
 
   private:
     void                setVisual(const zenkit::VirtualObject& vob);
@@ -140,7 +141,6 @@ class Interactive : public Vob {
 
     auto                setAnim(Anim t) -> const Animation::Sequence*;
     bool                setAnim(Npc* npc, Anim dir);
-    void                setState(int st);
 
     template<class P, class Inter>
     static P*           findNearest(Inter& in, const Npc& to);

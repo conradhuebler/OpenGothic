@@ -230,6 +230,10 @@ class WorldObjects final {
     void           tickDrawCheck();
     void             tickRespawns();
     void             tickTriggers(uint64_t dt);
+    void             tickLamps(uint64_t dt);
+    void             lightBareFlames();
+    bool             bareFlamesLit = false;
+    uint64_t         lampTime = 1000; // since the lamps were last looked at: the first tick does it
     static bool      isTargetedBy(Npc& npc,Npc& by);
     uint64_t                           nightTorchTime = 0;
     uint64_t                           drawCheckTime  = 0;

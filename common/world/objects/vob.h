@@ -63,6 +63,8 @@ class Vob {
     void          moveTo(const Tempest::Matrix4x4& global);
     /// a part of a fire of the world (see Fires): whether it burns, level fades from 0 to 1
     virtual void  setFire(bool burns, float level);
+    /// a torch flame of the level that no light of the level belongs to gets one
+    virtual void  lightBareFlame() {}
     /// lights of the vob and its parts cast no shadows
     virtual void  setShadowless(bool s);
     virtual float extendedSearchRadius() const;

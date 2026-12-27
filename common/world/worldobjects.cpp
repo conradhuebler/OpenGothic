@@ -10,6 +10,7 @@
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
+#include "world/objects/fireplace.h"
 #include "world/objects/vob.h"
 #include "world/collisionzone.h"
 #include "world/triggers/cscamera.h"
@@ -307,6 +308,12 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
       setMobState(i.scheme,s);
       i.curState = s;
       }
+    }
+
+  tickLamps(dt);
+  if(!bareFlamesLit) {
+    bareFlamesLit = true;
+    lightBareFlames();
     }
 
   collisionZn.erase(std::remove_if(collisionZn.begin(), collisionZn.end(), [](CollisionZone* b){
@@ -1277,6 +1284,39 @@ void WorldObjects::setMobRoutine(gtime time, std::string_view scheme, int32_t st
   st.scheme = scheme;
   st.routines.push_back(r);
   routines.emplace_back(std::move(st));
+  }
+
+// The scripts of Gothic light the street lamps at 20:00 (Wld_SetMobRoutine "FIREPLACE"), whatever the sunset; Legend
+// of Ahssûn and others set no routine at all, their lamp posts stayed dark for ever. [PATCHES] lampsAtNight
+void WorldObjects::tickLamps(uint64_t dt) {
+  lampTime += dt;
+  if(lampTime<1000)
+    return;
+  lampTime = 0;
+  int32_t script = -1;
+  for(auto& r:routines)
+    if(r.scheme=="FIREPLACE")
+      script = r.stateByTime(owner.time());
+  const bool enabled = Gothic::settingsGetI("PATCHES","lampsAtNight")!=0;
+  const bool night   = owner.isLampNight();
+  for(auto& i:interactiveObj)
+    if(auto f = dynamic_cast<FirePlace*>(i))
+      f->keepLamp(enabled,night,script);
+  }
+
+// after the lamps: a flame on a fire place gets that one's light once it burns
+void WorldObjects::lightBareFlames() {
+  std::vector<Vec3> places;
+  for(auto& i:interactiveObj)
+    if(dynamic_cast<FirePlace*>(i)!=nullptr)
+      places.push_back(i->position());
+  for(auto& r:rootVobs)
+    r->forTree([&places](Vob& v) {
+      for(auto& p:places)
+        if((p-v.position()).quadLength()<150.f*150.f)
+          return;
+      v.lightBareFlame();
+      });
   }
 
 void WorldObjects::sendPassivePerc(Npc &self, Npc &other, Npc* victim, Item* itm, int32_t perc) {

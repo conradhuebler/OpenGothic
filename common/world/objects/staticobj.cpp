@@ -5,6 +5,8 @@
 #include "graphics/pfx/particlefx.h"
 #include "gothic.h"
 #include "graphics/windowholes.h"
+#include "graphics/worldview.h"
+#include <zenkit/vobs/Light.hh>
 #include <Tempest/Log>
 
 #include "world/fires.h"
@@ -63,6 +65,38 @@ void StaticObj::setFire(bool burns, float level) {
   if(isBlaze)
     world.fires().setBlazing(*this,burns);
   visual.setDoused(decal ? level<0.5f : !burns, world, viewTransform());
+  fireLevel = level;
+  if(hasTorchLight)
+    torchLight.setDim(level);
+  }
+
+void StaticObj::lightBareFlame() {
+  if(!isFire || hasTorchLight)
+    return;
+  std::string name(scheme);
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  auto view = world.view();
+  if(name!="TORCH.PFX" || view==nullptr)
+    return;
+  const Vec3 at = position();
+  std::vector<LightGroup::Near> near;
+  view->lights().lightsNear(at,200.f,near);
+  for(auto& i:near)
+    if(i.lit && i.range>=250.f)
+      return;
+
+  // Legend of Ahssûn has torches with a flame and no light vob, at the tavern of the town for one
+  zenkit::VLight l;
+  l.position  = {at.x,at.y,at.z};
+  l.range     = 550.f;
+  l.color     = {255,119,66,255}; // as FIRETREE_LARGE.ZEN
+  l.is_static = false;
+  l.on        = true;
+  torchLight    = world.addLight(l);
+  hasTorchLight = true;
+  torchLight.setFlame(LightSource::Flame::Torch,l.range);
+  torchLight.setDim(fireLevel);
   }
 
 void StaticObj::setVobVisual(bool show, bool collideDynamic) {
@@ -72,6 +106,8 @@ void StaticObj::setVobVisual(bool show, bool collideDynamic) {
 void StaticObj::moveEvent() {
   Vob::moveEvent();
   visual.setObjMatrix(viewTransform());
+  if(hasTorchLight)
+    torchLight.setPosition(position());
   }
 
 bool StaticObj::setMobState(std::string_view sc, int32_t st) {
