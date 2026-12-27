@@ -25,6 +25,8 @@ const QVector<Default>& Options::patches() {
     {"quickLootMouse", false},
     {"allView",        false},
     {"allViewPause",   true },
+    {"numberSlots",    false},
+    {"questReady",     false},
     {"advInventory",   true },
     {"itemPreview",    true },
     {"orderedLog",     true },
@@ -220,6 +222,8 @@ const QVector<Page>& Options::pages() {
       {T("Sammelbildschirm"), {
         {"allView",      Kind::Switch, T("Alles auf einem"), T("Die Tasten für Inventar, Charakter und Logbuch öffnen einen Bildschirm mit allem und dem Handwerk.")},
         {"allViewPause", Kind::Switch, T("Spiel wartet"), T("Solange der Sammelbildschirm offen ist, steht das Spiel."), "allView"},
+        {"questReady",   Kind::Switch, T("Meldung: beisammen"), T("Eine Meldung, sobald alle Gegenstände für eine laufende Quest im Inventar sind.")},
+        {"numberSlots",  Kind::Switch, T("Schnellplätze"), T("Gegenstände auf 1 bis 0 (im Inventar Umschalt und Zahl). Ein belegter Platz übernimmt seine Taste.")},
         }},
       {T("Inventar und Beute"), {
         {"quickLoot",      Kind::Switch, T("Quickloot"), T("Taste G nimmt alles aus der Leiche oder offenen Truhe im Fokus.")},

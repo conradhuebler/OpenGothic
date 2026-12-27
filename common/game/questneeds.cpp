@@ -1115,6 +1115,27 @@ std::vector<QuestNeeds::Need> QuestNeeds::needs(std::string_view topic, uint32_t
   return ret;
   }
 
+std::string QuestNeeds::heard(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero, Host& host) {
+  linkTopics();
+  std::string ret;
+  for(auto& e:entries)
+    ret += fold(e)+'\n';
+  for(auto& d:dialogs) {
+    if(!host.knowsInfo(hero,d.info))
+      continue;
+    const Scan& is = scan(d.function);
+    if(!touches(is,topic))
+      continue;
+    for(auto& o:is.outputs)
+      ret += fold(host.dialogLine(o))+'\n';
+    }
+  return ret;
+  }
+
+bool QuestNeeds::namedIn(std::string_view heard, std::string_view name) {
+  return mentions(heard,fold(name));
+  }
+
 std::string QuestNeeds::text(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero,
                              Host& host, Mode mode, const Labels& labels) {
   if(mode==Mode::Off)
@@ -1123,21 +1144,7 @@ std::string QuestNeeds::text(std::string_view topic, const std::vector<std::stri
   if(list.empty())
     return "";
 
-  // what has been said about this quest: its entries and the lines of the dialogs heard
-  std::string heard;
-  if(mode==Mode::Mentioned) {
-    for(auto& e:entries)
-      heard += fold(e)+'\n';
-    for(auto& d:dialogs) {
-      if(!host.knowsInfo(hero,d.info))
-        continue;
-      const Scan& is = scan(d.function);
-      if(!touches(is,topic))
-        continue;
-      for(auto& o:is.outputs)
-        heard += fold(host.dialogLine(o))+'\n';
-      }
-    }
+  const std::string said = mode==Mode::Mentioned ? heard(topic,entries,hero,host) : std::string();
 
   std::vector<std::string> lines;
   for(auto& n:list) {
@@ -1150,7 +1157,7 @@ std::string QuestNeeds::text(std::string_view topic, const std::vector<std::stri
         const int have = host.itemCount(i.item);
         all &= have>=i.count;
         const auto name = host.itemName(i.item);
-        if(name.empty() || (mode==Mode::Mentioned && !mentions(heard,fold(name))))
+        if(name.empty() || (mode==Mode::Mentioned && !namedIn(said,name)))
           continue;
         if(!part.empty())
           part += ", ";

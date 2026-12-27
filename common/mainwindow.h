@@ -211,6 +211,10 @@ class MainWindow : public Tempest::Window {
     PatchHud                  patchHud;
     RuntimeMode               runtimeMode = R_Normal;
 
+    // a number key that a quick slot has taken over, and what it holds down meanwhile
+    Tempest::Event::KeyType   slotKey = Tempest::Event::K_NoKey;
+    KeyCodec::Action          slotAction = KeyCodec::Idle;
+    bool                      useNumberSlot(int slot);
     Tempest::Widget*          uiKeyUp=nullptr;
     ReleaseLatch              releaseLatch;
     void                      flushReleases(const std::vector<ReleaseLatch::Release>& releases);

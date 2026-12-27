@@ -23,6 +23,7 @@
 #include "resources.h"
 #include "utils/gamepadbindings.h"
 #include "utils/uitext.h"
+#include "game/numberslots.h"
 
 using namespace Tempest;
 
@@ -512,6 +513,17 @@ void InventoryMenu::keyDownEvent(KeyEvent &e) {
     return;
   if(!categories.empty() && (e.key==KeyEvent::K_Q || e.key==KeyEvent::K_E)) {
     setCategory(category + (e.key==KeyEvent::K_E ? 1 : categories.size()-1));
+    return;
+    }
+  // [PATCHES] numberSlots: Shift and a number puts the item of the hero on that key
+  if(state==State::Equip && player!=nullptr && (e.modifier & Event::M_Shift) && NumberSlots::enabled() &&
+     NumberSlots::slotOf(e.key)>=0) {
+    auto it = activePage().get(activePageSel().sel);
+    if(it.isValid()) {
+      NumberSlots::toggle(*player,NumberSlots::slotOf(e.key),*it);
+      Feedback::play(Feedback::Effect::Confirm);
+      update();
+      }
     return;
     }
   processMove(e);

@@ -182,6 +182,12 @@ GameSession::GameSession(Serialize &fin) {
 
   fin.setEntry("game/quests");
   vm->loadQuests(fin);
+  if(fin.setEntry("game/questready"))
+    vm->loadQuestGathered(fin);
+  if(fin.setEntry("game/questmarks"))
+    vm->loadQuestMarks(fin);
+  if(fin.setEntry("game/numberslots"))
+    vm->loadNumberSlots(fin);
   time.step("load/perceptions-and-quests");
 
   fin.setEntry("game/daedalus");
@@ -269,6 +275,18 @@ void GameSession::save(Serialize &fout, std::string_view name, const Pixmap& scr
 
   fout.setEntry("game/quests");
   vm->saveQuests(fout);
+  if(vm->hasNumberSlots()) {
+    fout.setEntry("game/numberslots");
+    vm->saveNumberSlots(fout);
+    }
+  if(vm->questLog().hasGathered()) {
+    fout.setEntry("game/questready");
+    vm->saveQuestGathered(fout);
+    }
+  if(vm->questLog().hasMarks()) {
+    fout.setEntry("game/questmarks");
+    vm->saveQuestMarks(fout);
+    }
   time.step("save/perceptions-and-quests");
 
   if(auto pl = wrld->player()) {

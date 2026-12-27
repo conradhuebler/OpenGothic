@@ -630,10 +630,46 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 - **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
   Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
   werden.
+- **Charakter:** im Feld „Charakter“ steht der Held, wie er gerade ist, mit Rüstung, Kopf und getragenen Waffen.
+  Drehen mit Q/E (Feld gewählt) oder mit gedrückter linker Maustaste.
+- **Farben im Logbuch:** Überschriften groß und kupferrot, Quests mit ungelesenen Einträgen in `logColor`, gelesene
+  weiß.
+- **Quest markieren:** im Logbuch eine laufende Quest mit Enter, Leertaste oder Klick auf das Kästchen markieren.
+  Im Inventar sind ihre Gegenstände dann umrandet: **gold** mit Anzahl (z. B. 1/2), wenn die Dialog-Skripte sie
+  verlangen; **blau mit „?“**, wenn nur ihr Name in den Einträgen steht (vermutet). Was fehlt, steht darunter, und
+  Rezepte, die es herstellen, sind mit „Quest“ gekennzeichnet. Die Angaben sind wie bei `questNeeds` aus den Skripten
+  abgeleitet und können unvollständig sein. Markierungen stehen im Spielstand.
+
 - **Stand:** in skriptgesteuerten Läufen mit Gothic II und Velaya bei 3440x1384 und (nur Oberfläche) 1920x1080
   angesehen: Felder, Filter, Ablegen einer Waffe, Benutzen eines Tranks, Rezepte, Stationsschritte Herd, Pfanne und
   Schmiedefeuer. Amboss, Wassertrog und Schleifstein geben aus den Animationen keine Schritte. Maus nicht geprüft.
   **Nicht von einem Menschen getestet.**
+
+## Schnellplätze (`numberSlots`, aus) 🤖
+
+*Mod-Optionen → Sammelbildschirm* oder `[PATCHES] numberSlots=1`. Gegenstände liegen auf den Tasten 1 bis 0: im
+Sammelbildschirm (Feld Inventar) die Zahl drücken, im klassischen Inventar **Umschalt** und Zahl; dieselbe Zahl noch
+einmal nimmt ihn herunter. Im Spiel erscheinen die belegten Plätze klein unten in der Mitte.
+
+- **Tasten:** ohne Schnellplatz ziehen 1 die Nahkampf-, 2 die Fernkampfwaffe und 3 bis 0 die Zauber; Mods können
+  jede Taste abfragen. Ein **belegter** Platz übernimmt seine Taste (auch vor den Mods), ein leerer lässt sie wie sie
+  ist. Ist der Gegenstand verbraucht, gilt wieder die alte Funktion. Was ersetzt wird, steht unter dem Inventar; eigene
+  Tastenbelegungen von Mods kann das Spiel nicht erkennen.
+- **Wirkung:** Waffe: anlegen, beim nächsten Druck ziehen. Rune und Spruchrolle: in einen Zauberplatz legen und
+  ziehen. Trank, Essen, Schrift, Fackel: benutzen.
+- Stehen im Spielstand; alte Spielstände laden ohne sie.
+
+## Meldung „Gegenstände beisammen“ (`questReady`, aus) 🤖
+
+Sobald alles im Inventar ist, was eine laufende Quest verlangt, erscheint einmal eine Meldung wie beim neuen
+Logbucheintrag, mit demselben Ton. Ohne den Sammelbildschirm nutzbar.
+
+- Gemeldet wird nur, was die Dialog-Skripte verlangen (nie Vermutetes), und bei `questNeeds` unter „alles“ nur,
+  wenn alle diese Gegenstände schon erwähnt wurden.
+- Es heißt nicht, dass die Quest damit erfüllt ist: die Auswertung sieht Gegenstände, nicht Gegner, Orte oder
+  Gespräche, und kann einen Bedarf übersehen.
+- **Einmal je Quest**, auch wenn man die Gegenstände verkauft und neu sammelt; im Spielstand gemerkt. In einem alten
+  Spielstand kommt die Meldung für schon Gesammeltes einmal nach dem Laden.
 
 ## Hechtsprung ins Wasser (`headerDive`, an) 🤖
 
