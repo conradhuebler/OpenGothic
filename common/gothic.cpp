@@ -67,6 +67,7 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
     if(split!=std::string::npos)
       wrldDef = wrldDef.substr(split+1);
     plDef      = modFile->getS("SETTINGS","PLAYER");
+    startDef   = modFile->getS("SETTINGS","STARTPOINT");
     gameDatDef = modFile->getS("FILES","GAME");
     ouDef      = modFile->getS("FILES","OUTPUTUNITS");
     // a mod that changes the game scripts without giving the original away (utils/datpatch.h)
@@ -390,8 +391,13 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "darkSight",        0);
   // Walking or fighting in the flames of a fire hurts
   defaults->set("PATCHES", "fireDamage",       0);
+  // No way out of the world, for mods that are played on one level only
+  defaults->set("PATCHES", "noLevelChange",    0);
   defaults->set("PATCHES", "minBrightness",   0);
   defaults->set("PATCHES", "darkCaves",       0);
+  // the light of the sky by place, computed once per level: takes the place of the rule of darkCaves and of the
+  // even light in closed places (docs/sky-visibility.md)
+  defaults->set("PATCHES", "skyLight",        0);
   defaults->set("PATCHES", "nightBrightness", 100);
   defaults->set("PATCHES", "speedFreakMultiplier", 3);
   defaults->set("PATCHES", "splashEnemies",   2);
@@ -478,6 +484,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waveSwim",           0);
   // A sea that ends with the level goes on to the horizon
   defaults->set("PATCHES", "openSea",           1);
+  // The neighbouring lands of a level as distant scenery, see docs/distant-lands.md
+  defaults->set("PATCHES", "distantLands",      1);
   // Gaps in distant mountains, where the rock of the level is one thin face: draw its back side as well, and hang
   // slopes from its open edges far from any way. Takes effect when a level is loaded
   defaults->set("PATCHES", "rimBackFaces",      0);
@@ -611,6 +619,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   if(!desc.wrldDef.empty())
     wrldDef = std::move(desc.wrldDef);
   plDef      = std::move(desc.plDef);
+  startDef   = std::move(desc.startDef);
   gameDatDef = std::move(desc.gameDatDef);
   ouDef      = std::move(desc.ouDef);
   gameDatPatch = std::move(desc.gameDatPatch);
@@ -1002,7 +1011,9 @@ void Gothic::finishSave(bool wait) {
   }
 
 std::string Gothic::loadingBannerName(GameScript* script, std::string_view fallback) {
-  std::string alt = script==nullptr ? std::string() : script->dmaLoadingTexture();
+  std::string alt = script==nullptr ? std::string() : script->modLoadingTexture();
+  if(alt.empty() && script!=nullptr)
+    alt = script->dmaLoadingTexture();
   for(auto& c:alt)
     c = char(std::toupper(static_cast<unsigned char>(c)));
   if(alt.size()>4 && alt.compare(alt.size()-4,4,".TGA")==0) {

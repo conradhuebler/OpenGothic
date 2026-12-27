@@ -167,3 +167,5 @@ getestet, auch nicht in einem Testlauf.** Alle Änderungen gelten für alle Spie
   Minute; ein Engine-Fehler war dafür nicht zu finden.
 - **Unterschiede zum Original:** Nach dem Laden kehren nur unbegrenzte Effekte zurück, ein laufendes Sumpfkraut nur als
   Verlangsamung ohne Sichtfeld. `Wld_StopEffect` beendet weiterhin alle Bildschirmeffekte derselben Art.
+
+Am 27.12. vom Nutzer im Spiel gesehen: „Trank hat geklappt“.

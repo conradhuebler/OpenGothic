@@ -68,6 +68,55 @@ void bindModApi(Bind&& bind, Host host) {
   bind("og_groupremove", [host](std::string_view group) mutable { host.mod().removeGroup(group,true);  });
   bind("og_groupforget", [host](std::string_view group) mutable { host.mod().removeGroup(group,false); });
 
+  bind("og_shipnew", [host,place](std::string_view id, std::string_view wp, int right, int up, int forward,
+                                  int yaw) mutable -> int {
+    return host.mod().shipNew(id,place(wp,right,up,forward,yaw)) ? 1 : 0;
+    });
+  bind("og_shipfromvob", [host](std::string_view id, std::string_view visual, std::string_view wp,
+                                int radius) mutable -> int {
+    return host.mod().shipFromVob(id,visual,wp,radius) ? 1 : 0;
+    });
+  bind("og_shipmove", [host,place](std::string_view id, std::string_view wp, int right, int up, int forward,
+                                   int yaw) mutable -> int {
+    return host.mod().shipMove(id,place(wp,right,up,forward,yaw)) ? 1 : 0;
+    });
+  bind("og_shipremove", [host](std::string_view id) mutable { host.mod().shipRemove(id); });
+  bind("og_shippart", [host](std::string_view id, std::string_view part, std::string_view visual, int forward, int up,
+                             int right, int yaw) mutable -> int {
+    return host.mod().shipPart(id,part,visual,forward,up,right,yaw) ? 1 : 0;
+    });
+  bind("og_shippartremove", [host](std::string_view id, std::string_view part) mutable {
+    host.mod().shipPartRemove(id,part);
+    });
+  bind("og_shipput", [host](std::string_view id, Instance n, int forward, int up, int right,
+                            int yaw) mutable -> int {
+    auto* npc = host.npc(n);
+    return npc!=nullptr && host.mod().shipPut(id,*npc,forward,up,right,yaw) ? 1 : 0;
+    });
+  bind("og_shiprelease", [host](Instance n) mutable {
+    if(auto* npc = host.npc(n))
+      host.mod().shipRelease(*npc);
+    });
+  bind("og_shipaboard", [host](std::string_view id, Instance n) mutable -> int {
+    auto* npc = host.npc(n);
+    return npc!=nullptr && host.mod().shipAboard(id,*npc) ? 1 : 0;
+    });
+  bind("og_shipsail", [host](std::string_view id, int x, int y, int z, int speed) mutable {
+    host.mod().shipSail(id,{float(x),float(y),float(z)},speed);
+    });
+  bind("og_shipslip", [host](std::string_view id, int x1, int y1, int z1, int x2, int y2, int z2) mutable -> int {
+    return host.mod().shipSlip(id,{float(x1),float(y1),float(z1)},{float(x2),float(y2),float(z2)}) ? 1 : 0;
+    });
+  bind("og_shiplaunch", [host](std::string_view id, int speed) mutable -> int {
+    return host.mod().shipLaunch(id,speed) ? 1 : 0;
+    });
+  bind("og_vobsbreak", [host](int x1, int y1, int z1, int x2, int y2, int z2) mutable -> int {
+    return host.mod().vobsBreak({float(x1),float(y1),float(z1)},{float(x2),float(y2),float(z2)});
+    });
+  bind("og_shipstop",     [host](std::string_view id) mutable { host.mod().shipStop(id); });
+  bind("og_shipsailing",  [host](std::string_view id) mutable -> int { return host.mod().shipSailing(id) ? 1 : 0; });
+  bind("og_shiptraveled", [host](std::string_view id) mutable -> int { return host.mod().shipTraveled(id); });
+
   bind("og_timerstart", [host,upper](std::string_view func, int delayMs, int periodMs) mutable {
     host.mod().timers.start(upper(func),delayMs,periodMs);
     });

@@ -6,6 +6,7 @@
 #include "graphics/fallmap.h"
 #include "graphics/meadowmap.h"
 #include "graphics/roofmap.h"
+#include "graphics/skyvisjob.h"
 #include "graphics/windowdata.h"
 #include "graphics/worldmap.h"
 #include "physics/dynamicworld.h"
@@ -25,5 +26,6 @@ struct WorldData {
   std::shared_ptr<const MeadowMap> meadow;
   std::shared_ptr<const WindowData> windows;
   std::shared_ptr<const WorldMap> map;
+  std::shared_ptr<SkyVisJob> skyVis; // [PATCHES] skyLight; none while that is off
   size_t cacheBytes = 0;
   };

@@ -2,6 +2,7 @@
 
 #include <bitset>
 
+#include "ui/photoshoot.h"
 #include "utils/gamepadactivity.h"
 #include "utils/radialinput.h"
 #include "utils/frametimings.h"
@@ -166,6 +167,7 @@ class MainWindow : public Tempest::Window {
     bool                 hdrRequested = false;
     Tempest::TextureAtlas atlas;
     Shaders               shaders;
+    std::unique_ptr<Photoshoot> photo = Photoshoot::fromEnvironment(); // OG_PHOTO
     Renderer              renderer;
 
     Tempest::VectorImage  uiLayer, numOverlay;
@@ -190,6 +192,8 @@ class MainWindow : public Tempest::Window {
     const Tempest::Texture2d* saveback=nullptr;
 
     bool                      mouseP[Tempest::MouseEvent::ButtonBack]={};
+    // the left button is held over a map that can be moved; mouseP is cleared while a document is open
+    bool                      mapDrag=false;
 
     KeyCodec                  keycodec;
 

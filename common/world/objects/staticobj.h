@@ -10,6 +10,8 @@ class StaticObj : public Vob {
     ~StaticObj() override;
 
     void  setVobVisual(bool show, bool collideDynamic) override;
+    std::string_view visualName() const override { return scheme; }
+    bool  canTopple() const override { return true; }
     void  setFire(bool burns, float level) override;
 
   private:

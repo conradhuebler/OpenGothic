@@ -81,6 +81,17 @@ void Vob::setTreeVisual(bool show, bool collideDynamic) {
     i->setTreeVisual(show,collideDynamic);
   }
 
+void Vob::forTree(const std::function<void(Vob&)>& f) {
+  f(*this);
+  for(auto& i:child)
+    i->forTree(f);
+  }
+
+void Vob::moveTo(const Tempest::Matrix4x4& global) {
+  setGlobalTransform(global);
+  moveEvent();
+  }
+
 void Vob::setShadowless(bool s) {
   for(auto& i:child)
     i->setShadowless(s);

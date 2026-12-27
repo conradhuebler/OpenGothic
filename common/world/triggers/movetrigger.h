@@ -23,6 +23,8 @@ class MoveTrigger : public AbstractTrigger {
     /// The state as the original engine tells it (zTMoverState of zCMover): 0 open, 1 opening, 2 closed, 3 closing
     int32_t moverState() const;
 
+    std::string_view visualName() const override { return meshName; }
+
   private:
     enum State : int32_t {
       Idle         = 0,
@@ -69,7 +71,7 @@ class MoveTrigger : public AbstractTrigger {
     std::string                          sfxCloseStart;
     std::string                          sfxCloseEnd;
     std::string                          sfxMoving;
-    std::string                          visualName;
+    std::string                          meshName;
     uint64_t                             stayOpenTime;
 
     bool                                 hidden      = false;   // a script has hidden the visual (showVisual)

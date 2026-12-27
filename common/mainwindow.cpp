@@ -1,3 +1,4 @@
+#include <Tempest/SystemApi>
 #include <cstdlib>
 #include "game/compatibility/gapreport.h"
 #include "mainwindow.h"
@@ -658,6 +659,10 @@ void MainWindow::dmaKeyUp(int32_t code) {
 void MainWindow::mouseDownEvent(MouseEvent &event) {
   onDesktopInput();
   dmaKeyDown(KeyCodec::keyToScanCode(event.button));
+  if(document.hasMap() && event.button==Event::ButtonLeft) {
+    mapDrag = true;
+    return;
+    }
   if(event.button<sizeof(mouseP))
     mouseP[event.button]=true;
   auto act     = keycodec.tr(event);
@@ -671,6 +676,8 @@ void MainWindow::mouseDownEvent(MouseEvent &event) {
 
 void MainWindow::mouseUpEvent(MouseEvent &event) {
   dmaKeyUp(KeyCodec::keyToScanCode(event.button));
+  if(event.button==Event::ButtonLeft)
+    mapDrag = false;
   auto act     = keycodec.tr(event);
   auto mapping = keycodec.mapping(event);
   releaseLatch.add({0x10000u+uint32_t(event.button),uint8_t(act),uint8_t(mapping)});
@@ -706,6 +713,13 @@ void MainWindow::processMouse(MouseEvent& event, bool enable) {
   }
 
 void MainWindow::tickMouse(uint64_t dt) {
+  if(document.hasMap()) {
+    // the mouse drags the map while its button is held, and does not turn the camera
+    if(mapDrag)
+      document.dragMap(dMouse);
+    dMouse = Point();
+    return;
+    }
   if(rootMenu.isActive() || dialogs.isActive() || inventory.isActive()) {
     uiPointer = true;
     }
@@ -1154,6 +1168,10 @@ void MainWindow::mouseWheelEvent(MouseEvent &event) {
   // Windows can scroll an inactive window under the pointer
   if(!isActive())
     return;
+  if(document.hasMap()) {
+    document.zoomMap(event.delta);
+    return;
+    }
   if(auto camera = Gothic::inst().camera())
     camera->changeZoom(event.delta);
   }
@@ -1970,6 +1988,7 @@ uint64_t MainWindow::tick() {
     }
 
   dialogs.tick(dt);
+  document.tick(dt);
   inventory.tick(dt);
   Gothic::inst().tick(dt);
   const bool uiActive = rootMenu.isActive() || chapter.isActive() || document.isActive() ||
@@ -2081,6 +2100,19 @@ void MainWindow::tickCamera(uint64_t dt) {
 
   if(dt==0)
     return;
+  if(photo!=nullptr) {
+    const auto name = photo->tick(dt);
+    if(!name.empty() && Gothic::inst().worldView()!=nullptr) {
+      auto tex = renderer.screenshoot(cmdId, Size(int(swapchain.w()),int(swapchain.h())));
+      auto pm  = device.readPixels(textureCast<const Texture2d&>(tex));
+      pm.save(name.c_str());
+      Log::i("OG_PHOTO: ",name);
+      }
+    if(photo->isDone())
+      Tempest::SystemApi::exit();
+    if(photo->holdsCamera())
+      return;
+    }
   if(camera.isToggleEnabled() && !camera.isCutscene())
     camera.setMode(solveCameraMode());
   if(startCameraPending && pl!=nullptr) {

@@ -185,6 +185,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night; 200 % is half of what the game has, less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
       {"darkCaves",       P, Kind::Range,  "Dark caves",        "Underground the light from all around goes, lamps and fires stay; 0 leaves it as it is.", percent, " %"},
+      {"skyLight",        P, Kind::Switch, "Computed sky light", "How far daylight reaches into caves and houses is computed per level, at its first load."},
       {"moonPhases",      P, Kind::Switch, "Moon phases",       "The moon waxes and wanes, and thin moons give darker nights."},
       under("moonPhases", {"moonLight", P, Kind::Range, "Moonlight", "Strength of light and shadows of the moon.", steps(0,200,10), " %"}),
       // the probe grid is the method that is kept up; the others are left to Gothic.ini and -gi, see giOther
@@ -220,6 +221,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
+      {"distantLands",    P, Kind::Switch, "Distant lands",     "From Khorinis the Valley of Mines and Jharkendar are seen afar."},
       }},
     {"OPENGOTHIC_MODOPTIONS_CLOUDS", 1, "Clouds", "What the clouds look like.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},

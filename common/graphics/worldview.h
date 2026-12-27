@@ -5,6 +5,7 @@
 
 #include <zenkit/world/VobTree.hh>
 
+#include "graphics/backdrop.h"
 #include "graphics/coastmap.h"
 #include "graphics/mesh/landscape.h"
 #include "graphics/meshobjects.h"
@@ -74,6 +75,7 @@ class WorldView {
     void setSteam(float s) { sGlobal.setSteam(s); }
     void setMinBrightness(float b) { sGlobal.setMinBrightness(b); }
     void setCaveDark(float d) { sGlobal.setCaveDark(d); }
+    void setSkyVis(std::shared_ptr<const SkyVis> vis) { sGlobal.setSkyVis(std::move(vis)); }
     void setDarkRooms(float d) { sGlobal.setDarkRooms(d); }
     void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on, bool exactShadow) { sGlobal.setClouds3d(on, exactShadow); }
@@ -84,6 +86,9 @@ class WorldView {
     void setWindAll(bool all) { sGlobal.setWindAll(all); }
     void setGrassBend(const Tempest::Vec4* p, size_t count) { sGlobal.setGrassBend(p,count); }
     void setLowFog(float ground, float clouds, const Tempest::Vec2& drift) { sGlobal.setLowFog(ground,clouds,drift); }
+    // [PATCHES] distantLands, null without neighbouring lands
+    void      setBackdrop(std::unique_ptr<Backdrop> b) { distant = std::move(b); }
+    Backdrop* backdrop() const { return distant.get(); }
     // The waves the scene shows at a point of the sea, nothing without a sea there
     void setWaterFalls(const Tempest::Vec3& camera) { sGlobal.setWaterFalls(falls.get(), camera); }
     CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;
@@ -155,6 +160,7 @@ class WorldView {
     Landscape     land;
     std::shared_ptr<const CoastMap> coast;
     std::shared_ptr<const FallMap>  falls;
+    std::unique_ptr<Backdrop>       distant;
 
     bool needToUpdateCmd(uint8_t frameId) const;
     void invalidateCmd();

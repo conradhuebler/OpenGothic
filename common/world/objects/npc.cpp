@@ -733,6 +733,8 @@ void Npc::logDrawTrouble() {
   }
 
 bool Npc::resetPositionToTA(bool timeSkip) {
+  if(held)
+    return true;
   const bool g2       = owner.version().game==2;
   const bool isDragon = (g2 && guild()==GIL_DRAGON);
   const bool isDead   = this->isDead();
@@ -1096,6 +1098,15 @@ void Npc::delOverlay(std::string_view sk) {
 
 void Npc::delOverlay(const Skeleton *sk) {
   visual.delOverlay(sk);
+  }
+
+void Npc::setHeld(bool h) {
+  held = h;
+  if(!h)
+    return;
+  attachToPoint(nullptr);
+  clearGoTo();
+  wayPath.clear();
   }
 
 void Npc::setNightTorch(bool use) {
@@ -3273,6 +3284,18 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
   if(queue.size()==0)
     return;
   auto act = queue.pop();
+  if(held) {
+    switch(act.act) {
+      case AI_GoToNpc:
+      case AI_GoToPoint:
+      case AI_GoToNextFp:
+      case AI_Teleport:
+      case AI_UseMob:
+        return;
+      default:
+        break;
+      }
+    }
   switch(act.act) {
     case AI_None: break;
     case AI_LookAtNpc:{

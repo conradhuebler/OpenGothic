@@ -23,6 +23,11 @@ Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
   Beide nutzen dieselbe Konfiguration (`~/.config/opengothic/modstarter.json`). Jede Mod bekommt einen eigenen
   Arbeitsordner für Spielstände und `Gothic.ini`; vor jedem Start werden die Spielstände gesichert. `freeze` kopiert
   den aktuellen Build beiseite, damit während des Spielens weitergebaut werden kann.
+- **Eigene Mods:** Jeder Ordner `<Arbeitsordner>/mods/<Name>/` mit `System/<Mod>.ini` und `_work/Data` steht in beiden
+  Startern als „Eigene Mod“, ohne Eintrag in der Konfiguration. Er wird wie mit `-overlay` über die erste
+  Installation von Gothic II gelegt. Titel und Version kommen aus `[INFO]`, `[OPENGOTHIC_FORCE]` gilt, Spielstände
+  liegen in `<Arbeitsordner>/<Name der Ini>/`. KI-erstellt, mit den Tests der Starter geprüft, noch von keinem
+  Menschen getestet.
 - Ein AppImage mit Spiel und Modstarter für andere Linux-Rechner: [docs/appimage.md](appimage.md) (KI-erstellt,
   noch nicht von einem Menschen getestet).
 
@@ -101,6 +106,11 @@ von allen Seiten weg. Es stammt vom Himmel: Das indirekte Licht weiß nichts vom
 und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum verstellt ist; benannte Räume zählen nur,
 wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über
 einige Meter aus (`shader/lighting/cave_dark.glsl`, `Renderer::updateCaveDark`).
+
+🤖 Mit `[PATCHES] skyLight=1` ([Himmelslicht nach Ort](sky-visibility.md), Standard aus, im Spiel nicht gesehen) tritt
+an die Stelle dieser Regel der je Welt berechnete Anteil des Himmelslichts. „Dunkle Höhlen“ nimmt dann das Licht des
+Sondengitters dort zurück, wo weniger als 2 % des Himmelslichts ankommen, für jede Fläche einzeln und unabhängig davon,
+wo die Kamera steht. Ohne Sondengitter hat der Regler dann keine Aufgabe mehr.
 
 Das Verfahren 4 wird nicht weiter gepflegt und ist nur noch über die `Gothic.ini` wählbar (siehe
 [comfort.md](comfort.md)); dort lässt der Regler in der Molerat-Höhle unter der Brücke graue Flecken (von Conrad

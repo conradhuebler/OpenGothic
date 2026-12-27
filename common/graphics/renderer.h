@@ -121,11 +121,14 @@ class Renderer final {
     void drawHiZ          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
     void buildHiZ         (Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     void drawVsm          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
+    void sizeRtsmScratch  (uint8_t fId);
+    void readRtsmScratch  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, uint32_t slot);
     void drawRtsm         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
     void drawRtsmOmni     (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
     void drawSwr          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
     void drawGBuffer      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, WorldView& view);
     void drawGWater       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
+    void drawDistantLands (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawOpenSea      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawSeaHaze      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawShadowMap    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, WorldView& view);
@@ -213,6 +216,7 @@ class Renderer final {
       float          waterFoam          = 1;
       bool           waterCoast         = true;
       bool           openSea            = true;
+      bool           distantLands       = true;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           lowFog             = false; // ground fog or low clouds are asked for
@@ -274,6 +278,7 @@ class Renderer final {
     float                     hdrPeakRatio = 0;
     Tempest::ZBuffer          zbuffer, shadowMap[Resources::ShadowLayers];
     Tempest::ZBuffer          zbufferUi;
+    Tempest::ZBuffer          backdropZ; // [PATCHES] distantLands
 
     Tempest::Attachment       sceneOpaque;
     Tempest::Attachment       sceneDepth;
@@ -525,6 +530,10 @@ class Renderer final {
       Tempest::StorageImage     pages;
       Tempest::StorageBuffer    visList;
       Tempest::StorageBuffer    posList;
+      // posList grows to what the frames ask for: a large world needs several times what a small one does
+      size_t                    scratchSize = 64*1024*1024;
+      Tempest::StorageBuffer    usage[Resources::MaxFramesInFlight]; // words of posList asked for: sun, point lights
+      bool                      usagePending[Resources::MaxFramesInFlight] = {};
 
       Tempest::StorageImage     meshTiles;
       Tempest::StorageImage     primTiles;

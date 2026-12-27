@@ -502,6 +502,30 @@ void Shaders::compileShaders() noexcept {
       }
     }
   {
+  // [PATCHES] distantLands: the land first into a depth buffer of its own, then its colour, then its depth
+  auto stage = [&](std::string_view name) {
+    auto sh = shaderSource(name);
+    return device.shader(sh.data,sh.len);
+    };
+  auto vs = stage("backdrop.vert.sprv");
+  RenderState state;
+  state.setCullFaceMode (RenderState::CullMode::NoCull);
+  state.setZTestMode    (RenderState::ZTestMode::Less);
+  state.setZWriteEnabled(true);
+  backdropPre = device.pipeline(Triangles, state, vs, stage("backdrop_pre.frag.sprv"));
+
+  state.setZTestMode    (RenderState::ZTestMode::LEqual);
+  state.setZWriteEnabled(false);
+  state.setBlendSource  (RenderState::BlendMode::SrcAlpha);
+  state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+  backdrop = device.pipeline(Triangles, state, vs, stage("backdrop.frag.sprv"));
+
+  RenderState depth;
+  depth.setZTestMode    (RenderState::ZTestMode::Less);
+  depth.setZWriteEnabled(true);
+  backdropDepth = device.pipeline(Triangles, depth, stage("triangle.vert.sprv"), stage("backdrop_depth.frag.sprv"));
+  }
+  {
   // water where there was nothing: it writes its own depth
   RenderState state;
   state.setZTestMode    (RenderState::ZTestMode::Less);
@@ -823,6 +847,7 @@ void Shaders::compileShaders() noexcept {
     rtsmMeshletCull = computeShader("rtsm_meshlet_cull.comp.sprv");
     rtsmPrimCull    = computeShader("rtsm_primitive_cull.comp.sprv");
     rtsmRaster      = computeShader("rtsm_raster.comp.sprv");
+    rtsmUsage       = computeShader("rtsm_usage.comp.sprv");
 
     rtsmClearOmni    = computeShader("rtsm_omni_clear.comp.sprv");
     rtsmCullLights   = computeShader("rtsm_cull_lights.comp.sprv");

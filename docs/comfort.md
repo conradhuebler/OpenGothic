@@ -606,16 +606,17 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwäh
 
 ## Hechtsprung ins Wasser (`headerDive`, an) 🤖
 
-Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik. Die Flugbahn bleibt
-wie sie ist: in der Luft wechselt nur die Haltung auf den Sprung des Akrobatik-Sets und kippt kopfvor. Im Wasser gleitet
-er 1,4 s unter der Oberfläche voran (in der Zeit ohne Steuerung) und taucht wieder auf; weiter tauchen wie sonst mit C.
-Ausgelöst wird nur, wenn die berechnete Bahn frei ist, das Wasser mindestens etwa 2 m tief ist und davor tief bleibt. Die
-Haltung wechselt erst, wenn die Absprung-Animation vorbei ist; bei sehr niedrigem Ufer bleibt es deshalb beim normalen
-Sprung. Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem Testprogramm mit der Welt von Velaya geprüft, das
-Aussehen **nicht, und nichts von einem Menschen getestet**.
+Endet ein Sprung oder Sturz in tiefem Wasser, geht der Held kopfüber hinein, auch ohne Akrobatik, in einer Bewegung ab
+dem Absprung: er kippt nach vorn und streckt sich mit den Armen voraus (Absprung-Clip des Akrobatik-Sets), bleibt so,
+kippt beim Fallen weiter und taucht so ein. Weite und Höhe bleiben die des normalen Sprungs: für die Bewegung wird dessen
+Clip gelesen, gezeigt wird der andere. Im Wasser gleitet er 1,4 s (ohne Steuerung), beginnt dabei zu schwimmen und kommt
+wieder hoch; weiter tauchen wie sonst mit C. Ausgelöst wird nur, wenn die berechnete Bahn frei ist, das Wasser mindestens
+etwa 2 m tief ist und davor tief bleibt. Gothic 2; Schalter auf der Seite „Comfort“. Die Vorhersage ist in einem
+Testprogramm mit der Welt von Velaya geprüft, das Aussehen **nicht, und nichts von einem Menschen getestet**.
 
 
 Die Grenze für beides ist jetzt 50 m wie `SPAWN_REMOVERANGE` in Gothics `SystemPack.ini` (vorher 60 m).
+
 ## Gezeichnete Karten (`generatedMap`, aus) 🤖
 
 *Mod-Optionen → Komfort → Maps → Drawn* oder `[PATCHES] generatedMap=1`. Beim Öffnen einer Welt- oder Stadtkarte zeigt
@@ -625,9 +626,14 @@ Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
 
 - **Woher die Angaben kommen:** Höhen und Ufer aus dem Weltnetz; Gebäude aus den Dachtexturen, Wege aus den Pfad- und
   Pflastertexturen, Wald aus den Baumobjekten und den Laubflächen des Weltnetzes.
-- **Ausschnitt:** der des Kartengegenstands (`Doc_SetLevelCoords`), eine Stadtkarte zeigt also die Stadt. Passen die
-  Koordinaten nicht zur Welt (weniger als 95 % der Wegpunkte auf einer Weltkarte, oder ganz daneben), wird der Ausschnitt
-  nach dem Wegnetz erweitert oder ersetzt. Der Held steht immer passend zum gezeigten Ausschnitt.
+- **Ausschnitt:** Eine Weltkarte zeigt die ganze begehbare Welt: alle zusammenhängenden Teile des Wegnetzes mit etwas
+  Rand. Die Koordinaten des Kartengegenstands zählen dabei nicht, denn Mods mit eigener oder erweiterter Welt
+  (Odyssee) behalten oft die des Originals. Eine Stadtkarte (`…_City`) zeigt den Ausschnitt ihres Gegenstands. Der Held
+  steht immer passend zum gezeigten Ausschnitt.
+- **Zoom und Verschieben:** Mausrad oder Bild auf / Bild ab; der erste Schritt hinein geht zum Helden. Verschieben mit
+  gedrückter linker Maustaste, den Pfeiltasten oder den Lauftasten. Pos1 zeigt wieder alles. Beim Heranzoomen werden
+  die sichtbaren Teile feiner neu gezeichnet (Kacheln, in einem eigenen Thread, je etwa 0,15 s); bis dahin
+  steht das vergrößerte Gesamtbild da. Nur mit Maus und Tastatur, nicht für Touch und Gamepad.
 - **Original bleibt:** bei Karten mit eigenen Eintragungen (Schatzkarte, Questkarten wie Schrein, Höhlen, Ornamente,
   Trollzacken), bei Karten einer anderen als der geladenen Welt, in Welten, die überwiegend unter einer Decke liegen
   (z. B. Dracheninsel), und bei Karten, die ein Mod per Skriptbibliothek selbst zeichnet (Archolos). Ersetzt werden
@@ -638,8 +644,9 @@ Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
 - **Nebenbei behoben:** Auf den Karten von Velaya fehlte die Markierung des Helden, weil die Welt als `Velaya.zen`
   geladen und mit `velaya.zen` verglichen wurde. Das gilt unabhängig vom Schalter.
 
-Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Minental und Jharkendar angesehen. **Nicht im
-Spiel gesehen:** Anzeige, Position des Helden, Zwischenspeicher.
+Geprüft: Die Zeichnung außerhalb des Spiels für Velaya (Welt und Stadt), Odyssees Khorinis, Minental und Jharkendar
+angesehen, dazu zwei benachbarte Kacheln auf ihre Naht. Conrad hat die erste Fassung am 26.12.2026 in Odyssee gesehen
+(Karte anders, Welt abgeschnitten). **Noch nicht im Spiel gesehen:** ganze Welt, Zoom und Verschieben.
 
 ## Verstecken im Dunkeln (`darkSight`, aus)
 
@@ -698,3 +705,5 @@ Wer in Flammen steht oder hindurchläuft, verliert alle 0,5 s bis zu 10 Lebenspu
 
 Schadenszonen der Welt (`oCTouchDamage`) sind davon unabhängig. In dieser Engine *erhöhen* sie die Lebenspunkte
 (`TouchDamage::takeDamage`, ein Fehler im Bestand, hier nicht geändert).
+
+Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.

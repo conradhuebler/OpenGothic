@@ -124,6 +124,8 @@ class WorldObjects final {
     void           addRoot       (const std::shared_ptr<zenkit::VirtualObject>& vob, bool startup);
     Vob*           addScriptObject(std::string_view visual, const Tempest::Matrix4x4& transform);
     void           invalidateVobIndex();
+    // every vob of the level with all that hangs at it
+    void           forEachVob(const std::function<void(Vob&)>& f);
 
     Interactive*   validateInteractive(Interactive *def);
     Npc*           validateNpc        (Npc         *def);

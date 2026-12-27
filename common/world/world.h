@@ -24,6 +24,8 @@
 
 class GameSession;
 class RoofMap;
+class SkyVis;
+class SkyVisJob;
 class MeadowMap;
 class WorldMap;
 class WindowData;
@@ -151,6 +153,8 @@ class World final {
     bool                 snowNear(const Tempest::Vec3& at, float reach) const;
     // The highest surface over each place, null for a level without one
     const RoofMap*       roofMap() const { return roof.get(); }
+    // [PATCHES] skyLight: the light of the sky by place, nullptr while there is none (yet)
+    auto                 skyVis() const -> std::shared_ptr<const SkyVis>;
     // Ground that may carry generated grass, see Grass
     std::shared_ptr<const MeadowMap> meadowMap() const { return meadow; }
     // what a top view of the level needs, see ui/generatedmap.h
@@ -276,6 +280,10 @@ class World final {
     ModWorld&            modApi() { return modState; }
     void                 setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks);
     void                 setScriptedWeather(int kind);
+    // shows or hides what of the level has this mesh within radius of a place, gives the transform of the first
+    bool                 setVobsAt(std::string_view visual, const Tempest::Vec3& at, float radius, bool show, Tempest::Matrix4x4* found=nullptr);
+    float                seaState() const;
+    void                 forEachVob(const std::function<void(Vob&)>& f);
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
@@ -307,6 +315,7 @@ class World final {
     std::unique_ptr<DynamicWorld>         wdynamic;
     std::unique_ptr<WorldView>            wview;
     std::shared_ptr<const RoofMap>        roof;
+    std::shared_ptr<SkyVisJob>            skyLight;
     std::shared_ptr<const MeadowMap>      meadow;
     std::shared_ptr<const WorldMap>       topView;
     std::shared_ptr<const WindowData>     windows;

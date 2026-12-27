@@ -106,6 +106,7 @@ class Shaders {
     Tempest::RenderPipeline  waterReflectionRq;
     Tempest::RenderPipeline  waterReflection, waterReflectionSSR;
     Tempest::RenderPipeline  openSea, seaHaze, seaHazeSep;
+    Tempest::RenderPipeline  backdropPre, backdrop, backdropDepth;
 
     Tempest::RenderPipeline  tonemapping, tonemappingUpscale;
     Tempest::RenderPipeline  hdrOutput;
@@ -193,7 +194,7 @@ class Shaders {
     Tempest::ComputePipeline rtsmClear, rtsmPages, rtsmFogPages, rtsmHiZ;
     Tempest::ComputePipeline rtsmCulling, rtsmPosition;
     Tempest::ComputePipeline rtsmMeshletCull, rtsmPrimCull;
-    Tempest::ComputePipeline rtsmRaster;
+    Tempest::ComputePipeline rtsmRaster, rtsmUsage;
 
     Tempest::ComputePipeline rtsmClearOmni;
     Tempest::ComputePipeline rtsmCullLights, rtsmCompactLights, rtsmCullingOmni;

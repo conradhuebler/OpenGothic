@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "graphics/skyvis.h"
 
 #include <Tempest/Application>
 #include <Tempest/Color>
@@ -180,6 +181,7 @@ void Renderer::setupSettings() {
   settings.waterFoam          = std::isfinite(foam) ? std::clamp(foam, 0.f, 3.f) : 1.f;
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   settings.openSea            = Gothic::settingsGetI("PATCHES","openSea")!=0;
+  settings.distantLands       = Gothic::settingsGetI("PATCHES","distantLands")!=0;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
@@ -1043,8 +1045,12 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
 
   drawVsm(cmd, wview);
   drawSwr(cmd, wview);
+  sizeRtsmScratch(fId);
   drawRtsm(cmd, wview);
+  readRtsmScratch(cmd, fId, 0);
   drawRtsmOmni(cmd, wview);
+  if(rtsm.omniLit)
+    readRtsmScratch(cmd, fId, 1);
 
   drawSwRT(cmd, wview);
 
@@ -1066,6 +1072,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   windowGlass.drawLight(cmd, fId, {wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main], gbufDiffuse, gbufNormal, zbuffer,
                                    wview.sceneGlobals().originLwc, &wview.sceneGlobals().rtScene.tlas, capsules.current});
   drawSky(cmd, wview);
+  drawDistantLands(cmd, wview, camera);
   drawLightTreeDbg(sceneLinear, cmd, wview);
 
   if(const auto& hud = hudCallbacks[size_t(HudStage::BeforeWater)]) {
@@ -2253,6 +2260,48 @@ void Renderer::drawVsm(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView&
   wview.drawVsm(cmd);
   }
 
+void Renderer::sizeRtsmScratch(uint8_t fId) {
+  if(settings.shadowMethod!=ShadowMethod::SoftwareRayTracing || !rtsm.usagePending[fId])
+    return;
+  // this frame slot's fence has passed, the counts are ready
+  uint32_t used[2] = {};
+  Resources::device().readBytes(rtsm.usage[fId], used, sizeof(used));
+  rtsm.usagePending[fId] = false;
+
+  const size_t need  = size_t(std::max(used[0],used[1]))*sizeof(uint32_t);
+  const size_t limit = std::min<size_t>(512*1024*1024, Resources::device().properties().ssbo.maxRange);
+  if(need<=rtsm.scratchSize || rtsm.scratchSize>=limit)
+    return;
+  // a quarter of room on top, to not grow with every step of the camera
+  const size_t step = 32*1024*1024;
+  rtsm.scratchSize = std::min(limit, (need + need/4 + step-1)/step*step);
+  Log::i("RTSM: shadow buffer grown to ", rtsm.scratchSize/(1024*1024), " MB, asked for ", need/(1024*1024), " MB");
+  }
+
+void Renderer::readRtsmScratch(Encoder<CommandBuffer>& cmd, uint8_t fId, uint32_t slot) {
+  if(settings.shadowMethod!=ShadowMethod::SoftwareRayTracing)
+    return;
+#if defined(__ANDROID__)
+  // reading back from the GPU crashed a Mali once, see checkHoles; the buffer stays at its first size there
+  return;
+#endif
+  auto& b = rtsm.usage[fId];
+  if(slot==0) {
+    const uint32_t zero[2] = {};
+    if(b.isEmpty())
+      b = Resources::device().ssbo(BufferHeap::Readback, zero, sizeof(zero));
+    else
+      b.update(zero, 0, sizeof(zero));
+    }
+  cmd.setFramebuffer({});
+  cmd.setPushData(&slot, sizeof(slot));
+  cmd.setBinding(0, rtsm.posList);
+  cmd.setBinding(1, b);
+  cmd.setPipeline(shaders.rtsmUsage);
+  cmd.dispatch(1);
+  rtsm.usagePending[fId] = true;
+  }
+
 void Renderer::drawRtsm(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview) {
   if(settings.shadowMethod!=ShadowMethod::SoftwareRayTracing)
     return;
@@ -2275,7 +2324,7 @@ void Renderer::drawRtsm(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView
   const auto maxMeshlets = drawCmd.maxMeshlets();
 
   // alloc resources
-  auto& posList     = usesScratch(rtsm.posList,     64*1024*1024); // arbitrary
+  auto& posList     = usesScratch(rtsm.posList,     rtsm.scratchSize);
   auto& outputImage = usesImage2d(rtsm.outputImage, TextureFormat::R8, zbuffer.size());
   auto& pages       = usesImage3d(rtsm.pages,       TextureFormat::R32U, 32, 32, 16);
   auto& meshTiles   = usesImage2d(rtsm.meshTiles,   TextureFormat::RG32U, smallTiles);
@@ -2424,7 +2473,7 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     return;
 
   // alloc resources, for omni-lights
-  auto& posList        = usesScratch(rtsm.posList,        64*1024*1024); // arbitrary
+  auto& posList        = usesScratch(rtsm.posList,        rtsm.scratchSize);
   auto& outputImageClr = usesImage2d(rtsm.outputImageClr, TextureFormat::R11G11B10UF, zbuffer.size());
   auto& omniRaw        = usesImage2d(rtsm.omniRaw,        TextureFormat::RGBA16F,     zbuffer.size());
   auto& omniBlur       = usesImage2d(rtsm.omniBlur,       TextureFormat::RGBA16F,     zbuffer.size());
@@ -2759,6 +2808,41 @@ void Renderer::drawGWater(Encoder<CommandBuffer>& cmd, WorldView& view) {
   //                    {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("GWater");
   view.drawWater(cmd);
+  }
+
+void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  auto* land = wview.backdrop();
+  if(!settings.distantLands || land==nullptr || camera.isInWater() || sky.quality==PathTrace ||
+     !Resources::device().properties().hasSamplerFormat(zBufferFormat))
+    return;
+  if(!land->ready() || camera.originLwc().y<=land->seaLevel())
+    return;
+
+  auto&       scene = wview.sceneGlobals();
+  auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
+  const float sea   = land->seaLevel()-5.f;
+
+  cmd.setDebugMarker("Distant lands");
+  cmd.setFramebuffer({}, {depth, 1.f, Tempest::Preserve});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setPushData(sea);
+  cmd.setPipeline(shaders.backdropPre);
+  cmd.draw(land->vertices(), land->indices());
+
+  // over the sky, the more of it showing through the farther
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {depth, Tempest::Readonly});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(2, sky.irradianceLut);
+  cmd.setPushData(sea);
+  cmd.setPipeline(shaders.backdrop);
+  cmd.draw(land->vertices(), land->indices());
+
+  cmd.setFramebuffer({}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, depth, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setPipeline(shaders.backdropDepth);
+  cmd.draw(nullptr, 0, 3);
   }
 
 bool Renderer::isOpenSeaSeen(const WorldView& wview, const Camera& camera) const {
@@ -3223,6 +3307,8 @@ void Renderer::freeUnusedImages() {
     Resources::recycle(std::move(windowFigures.distance));
     Resources::recycle(std::move(windowFigures.depth));
     }
+  if(!settings.distantLands && !backdropZ.isEmpty())
+    Resources::recycle(std::move(backdropZ));
   if(settings.heatHaze<=0 && !heat.scene.isEmpty())
     Resources::recycle(std::move(heat.scene));
   if(settings.realFire<1 && !hasRealRooms() && !fire.noise.isEmpty()) {
@@ -4650,6 +4736,10 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
   // [PATCHES] darkCaves, see lighting/cave_dark.glsl
   cmd.setBinding(10, view.sceneGlobals().roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
   cmd.setBinding(11, zbuffer, Sampler::nearest());
+  // [PATCHES] skyLight, see lighting/sky_vis.glsl
+  cmd.setBinding(12, view.sceneGlobals().skyVisIndex);
+  cmd.setBinding(13, view.sceneGlobals().skyVisProbes);
+  cmd.setBinding(14, view.sceneGlobals().skyVisSees);
   if(settings.giMethod==GiMethod::IrrC && settings.zCloudShadowScale) {
     cmd.setBinding(3, surf.irrImage, Sampler::nearest(ClampMode::ClampToEdge));
     cmd.setBinding(4, ssao.ssaoBlur, Sampler::nearest(ClampMode::ClampToEdge)); //TODO: remove once splatting is working
@@ -4722,6 +4812,29 @@ void Renderer::updateCaveDark(WorldView& wview, const Vec3& eye) {
   const float strength = float(std::clamp(Gothic::settingsGetI("PATCHES","darkCaves"),0,100))*0.01f;
   auto        world    = Gothic::inst().world();
   wview.setDarkRooms(strength);
+  // [PATCHES] skyLight: the computed light of the sky takes the place of the rule below, for each surface in the
+  // shader and here for the haze in front of the eye
+  std::shared_ptr<const SkyVis> sky;
+  if(world!=nullptr && Gothic::settingsGetI("PATCHES","skyLight")!=0)
+    sky = world->skyVis();
+  wview.setSkyVis(sky);
+  if(sky!=nullptr) {
+    float v[6] = {};
+    sky->sample(eye, Vec3(0,0,0), v);
+    // the mean of the six directions, next to the same on open land: (1 + albedo + 4*(0.5+0.5*albedo))/6
+    const float share = (v[0]+v[1]+v[2]+v[3]+v[4]+v[5])/(3.f+3.f*sky->albedo);
+    const uint64_t now = Application::tickCount();
+    cave.target = 1.f - std::clamp(share, 0.f, 1.f);
+    if(cave.looked==0 || now-cave.looked>1000)
+      cave.now = cave.target;
+    cave.looked = now;
+    const float dt = cave.time==0 ? 0.f : std::min(float(now-cave.time)*0.001f, 0.1f);
+    cave.time = now;
+    cave.now += (cave.target-cave.now)*std::min(dt*1.5f, 1.f);
+    cave.dark = cave.now;
+    wview.setCaveDark(cave.dark);
+    return;
+    }
   if(strength<=0 || world==nullptr) {
     cave = {};
     wview.setCaveDark(0);

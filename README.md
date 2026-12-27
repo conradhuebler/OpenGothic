@@ -37,7 +37,7 @@ On top of upstream OpenGothic:
 On top of the features above, for playing on Linux. Details and limits in [docs/mods.md](docs/mods.md) (German).
 Much of it is checked in test runs only, not in long play.
 
-- For mod authors: script functions for placed objects, fires, waves of attackers, timers and more, and mods that ship without original files: [docs/mod-api.md](docs/mod-api.md) (🤖, not tested in the game).
+- For mod authors: script functions for placed objects, fires, waves of attackers, timers and more, and a ship that can be boarded and sails, and mods that ship without original files: [docs/mod-api.md](docs/mod-api.md) (🤖, not tested in the game).
 - Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` and `cloudsCoarse`, lamp shadows skipped with no lamp in view (AI-written,
   measured in scripted runs only, [docs/performance.md](docs/performance.md#kernel-optimierungen-zweig-kernels-)).
 - **Switches held by a mod:** `[OPENGOTHIC_FORCE]` in the ini of a mod, or `OG_Force` from its scripts, sets
@@ -51,7 +51,9 @@ Much of it is checked in test runs only, not in long play.
   [docs/comfort.md](docs/comfort.md#feuer-brennt-firedamage-aus)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
-  A Python version with the same files is in `scripts/modstarter.py`.
+  A Python version with the same files is in `scripts/modstarter.py`. Both also list mods of your own that lie in
+  `<work folder>/mods/<name>/` (`System/*.ini` and `_work/Data`; AI-written, covered by the starter tests, not tested
+  by a person).
 
   ```sh
   cmake -S tools/modstarter -B build-modstarter -DCMAKE_BUILD_TYPE=Release
@@ -70,11 +72,18 @@ Much of it is checked in test runs only, not in long play.
 - **Light settings in one place:** the page *Licht und Dunkelheit* holds night, moon, indirect light and the length of
   day and dusk; the log names settings of `Gothic.ini` that are no longer read (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md)).
+- **Computed sky light** (`[PATCHES] skyLight`, off by default): how far daylight reaches into caves and houses is
+  computed once per level by tracing rays against its geometry, and takes the place of the rule of "dark caves" and
+  of the even light in closed places (AI-written, the numbers checked against a reference of many rays, not seen in
+  the game, [docs/sky-visibility.md](docs/sky-visibility.md)).
 - **Quality presets** *Niedrig*, *Mittel*, *Hoch* in the mod options and both starters set everything that costs speed
   at once (AI-written, scripted runs only, [docs/comfort.md](docs/comfort.md#qualitätsstufen)).
 - **Graphics:** bloom, depth of field, sharpening, swell running from the open sea to the land, whitecaps in wind,
   foam (AI-written, checked by the AI in the game window only, see [docs/weather-water.md](docs/weather-water.md)). Past the edge of an island
   world the sea goes on to the horizon (AI-written, see [docs/weather-water.md](docs/weather-water.md#offenes-meer-)).
+- **Distant lands:** from Khorinis the Valley of Mines and Jharkendar stand on the horizon where they lie, as
+  scenery (`distantLands`, on; AI-written, not tested by a person, not yet seen in the game,
+  [docs/distant-lands.md](docs/distant-lands.md)).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).
@@ -148,7 +157,8 @@ Much of it is checked in test runs only, not in long play.
 - **Head first into deep water:** a jump or drop that ends in deep water dives, without the acrobatics talent
   (`headerDive`, on; not tested in the game, [docs/comfort.md](docs/comfort.md#hechtsprung-ins-wasser-headerdive-an-)).
 - **Drawn maps:** the map of the world and of the town can be drawn from the level itself as ink on parchment
-  (`generatedMap`, off; not tested by a person, [docs/comfort.md](docs/comfort.md#gezeichnete-karten-generatedmap-aus-)).
+  (`generatedMap`, off), with zoom and pan (not tested by a person,
+  [docs/comfort.md](docs/comfort.md#gezeichnete-karten-generatedmap-aus-)).
   The hero is shown again on the maps of Velaya.
 - **Events of combined animations:** mining ore is heard and sparks again (checked without the game window, not tested
   by a person, [docs/animation.md](docs/animation.md#ger%C3%A4usche-und-funken-beim-erzhacken-anicomb-)).

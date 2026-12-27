@@ -275,6 +275,8 @@ QWidget* ModsPage::makeDetails() {
   }
 
 static QString source(const Mod& mod) {
+  if(mod.local)
+    return QObject::tr("Eigene Mod");
   if(!mod.overlay.isEmpty())
     return QObject::tr("Spine %1").arg(QFileInfo(mod.overlay).fileName());
   return QObject::tr("Installation");

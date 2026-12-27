@@ -10,6 +10,7 @@
 static const ModForce::Key allowed[] = {
   {"darkSight", 0, 100},
   {"fireDamage", 0, 1},
+  {"noLevelChange", 0, 1},
   {"xpBar", 0, 1},
   {"stats", 0, 1},
   {"compass", 0, 1},
@@ -85,6 +86,7 @@ static const ModForce::Key allowed[] = {
   {"normalMapStrength", 0, 200},
   {"seaStrength", 0, 300},
   {"openSea", 0, 1},
+  {"distantLands", 0, 1},
   {"cloudsFromSky", 0, 1},
   {"clouds3d", 0, 1},
   {"cloudShadowExact", 0, 1},

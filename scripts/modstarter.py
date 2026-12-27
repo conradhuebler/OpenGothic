@@ -19,6 +19,9 @@ for all mods, only the light belongs to the one mod.
 Before every start the savegames that are new are copied to <work folder>/backups.
 
 Every mod gets its own working folder for saves, Gothic.ini and log.txt.
+
+Mods of one's own lie in <work folder>/mods/<name>/ with System/<mod>.ini and _work/Data. They are
+listed without any entry in the configuration and laid over the Gothic II installation.
 """
 import configparser
 import json
@@ -69,6 +72,7 @@ PATCHES = {
     "waterRipples": "Grafik: Kräuselwellen auf dem Wasser",
     "waterFoam": "Grafik: Schaum am Ufer",
     "openSea": "Grafik: das Meer geht hinter dem Weltrand bis zum Horizont weiter",
+    "distantLands": "Grafik: von Khorinis aus sind Minental und Jharkendar in der Ferne zu sehen",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
     "windAllTrees": "Sturm: auch die sonst unbewegten Bäume und Büsche schwanken",
     "grassBend": "Grafik: Gras und Büsche weichen Figuren aus, die hindurchgehen",
@@ -120,7 +124,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -138,7 +142,7 @@ GROUPS = {
     "Feuer": ["realFire"],
     "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps", "rimBackFaces",
                            "rimSlopes"],
-    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
+    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend", "windAllTrees"],
     "Wind und Nässe": ["wetness", "hailLayer", "footprints", "weatherSteps"],
@@ -182,6 +186,7 @@ class Mod:
     overlay: Path | None = None
     under: tuple = ()  # further copies of the Spine folder that fill the gaps of the overlay, lowest first
     forced: dict = field(default_factory=dict)  # [OPENGOTHIC_FORCE] of the ini, keys in lower case
+    local: bool = False  # a mod from <work folder>/mods
 
 
 def load_config():
@@ -281,6 +286,24 @@ def spine_mods(spines):
                 yield number, path, ini, [f for _, f, _ in reversed(found) if f in sources or f == home]
 
 
+def local_mods(folder):
+    """Mods of one's own: ini path, ini and folder, for every <folder>/<name> with System/*.ini and _work/Data."""
+    root = Path(folder)
+    for home in sorted(root.iterdir()) if root.is_dir() else []:
+        work = child(home, "_work", "Data")
+        system = child(home, "System")
+        if work is None or not work.is_dir() or system is None:
+            continue
+        for path in sorted(system.iterdir()):
+            if path.suffix.lower() != ".ini" or not path.is_file():
+                continue
+            ini = read_ini(path)
+            # a mod description, not a Gothic.ini or the like
+            if ini is None or not (ini.has_section("FILES") or ini.has_section("SETTINGS")):
+                continue
+            yield path, ini, home
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -343,6 +366,13 @@ def find_mods(cfg):
             key = f"{key}-{number}"
         mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
                         path.name, folders[-1], tuple(folders[:-1]), forced_of(ini))
+    for path, ini, home in local_mods(Path(cfg["workdir"]) / "mods"):
+        key = slug(path.stem)
+        # "mods" holds these folders and "stable" the frozen engine, neither is a working folder of a mod
+        if key in mods or key in ("mods", "stable"):
+            key = f"{key}-{slug(home.name)}"
+        mods[key] = Mod(key, info(ini, path, "Title", path.stem), info(ini, path, "Version", ""), base,
+                        path.name, home, forced=forced_of(ini), local=True)
     return list(mods.values())
 
 
@@ -661,7 +691,8 @@ def window(cfg):
     def refresh():
         table.clear()
         for mod in find_mods(cfg):
-            source = f"Spine {mod.overlay.name}" if mod.overlay else "Installation"
+            source = ("Eigene Mod" if mod.local else
+                      f"Spine {mod.overlay.name}" if mod.overlay else "Installation")
             item = QtWidgets.QTreeWidgetItem([mod.title, mod.version, source])
             item.setData(0, QtCore.Qt.UserRole, mod)
             table.addTopLevelItem(item)

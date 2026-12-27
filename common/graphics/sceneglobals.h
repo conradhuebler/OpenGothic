@@ -15,6 +15,7 @@ class Sky;
 class WorldView;
 class CoastMap;
 class RoofMap;
+class SkyVis;
 
 class SceneGlobals final {
   public:
@@ -49,6 +50,9 @@ class SceneGlobals final {
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
     void setWaterFalls(const FallMap* map, const Tempest::Vec3& camera);
     void setRoof(const RoofMap* map);
+    // [PATCHES] skyLight, see shader/lighting/sky_vis.glsl; nullptr for none
+    void setSkyVis(std::shared_ptr<const SkyVis> vis);
+    bool hasSkyVis() const { return skyVis!=nullptr; }
     auto levelTexture() const -> const Tempest::Texture2d& { return levelMap.isEmpty() ? Resources::fallbackBlack() : levelMap; }
     bool hasLevels() const { return !levelMap.isEmpty(); }
     // ground fog and low clouds (0..1 of the thickest), and how far the wind has carried them (cm)
@@ -151,6 +155,10 @@ class SceneGlobals final {
     Tempest::StorageBuffer            coastMap;
     Tempest::Texture2d                roofMap; // see RoofMap; empty for a level without one
     Tempest::Texture2d                levelMap; // RoofMap::level
+    // SkyVis: head and brick of each cell; probes of the coarse grid and of the bricks; what the parts of the
+    // cells of the bricks see
+    Tempest::StorageBuffer            skyVisIndex, skyVisProbes, skyVisSees;
+    std::shared_ptr<const SkyVis>     skyVis;
 
     const Tempest::Texture2d*         vsmPageData   = nullptr;
     const Tempest::StorageImage*      vsmPageTbl    = nullptr;

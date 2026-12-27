@@ -1091,6 +1091,14 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ferne Lande</source>
+        <translation>Distant lands</translation>
+    </message>
+    <message>
+        <source>Von Khorinis aus sind Minental und Jharkendar in der Ferne zu sehen.</source>
+        <translation>From Khorinis the Valley of Mines and Jharkendar are seen afar.</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="150"/>
         <source>Küstenwellen</source>
         <translation type="unfinished"></translation>
@@ -1180,6 +1188,11 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <location filename="../ui/modspage.cpp" line="69"/>
         <source>läuft gerade</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../ui/modspage.cpp" line="279"/>
+        <source>Eigene Mod</source>
+        <translation>Own mod</translation>
     </message>
     <message>
         <location filename="../ui/modspage.cpp" line="275"/>

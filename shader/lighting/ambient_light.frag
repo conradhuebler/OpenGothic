@@ -106,6 +106,10 @@ void main() {
 #else
   color *= ao;
   color *= scene.exposure;
+#if !defined(MICRORENDERING)
+  // [PATCHES] skyLight: all of this light comes from the sky, at first hand or thrown back by the land
+  color *= skyLight(norm);
+#endif
 #endif
   color *= scene.ambientScale;
   // a setting of the player: nights and cellars never get darker than this
