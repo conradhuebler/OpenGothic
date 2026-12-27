@@ -873,6 +873,15 @@ ProtoMesh* Resources::implLoadMesh(std::string_view name) {
   // Mods write the names of visuals with blanks behind them (Legend of Ahssûn: 99 objects): without this the ending
   // is not seen and the mesh not found
   name = trimTrailingSpace(name);
+  // Legend of Ahssûn names bodies and armour with the ending already there: "X.ASC" became "X.ASC.asc", the mage
+  // stood without a body
+  if(name.size()>8) {
+    auto same = [](std::string_view a, std::string_view b) {
+      return std::equal(a.begin(),a.end(),b.begin(),b.end(),[](char x, char y){ return std::toupper(uint8_t(x))==y; });
+      };
+    if(same(name.substr(name.size()-8),".ASC.ASC"))
+      name.remove_suffix(4);
+    }
   if(name.size()==0)
     return nullptr;
 
