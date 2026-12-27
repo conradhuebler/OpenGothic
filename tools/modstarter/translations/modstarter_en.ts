@@ -1141,6 +1141,14 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>More leaves only the outlines.</translation>
     </message>
     <message>
+        <source>Nahes Nachbarland als Sperre</source>
+        <translation>Near lands as a barrier</translation>
+    </message>
+    <message>
+        <source>Wo ein Nachbarland dicht liegt (L&apos;Hiver), steht es selbst da, hinter einer Klippe; eine unsichtbare Wand hält einen fern.</source>
+        <translation>Where a neighbouring land lies close (L&apos;Hiver), it stands there itself behind a cliff, and a wall nobody sees keeps one out.</translation>
+    </message>
+    <message>
         <source>Ferne Lande: Details</source>
         <translation>Distant lands: detail</translation>
     </message>

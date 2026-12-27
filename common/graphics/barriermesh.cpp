@@ -398,7 +398,7 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
         hi   = std::max(hi,body[i]);
         face = face || cliff[i]!=0;
         }
-      if(!all || hi<sea-200.f)
+      if(!all || hi<sea-800.f)
         continue;
       Corner q[4];
       for(int k=0; k<4; ++k) {

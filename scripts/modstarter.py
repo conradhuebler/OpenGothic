@@ -84,6 +84,7 @@ PATCHES = {
     "waterFoam": "Grafik: Schaum am Ufer",
     "openSea": "Grafik: das Meer geht hinter dem Weltrand bis zum Horizont weiter",
     "distantLands": "Grafik: Khorinis, Minental und Jharkendar sind voneinander aus in der Ferne zu sehen",
+    "distantLandsBarrier": "Grafik: nahes Nachbarland (L'Hiver) steht selbst da, hinter einer Klippe, und ist nicht betretbar",
     "waterCoast": "Grafik: Meereswellen laufen auf die Küste zu und brechen dort",
     "windAllTrees": "Sturm: auch die sonst unbewegten Bäume und Büsche schwanken",
     "grassBend": "Grafik: Gras und Büsche weichen Figuren aus, die hindurchgehen",
@@ -108,7 +109,7 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"allView", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
+OPTIONAL = {"distantLandsBarrier", "allView", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
             "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage"}
@@ -154,7 +155,7 @@ GROUPS = {
     "Feuer": ["realFire"],
     "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps", "rimBackFaces",
                            "rimSlopes"],
-    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands", "farView",
+    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands", "distantLandsBarrier", "farView",
                "distantLandsDetail", "distantLandsHaze"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend", "windAllTrees"],
