@@ -128,6 +128,7 @@ class Renderer final {
     void drawSwr          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
     void drawGBuffer      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, WorldView& view);
     void drawGWater       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& view);
+    void drawDistantLands (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawOpenSea      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawSeaHaze      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, const Camera& camera);
     void drawShadowMap    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, WorldView& view);
@@ -215,6 +216,7 @@ class Renderer final {
       float          waterFoam          = 1;
       bool           waterCoast         = true;
       bool           openSea            = true;
+      bool           distantLands       = true;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           lowFog             = false; // ground fog or low clouds are asked for
@@ -276,6 +278,7 @@ class Renderer final {
     float                     hdrPeakRatio = 0;
     Tempest::ZBuffer          zbuffer, shadowMap[Resources::ShadowLayers];
     Tempest::ZBuffer          zbufferUi;
+    Tempest::ZBuffer          backdropZ; // [PATCHES] distantLands
 
     Tempest::Attachment       sceneOpaque;
     Tempest::Attachment       sceneDepth;

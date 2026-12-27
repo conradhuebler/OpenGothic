@@ -56,6 +56,7 @@ const QVector<Default>& Options::patches() {
     {"cloudsFromSky",  true },
     {"normalMaps",     true },
     {"openSea",        true },
+    {"distantLands",   true },
     {"windAllTrees",   false},
     {"grassBend",      true },
     {"wetness",        true },
@@ -319,6 +320,7 @@ const QVector<Page>& Options::pages() {
         {"waterFoam",    Kind::Switch, T("Schaum"), T("Schaum am Ufer und auf hohen Wellen.")},
         {"waterRipples", Kind::Switch, T("Kräuselwellen"), T("Kleine Wellen auf dem Wasser.")},
         {"openSea",      Kind::Switch, T("Offenes Meer"), T("Hinter dem Rand einer Inselwelt geht das Meer bis zum Horizont weiter.")},
+        {"distantLands", Kind::Switch, T("Ferne Lande"), T("Von Khorinis aus sind Minental und Jharkendar in der Ferne zu sehen.")},
         }},
       {T("Himmel"), {
         {"cloudsFromSky",   Kind::Switch, T("Spielwolken"), T("Die Wolken bekommen ihre Form aus den Himmelsbildern des Spiels.")},

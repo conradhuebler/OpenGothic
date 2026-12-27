@@ -181,6 +181,7 @@ void Renderer::setupSettings() {
   settings.waterFoam          = std::isfinite(foam) ? std::clamp(foam, 0.f, 3.f) : 1.f;
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   settings.openSea            = Gothic::settingsGetI("PATCHES","openSea")!=0;
+  settings.distantLands       = Gothic::settingsGetI("PATCHES","distantLands")!=0;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
@@ -1071,6 +1072,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   windowGlass.drawLight(cmd, fId, {wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main], gbufDiffuse, gbufNormal, zbuffer,
                                    wview.sceneGlobals().originLwc, &wview.sceneGlobals().rtScene.tlas, capsules.current});
   drawSky(cmd, wview);
+  drawDistantLands(cmd, wview, camera);
   drawLightTreeDbg(sceneLinear, cmd, wview);
 
   if(const auto& hud = hudCallbacks[size_t(HudStage::BeforeWater)]) {
@@ -2808,6 +2810,41 @@ void Renderer::drawGWater(Encoder<CommandBuffer>& cmd, WorldView& view) {
   view.drawWater(cmd);
   }
 
+void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  auto* land = wview.backdrop();
+  if(!settings.distantLands || land==nullptr || camera.isInWater() || sky.quality==PathTrace ||
+     !Resources::device().properties().hasSamplerFormat(zBufferFormat))
+    return;
+  if(!land->ready() || camera.originLwc().y<=land->seaLevel())
+    return;
+
+  auto&       scene = wview.sceneGlobals();
+  auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
+  const float sea   = land->seaLevel()-5.f;
+
+  cmd.setDebugMarker("Distant lands");
+  cmd.setFramebuffer({}, {depth, 1.f, Tempest::Preserve});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setPushData(sea);
+  cmd.setPipeline(shaders.backdropPre);
+  cmd.draw(land->vertices(), land->indices());
+
+  // over the sky, the more of it showing through the farther
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {depth, Tempest::Readonly});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(2, sky.irradianceLut);
+  cmd.setPushData(sea);
+  cmd.setPipeline(shaders.backdrop);
+  cmd.draw(land->vertices(), land->indices());
+
+  cmd.setFramebuffer({}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, depth, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setPipeline(shaders.backdropDepth);
+  cmd.draw(nullptr, 0, 3);
+  }
+
 bool Renderer::isOpenSeaSeen(const WorldView& wview, const Camera& camera) const {
   // from below its level there is no sea to look at, as in a mine or under water
   auto& scene = wview.sceneGlobals();
@@ -3270,6 +3307,8 @@ void Renderer::freeUnusedImages() {
     Resources::recycle(std::move(windowFigures.distance));
     Resources::recycle(std::move(windowFigures.depth));
     }
+  if(!settings.distantLands && !backdropZ.isEmpty())
+    Resources::recycle(std::move(backdropZ));
   if(settings.heatHaze<=0 && !heat.scene.isEmpty())
     Resources::recycle(std::move(heat.scene));
   if(settings.realFire<1 && !hasRealRooms() && !fire.noise.isEmpty()) {
