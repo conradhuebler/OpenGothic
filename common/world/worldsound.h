@@ -71,6 +71,8 @@ class WorldSound final {
       bool                 loop    = false;
       bool                 active  = true;
       bool                 ambient = false;
+      bool                 walls   = true;  // muffled from outside of its room, see soundSeparated
+      int8_t               inRoom  = -1;    // of pos, -1 while not looked up
 
       void setOcclusion(float occ);
       void setVolume(float v);
@@ -82,6 +84,7 @@ class WorldSound final {
     void    tickSlot(std::vector<PEffect>& eff);
     void    tickSlot(Effect& slot);
     void    initSlot(Effect& slot);
+    float   audibility(Effect& slot) const;
     bool hasMusic(const Zone& zone) const;
     bool    setMusic(std::string_view zone, GameMusic::Tags tags);
 
@@ -99,6 +102,10 @@ class WorldSound final {
     GameMusic::Tags                         currentTags = GameMusic::Tags::Std;
 
     Tempest::Vec3                           plPos;
+    Tempest::Vec3                           heroPos;
+    bool                                    plInRoom   = false;
+    bool                                    heroInRoom = false;
+    bool                                    rooms      = true; // [PATCHES] soundRooms
 
     std::unordered_map<std::string,PEffect> freeSlot;
     std::vector<PEffect>                    effect;

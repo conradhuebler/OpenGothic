@@ -56,6 +56,9 @@ Much of it is checked in test runs only, not in long play.
 - **Fire burns:** walking or fighting in the flames of a fire hurts, less with armor against fire (`fireDamage`, off;
   AI-written, offline test only, never seen in the game, not tested by a person,
   [docs/comfort.md](docs/comfort.md#feuer-brennt-firedamage-aus)).
+- **Sounds stay in their room:** what comes from a closed room or from under the ground is only faint outside of it,
+  and the other way round (`soundRooms`; AI-written, offline test only, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#geräusche-aus-räumen-und-unter-der-erde)).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   A Python version with the same files is in `scripts/modstarter.py`. Both also list mods of your own that lie in

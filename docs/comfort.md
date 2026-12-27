@@ -744,3 +744,12 @@ Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
 `[PATCHES] holdToShoot` (an, beide Starter, kein Eintrag im Spielmenü: die Seite „Kampf“ ist voll). Klassische
 Steuerung: mit der Maus (Aktionstaste) zielen, Pfeil-hoch bzw. W gehalten schießt Pfeil um Pfeil. Freies Zielen mit
 der Gothic-2-Maussteuerung: Parieren gehalten und Aktion gehalten schießt weiter. Noch von keinem Menschen erprobt.
+
+## Geräusche aus Räumen und unter der Erde
+
+`[PATCHES] soundRooms` (an; `0` stellt das alte Verhalten her). Liegen Klangquelle und Ohr auf zwei Seiten – nur eines
+von beiden in einem Raum der Welt, oder eine Decke zwischen ihren Höhen – und sieht weder die Kamera noch der Held die
+Quelle, bleibt ein Zehntel der Lautstärke. Das gilt auch für Geräusche, die die Welt selbst nie dämpft
+(`sndObstruction` aus, z. B. alle Gruft-Geräusche hinter Onars Hof). Ausgenommen sind Gesprächsstimmen, Quellen mit
+mehr als 40 m Reichweite (Küste, Höhenwind) und alles dichter als 3 m beim Helden. Ohne Fenster an den Objekten von
+NEWWORLD gerechnet, im Spiel noch nicht gehört.

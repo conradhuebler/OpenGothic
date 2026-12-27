@@ -974,6 +974,25 @@ float DynamicWorld::soundOclusion(const Tempest::Vec3& from, const Tempest::Vec3
   return std::clamp(1.f-tr, 0.f, 1.f);
   }
 
+bool DynamicWorld::soundSeparated(const Tempest::Vec3& source, bool sourceInRoom,
+                                  const Tempest::Vec3& ear, bool earInRoom) const {
+  if(sourceInRoom==earInRoom) {
+    // is the lower one of both under a roof, which the other one is above?
+    const auto& low  = source.y<ear.y ? source : ear;
+    const auto& high = source.y<ear.y ? ear : source;
+    const auto  from = low + Tempest::Vec3(0,20,0); // not the ground it stands on
+    const float top  = std::min(high.y, low.y+3000.f);
+    if(top<=from.y || !rayLand(from, Tempest::Vec3(low.x,top,low.z)).hasCol)
+      return false;
+    }
+  // a source may sit in an oven or a rock: what is that close to it does not count
+  const auto dir = source-ear;
+  const float len = dir.length();
+  if(len<=100.f)
+    return false;
+  return rayLand(ear, ear + dir*((len-100.f)/len)).hasCol;
+  }
+
 DynamicWorld::NpcItem DynamicWorld::addGhostObj(const Skeleton* src) {
   Tempest::Vec3 min={0,0,0}, max={0,0,0};
   if(src != nullptr) {
