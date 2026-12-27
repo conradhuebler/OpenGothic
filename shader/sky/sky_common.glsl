@@ -20,6 +20,15 @@ const vec3  ozoneAbsorptionBase    = vec3(0.650, 1.881, .085) / 1e6;
 const float dFogMin = 0;
 const float dFogMax = 0.9999;
 
+// How far the haze of the sky model reaches, cm, as a depth of the scene. It was the depth dFogMax, which lies the
+// nearer the shorter the draw distance: the same place was hazed less with less of it. A fixed distance instead, that
+// of the depth dFogMax with the far plane at 1.25 km; a nearer far plane ends it, the land beyond has its own haze
+const float FogReach = 55000.0;
+
+float fogFarDepth(vec3 clipInfo) {
+  return clamp((clipInfo.x/FogReach - clipInfo.z)/clipInfo.y, 0.0, 0.999999);
+  }
+
 float miePhase(float cosTheta) {
   const float scale = 3.0/(8.0*M_PI);
 

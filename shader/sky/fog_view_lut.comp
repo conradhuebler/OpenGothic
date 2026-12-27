@@ -129,7 +129,7 @@ void main() {
 
   const vec2  inPos      = ((vec2(dstUV)+vec2(0.5))/vec2(dstSz.xy))*2.0-vec2(1.0);
   const float dMin       = 0;
-  const float dMax       = 0.9999;
+  const float dMax       = fogFarDepth(scene.clipInfo);
   const vec3  pos0       = project(scene.viewProjectInv, vec3(inPos,dMin));
   const vec3  pos1       = project(scene.viewProjectInv, vec3(inPos,dMax));
 

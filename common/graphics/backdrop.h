@@ -31,9 +31,6 @@ class Backdrop final {
     // Main thread only
     bool  ready(int detail);
 
-    // 1 where nothing is to be drawn for a camera at this place, 0 where all is
-    float hidden(const Tempest::Vec3& camera) const;
-
     float  seaLevel()   const { return own.seaLevel; }
     // false for a desert or inland level: nothing there is cut at a sea or misted over it
     bool   hasSea()     const { return openSea; }
@@ -56,13 +53,14 @@ class Backdrop final {
 
     Backdrop() = default;
     static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                        std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea);
+                        std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea,
+                        BackdropMesh::Bay bay);
     void          upload();
 
     std::string                                 world;
     std::vector<Neighbour>                      list;
     const float                               (*island)[2] = nullptr; // two spots a world of the game has land on
-    BackdropMesh::Calm                          calm;
+    BackdropMesh::Bay                           bay;
     std::shared_ptr<const zenkit::Mesh>         level;
     // after the first build: does not hold the prepared level in memory once nothing else does ([ENGINE] worldCacheMiB)
     std::weak_ptr<const zenkit::Mesh>           levelLater;

@@ -47,11 +47,18 @@ class BackdropMesh final {
       void  apply(float p[3]) const;
       };
 
+    // Open sea where a neighbour would stand implausibly close, as off the quays of Khorinis, where the squeezed pass
+    // puts the western range of the Valley of Mines a stone's throw away. In cm of the level; none with radius 0
+    struct Bay final {
+      float x = 0, z = 0, radius = 0;
+      };
+
     // Where the current level has land above its sea, on the same points as the fields of the neighbours
     struct Footprint final {
       int32_t              x0 = 0, z0 = 0, w = 0, h = 0; // in cells
       float                seaLevel = 0;
       float                cell     = Cell;
+      Bay                  bay;                          // no neighbour is put there
       std::vector<uint8_t> mask;                         // 1 on own land
       std::vector<float>   height;                       // of that land, -1e9 where it is only enclosed by it
 
@@ -70,14 +77,6 @@ class BackdropMesh final {
       uint32_t texture(const std::string& name);
       };
 
-    // Where the neighbours are not to be seen from, as the harbour town of Khorinis: low over its sea it looks out on
-    // open water. Distances in cm, heights above the sea; no zone with radius 0
-    struct Calm final {
-      float x = 0, z = 0, radius = 0, fade = 1, low = 0, high = 1;
-
-      // 1 where nothing is drawn, 0 where all is
-      float weight(float cx, float cy, float cz, float seaLevel) const;
-      };
 
     // colour of a material, 0xAABBGGRR; 0 for one that is not to be drawn
     using ColorOf = std::function<uint32_t(const zenkit::Material&)>;
@@ -89,7 +88,7 @@ class BackdropMesh final {
 
     // The other worlds of the game as seen from the world `stem` (upper case), empty for a world of its own. `island`
     // gets two spots that world has land on, so a world of a mod under the same name is told apart
-    static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Calm& calm);
+    static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Bay& bay);
 
     // How dusty the air over a level is, 0..1, by the mean colour of its ground seen from above: the warm light sand
     // of a desert. Temperate land and islands give 0

@@ -107,7 +107,7 @@ vec4 fog(vec2 uv, float z) {
   const float noise    = interleavedGradientNoise()/steps;
 
   const vec3  pos0     = project(scene.viewProjectLwcInv, vec3(inPos,dFogMin));
-  const vec3  pos1     = project(scene.viewProjectLwcInv, vec3(inPos,dFogMax));
+  const vec3  pos1     = project(scene.viewProjectLwcInv, vec3(inPos,fogFarDepth(scene.clipInfo)));
   const vec3  posz     = project(scene.viewProjectLwcInv, vec3(inPos,z));
 
 #if defined(VIRTUAL_SHADOW)
@@ -187,7 +187,7 @@ vec4 fog(vec2 uv, float z) {
 vec4 fog(vec2 uv, float z) {
   float dZ   = linearDepth(      z, scene.clipInfo);
   float d0   = linearDepth(dFogMin, scene.clipInfo);
-  float d1   = linearDepth(dFogMax, scene.clipInfo);
+  float d1   = linearDepth(fogFarDepth(scene.clipInfo), scene.clipInfo);
   float d    = (dZ-d0)/(d1-d0);
   // return vec4(debugColor(uint(min(int(d*textureSize(fogLut,0).z), textureSize(fogLut,0).z-1))), 0);
 
@@ -220,6 +220,13 @@ void main_frag() {
 
   lum *= scene.GSunIntensity;
   lum *= scene.exposure;
+  // over dusty ground what the air adds is sandy, not blue (sky.frag has the same for the sky and the far haze)
+  if(scene.dust>0.0) {
+    const vec2  at    = gl_FragCoord.xy*scene.screenResInv*2.0 - vec2(1.0);
+    const vec4  r     = scene.viewProjectLwcInv*vec4(at, 1.0, 1.0);
+    const float dusty = scene.dust*(1.0 - smoothstep(0.0, 0.3, normalize(r.xyz/r.w).y));
+    lum = mix(lum, vec3(dot(lum, vec3(0.2125, 0.7154, 0.0721)))*vec3(1.17, 1.01, 0.76), 0.75*dusty);
+    }
   // [PATCHES] darkCaves: the haze is lit by the sky as well
   lum *= 1.0 - scene.caveDark;
 
@@ -237,7 +244,7 @@ void main_comp() {
   vec2  uv     = inPos*vec2(0.5)+vec2(0.5);
   vec3  view   = normalize(inverse(vec3(inPos,1.0)));
   vec3  sunDir = scene.sunDir;
-  float z      = min(textureLod(depth,uv,0).r, dFogMax);
+  float z      = min(textureLod(depth,uv,0).r, fogFarDepth(scene.clipInfo));
 
   fog(uv,z);
   }

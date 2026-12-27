@@ -586,7 +586,9 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     wview.setWindStorm(w.wind(), w.gustPhase());
     // the strengths are the user's choice, in percent
     auto strength = [](const char* key) { return float(std::clamp(Gothic::settingsGetI("PATCHES",key),0,200))*0.01f; };
-    wview.setLowFog(w.groundFog()*strength("groundFog"), w.lowClouds()*strength("lowClouds"), w.lowDrift());
+    // over a desert neither mist on the ground nor low clouds: its deep valleys would fill with them
+    const float dry = 1.f - (wview.backdrop()!=nullptr ? wview.backdrop()->dust() : 0.f);
+    wview.setLowFog(w.groundFog()*strength("groundFog")*dry, w.lowClouds()*strength("lowClouds")*dry, w.lowDrift());
     wview.setSteam(w.steam()*strength("steam"));
     wview.setCloudPassage(w.front(), w.stormCell(), w.fleece()*float(std::clamp(Gothic::settingsGetI("PATCHES","fleeceClouds"),0,100))*0.01f);
     wview.setWindAll(Gothic::settingsGetI("PATCHES","windAllTrees")!=0);
@@ -2826,20 +2828,17 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
     return;
   if(!land->ready(settings.distantLands ? settings.distantDetail : -1))
     return;
-  // low in the harbour town there is nothing but open sea
-  const float  hidden = land->hidden(camera.originLwc());
   const size_t ownEnd = land->ownIndices();
-  const size_t end    = hidden>=0.999f ? ownEnd : land->indices().size();
+  const size_t end    = land->indices().size();
 
   auto&       scene = wview.sceneGlobals();
   auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
   const auto* tex   = land->textures();
   struct Push {
-    float seaLevel, hidden;
+    float seaLevel;
     // of the open sea where there is one, its level may differ from that of the level's main water; and above it by a
     // margin, or low ground of a stand-in would cut holes into the waves
-    } push = {(scene.hasOpenSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin,
-              hidden};
+    } push = {(scene.hasOpenSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin};
 
   // the level itself and its neighbours: only the latter are ever hidden
   auto draw = [&](bool color) {
@@ -2847,7 +2846,6 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
       const size_t first = part==0 ? 0 : ownEnd, last = part==0 ? ownEnd : end;
       if(last<=first)
         continue;
-      push.hidden = part==0 ? 0.f : hidden;
       cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
       if(tex!=nullptr) {
         cmd.setBinding(3, *tex);

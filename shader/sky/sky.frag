@@ -66,16 +66,17 @@ float farMist(vec3 ray, float dist) {
   const float level = push.mistLevel;
   float sum = 0.0;
   // the last part of the way to the pixel: what lies in front of the far land counts too
-  for(int i=0; i<6; ++i) {
-    const float at  = dist*(0.55 + 0.45*(float(i)+0.5)/6.0);
+  for(int i=0; i<8; ++i) {
+    const float at  = dist*(0.5 + 0.5*(float(i)+0.5)/8.0);
     const vec3  p   = scene.camPos + ray*at;
-    const float far = smoothstep(35000.0, 90000.0, at);
+    // from near on gradually: a short ramp would draw its own arc across the sea
+    const float far = 1.0 - exp(-max(at-35000.0, 0.0)/90000.0);
     const vec2  q   = (p.xz - scene.lowFog.zw)/26000.0;
     const float n   = 0.65*mistLumps(q) + 0.35*mistLumps(q*2.7 + 9.0);
     const float top = 2500.0 + 8500.0*mistLumps(q*0.6 + 4.0);
     sum += far*smoothstep(0.38, 0.66, n)*(1.0 - smoothstep(top*0.4, top, p.y-level));
     }
-  return (1.0 - exp(-sum/6.0*5.0*amount))*0.92;
+  return (1.0 - exp(-sum/8.0*5.0*amount))*0.92;
   }
 
 // How much of the horizon covers the pixel. The sea has a haze of its own (sea_haze.frag): only what the common law
@@ -87,12 +88,16 @@ float landHaze() {
   const vec2  ndc   = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
   const vec4  mid   = scene.viewProjectLwcInv*vec4(ndc, 0.5, 1.0);
   const float back  = push.hasBackdrop>0.0 ? texelFetch(backdropDepth, ivec2(gl_FragCoord.xy), 0).r : 1.0;
-  const float dist  = farHazeDistance(mid.xyz/mid.w, scene.clipInfo, depth, back);
+  const vec3  ray   = normalize(mid.xyz/mid.w);
+  float       dist  = farHazeDistance(mid.xyz/mid.w, scene.clipInfo, depth, back);
+  // the open sea past the far plane has its depth held there: as far as its plane, or the haze would grow thinner
+  // with a shorter draw distance
+  if(depth>=OpenSeaFarDepth && scene.openSea.x>0.0 && ray.y<-1e-4 && isGBufWater(texelFetch(seaFlags, ivec2(gl_FragCoord.xy), 0).a))
+    dist = max(dist, (scene.openSea.y - scene.camPos.y)/ray.y);
   const float thick = 1.0 + 6.0*scene.weather.z + 2.0*scene.weather.x;
   const float haze  = farHaze(dist, thick, push.strength);
   const float sea   = openSeaHaze();
   const float land  = sea<0.999 ? clamp((haze-sea)/(1.0-sea), 0.0, 1.0) : 0.0;
-  const vec3  ray   = normalize(mid.xyz/mid.w);
   mistShare         = farMist(ray, dist);
   return 1.0 - (1.0-land)*(1.0-mistShare);
   }
@@ -214,7 +219,7 @@ void main() {
 #if defined(LAND_HAZE)
   lum += mix(maxFog, vec3(dot(maxFog, vec3(0.2125, 0.7154, 0.0721)))*vec3(1.17, 1.01, 0.76), 0.75*dusty)*(scene.GSunIntensity*scene.exposure);
   // the banks are whiter than the haze, as cloud is
-  lum *= 1.0 + 0.45*mistShare/max(haze,0.01);
+  lum *= 1.0 + 0.06*mistShare/max(haze,0.01);
   tr   = haze;
 #elif defined(SEA_HAZE)
   // as the sky ends up: with the clouds drawn as volumes (clouds_apply.frag) and what the fog pass adds to it

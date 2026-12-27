@@ -13,7 +13,6 @@
 
 layout(push_constant, std430) uniform Push {
   float seaLevel;
-  float hidden;      // how much of all of it is not to be seen from here
   } push;
 
 layout(location = 0) in vec3 inPos;
@@ -49,15 +48,18 @@ vec3 relief(vec3 base, vec3 n) {
   const float sand  = smoothstep(1.12, 1.35, base.r/max(base.g,0.01)); // nothing grows green on sand
   vec3 c = base;
   // bare rock in layers, and lighter scree below it
-  c = mix(c, mix(vec3(grey), base, 0.35)*vec3(1.02,0.98,0.93)*(0.75 + 0.45*lumps(vec2(inPos.x+inPos.z, inPos.y*3.0)/900.0)), steep*0.75);
-  c *= 1.0 + 0.35*smoothstep(0.10, 0.22, 1.0-n.y)*(1.0-steep)*smoothstep(0.55, 0.8, lumps(inPos.xz/1500.0));
+  c = mix(c, mix(vec3(grey), base, 0.35)*vec3(1.02,0.98,0.93)*(0.72 + 0.28*lumps(vec2(inPos.x+inPos.z, inPos.y*3.0)/900.0)), steep*0.75);
+  c *= 1.0 + 0.12*smoothstep(0.10, 0.22, 1.0-n.y)*(1.0-steep)*smoothstep(0.55, 0.8, lumps(inPos.xz/1500.0));
   const float hollow = clamp(-inRidge*1.6, 0.0, 1.0);
   c *= mix(vec3(1), mix(vec3(0.62,0.78,0.52), vec3(0.72), sand), hollow);
-  c *= 1.0 + 0.55*clamp(inRidge*1.6, 0.0, 1.0);
+  c *= 1.0 + 0.15*clamp(inRidge*1.6, 0.0, 1.0);
   // growth: clumps of some meters, in larger stands
   const float stand = smoothstep(0.42, 0.68, lumps(inPos.xz/6500.0 + 5.0) + 0.3*hollow);
   const float clump = smoothstep(0.52, 0.70, 0.65*lumps(inPos.xz/420.0) + 0.35*lumps(inPos.xz/1300.0));
-  return mix(c, c*vec3(0.34,0.48,0.24), stand*clump*(1.0-steep)*(1.0-sand)*0.85);
+  c = mix(c, c*vec3(0.34,0.48,0.24), stand*clump*(1.0-steep)*(1.0-sand)*0.85);
+  // nothing of it may shine out of its land: at most a tenth lighter than the ground it was made of
+  const vec3 weight = vec3(0.2125, 0.7154, 0.0721);
+  return c*min(1.0, 1.1*dot(base,weight)/max(dot(c,weight),1e-4));
   }
 
 #if defined(TEXTURED)
@@ -120,11 +122,6 @@ void main() {
   // the sea of the level lies over what is lower
   if(inPos.y<push.seaLevel)
     discard;
-#if defined(DEPTH_ONLY)
-  if(!ofLevel && push.hidden>0.5)
-    discard;
-#endif
-
   const vec3 n = normalize(inNormal);
 #if defined(TEXTURED)
   const vec4 tex = surface(n);
@@ -145,17 +142,21 @@ void main() {
   const float grain  = 0.8 + 0.25*lumps(inPos.xz/3100.0) + 0.15*lumps((inPos.xz+inPos.yy)/1100.0);
   // the land of the field, not the trees on it
   const bool  ground = (inTex & Triplanar)!=0;
-  const vec3  albedo = textureAlbedo(ground ? relief(base, n)*grain : base*grain);
+  const vec3  lit    = ground ? relief(base, n)*grain : base*grain;
+  const vec3  albedo = textureAlbedo(lit*min(1.0, 0.55/max(dot(lit, vec3(0.2125, 0.7154, 0.0721)), 1e-4)));
   // its slopes a little steeper to the light than they are, so that the sun draws them
   const vec3  nl     = ground ? normalize(vec3(n.x*1.6, n.y, n.z*1.6)) : n;
 
   // leaves and thin faces are lit from whatever side is turned to the sun
-  const float sun = max(dot(nl, scene.lightDir), 0.0) * cloudSunLocal(inPos);
-  vec3 color = albedo*ambientLight(nl, skyIrradiance(nl))*scene.exposure*scene.ambientScale;
+  // the land of the scene lies in its own shadows and in the shade of its hollows; this has neither, so it takes less
+  // of both lights, or it would stand bright under the same sky
+  const float shade = ground ? 0.72 + 0.1*clamp(inRidge, -1.0, 1.0) : 0.8;
+  const float sun   = max(dot(nl, scene.lightDir), 0.0) * min(cloudSunLocal(inPos), 1.0) * shade * (1.0 - 0.6*clamp(scene.weather.y, 0.0, 1.0));
+  vec3 color = albedo*ambientLight(nl, skyIrradiance(nl))*scene.exposure*scene.ambientScale*shade;
   color += albedo*scene.lightColor*sun*Fd_Lambert*scene.exposure;
   color += ambientLeast(albedo, nl, 1.0);
 
   // no haze here: it lies over all land at once (sky.frag, LAND_HAZE)
-  outColor = vec4(color, 1.0-push.hidden);
+  outColor = vec4(color, 1.0);
 #endif
   }

@@ -3,6 +3,7 @@
 #include <zenkit/World.hh>
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <cmath>
 #include <cstring>
@@ -178,11 +179,11 @@ struct Known final {
   int                 family;       // the worlds of one game see each other
   BackdropMesh::Place place;
   float               island[2][2]; // spots with land, so a world of a mod under the same name is told apart
-  BackdropMesh::Calm  calm;
+  BackdropMesh::Bay   bay;
   };
 
-// the harbour town of Khorinis and its quays: full up to 30 m above the sea and within 220 m, gone at 50 m and 320 m
-constexpr BackdropMesh::Calm Harbour = {-4000, -18000, 22000, 10000, 3000, 5000};
+// the water off the quays of Khorinis, south of the harbour
+constexpr BackdropMesh::Bay Harbour = {-14000, -56000, 22000};
 
 constexpr Known known[] = {
   {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
@@ -209,31 +210,20 @@ BackdropMesh::Place seenFrom(const Known& from, const Known& other) {
   }
 }
 
-std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& stem, const float (*&island)[2], Calm& calm) {
+std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& stem, const float (*&island)[2], Bay& bay) {
   std::vector<Neighbour> ret;
   island = nullptr;
-  calm   = Calm();
+  bay    = Bay();
   for(auto& from:known) {
     if(stem!=from.stem)
       continue;
     island = from.island;
-    calm   = from.calm;
+    bay    = from.bay;
     for(auto& other:known)
       if(other.family==from.family && &other!=&from)
         ret.push_back({std::string(other.stem)+".ZEN", seenFrom(from,other)});
     }
   return ret;
-  }
-
-float BackdropMesh::Calm::weight(float cx, float cy, float cz, float seaLevel) const {
-  if(radius<=0.f)
-    return 0.f;
-  auto step = [](float a, float b, float v) {
-    const float t = std::clamp((v-a)/(b-a), 0.f, 1.f);
-    return t*t*(3.f-2.f*t);
-    };
-  const float dist = std::hypot(cx-x, cz-z);
-  return (1.f-step(radius, radius+fade, dist))*(1.f-step(seaLevel+low, seaLevel+high, cy));
   }
 
 float BackdropMesh::dustOf(const zenkit::Mesh& mesh, const ColorOf& colorOf) {
@@ -531,6 +521,16 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
       }
     }
 
+  // the bay: open sea, with the flanks around it coming down to the water. After the holes are closed, or it would be
+  // filled again
+  auto inBay = [&](int x, int z) {
+    return own.bay.radius>0.f && std::hypot(float(x+x0)*Cell-own.bay.x, float(z+z0)*Cell-own.bay.z)<own.bay.radius;
+    };
+  for(int z=0; z<h; ++z)
+    for(int x=0; x<w; ++x)
+      if(inBay(x,z))
+        field[size_t(x+z*w)].y = -1e9f;
+
   // Ground below the sea is sea floor, unless no sea lies over it and land surrounds it: a basin among the mountains,
   // as parts of Jharkendar, which stays land. Sea floor taken for land would lie in the open sea as a flat plate, where
   // the sea surface of a level ends before its mesh does
@@ -608,6 +608,10 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     for(size_t i=0; i<field.size(); ++i)
       if(ownY[i]>-1e8f)
         limit[i] = ownY[i];
+    for(int z=0; z<h; ++z)
+      for(int x=0; x<w; ++x)
+        if(inBay(x,z) && ownY[size_t(x+z*w)]<=-1e8f)
+          limit[size_t(x+z*w)] = shore;
     const float side = Slope*Cell, corner = side*1.41421f;
     auto from = [&](int x, int z, int dx, int dz, float step) {
       if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
@@ -792,26 +796,32 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
   for(size_t i=firstIndex; i<lastIndex; i+=3)
     for(int k=0; k<3; ++k)
       edges[key(out.indices[i+size_t(k)], out.indices[i+size_t((k+1)%3)])]++;
-  std::unordered_map<uint32_t,uint32_t> foot;
-  auto down = [&](uint32_t a) {
-    auto it = foot.find(a);
-    if(it!=foot.end())
-      return it->second;
-    Vertex v = out.vertices[a];
-    v.pos[1] = sea-400.f;
-    const uint32_t ret = uint32_t(out.vertices.size());
-    out.vertices.push_back(v);
-    foot.emplace(a,ret);
-    return ret;
-    };
+  // Walls with vertices of their own: lit as walls facing out. With the normal of the ground above they would be lit
+  // as if they lay open to the sky, and stand bright in the land
   for(size_t i=firstIndex; i<lastIndex; i+=3)
     for(int k=0; k<3; ++k) {
       const uint32_t a = out.indices[i+size_t(k)], b = out.indices[i+size_t((k+1)%3)];
       if(edges[key(a,b)]!=1 || std::max(out.vertices[a].pos[1], out.vertices[b].pos[1])<sea+10.f)
         continue;
-      const uint32_t da = down(a), db = down(b);
-      face(a,b,db);
-      face(a,db,da);
+      const uint32_t third = out.indices[i+size_t((k+2)%3)];
+      Vertex va = out.vertices[a], vb = out.vertices[b];
+      float  nx = vb.pos[2]-va.pos[2], nz = va.pos[0]-vb.pos[0];
+      if(nx*(out.vertices[third].pos[0]-va.pos[0]) + nz*(out.vertices[third].pos[2]-va.pos[2])>0) {
+        nx = -nx;
+        nz = -nz;
+        }
+      for(auto* v:{&va,&vb}) {
+        v->normal = packNormal(nx,0.2f*std::hypot(nx,nz),nz);
+        v->color  = (v->color&0x00FFFFFFu) | 0x80000000u;
+        }
+      const uint32_t first = uint32_t(out.vertices.size());
+      out.vertices.push_back(va);
+      out.vertices.push_back(vb);
+      va.pos[1] = vb.pos[1] = sea-400.f;
+      out.vertices.push_back(vb);
+      out.vertices.push_back(va);
+      face(first,first+1,first+2);
+      face(first,first+2,first+3);
       }
   }
 
@@ -958,15 +968,32 @@ static void addTrees(BackdropMesh::Data& out, const zenkit::World& w, const Back
   }
 
 size_t BackdropMesh::hanging(const Data& data, size_t first, size_t last, float seaLevel) {
-  std::unordered_map<uint64_t,int> edges;
+  // by place, not by vertex: walls have vertices of their own
+  struct Hash {
+    size_t operator()(const std::array<float,3>& p) const {
+      return std::hash<float>()(p[0]) ^ (std::hash<float>()(p[1])*31) ^ (std::hash<float>()(p[2])*1009);
+      }
+    };
+  std::unordered_map<std::array<float,3>,uint32_t,Hash> places;
+  std::vector<uint32_t>                                 at;
+  std::unordered_map<uint64_t,int>                      edges;
+  auto place = [&](uint32_t v) {
+    const std::array<float,3> p = {data.vertices[v].pos[0], data.vertices[v].pos[1], data.vertices[v].pos[2]};
+    auto [it,added] = places.emplace(p,uint32_t(at.size()));
+    if(added)
+      at.push_back(v);
+    return it->second;
+    };
   auto key = [](uint32_t a, uint32_t b) { return (uint64_t(std::min(a,b))<<32) | std::max(a,b); };
-  for(size_t i=first; i+2<last; i+=3)
+  for(size_t i=first; i+2<last; i+=3) {
+    const uint32_t c[3] = {place(data.indices[i]), place(data.indices[i+1]), place(data.indices[i+2])};
     for(int k=0; k<3; ++k)
-      edges[key(data.indices[i+size_t(k)], data.indices[i+size_t((k+1)%3)])]++;
+      edges[key(c[k],c[(k+1)%3])]++;
+    }
   size_t ret = 0;
   for(auto& e:edges) {
-    const auto& a = data.vertices[size_t(e.first>>32)];
-    const auto& b = data.vertices[size_t(e.first&0xFFFFFFFF)];
+    const auto& a = data.vertices[at[size_t(e.first>>32)]];
+    const auto& b = data.vertices[at[size_t(e.first&0xFFFFFFFF)]];
     // the sides of the walls are vertical and reach the sea: only open edges aloft count
     const bool vertical = a.pos[0]==b.pos[0] && a.pos[2]==b.pos[2];
     if(e.second==1 && !vertical && std::max(a.pos[1],b.pos[1])>=seaLevel+10.f)
@@ -996,7 +1023,8 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
 
   // all neighbours in one field, so land that two of them hold is there once
   const Footprint  fine = detail>0 ? footprint(level,FineCell,&own.seaLevel) : Footprint();
-  const Footprint& cut  = detail>0 ? fine : own;
+  Footprint        cut  = detail>0 ? fine : own;
+  cut.bay = own.bay;
   Field            field;
   field.cell = cut.cell;
   struct Level {

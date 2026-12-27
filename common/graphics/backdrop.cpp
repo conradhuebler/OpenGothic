@@ -41,8 +41,8 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   std::vector<Neighbour> list;
   const float          (*island)[2] = nullptr;
   const float          (*spots)[2]  = nullptr;
-  BackdropMesh::Calm     calm;
-  auto builtIn = BackdropMesh::ofGame(stem,spots,calm);
+  BackdropMesh::Bay     bay;
+  auto builtIn = BackdropMesh::ofGame(stem,spots,bay);
   if(text.empty()) {
     list   = std::move(builtIn);
     island = spots;
@@ -72,7 +72,7 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   ret->world  = stem;
   ret->list   = std::move(list);
   ret->island = island;
-  ret->calm   = calm;
+  ret->bay   = bay;
   ret->level   = std::move(level);
   ret->openSea = openSea;
   // the colour of the haze: Gothic.ini [HAZE] or the mod's [OPENGOTHIC_HAZE] name the dust of a level in percent
@@ -87,10 +87,6 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   }
 
 Backdrop::~Backdrop() {
-  }
-
-float Backdrop::hidden(const Vec3& camera) const {
-  return calm.weight(camera.x, camera.y, camera.z, own.seaLevel);
   }
 
 bool Backdrop::ready(int wanted) {
@@ -109,7 +105,7 @@ bool Backdrop::ready(int wanted) {
       }
     pending.reset();
     loaded.clear();
-    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea);
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea, bay);
     }
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
     if(level!=nullptr) {
@@ -182,13 +178,15 @@ static uint32_t colorOf(const zenkit::Material& m) {
   }
 
 Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                                 std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea) {
+                                 std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea,
+                                 BackdropMesh::Bay bay) {
   Workers::setThreadName("Distant lands thread");
   const auto start = Application::tickCount();
 
   Result ret;
   const float floor = openSea ? 0.f : BackdropMesh::floorOf(*level);
   ret.own = BackdropMesh::footprint(*level, BackdropMesh::Cell, openSea ? nullptr : &floor);
+  ret.own.bay = bay;
 
   // A mod may use a name of the game for a world of its own: the built in places are only for the worlds of the game,
   // which have land at these spots
