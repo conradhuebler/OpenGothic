@@ -1,5 +1,7 @@
 #pragma once
 
+#include "crossing.h"
+
 #include <Tempest/Sound>
 #include <Tempest/SoundDevice>
 #include <memory>
@@ -35,6 +37,8 @@ class GameSession final {
     auto         clearWorld() -> std::unique_ptr<World>;
 
     void         changeWorld(std::string_view world, std::string_view wayPoint);
+    // the hero has been in that world before and it is kept
+    bool         wasVisited(std::string_view world);
     void         exitSession();
 
     auto         version() const -> const VersionInfo&;
@@ -78,6 +82,9 @@ class GameSession final {
   private:
     struct ChWorld {
       std::string zen, wp;
+      bool          atPos    = false; // walked across: `wp` is the fallback
+      Tempest::Vec3 pos;
+      float         rotation = 0;
       };
 
     struct HeroStorage {
@@ -109,6 +116,7 @@ class GameSession final {
     std::vector<WorldStateStorage> visitedWorlds;
 
     ChWorld                        chWorld;
+    Crossing                       crossing;
     bool                           exitSessionFlg=false;
 
     static const uint64_t          multTime;

@@ -309,8 +309,13 @@ std::unique_ptr<World> GameSession::clearWorld() {
   }
 
 void GameSession::changeWorld(std::string_view world, std::string_view wayPoint) {
-  chWorld.zen = world;
-  chWorld.wp  = wayPoint;
+  chWorld.zen   = world;
+  chWorld.wp    = wayPoint;
+  chWorld.atPos = false;
+  }
+
+bool GameSession::wasVisited(std::string_view world) {
+  return !findStorage(world).isEmpty();
   }
 
 void GameSession::exitSession() {
@@ -371,6 +376,13 @@ void GameSession::tick(uint64_t dt) {
   vm->tick(dt);
   wrld->tick(dt);
   wth.tick(*this, dt);
+  Crossing::Request across;
+  if(chWorld.zen.empty() && crossing.tick(*this,*wrld,dt,across)) {
+    changeWorld(across.zen,across.way);
+    chWorld.atPos    = true;
+    chWorld.pos      = across.pos;
+    chWorld.rotation = across.rotation;
+    }
   // std::this_thread::sleep_for(std::chrono::milliseconds(60));
 
   if(exitSessionFlg) {
@@ -458,6 +470,21 @@ auto GameSession::implChangeWorld(std::unique_ptr<GameSession>&& game,
   if(1) {
     // put hero to world
     hdata.putToWorld(*game->wrld,wayPoint);
+    }
+  // walked across: where he was, not at the way point of a level change
+  if(chWorld.atPos) {
+    chWorld.atPos = false;
+    if(auto pl = wrld->player()) {
+      auto pos = chWorld.pos;
+      if(Crossing::settle(*wrld,wayPoint,pos)) {
+        pl->setPosition(pos);
+        pl->setDirection(chWorld.rotation);
+        pl->updateTransform();
+        Log::i("crossing: arrived at ",int(pos.x)," ",int(pos.y)," ",int(pos.z)," by ",wayPoint);
+        } else {
+        Log::i("crossing: no ground where the hero came from, set at way point ",wayPoint);
+        }
+      }
     }
   if(auto hero = wrld->hero())
     vm->setInstanceNPC("HERO",*hero);
