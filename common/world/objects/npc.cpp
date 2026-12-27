@@ -1746,6 +1746,12 @@ uint32_t Npc::instanceSymbol() const {
   return uint32_t(hnpc->symbol_index());
   }
 
+uint32_t Npc::infoSymbol() const {
+  if(transformSpl!=nullptr)
+    return uint32_t(transformSpl->hnpc->symbol_index());
+  return instanceSymbol();
+  }
+
 uint32_t Npc::guild() const {
   return std::min(uint32_t(hnpc->guild), uint32_t(GIL_MAX-1));
   }

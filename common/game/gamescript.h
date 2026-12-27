@@ -652,6 +652,7 @@ class GameScript final {
     void       printLearned(const LearnStats& before, Npc& npc);
     void setNpcInfoKnown(const zenkit::INpc& npc, const zenkit::IInfo& info);
     bool doesNpcKnowInfo(const zenkit::INpc& npc, size_t infoInstance) const;
+    size_t infoOwner(const zenkit::INpc& npc) const;
 
     void saveSym(Serialize& fout, zenkit::DaedalusSymbol& s);
 

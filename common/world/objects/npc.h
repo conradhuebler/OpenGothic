@@ -289,6 +289,8 @@ class Npc final {
     void       changeProtection(Protection p, int32_t val);
 
     uint32_t   instanceSymbol() const;
+    // the symbol dialog knowledge is stored under: stays the own one while transformed into a creature
+    uint32_t   infoSymbol() const;
     uint32_t   guild() const;
     bool       isMonster() const;
     bool       isHuman() const;

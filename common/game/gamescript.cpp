@@ -986,7 +986,7 @@ bool GameScript::withQuestNeeds(const std::function<void(QuestNeeds&,QuestNeeds:
     Npc&        hero;
 
     Npc* npc(uint32_t symbol) {
-      return symbol==hero.instanceSymbol() ? &hero : owner.world().findNpcByInstance(symbol);
+      return symbol==hero.instanceSymbol() || symbol==hero.infoSymbol() ? &hero : owner.world().findNpcByInstance(symbol);
       }
     int itemCount(uint32_t item) override {
       return int(hero.itemCount(item));
@@ -1019,7 +1019,7 @@ bool GameScript::withQuestNeeds(const std::function<void(QuestNeeds&,QuestNeeds:
                         uint32_t(i->information), i->permanent!=0});
       questNeeds = std::make_unique<QuestNeeds>(vm,std::move(list));
       }
-    fn(*questNeeds,host,pl->instanceSymbol());
+    fn(*questNeeds,host,pl->infoSymbol());
     return true;
     }
   catch(const std::exception& e) {
@@ -4698,8 +4698,15 @@ void GameScript::sort(std::vector<GameScript::DlgChoice> &dlg) {
     });
   }
 
+size_t GameScript::infoOwner(const zenkit::INpc& npc) const {
+  // a transformed hero is the creature's instance, but has not forgotten what he was told
+  if(auto n = reinterpret_cast<const Npc*>(npc.user_ptr))
+    return n->infoSymbol();
+  return vm.find_symbol_by_instance(npc)->index();
+  }
+
 void GameScript::setNpcInfoKnown(const zenkit::INpc& npc, const zenkit::IInfo& info) {
-  auto id = std::make_pair(vm.find_symbol_by_instance(npc)->index(),vm.find_symbol_by_instance(info)->index());
+  auto id = std::make_pair(infoOwner(npc),size_t(vm.find_symbol_by_instance(info)->index()));
   dlgKnownInfos.insert(id);
   }
 
@@ -4707,7 +4714,7 @@ bool GameScript::setInfoKnown(Npc& npc, std::string_view infoName, bool known) {
   auto* sym = vm.find_symbol_by_name(infoName);
   if(sym==nullptr || !sym->is_instance_of<zenkit::IInfo>())
     return false;
-  const auto key = std::make_pair(size_t(npc.instanceSymbol()),size_t(sym->index()));
+  const auto key = std::make_pair(size_t(npc.infoSymbol()),size_t(sym->index()));
   if(known)
     dlgKnownInfos.insert(key); else
     dlgKnownInfos.erase(key);
@@ -4736,6 +4743,6 @@ void GameScript::setInfoTold(size_t infoInstance, bool told) {
   }
 
 bool GameScript::doesNpcKnowInfo(const zenkit::INpc& npc, size_t infoInstance) const {
-  auto id = std::make_pair(vm.find_symbol_by_instance(npc)->index(),infoInstance);
+  auto id = std::make_pair(infoOwner(npc),infoInstance);
   return dlgKnownInfos.find(id)!=dlgKnownInfos.end();
   }
