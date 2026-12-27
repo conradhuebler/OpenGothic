@@ -31,6 +31,33 @@ Befunde zu den einzelnen Mods: [mods/README.md](mods/README.md).
 - Ein AppImage mit Spiel und Modstarter für andere Linux-Rechner: [docs/appimage.md](appimage.md) (KI-erstellt,
   noch nicht von einem Menschen getestet).
 
+## Grafik aus anderen Mods
+
+Im Starter steht bei jeder Mod unter „Grafik aus anderen Mods“ (Python-Starter: Knopf gleichen Namens), was andere
+installierte Mods für sie haben. Ankreuzen genügt, das Paket wird beim nächsten Start gebaut.
+
+| Auswahl | Was übernommen wird |
+|---|---|
+| Bäume und Pflanzen | ersetzte Baum-, Busch- und Pflanzenmodelle (am Namen erkannt) mit ihren Texturen |
+| Alle Modelle | alle ersetzten starren Modelle (`.MRM`: Häuserteile, Möbel, Gegenstände) mit ihren Texturen |
+| Alle Texturen | alle ersetzten Texturen, auch Boden, Wände, Oberfläche und Ladebilder |
+
+- Nie übernommen: Skripte, Welten, Dialoge, Töne, Schriften, Animationen und Figuren-, Tier- und Morph-Modelle
+  (`.MDM`, `.MDL`, `.MMB`). Texturen für solche Modelle, die die Quelle geändert hat, bleiben ebenfalls weg, weil sie
+  auf dem alten Modell falsch säßen.
+- Nur Ersatz: Was die Ziel-Mod und das Grundspiel nicht kennen, wird nicht gebraucht.
+- Was die Ziel-Mod selbst ersetzt, behält sie. „Auch ersetzen, was diese Mod selbst mitbringt“ hebt das auf.
+- Bei zwei Quellen mit derselben Datei zählt die mit dem früheren Kurznamen (`modstarter.py list`).
+- Eine geteilte Textur (etwa Rinde oder Holz) ändert sich überall, wo sie benutzt wird. Ausgetauschte Modelle ändern
+  auch die Kollision.
+- Kommandozeile: `modstarter.py graphics <Mod>` zeigt das Angebot, `graphics <Mod> <Quelle> plants,textures|off` wählt,
+  `graphics <Mod> override on|off`.
+- Technik: `<Arbeitsordner>/<Mod>/gfxpack/Data/graphics.vdf`, mit `-overlay` darübergelegt und auf 2037 datiert, damit
+  OpenGothic es allen Archiven vorzieht. Die Originale werden nur gelesen. Das Paket ist eine Kopie fremder Dateien:
+  nur zum eigenen Spielen, nicht weitergeben.
+
+KI-erstellt, mit den Tests der Starter geprüft, noch von keinem Menschen getestet.
+
 ## Mod-Unterstützung
 
 - Skripte der Mods: viele Ikarus-/LeGo-Zugriffe nachgebaut (Schadensregeln, Charakterbildschirm, Namensfarben,

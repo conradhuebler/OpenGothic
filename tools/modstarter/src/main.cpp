@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QDir>
+#include <QJsonArray>
 #include <QFileInfo>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -8,6 +9,7 @@
 
 #include <cstdio>
 
+#include "gfxpack.h"
 #include "options.h"
 #include "starter.h"
 #include "ui/mainwindow.h"
@@ -23,7 +25,11 @@ static const char* Usage =
   "  opengothic-modstarter preset [low|medium|high]\n"
   "                                             show or set the quality preset\n"
   "  opengothic-modstarter freeze               play with a copy of the current build, unaffected by later builds\n"
-  "  opengothic-modstarter gaps [key]           what the mods asked for and did not get while playing\n";
+  "  opengothic-modstarter gaps [key]           what the mods asked for and did not get while playing\n"
+  "  opengothic-modstarter graphics <key>       what other installed mods have for this one (trees, models, textures)\n"
+  "  opengothic-modstarter graphics <key> <source> plants,meshes,textures|off\n"
+  "  opengothic-modstarter graphics <key> override on|off\n"
+  "                                             also replace what the mod has made of its own\n";
 
 static void print(const QString& text) {
   std::fputs((text+"\n").toUtf8().constData(),stdout);
@@ -54,6 +60,42 @@ static int start(Config& cfg, const QString& key, const QStringList& extra) {
   return fail("unknown mod: "+key);
   }
 
+static int graphics(Config& cfg, const QStringList& args) {
+  const auto mods = Mods::find(cfg);
+  const auto cats = GfxPack::categories();
+  const auto mod  = std::find_if(mods.begin(),mods.end(),[&](const Mod& m) { return m.key==args[0]; });
+  if(mod==mods.end())
+    return fail("unknown mod: "+args[0]);
+  if(args.size()==1) {
+    const auto choice = cfg.graphics(mod->key);
+    print(QString("override %1").arg(choice["override"].toBool() ? "on" : "off"));
+    for(auto& offer:GfxPack::offers(*mod,mods)) {
+      const auto chosen = choice["from"].toObject()[offer.mod.key].toArray();
+      for(int i=0; i<cats.size(); ++i)
+        if(offer.full[i]>0)
+          print(QString("[%1] %2 %3: %4 (%5)").arg(chosen.contains(cats[i]) ? "x" : " ",offer.mod.key,cats[i])
+                .arg(offer.free[i]).arg(offer.full[i]));
+      }
+    return 0;
+    }
+  if(args[1]=="override" && (args[2]=="on" || args[2]=="off")) {
+    cfg.overrideGraphics(mod->key,args[2]=="on");
+    }
+  else {
+    const auto wanted = args[2]=="off" ? QStringList() : args[2].split(',');
+    const bool known  = std::any_of(mods.begin(),mods.end(),[&](const Mod& m) { return m.key==args[1]; }) &&
+                        std::all_of(wanted.begin(),wanted.end(),[&](const QString& c) { return cats.contains(c); });
+    if(!known)
+      return fail(Usage);
+    QStringList ordered;
+    for(auto& c:cats)
+      if(wanted.contains(c))
+        ordered += c;
+    cfg.chooseGraphics(mod->key,args[1],ordered);
+    }
+  return cfg.save() ? 0 : fail("not writable: "+Config::path());
+  }
+
 static int command(const QStringList& args) {
   Config cfg;
   if(!cfg.load())
@@ -70,6 +112,8 @@ static int command(const QStringList& args) {
     print(Starter::gapText(Starter::gaps(cfg,args.value(1))));
     return 0;
     }
+  if(name=="graphics" && (args.size()==2 || args.size()==4))
+    return graphics(cfg,args.mid(1));
   if(name=="preset") {
     if(args.size()>1) {
       const int level = Options::levels().indexOf(args[1]);

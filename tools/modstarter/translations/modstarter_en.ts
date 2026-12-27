@@ -415,6 +415,30 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
 <context>
     <name>ModsPage</name>
     <message>
+        <source>Bäume und Pflanzen: %1 Modelle</source>
+        <translation>Trees and plants: %1 models</translation>
+    </message>
+    <message>
+        <source>Alle Modelle: %1</source>
+        <translation>All models: %1</translation>
+    </message>
+    <message>
+        <source>Alle Texturen: %1</source>
+        <translation>All textures: %1</translation>
+    </message>
+    <message>
+        <source>(%1 weitere hat diese Mod selbst)</source>
+        <translation>(%1 more are this mod's own)</translation>
+    </message>
+    <message>
+        <source>Grafik aus anderen Mods</source>
+        <translation>Graphics from other mods</translation>
+    </message>
+    <message>
+        <source>Auch ersetzen, was diese Mod selbst mitbringt</source>
+        <translation>Also replace what this mod brings itself</translation>
+    </message>
+    <message>
         <location filename="../ui/modspage.cpp" line="330"/>
         <source>Von der Mod festgelegt: %1</source>
         <translation>Set by the mod: %1</translation>
@@ -1450,6 +1474,12 @@ Ordner, Engine und das Licht der einzelnen Mods bleiben.</source>
 </context>
 <context>
     <name>Starter</name>
+    <message>
+        <source>Das Grafikpaket lässt sich nicht schreiben. Ist der Datenträger voll?
+%1</source>
+        <translation>The graphics pack cannot be written. Is the disk full?
+%1</translation>
+    </message>
     <message>
         <location filename="../src/starter.cpp" line="142"/>
         <source>Es ist keine OpenGothic-Engine eingerichtet. Unter „Ordner &amp; Engine“ lässt sich das Programm Gothic2Notr auswählen.</source>

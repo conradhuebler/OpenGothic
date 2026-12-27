@@ -35,6 +35,11 @@ class Config {
     int        light(const QString& mod) const;
     void       setLight(const QString& mod, int method);
 
+    // Graphics of other mods in one: {"from": {key: [categories]}, "override": bool}
+    QJsonObject graphics(const QString& mod) const;
+    void        chooseGraphics(const QString& mod, const QString& source, const QStringList& categories);
+    void        overrideGraphics(const QString& mod, bool on);
+
     // The engine to start, empty if there is none
     QString    engine() const;
     // The engine next to the starter or in its source tree
