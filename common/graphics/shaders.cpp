@@ -823,6 +823,7 @@ void Shaders::compileShaders() noexcept {
     rtsmMeshletCull = computeShader("rtsm_meshlet_cull.comp.sprv");
     rtsmPrimCull    = computeShader("rtsm_primitive_cull.comp.sprv");
     rtsmRaster      = computeShader("rtsm_raster.comp.sprv");
+    rtsmUsage       = computeShader("rtsm_usage.comp.sprv");
 
     rtsmClearOmni    = computeShader("rtsm_omni_clear.comp.sprv");
     rtsmCullLights   = computeShader("rtsm_cull_lights.comp.sprv");

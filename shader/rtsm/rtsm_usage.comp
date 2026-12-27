@@ -1,0 +1,15 @@
+#version 450
+
+// Words of the scratch buffer this frame asked for, for the renderer to size the buffer by. The counter keeps running
+// when the buffer is full, so it also says how much was missing
+layout(local_size_x = 1) in;
+
+layout(push_constant, std430) uniform UboPush {
+  uint slot; // 0: sun, 1: point lights
+  } push;
+layout(binding = 0, std430) readonly buffer Pos { uint alloc; uint data[]; } pos;
+layout(binding = 1, std430)          buffer Use { uint used[2];            } use;
+
+void main() {
+  use.used[push.slot] = pos.alloc;
+  }

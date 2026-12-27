@@ -193,7 +193,7 @@ class Shaders {
     Tempest::ComputePipeline rtsmClear, rtsmPages, rtsmFogPages, rtsmHiZ;
     Tempest::ComputePipeline rtsmCulling, rtsmPosition;
     Tempest::ComputePipeline rtsmMeshletCull, rtsmPrimCull;
-    Tempest::ComputePipeline rtsmRaster;
+    Tempest::ComputePipeline rtsmRaster, rtsmUsage;
 
     Tempest::ComputePipeline rtsmClearOmni;
     Tempest::ComputePipeline rtsmCullLights, rtsmCompactLights, rtsmCullingOmni;
