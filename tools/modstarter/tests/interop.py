@@ -4,12 +4,17 @@ sets of made-up games, afterwards every file must be the same."""
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 PYTHON = Path(__file__).resolve().parents[3] / "scripts" / "modstarter.py"
+sys.path.insert(0, str(PYTHON.parent))
+sys.dont_write_bytecode = True
+import gfxpack
 
 ENGINE = """#!/bin/sh
 printf '%s\\n' "$@" > arguments.txt
@@ -26,6 +31,64 @@ def mod(root, name, archive, text, stamp):
     os.utime(root / "Data" / "modvdf" / archive, (stamp, stamp))
 
 
+def vdf(path, files, stamp=1000, compressed=False):
+    """An archive with these files, dated 1980 plus <stamp> or far enough to beat that."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scratch = path.with_name("scratch")
+    entries, offset = {}, 0
+    for name, data in files.items():
+        with open(scratch, "ab") as f:
+            f.write(data)
+        entries[tuple(name.encode().split(b"/"))] = (scratch, offset, len(data), False)
+        offset += len(data)
+    gfxpack.write_vdf(path, entries)
+    scratch.unlink()
+    data = bytearray(path.read_bytes())
+    data[280:284] = struct.pack("<I", stamp)
+    if compressed:  # Union: every file in zlib blocks of its own
+        count, _, _, _, table, _ = struct.unpack("<6I", data[272:296])
+        body = bytearray(data[:table + count * 80])
+        for i in range(count):
+            at = table + i * 80 + 64
+            start, size, kind, _ = struct.unpack("<4I", body[at:at + 16])
+            if not kind & 0x80000000:
+                packed = zlib.compress(bytes(data[start:start + size]))
+                body[at:at + 4] = struct.pack("<I", len(body))
+                body += struct.pack("<6I", size, max(size, 1), 1, size, len(packed), size) + packed
+        body[292:296] = struct.pack("<I", 0xA0)
+        data = body
+    path.write_bytes(data)
+    os.utime(path, (1000000, 1000000))
+
+
+def mesh(texture, extra=b""):
+    # as in the binary materials: group, colour, the smooth angle 60.0 right before the name of the texture
+    return b"MAT\0\0\1\2\3\xff" + struct.pack("<f", 60.0) + texture + b".TGA\0" + extra
+
+
+def graphics(root, game, spine):
+    meshes, textures = "_WORK/DATA/MESHES/_COMPILED/", "_WORK/DATA/TEXTURES/_COMPILED/"
+    vdf(game / "Data" / "Base.vdf", {
+        meshes + "OAKTREE.MRM": mesh(b"BARK"), meshes + "HOUSE.MRM": mesh(b"WALL"), meshes + "BUSH.MRM": mesh(b"LEAF"),
+        meshes + "PINE.MRM": mesh(b"BARK"), meshes + "STREETLAMP.MRM": mesh(b"WALL"),
+        meshes + "BODY.MDM": mesh(b"SKIN"), textures + "BARK-C.TEX": b"bark", textures + "WALL-C.TEX": b"wall",
+        textures + "LEAF-C.TEX": b"leaf", textures + "SKIN-C.TEX": b"skin", textures + "SAME-C.TEX": b"same",
+        textures + "WAVE_A0-C.TEX": b"wave0", textures + "WAVE_A1-C.TEX": b"wave1"})
+    vdf(spine / "900" / "Data" / "modvdf" / "Trees.mod", {
+        meshes + "OAKTREE.MRM": mesh(b"BARK", b"new"), meshes + "HOUSE.MRM": mesh(b"WAVE_A0", b"new"),
+        meshes + "BUSH.MRM": mesh(b"MISSING", b"new"), meshes + "PINE.MRM": mesh(b"NEEDLES", b"new"),
+        meshes + "STREETLAMP.MRM": mesh(b"WALL", b"new"), meshes + "NOWHERE_TREE.MRM": mesh(b"BARK"),
+        meshes + "BODY.MDM": mesh(b"SKIN", b"new"), textures + "BARK-C.TEX": b"new bark",
+        textures + "NEEDLES-C.TEX": b"needles", textures + "WALL-C.TEX": b"new wall",
+        textures + "SKIN-C.TEX": b"new skin", textures + "SAME-C.TEX": b"same",
+        textures + "WAVE_A0-C.TEX": b"new wave0", textures + "WAVE_A1-C.TEX": b"new wave1",
+        "_WORK/DATA/SCRIPTS/_COMPILED/GOTHIC.DAT": b"script"}, stamp=2000)
+    mod(spine / "900", "Trees.ini", "other.mod", "[INFO]\nTitle=Trees\n[FILES]\nVDF=Trees.mod\n", 1000)
+    vdf(spine / "901" / "Data" / "modvdf" / "Target.mod", {textures + "WALL-C.TEX": b"own wall"}, stamp=3000,
+        compressed=True)
+    mod(spine / "901", "Target.ini", "other.mod", "[INFO]\nTitle=Target\n[FILES]\nVDF=Target.mod\n", 1000)
+
+
 def build(root):
     game, km, spine, work = root / "Gothic 2 Gold!", root / "Archolos", root / "mods", root / "work"
     mod(game, "GothicGame.ini", "GothicGame.mod", "[INFO]\nTitle=Die Nacht des Raben\n[FILES]\nVDF=GothicGame.mod\n", 1000)
@@ -40,6 +103,7 @@ def build(root):
     (spine / "mods" / "538" / "Data" / "ModVDF" / "REN.mod").write_bytes(b"")
     mod(spine / "7", "GothicGame.ini", "X.mod", "[INFO]\nTitle=Same key\n[FILES]\nVDF=X.mod\n", 1000)
     mod(spine / "8", "Gone.ini", "Y.mod", "[FILES]\nVDF=NotThere.mod\n", 1000)
+    graphics(root, game, spine)
     for number in ("330", "625", "357"):
         (spine / number / "Data").mkdir(parents=True)
     # a mod of one's own, a folder without _work beside it and one whose ini has the name of another mod
@@ -94,15 +158,31 @@ def content(root):
     return files
 
 
+def pack(work):
+    path = work / "gfxpack" / "Data" / "graphics.vdf"
+    entries = gfxpack.catalog(path)[1]
+    return {inside[-1].decode(): gfxpack.read((path, offset, size, False)) for inside, offset, size, _ in entries}
+
+
+def check_packs(packs):
+    # the tree with its bark; BUSH misses a texture, STREETLAMP is no tree, NOWHERE_TREE is nowhere in the target
+    assert set(packs["plants"]) == {"OAKTREE.MRM", "BARK-C.TEX", "PINE.MRM", "NEEDLES-C.TEX"}, packs["plants"].keys()
+    assert packs["plants"]["BARK-C.TEX"] == b"new bark"
+    # all: no script, no model with a skeleton or its skin, not what the target has made itself
+    assert set(packs["all"]) == {"OAKTREE.MRM", "BARK-C.TEX", "PINE.MRM", "NEEDLES-C.TEX", "HOUSE.MRM",
+                                 "STREETLAMP.MRM", "WAVE_A0-C.TEX", "WAVE_A1-C.TEX"}, packs["all"].keys()
+    assert set(packs["override"]) == set(packs["all"]) | {"WALL-C.TEX"}
+
+
 def main(binary):
-    results = []
+    results, found = [], {}
     with tempfile.TemporaryDirectory() as folder:
         for name, command in (("a", [sys.executable, "-B", str(PYTHON)]), ("b", [binary])):
             root = Path(folder) / name
             root.mkdir()
             build(root)
             env = dict(os.environ, XDG_CONFIG_HOME=str(root), HOME=str(root))
-            output = []
+            output, packs = [], {}
 
             def run(*args):
                 done = subprocess.run([*command, *args], env=env, capture_output=True, text=True, timeout=60)
@@ -134,7 +214,28 @@ def main(binary):
             run("start", "half")
             run("gaps")
             run("gaps", "velaya")
+            run("graphics", "target")
+            run("graphics", "target", "trees", "plants")
+            run("start", "target")
+            packs["plants"] = pack(root / "work" / "target")
+            run("graphics", "target", "trees", "textures,meshes,plants")
+            run("graphics", "target")
+            run("start", "target")
+            packs["all"] = pack(root / "work" / "target")
+            run("graphics", "target", "override", "on")
+            run("start", "target")
+            packs["override"] = pack(root / "work" / "target")
+            run("start", "target")
+            run("graphics", "target", "trees", "nonsense")
+            run("graphics", "target", "trees", "off")
+            run("start", "target")
+            assert not (root / "work" / "target" / "gfxpack" / "Data" / "graphics.vdf").exists()
+            run("graphics", "target", "trees", "textures")
+            run("start", "target")
+            found[name] = packs
             results.append((output, content(root)))
+    for packs in found.values():
+        check_packs(packs)
     (text_a, files_a), (text_b, files_b) = results
     failed = 0
     for a, b in [*zip(text_a, text_b), *(((n, files_a.get(n)), (n, files_b.get(n))) for n in sorted(files_a | files_b))]:

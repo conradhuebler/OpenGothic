@@ -13,6 +13,7 @@
 #include <tuple>
 
 #include "files.h"
+#include "gfxpack.h"
 #include "options.h"
 
 using namespace Starter;
@@ -170,6 +171,11 @@ Launch Starter::prepare(Config& cfg, const Mod& mod, const QStringList& extra) {
     }
 
   ret.arguments = {"-g", mod.game};
+  const auto pack = ret.folder+"/gfxpack";
+  if(GfxPack::prepare(pack,mod,Mods::find(cfg),cfg.graphics(mod.key),ret.error))
+    ret.arguments += {"-overlay", pack};
+  if(!ret.error.isEmpty())
+    return ret;
   // the last overlay wins, so the mod comes after the patches
   for(auto& i:Options::patchFiles())
     if(const auto folder = mod.forced.value(QString(i.key).toLower(),cfg.patch(i.key) ? "1" : "0")!="0" ? patchFolder(cfg,i.key) : QString(); !folder.isEmpty())

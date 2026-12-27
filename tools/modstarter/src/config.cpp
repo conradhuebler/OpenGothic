@@ -182,6 +182,30 @@ void Config::setLight(const QString& mod, int method) {
   lights[mod] = method<0 ? QJsonValue() : QJsonValue(method);
   }
 
+QJsonObject Config::graphics(const QString& mod) const {
+  return other["graphics"].toObject()[mod].toObject();
+  }
+
+void Config::chooseGraphics(const QString& mod, const QString& source, const QStringList& categories) {
+  auto all    = other["graphics"].toObject();
+  auto choice = all[mod].toObject();
+  auto from   = choice["from"].toObject();
+  from.remove(source);
+  if(!categories.isEmpty())
+    from[source] = QJsonArray::fromStringList(categories);
+  choice["from"]    = from;
+  all[mod]          = choice;
+  other["graphics"] = all;
+  }
+
+void Config::overrideGraphics(const QString& mod, bool on) {
+  auto all    = other["graphics"].toObject();
+  auto choice = all[mod].toObject();
+  choice["override"] = on;
+  all[mod]           = choice;
+  other["graphics"]  = all;
+  }
+
 QString Config::engine() const {
   return binary.isEmpty() ? ownEngine() : binary;
   }

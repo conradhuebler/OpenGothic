@@ -4,6 +4,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
+#include <QJsonArray>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -20,6 +21,7 @@
 
 #include "dialogs.h"
 #include "folderspage.h"
+#include "src/gfxpack.h"
 #include "store.h"
 #include "widgets.h"
 
@@ -263,6 +265,11 @@ QWidget* ModsPage::makeDetails() {
   tools->addStretch();
   box->addLayout(tools);
 
+  graphics    = new QWidget();
+  graphicsBox = new QVBoxLayout(graphics);
+  graphicsBox->setContentsMargins(0,8,0,0);
+  box->addWidget(graphics);
+
   text = new QLabel();
   text->setWordWrap(true);
   text->setTextFormat(Qt::PlainText);
@@ -341,8 +348,83 @@ void ModsPage::showMod() {
       facts->setText(facts->text()+"<br>"+tr("Von der Mod festgelegt: %1").arg(held.join(", ")));
       }
     text ->setText(Mods::description(*mod));
+    showGraphics();
     }
   sync();
+  }
+
+void ModsPage::showGraphics() {
+  const auto mod = current();
+  while(auto item = graphicsBox->takeAt(0)) {
+    // not at once: the box that was just ticked may be among them
+    if(auto w = item->widget()) {
+      w->hide();
+      w->deleteLater();
+      }
+    delete item;
+    }
+  if(mod==nullptr)
+    return;
+  const auto offers = GfxPack::offers(*mod,store.mods());
+  graphics->setVisible(!offers.isEmpty());
+  if(offers.isEmpty())
+    return;
+
+  const auto key    = mod->key;
+  const auto cats   = GfxPack::categories();
+  const auto choice = store.config().graphics(key);
+  const bool over   = choice["override"].toBool();
+  const QStringList names = {tr("Bäume und Pflanzen: %1 Modelle"), tr("Alle Modelle: %1"), tr("Alle Texturen: %1")};
+
+  graphicsBox->addWidget(headline(tr("Grafik aus anderen Mods"),1.0));
+  auto card = new Card();
+  auto body = new QWidget();
+  auto rows = new QVBoxLayout(body);
+  rows->setContentsMargins(14,12,14,12);
+  for(auto& offer:offers) {
+    auto title = new QLabel(offer.mod.title);
+    title->setTextFormat(Qt::PlainText);
+    title->setWordWrap(true);
+    auto font = title->font();
+    font.setBold(true);
+    title->setFont(font);
+    rows->addWidget(title);
+    const auto chosen = choice["from"].toObject()[offer.mod.key].toArray();
+    const auto source = offer.mod.key;
+    for(int i=0; i<cats.size(); ++i) {
+      if(offer.full[i]==0)
+        continue;
+      auto note = names[i].arg(over ? offer.full[i] : offer.free[i]);
+      if(!over && offer.free[i]<offer.full[i])
+        note += " "+tr("(%1 weitere hat diese Mod selbst)").arg(offer.full[i]-offer.free[i]);
+      auto check = new QCheckBox(note);
+      check->setObjectName("gfx:"+source+":"+cats[i]);
+      check->setChecked(chosen.contains(cats[i]));
+      rows->addWidget(check);
+      const auto category = cats[i];
+      connect(check,&QCheckBox::clicked,this,[this,key,source,category](bool on) {
+        store.change([&](Config& cfg) {
+          const auto before = cfg.graphics(key)["from"].toObject()[source].toArray();
+          QStringList wanted;
+          for(auto& c:GfxPack::categories())
+            if(c==category ? on : before.contains(c))
+              wanted += c;
+          cfg.chooseGraphics(key,source,wanted);
+          });
+        });
+      }
+    }
+  auto replace = new QCheckBox(tr("Auch ersetzen, was diese Mod selbst mitbringt"));
+  replace->setObjectName("gfx:override");
+  replace->setChecked(over);
+  rows->addSpacing(6);
+  rows->addWidget(replace);
+  connect(replace,&QCheckBox::clicked,this,[this,key](bool on) {
+    store.change([&](Config& cfg) { cfg.overrideGraphics(key,on); });
+    showGraphics();
+    });
+  card->addRow(body);
+  graphicsBox->addWidget(card);
   }
 
 void ModsPage::sync() {

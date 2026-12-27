@@ -10,6 +10,10 @@
                                      show or set the quality preset
   modstarter.py freeze               play with a copy of the current build, unaffected by later builds
   modstarter.py gaps [key]           what the mods asked for and did not get while playing
+  modstarter.py graphics <key>       what other installed mods have for this one (trees, models, textures)
+  modstarter.py graphics <key> <source> plants,meshes,textures|off
+  modstarter.py graphics <key> override on|off
+                                     also replace what the mod has made of its own
 
 The comfort patches (experience bar, sprint, quick loot, ordered quest log, stats on screen) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
@@ -33,6 +37,8 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import gfxpack
 
 PATCHES = {
     "xpBar": "XP-Leiste",
@@ -232,8 +238,11 @@ def child(folder, *names):
 
 def read_ini(path):
     ini = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
+    text = path.read_text(encoding="cp1252", errors="replace")
+    # some mods write about themselves above the first section
+    start = re.search(r"(?m)^[ \t]*\[", text)
     try:
-        ini.read_string(path.read_text(encoding="cp1252", errors="replace"))
+        ini.read_string(text[start.start():] if start else text)
     except configparser.Error:
         return None
     return ini
@@ -532,6 +541,25 @@ def freeze(cfg):
     return commit
 
 
+def graphics_of(cfg, mod):
+    return cfg.get("graphics", {}).get(mod.key, {})
+
+
+def choose_graphics(cfg, mod, source, categories):
+    """Take these categories of another mod, none to take nothing."""
+    choice = cfg.setdefault("graphics", {}).setdefault(mod.key, {})
+    chosen = choice.setdefault("from", {})
+    chosen.pop(source, None)
+    if categories:
+        chosen[source] = [c for c in gfxpack.CATEGORIES if c in categories]
+    save_config(cfg)
+
+
+def override_graphics(cfg, mod, on):
+    cfg.setdefault("graphics", {}).setdefault(mod.key, {})["override"] = bool(on)
+    save_config(cfg)
+
+
 def start(cfg, mod, extra=()):
     binary = Path(cfg["binary"])
     if not binary.is_file():
@@ -542,6 +570,8 @@ def start(cfg, mod, extra=()):
     adopt_settings(cfg)
     write_settings(work, ini_settings(cfg, mod))
     args = [str(binary), "-g", str(mod.game)]
+    if gfxpack.prepare(work / "gfxpack", mod, find_mods(cfg), graphics_of(cfg, mod)):
+        args += ["-overlay", str(work / "gfxpack")]
     # the last overlay wins, so the mod comes after the patches
     for folder in patch_folders(cfg, mod):
         args += ["-overlay", str(folder)]
@@ -599,6 +629,9 @@ def window(cfg):
         quality.addItem(text, level)
     quality.setToolTip("Stellt alles, was Leistung kostet, auf einmal ein; danach einzeln änderbar.")
     options.addWidget(quality)
+    graphics = QtWidgets.QPushButton("Grafik aus anderen Mods …")
+    graphics.setToolTip("Bäume, Modelle und Texturen einer anderen installierten Mod in dieser verwenden")
+    options.addWidget(graphics)
     light = QtWidgets.QComboBox()
     for value in LIGHT_OFFERED:
         light.addItem(LIGHT[value], value)
@@ -782,6 +815,63 @@ def window(cfg):
             save_config(cfg)
             refresh()
 
+    def choose():
+        mod = selected()
+        if mod is None:
+            return
+        dialog = QtWidgets.QDialog(win)
+        dialog.setWindowTitle(f"Grafik aus anderen Mods: {mod.title}")
+        dialog.resize(620, 480)
+        column = QtWidgets.QVBoxLayout(dialog)
+        tree = QtWidgets.QTreeWidget()
+        tree.setHeaderHidden(True)
+        column.addWidget(tree)
+        override = QtWidgets.QCheckBox("Auch ersetzen, was diese Mod selbst mitbringt")
+        override.setChecked(bool(graphics_of(cfg, mod).get("override")))
+        column.addWidget(override)
+        offered = gfxpack.offers(mod, find_mods(cfg))
+
+        def fill():
+            tree.blockSignals(True)
+            tree.clear()
+            for source, full, free in offered:
+                top = QtWidgets.QTreeWidgetItem(tree, [source.title])
+                chosen = graphics_of(cfg, mod).get("from", {}).get(source.key, [])
+                for category, text in gfxpack.CATEGORIES.items():
+                    count = (full if override.isChecked() else free)[category]
+                    if not full[category]:
+                        continue
+                    note = f"{text}: {count} {gfxpack.UNITS[category]}"
+                    if count < full[category]:
+                        note += f" ({full[category] - count} weitere hat diese Mod selbst)"
+                    item = QtWidgets.QTreeWidgetItem(top, [note])
+                    item.setData(0, QtCore.Qt.UserRole, (source.key, category))
+                    item.setCheckState(0, QtCore.Qt.Checked if category in chosen else QtCore.Qt.Unchecked)
+                top.setExpanded(True)
+            tree.blockSignals(False)
+
+        def ticked(item, _):
+            key, category = item.data(0, QtCore.Qt.UserRole)
+            chosen = set(graphics_of(cfg, mod).get("from", {}).get(key, []))
+            (chosen.add if item.checkState(0) == QtCore.Qt.Checked else chosen.discard)(category)
+            choose_graphics(cfg, mod, key, chosen)
+
+        def overriding(on):
+            override_graphics(cfg, mod, on)
+            fill()
+
+        fill()
+        if not offered:
+            column.addWidget(QtWidgets.QLabel("Keine andere installierte Mod hat Modelle oder Texturen für diese."))
+        tree.itemChanged.connect(ticked)
+        override.toggled.connect(overriding)
+        close = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
+        close.rejected.connect(dialog.reject)
+        column.addWidget(close)
+        dialog.exec()
+
+    graphics.clicked.connect(choose)
+
     def open_folder():
         item = table.currentItem()
         if item:
@@ -831,6 +921,26 @@ def main(argv):
         print("eingefroren:", freeze(cfg))
     elif command == "gaps":
         print(gap_report(cfg, rest[0] if rest else None))
+    elif command == "graphics" and len(rest) in (1, 3):
+        mods = find_mods(cfg)
+        mod = next((m for m in mods if m.key == rest[0]), None)
+        if mod is None:
+            sys.exit(f"unknown mod: {rest[0]}")
+        if len(rest) == 1:
+            choice = graphics_of(cfg, mod)
+            print(f"override {'on' if choice.get('override') else 'off'}")
+            for source, full, free in gfxpack.offers(mod, mods):
+                for category in gfxpack.CATEGORIES:
+                    if full[category]:
+                        mark = "x" if category in choice.get("from", {}).get(source.key, []) else " "
+                        print(f"[{mark}] {source.key} {category}: {free[category]} ({full[category]})")
+        elif rest[1] == "override" and rest[2] in ("on", "off"):
+            override_graphics(cfg, mod, rest[2] == "on")
+        else:
+            wanted = [] if rest[2] == "off" else rest[2].split(",")
+            if not any(m.key == rest[1] for m in mods) or set(wanted) - set(gfxpack.CATEGORIES):
+                sys.exit(__doc__)
+            choose_graphics(cfg, mod, rest[1], wanted)
     elif command == "start" and rest:
         mod = next((m for m in find_mods(cfg) if m.key == rest[0]), None)
         if mod is None:

@@ -18,6 +18,7 @@ qt_standard_project_setup(I18N_SOURCE_LANGUAGE de I18N_TRANSLATED_LANGUAGES en)
 qt_add_library(modstarter STATIC
   src/config.cpp         src/config.h
   src/files.cpp          src/files.h
+  src/gfxpack.cpp        src/gfxpack.h
   src/mods.cpp           src/mods.h
   src/options.cpp        src/options.h
   src/starter.cpp        src/starter.h

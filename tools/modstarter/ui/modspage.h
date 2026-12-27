@@ -11,6 +11,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QStackedWidget;
+class QVBoxLayout;
 class Store;
 
 class ModsPage : public QWidget {
@@ -29,6 +30,7 @@ class ModsPage : public QWidget {
     void     fill();
     void     sync();
     void     showMod();
+    void     showGraphics();
     void     play();
     // The one selected, nullptr if there is none
     const Mod* current() const;
@@ -49,4 +51,6 @@ class ModsPage : public QWidget {
     QCheckBox*      window   = nullptr;
     QCheckBox*      devmode  = nullptr;
     QCheckBox*      lastSave = nullptr;
+    QWidget*        graphics = nullptr; // rebuilt for every mod
+    QVBoxLayout*    graphicsBox = nullptr;
   };

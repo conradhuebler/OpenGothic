@@ -30,6 +30,7 @@ class WindowTest : public QObject {
     void packagePathIsNotKept();
     void rtf();
     void windowWaitsForGame();
+    void graphicsOfAnotherMod();
 
   private:
     QString     path(const QString& name) const { return dir->filePath(name); }
@@ -196,6 +197,21 @@ void WindowTest::brokenConfigIsKept() {
   QVERIFY(Files::readFile(Config::path()+".broken",data));
   QCOMPARE(data,"{ broken");
   QCOMPARE(saved("patches","bloom").toBool(),true);
+  }
+
+void WindowTest::graphicsOfAnotherMod() {
+  // a loose texture of the game, and a mod of one's own with another one
+  write("Gothic II/_work/Data/Textures/_compiled/BARK-C.TEX","old");
+  write("work/mods/trees/_work/Data/Textures/_compiled/BARK-C.TEX","new");
+  write("work/mods/trees/System/Trees.ini","[INFO]\nTitle=Trees\n[SETTINGS]\nWORLD=x\n");
+  MainWindow win;
+  win.show();
+  auto check = win.findChild<QAbstractButton*>("gfx:trees:textures");
+  QVERIFY(check!=nullptr);
+  check->click();
+  QCOMPARE(config()["graphics"].toObject()["gothic-ii"].toObject()["from"].toObject()["trees"].toArray(),QJsonArray{"textures"});
+  win.findChild<QAbstractButton*>("start")->click();
+  QTRY_VERIFY(QFileInfo(path("work/gothic-ii/gfxpack/Data/graphics.vdf")).isFile());
   }
 
 void WindowTest::windowWaitsForGame() {
