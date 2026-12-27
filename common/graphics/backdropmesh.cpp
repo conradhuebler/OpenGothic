@@ -510,6 +510,12 @@ void BackdropMesh::add(Data& out, Field& f, const zenkit::Mesh& mesh, const Plac
         pt.y     = y;
         pt.color = colors[look];
         pt.tex   = texs[look];
+        pt.snowLine = -1e9f;
+        if(!bare && rock!=size_t(-1) && isSnow(mesh.materials[mat])) {
+          pt.snowLine  = line;
+          pt.bareColor = colors[rock];
+          pt.bareTex   = texs[rock];
+          }
         }
       });
     }
@@ -710,6 +716,10 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     for(size_t i=0; i<field.size(); ++i)
       if(ownY[i]<=-1e8f && field[i].y>limit[i]) {
         field[i].y = limit[i];
+        if(field[i].y<field[i].snowLine) {
+          field[i].color = field[i].bareColor;
+          field[i].tex   = field[i].bareTex;
+          }
         cut.push_back(i);
         }
     // the steps of the field show on a made up flank: rounded off

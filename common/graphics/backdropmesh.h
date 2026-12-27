@@ -118,6 +118,10 @@ class BackdropMesh final {
       uint32_t color = 0;
       uint32_t leaf  = 0;
       uint32_t tex   = NoTexture;
+      // of a point that bears snow: below `snowLine` it is this rock, should a made up flank bring it down
+      float    snowLine  = -1e9f;
+      uint32_t bareColor = 0;
+      uint32_t bareTex   = NoTexture;
       bool     wet   = false; // under a sea of its own world
       };
     struct Field final {
