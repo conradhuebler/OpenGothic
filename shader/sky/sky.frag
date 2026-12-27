@@ -35,8 +35,66 @@ layout(binding = 12) uniform sampler2D seaDepth;
 layout(binding = 13) uniform sampler2D clouds3dLayer;
 layout(push_constant, std430) uniform Push {
   float hasClouds3d;
+#if defined(LAND_HAZE)
+  float strength;
+  float hasBackdrop;
+#endif
   } push;
 #include "water/open_sea.glsl"
+#endif
+
+#if defined(LAND_HAZE)
+layout(binding = 14) uniform texture2D backdropDepth;
+float mistShare = 0.0;
+#include "sky/far_haze.glsl"
+
+float mistLumps(vec2 p) {
+  const vec2  i = floor(p), f = fract(p);
+  const vec2  u = f*f*(3.0-2.0*f);
+  const vec4  h = fract(sin(vec4(dot(i,vec2(127.1,311.7)),           dot(i+vec2(1,0),vec2(127.1,311.7)),
+                                 dot(i+vec2(0,1),vec2(127.1,311.7)), dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);
+  return mix(mix(h.x,h.y,u.x), mix(h.z,h.w,u.x), u.y);
+  }
+
+// Banks of low cloud over the far lands and their valleys ([PATCHES] lowClouds, and the fog of the weather): thick
+// near the sea, gone some tens of meters up, so that ridges and peaks stand out of them. Nothing near the player
+float farMist(vec3 ray, float dist) {
+  const float amount = clamp(scene.lowFog.y + 0.5*scene.weather.z, 0.0, 1.6);
+  if(amount<=0.0)
+    return 0.0;
+  const float level = scene.openSea.x>0.0 ? scene.openSea.y : scene.coastLevel;
+  float sum = 0.0;
+  // the last part of the way to the pixel: what lies in front of the far land counts too
+  for(int i=0; i<6; ++i) {
+    const float at  = dist*(0.55 + 0.45*(float(i)+0.5)/6.0);
+    const vec3  p   = scene.camPos + ray*at;
+    const float far = smoothstep(35000.0, 90000.0, at);
+    const vec2  q   = (p.xz - scene.lowFog.zw)/26000.0;
+    const float n   = 0.65*mistLumps(q) + 0.35*mistLumps(q*2.7 + 9.0);
+    const float top = 2500.0 + 8500.0*mistLumps(q*0.6 + 4.0);
+    sum += far*smoothstep(0.38, 0.66, n)*(1.0 - smoothstep(top*0.4, top, p.y-level));
+    }
+  return (1.0 - exp(-sum/6.0*5.0*amount))*0.92;
+  }
+
+// How much of the horizon covers the pixel. The sea has a haze of its own (sea_haze.frag): only what the common law
+// takes beyond it is added there
+float landHaze() {
+  const float depth = texelFetch(seaDepth, ivec2(gl_FragCoord.xy), 0).r;
+  if(depth>=1.0)
+    return 0.0;
+  const vec2  ndc   = (gl_FragCoord.xy*scene.screenResInv)*2.0-vec2(1.0);
+  const vec4  mid   = scene.viewProjectLwcInv*vec4(ndc, 0.5, 1.0);
+  const float back  = push.hasBackdrop>0.0 ? texelFetch(backdropDepth, ivec2(gl_FragCoord.xy), 0).r : 1.0;
+  const float dist  = farHazeDistance(mid.xyz/mid.w, scene.clipInfo, depth, back);
+  const float thick = 1.0 + 6.0*scene.weather.z + 2.0*scene.weather.x;
+  const float haze  = farHaze(dist, thick, push.strength);
+  const float sea   = openSeaHaze();
+  const float land  = sea<0.999 ? clamp((haze-sea)/(1.0-sea), 0.0, 1.0) : 0.0;
+  const vec3  ray   = normalize(mid.xyz/mid.w);
+  mistShare         = farMist(ray, dist);
+  return 1.0 - (1.0-land)*(1.0-mistShare);
+  }
 #endif
 
 layout(location = 0) out vec4 outColor;
@@ -108,7 +166,11 @@ void main() {
   const vec3 view   = cloudEyeView(viewVec());
   const vec3 sunDir = scene.sunDir;
 
-#if defined(SEA_HAZE)
+#if defined(LAND_HAZE)
+  const float haze = landHaze();
+  if(haze<0.004)
+    discard;
+#elif defined(SEA_HAZE)
   const float haze = openSeaHaze();
   if(haze<0.004)
     discard;
@@ -120,6 +182,13 @@ void main() {
   maxFog += textureLod(fogLutMs, vec3(uv, textureSize(fogLut,0).z-1), 0).rgb;
 #endif
   // Sky
+#if defined(LAND_HAZE)
+  // the haze has the colour of the sky low over the horizon in that direction, without the clouds behind the land
+  const vec3 flatView = normalize(vec3(view.x, max(view.y, 0.0)*0.2 + 0.012, view.z));
+  vec3  lum = atmosphere(flatView, sunDir) - maxFog;
+  float tr  = 1.0;
+  lum = applyCloudDeck(lum, skyLUT, vec3(0, RPlanet + scene.plPosY, 0), flatView, false);
+#else
   vec3  lum = sky(uv, sunDir) - maxFog;
   float tr  = 1.0;
   // Clouds. Those of the sky pictures end at the horizon: held there below it, they would draw down in stripes
@@ -129,13 +198,19 @@ void main() {
                          (smoothstep(-0.075, -0.01, sunDir.y)*mix(0.5, 1.0, smoothstep(0.0, 0.35, sunDir.y))),
                          skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view);
   lum = applyCloudDeck(lum, skyLUT, vec3(0, RPlanet + scene.plPosY, 0), view, true);
+#endif
   lum = lum * scene.GSunIntensity;
 
   lum *= scene.exposure;
   // a darker night asked for by the player: the sky goes along, to two fifths
   lum *= mix(0.4, 1.0, clamp(scene.ambientScale, 0.0, 1.0));
   lum += dither(gl_FragCoord.xy, SKY_DITHER_TARGET_BITS);
-#if defined(SEA_HAZE)
+#if defined(LAND_HAZE)
+  lum += maxFog*(scene.GSunIntensity*scene.exposure);
+  // the banks are whiter than the haze, as cloud is
+  lum *= 1.0 + 0.45*mistShare/max(haze,0.01);
+  tr   = haze;
+#elif defined(SEA_HAZE)
   // as the sky ends up: with the clouds drawn as volumes (clouds_apply.frag) and what the fog pass adds to it
   if(push.hasClouds3d>0.0) {
     vec4 c = textureLod(clouds3dLayer, uv, 0);

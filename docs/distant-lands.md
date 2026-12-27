@@ -81,8 +81,9 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 - Wo die aktuelle Welt selbst Land über dem Meer hat, endet das Feld der Nachbarn; es steigt von der Höhe des eigenen
   Landes an, und eine Punktreihe liegt darunter. Unsichtbare Wände (`FULLALPHA`) zählen nicht als Land.
 - Gezeichnet nach dem Himmel, vor Wasser und offenem Meer, mit eigenem Tiefenpuffer ohne ferne Ebene
-  (`shader/backdrop/`). Sonne, Himmelslicht, Wolkenschatten, Dunst nach Entfernung und Nebel, keine Schlagschatten,
-  nicht im Raytracing.
+  (`shader/backdrop/`). Sonne, Himmelslicht, Wolkenschatten, keine Schlagschatten, nicht im Raytracing. Damit ein fernes
+  Land nicht wie Ton aussieht: Grate heller, Senken dunkler und grüner, Fels an Steilhängen, Bewuchs in Flecken, die
+  Textur in zwei Größen ohne sichtbare Kachel.
 - **Kosten** (RTX 5070 Ti, außerhalb des Spiels gemessen): hoch etwa 0,2 bis 0,3 ms je Bild, niedrig etwa 0,1 bis
   0,2 ms. 0,7 bis 1,4 Mio. Dreiecke in hoch. Texturspeicher nicht gemessen.
 - **Prüfung:** `BackdropMesh::hanging` zählt offene Kanten in der Luft; in allen sechs Welten und beiden Stufen 0.
@@ -93,6 +94,21 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 - Am Pass und an den Schnittkanten zum eigenen Land sind Flanken ergänzt.
 - Die ferne Kulisse hat keine Schlagschatten und wirkt flacher als das Land der Welt.
 - Unter dem Ersatzland jenseits der Sichtweite fehlen Objekte; Häuser und Bäume dort verschwinden wie bisher.
+
+## Dunst und tiefe Wolken
+
+Ein Gesetz für alles Land, ob von der Welt gezeichnet, Ersatzland oder Nachbar (`shader/sky/far_haze.glsl`, Durchlauf
+`sky.frag` mit `LAND_HAZE`): klar bis 400 m, dann bei Stärke 100 % 800 m 23 %, 1,25 km 48 %, 2 km 70 %, 3 km 83 %,
+5 km 92 %. Regler `[PATCHES] distantLandsHaze` (0 bis 200 %, 0 schaltet ihn ab). In der Farbe des Horizonts. Über dem
+fernen Land und Meer liegen Bänke tiefer Wolken (`[PATCHES] lowClouds` und Wetter): dicht am Meeresspiegel, einige
+Zehnermeter höher weg, sodass Grate und Gipfel herausragen; unter 350 m Entfernung nichts.
+
+## Offenes Meer
+
+Ersatzland tiefer als 60 cm über dem Meer wird nicht gezeichnet, damit es keine Löcher in die Wellen schneidet.
+Stehendes Wasser 50 bis 100 cm über dem Meer zählt als Meer (bei Odyssee rund 100 ha vor Jharkendar, vorher eine
+glatte Platte mit gerader Kante). Schaumkronen stehen nicht mehr in einem Raster, kommen in Böenfeldern und gehen ab
+etwa 50 bis 300 m in eine gleichmäßige Tönung über.
 
 ## Andere Welten einstellen
 

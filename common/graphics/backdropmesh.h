@@ -17,6 +17,9 @@ class BackdropMesh final {
   public:
     static constexpr float Cell     = 500.f; // cm between two points of the field
     static constexpr float FineCell = 250.f; // of the neighbours with detail 1
+    // land of a stand-in lower than this above the sea is left to the sea and its waves
+    static constexpr float SeaMargin  = 60.f;
+    static constexpr float BasinFloor = 150.f; // where the floor of an inland basin is put, clear of that margin
     static constexpr float Slope = 1.1f;  // of the flanks made up where a field ends
 
     // Vertex::tex: an index into Data::textures, or NoTexture, and flags

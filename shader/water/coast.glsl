@@ -305,13 +305,23 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   if(share<0.0005)
     return ret;
   const vec2  wdir  = seaSwellDir();
+  // From far off and from high up single caps are not to be told apart: they go over into an even tint of the water
+  const float away  = length(vec3(pos.x, scene.coastLevel, pos.y) - scene.camPos);
+  const float afar  = smoothstep(5000.0, 30000.0, away);
+  // wind comes in gusts, hundreds of meters wide, that travel: more caps in them than between
+  const vec2  blown = pos - wdir*(seaTime()*900.0);
+  const float gust  = 0.25 + 1.5*smoothstep(0.25, 0.75, 0.65*valueNoise(blown/23000.0) + 0.35*valueNoise(blown/7100.0 + vec2(13.0)));
+  // the cells of the caps are a lattice: pushed about by noise, or seen from above it stands as a grid
+  const vec2  shift = vec2(valueNoise(pos/8300.0 + vec2(71.0)), valueNoise(pos/8300.0 + vec2(17.0))) - 0.5;
+  const vec2  stray = vec2(valueNoise(pos/2900.0 + vec2(43.0)), valueNoise(pos/2900.0 + vec2(97.0))) - 0.5;
+  const vec2  moved = pos + shift*9000.0 + stray*2600.0;
   // the foam a crest leaves lies along it
   ret.lay = dot(pos, wdir)/250.0;
 
   const float time = seaTime();
   // Caps smaller than a pixel: what is left is how white the sea is on average
   const float seen = 1.0 - smoothstep(250.0, 800.0, foamLength);
-  ret.veil = 0.4*share*(1.0-seen);
+  ret.veil = mix(0.4*share*(1.0-seen), 0.22*share*gust, afar);
   // Seen flat across the water a pixel is far longer than a cap: it shows as a faint dash
   ret.thin = clamp(700.0/max(minLength, 1.0), 0.2, 1.0);
   if(seen>0.0) {
@@ -331,17 +341,17 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
       const float x      = (time*speed - dot(dir,pos)*(2.0*M_PI/swellLength[i]))/(2.0*M_PI) + jag;
       const float id     = floor(x);
       const float phase  = x-id;
-      const vec2  cell   = vec2(dot(pos, vec2(-dir.y,dir.x))/4000.0, dot(pos,dir)/2000.0) + vec2(float(i)*31.7);
+      const vec2  cell   = vec2(dot(moved, vec2(-dir.y,dir.x))/4000.0, dot(moved,dir)/2000.0) + vec2(float(i)*31.7);
       for(int n=0; n<3; ++n) {
         const float crest = mod(id-float(n), count);
         const float age   = (phase+float(n))*period;
         // closed white where the crest has just broken; behind it the foam opens into a net within seconds,
         // tears into shreds and is gone after ten
         const float life  = smoothstep(0.0, 0.12, age)*mix(0.62, 1.0, exp(-max(age-0.6, 0.0)/2.5))*(1.0 - 0.45*smoothstep(3.0, 10.0, age))*(1.0 - smoothstep(8.5, 10.0, age));
-        cover = max(cover, life*breakingSpot(cell, int(crest) + i*977, share, ragged));
+        cover = max(cover, life*breakingSpot(cell, int(crest) + i*977, min(share*gust, 0.75), ragged));
         }
       }
-    ret.cover = cover*seen;
+    ret.cover = cover*seen*(1.0-afar);
     }
 
   // Streaks along the wind from a strong breeze on
@@ -353,7 +363,7 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
       const vec2  w = pos + vec2(-wdir.y,wdir.x)*(700.0*(valueNoise(pos*0.0011 + vec2(3.0)) - 0.5));
       const vec2  q = vec2(dot(w, vec2(-wdir.y,wdir.x))/230.0, dot(w,wdir)/1900.0);
       const float n = 0.6*valueNoise(q) + 0.4*valueNoise(q*vec2(2.3,2.9) + vec2(19.0));
-      ret.cover = max(ret.cover, 0.6*streak*lod*smoothstep(0.64 - 0.10*streak, 0.80, n));
+      ret.cover = max(ret.cover, 0.6*streak*lod*(1.0-afar)*smoothstep(0.64 - 0.10*streak, 0.80, n));
       }
     ret.veil += 0.06*streak*(1.0-lod);
     }

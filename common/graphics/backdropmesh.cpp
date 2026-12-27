@@ -492,12 +492,40 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
       }
     }
 
-  // Ground below the sea is sea floor only under a sea of its world. Elsewhere it is a basin among the mountains,
-  // as parts of Jharkendar: it stays land, or the sea would show through
-  if(sea>-1e8f)
-    for(auto& pt:field)
-      if(!pt.wet && pt.y>sea-6000.f && pt.y<sea+20.f)
-        pt.y = sea+20.f;
+  // Ground below the sea is sea floor, unless no sea lies over it and land surrounds it: a basin among the mountains,
+  // as parts of Jharkendar, which stays land. Sea floor taken for land would lie in the open sea as a flat plate, where
+  // the sea surface of a level ends before its mesh does
+  if(sea>-1e8f) {
+    constexpr float Around = 30000.f; // how far the land around a basin may be
+    const int       reach  = int(Around/Cell);
+    static constexpr int dirs[8][2] = {{1,0},{-1,0},{0,1},{0,-1},{1,1},{-1,-1},{1,-1},{-1,1}};
+    std::vector<uint8_t> sides(field.size(),0);
+    std::vector<int>     away (field.size(),0);
+    for(auto& d:dirs) {
+      // against the direction, so the point ahead is done first
+      for(int k=0; k<h; ++k) {
+        const int z = d[1]>0 ? h-1-k : k;
+        for(int i=0; i<w; ++i) {
+          const int    x  = d[0]>0 ? w-1-i : i;
+          const size_t at = size_t(x+z*w);
+          const int    nx = x+d[0], nz = z+d[1];
+          if(nx<0 || nz<0 || nx>=w || nz>=h) {
+            away[at] = reach+1;
+            continue;
+            }
+          const size_t n = size_t(nx+nz*w);
+          away[at] = field[n].y>sea ? 1 : std::min(away[n]+1, reach+1);
+          if(away[at]<=reach)
+            ++sides[at];
+          }
+        }
+      }
+    for(size_t i=0; i<field.size(); ++i) {
+      auto& pt = field[i];
+      if(!pt.wet && sides[i]>=7 && pt.y>sea-6000.f && pt.y<sea+BasinFloor)
+        pt.y = sea+BasinFloor;
+      }
+    }
 
   // Nothing where the current level has land of its own, but for one row of points under its edge, so no crack shows
   // between the two
@@ -669,6 +697,22 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
       v.color = mixed;
       v.tex   = NoTexture;
       }
+    // the alpha of a point of the field: how far it stands above its surroundings, 128 level with them. Ridges and
+    // hollows are what a far land is read by (backdrop.frag)
+    {
+      const int k   = std::max(1,int(std::lround(1500.f/Cell)));
+      float     sum = 0;
+      int       num = 0;
+      for(int dz=-k; dz<=k; dz+=k)
+        for(int dx=-k; dx<=k; dx+=k)
+          if(dx!=0 || dz!=0) {
+            sum += height(x+dx,z+dz,pt.y);
+            ++num;
+            }
+      const float c = std::clamp((pt.y - sum/float(num))/(float(k)*Cell*0.35f), -1.f, 1.f);
+      v.color = (v.color&0x00FFFFFFu) | (uint32_t(128.f+127.f*c)<<24);
+      v.tex  |= Triplanar;
+      }
     ret = uint32_t(out.vertices.size());
     out.vertices.push_back(v);
     return ret;
@@ -789,7 +833,7 @@ void BackdropMesh::addObject(Data& out, const zenkit::MultiResolutionMesh& mesh,
 
 // The trees of a level, stood on the finished field: where it has no ground there is none
 static void addTrees(BackdropMesh::Data& out, const zenkit::World& w, const BackdropMesh::Place& place,
-                     const BackdropMesh::Field& field, const BackdropMesh::OpenFile& open,
+                     const BackdropMesh::Field& field, float seaLevel, const BackdropMesh::OpenFile& open,
                      const BackdropMesh::ColorOf& color, size_t& budget) {
   std::unordered_map<std::string,std::unique_ptr<zenkit::MultiResolutionMesh>> meshes;
   auto ground = [&field](float x, float z, float& y) {
@@ -849,7 +893,8 @@ static void addTrees(BackdropMesh::Data& out, const zenkit::World& w, const Back
     float p[3] = {vob->position.x, vob->position.y, vob->position.z};
     place.apply(p);
     float y = 0;
-    if(!ground(p[0],p[2],y))
+    // no tree where the sea hides its ground
+    if(!ground(p[0],p[2],y) || y<seaLevel+BackdropMesh::SeaMargin)
       continue;
     // only where the field is the ground the tree stood on, not a made up slope or another rock above it
     const float foot = p[1]+box.min.y;
@@ -941,7 +986,7 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
   size_t budget = 1200000; // triangles of trees, over all neighbours
   for(auto& i:levels) {
     try {
-      addTrees(out, *i.world, i.place, field, open, colorOf, budget);
+      addTrees(out, *i.world, i.place, field, own.seaLevel, open, colorOf, budget);
       }
     catch(const std::exception& e) {
       errors.push_back(std::string("unable to add trees: ")+e.what());

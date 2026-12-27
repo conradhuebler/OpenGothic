@@ -1134,6 +1134,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   cmd.setDebugMarker("Fog");
   drawFog(cmd, wview);
   drawSeaHaze(cmd, wview, camera);
+  drawLandHaze(cmd, wview, camera);
   drawZoneFog(cmd, wview, camera);
   drawLowFog(cmd, wview, camera);
   drawSteam(cmd, wview, camera);
@@ -2815,6 +2816,7 @@ void Renderer::drawGWater(Encoder<CommandBuffer>& cmd, WorldView& view) {
   }
 
 void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  backdropDrawn = false;
   // the level beyond its draw distance also without the neighbours: else the open sea shows where land was cut off
   auto* land = wview.backdrop();
   if(land==nullptr || !(settings.distantLands || settings.openSea) || camera.isInWater() || sky.quality==PathTrace ||
@@ -2831,8 +2833,11 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
   auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
   const auto* tex   = land->textures();
   struct Push {
-    float seaLevel, hidden, thickness;
-    } push = {land->seaLevel()-5.f, hidden, settings.distantHaze};
+    float seaLevel, hidden;
+    // of the open sea where there is one, its level may differ from that of the level's main water; and above it by a
+    // margin, or low ground of a stand-in would cut holes into the waves
+    } push = {(scene.hasOpenSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin,
+              hidden};
 
   // the level itself and its neighbours: only the latter are ever hidden
   auto draw = [&](bool color) {
@@ -2858,6 +2863,7 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
       }
     };
 
+  backdropDrawn = true;
   cmd.setDebugMarker("Distant lands");
   cmd.setFramebuffer({}, {depth, 1.f, Tempest::Preserve});
   draw(false);
@@ -2912,6 +2918,31 @@ void Renderer::drawSeaHaze(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
     cmd.setBinding(13, Resources::fallbackBlack(), Sampler::nearest());
   cmd.setPushData(push);
   cmd.setPipeline(sky.quality==VolumetricLQ ? shaders.seaHaze : shaders.seaHazeSep);
+  cmd.draw(nullptr, 0, 3);
+  }
+
+// [PATCHES] distantLandsHaze: land lost in the haze by its distance alone, drawn or stood in for, see far_haze.glsl
+void Renderer::drawLandHaze(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  // only where there is a sky, as the distant lands
+  if(wview.backdrop()==nullptr || !(settings.distantLands || settings.openSea) || settings.distantHaze<=0.f ||
+     camera.isInWater() || sky.quality==PathTrace)
+    return;
+  struct Push {
+    float hasClouds3d = 0, strength = 0, hasBackdrop = 0;
+    } push;
+  push.strength    = settings.distantHaze;
+  push.hasBackdrop = backdropDrawn ? 1.f : 0.f;
+
+  cmd.setDebugMarker("Land haze");
+  bindSky(cmd, wview);
+  cmd.setBinding(11, gbufDiffuse, Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(12, zbuffer,     Sampler::nearest(ClampMode::ClampToEdge));
+  cmd.setBinding(13, Resources::fallbackBlack(), Sampler::nearest());
+  if(backdropDrawn)
+    cmd.setBinding(14, backdropZ, Sampler::nearest(ClampMode::ClampToEdge)); else
+    cmd.setBinding(14, Resources::fallbackBlack(), Sampler::nearest());
+  cmd.setPushData(push);
+  cmd.setPipeline(sky.quality==VolumetricLQ ? shaders.landHaze : shaders.landHazeSep);
   cmd.draw(nullptr, 0, 3);
   }
 

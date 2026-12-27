@@ -25,6 +25,7 @@ layout(location = 1) out vec3 outNormal;
 layout(location = 2) out vec3 outColor;
 layout(location = 3) out vec2 outUv;
 layout(location = 4) out flat uint outTex;
+layout(location = 5) out float outRidge;
 
 invariant gl_Position;
 
@@ -32,6 +33,7 @@ void main() {
   outPos    = inPos;
   outNormal = unpackSnorm4x8(inNormal).xyz;
   outColor  = unpackUnorm4x8(inColor).rgb;
+  outRidge  = unpackUnorm4x8(inColor).a*2.0 - 1.0;
   outUv     = inUv;
   outTex    = inTex;
   gl_Position   = scene.viewProject*vec4(inPos,1.0);

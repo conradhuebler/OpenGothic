@@ -555,6 +555,12 @@ void Shaders::compileShaders() noexcept {
   sh      = shaderSource("sea_haze.frag.sprv");
   fs      = device.shader(sh.data,sh.len);
   seaHaze = device.pipeline(Triangles, state, vs, fs);
+  sh         = shaderSource("land_haze.frag.sprv");
+  fs         = device.shader(sh.data,sh.len);
+  landHaze   = device.pipeline(Triangles, state, vs, fs);
+  sh         = shaderSource("land_haze_sep.frag.sprv");
+  fs         = device.shader(sh.data,sh.len);
+  landHazeSep = device.pipeline(Triangles, state, vs, fs);
   sh         = shaderSource("sea_haze_sep.frag.sprv");
   fs         = device.shader(sh.data,sh.len);
   seaHazeSep = device.pipeline(Triangles, state, vs, fs);

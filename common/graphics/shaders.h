@@ -106,6 +106,7 @@ class Shaders {
     Tempest::RenderPipeline  waterReflectionRq;
     Tempest::RenderPipeline  waterReflection, waterReflectionSSR;
     Tempest::RenderPipeline  openSea, seaHaze, seaHazeSep;
+    Tempest::RenderPipeline  landHaze, landHazeSep;
     Tempest::RenderPipeline  backdropPre, backdrop, backdropPrePlain, backdropPlain, backdropDepth;
 
     Tempest::RenderPipeline  tonemapping, tonemappingUpscale;

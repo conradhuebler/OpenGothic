@@ -675,7 +675,9 @@ void mainWater(vec4 t) {
   vec3 lx = dFdx(shInp.pos), ly = dFdy(shInp.pos);
   float minLength = max(length(lx),length(ly));
 
-  const Coast   coast = waveMaxAmplitude>0.0 ? coastAt(shInp.pos) : noCoast();
+  // still water lying 50 to 100 cm above the sea is a sheet of the sea itself (CoastMap): foam and whitecaps run on
+  const float   above = shInp.pos.y - scene.coastLevel;
+  const Coast   coast = waveMaxAmplitude>0.0 || (above>50.0 && above<100.0 && scene.coastSize.x>1) ? coastAt(shInp.pos) : noCoast();
   const SeaWave sea   = seaWave(coast, shInp.pos.xz, minLength);
   // Water with a moving texture flows: its ripples go with it and not with the wind
   const vec3    flow     = textureFlow(shInp.pos, shInp.uv, bucket[bucketId].texAniMapDirPeriod);

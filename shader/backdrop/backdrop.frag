@@ -14,7 +14,6 @@
 layout(push_constant, std430) uniform Push {
   float seaLevel;
   float hidden;      // how much of all of it is not to be seen from here
-  float thickness;   // [PATCHES] distantLandsHaze, 1 is as built
   } push;
 
 layout(location = 0) in vec3 inPos;
@@ -22,6 +21,7 @@ layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec3 inColor;
 layout(location = 3) in vec2 inUv;
 layout(location = 4) in flat uint inTex;
+layout(location = 5) in float inRidge; // of a point of the field: above (+) or below (-) its surroundings
 
 layout(binding = 0, std140) uniform UboScene {
   SceneDesc scene;
@@ -31,6 +31,34 @@ layout(binding = 0, std140) uniform UboScene {
 const uint NoTexture = 0x1FFFFFFF;
 const uint Triplanar = 0x80000000;
 const uint OwnLand   = 0x40000000;
+
+// smooth value noise, 0..1
+float lumps(vec2 p) {
+  const vec2  i = floor(p), f = fract(p);
+  const vec2  u = f*f*(3.0-2.0*f);
+  const vec4  h = fract(sin(vec4(dot(i,vec2(127.1,311.7)),           dot(i+vec2(1,0),vec2(127.1,311.7)),
+                                 dot(i+vec2(0,1),vec2(127.1,311.7)), dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);
+  return mix(mix(h.x,h.y,u.x), mix(h.z,h.w,u.x), u.y);
+  }
+
+// A far land of one texture per point looks like clay: rock where it is steep, darker and greener in its hollows,
+// light ridges that draw its contours, and specks of growth on the flats. `base` is the colour of its ground
+vec3 relief(vec3 base, vec3 n) {
+  const float steep = smoothstep(0.22, 0.55, 1.0-n.y);
+  const float grey  = dot(base, vec3(0.3,0.55,0.15));
+  const float sand  = smoothstep(1.12, 1.35, base.r/max(base.g,0.01)); // nothing grows green on sand
+  vec3 c = base;
+  // bare rock in layers, and lighter scree below it
+  c = mix(c, mix(vec3(grey), base, 0.35)*vec3(1.02,0.98,0.93)*(0.75 + 0.45*lumps(vec2(inPos.x+inPos.z, inPos.y*3.0)/900.0)), steep*0.75);
+  c *= 1.0 + 0.35*smoothstep(0.10, 0.22, 1.0-n.y)*(1.0-steep)*smoothstep(0.55, 0.8, lumps(inPos.xz/1500.0));
+  const float hollow = clamp(-inRidge*1.6, 0.0, 1.0);
+  c *= mix(vec3(1), mix(vec3(0.62,0.78,0.52), vec3(0.72), sand), hollow);
+  c *= 1.0 + 0.55*clamp(inRidge*1.6, 0.0, 1.0);
+  // growth: clumps of some meters, in larger stands
+  const float stand = smoothstep(0.42, 0.68, lumps(inPos.xz/6500.0 + 5.0) + 0.3*hollow);
+  const float clump = smoothstep(0.52, 0.70, 0.65*lumps(inPos.xz/420.0) + 0.35*lumps(inPos.xz/1300.0));
+  return mix(c, c*vec3(0.34,0.48,0.24), stand*clump*(1.0-steep)*(1.0-sand)*0.85);
+  }
 
 #if defined(TEXTURED)
 layout(binding = 3) uniform texture2D textures[];
@@ -45,10 +73,18 @@ vec4 surface(vec3 n) {
     return texture(sampler2D(textures[id],smp), inUv);
   vec3 w = pow(abs(n), vec3(4.0));
   w /= (w.x+w.y+w.z);
-  const vec3 p = inPos/900.0;
-  return texture(sampler2D(textures[id],smp), p.xz)*w.y +
-         texture(sampler2D(textures[id],smp), p.xy)*w.z +
-         texture(sampler2D(textures[id],smp), p.zy)*w.x;
+  // laid on from three sides, twice: close up every 9 m, and turned and seven times larger. Pushed about by noise,
+  // so that no tile repeats to the eye
+  const vec3 jog = vec3(lumps(inPos.xz/2300.0), lumps(inPos.zx/1900.0 + 7.0), lumps(inPos.xz/2700.0 + 13.0)) - 0.5;
+  const vec3 p   = inPos/900.0 + jog*0.9;
+  const vec3 q   = vec3(inPos.x*0.8 - inPos.z*0.6, inPos.y, inPos.x*0.6 + inPos.z*0.8)/6300.0;
+  const vec4 fine = texture(sampler2D(textures[id],smp), p.xz)*w.y +
+                    texture(sampler2D(textures[id],smp), p.xy)*w.z +
+                    texture(sampler2D(textures[id],smp), p.zy)*w.x;
+  const vec4 wide = texture(sampler2D(textures[id],smp), q.xz)*w.y +
+                    texture(sampler2D(textures[id],smp), q.xy)*w.z +
+                    texture(sampler2D(textures[id],smp), q.zy)*w.x;
+  return mix(fine, wide, 0.3 + 0.4*lumps(inPos.xz/5100.0));
   }
 #endif
 
@@ -63,11 +99,6 @@ layout(binding = 2) uniform texture2D irradiance;
 
 layout(location = 0) out vec4 outColor;
 
-// How far the land is lost in the haze, in cm: none up to here, then a third every so often. Thick on purpose: what
-// lies beyond is meant as outlines, not as a place to look at. The haze stops short of hiding them
-const float ClearDistance = 5000.0;
-const float HazeDistance  = 60000.0;
-const float HazeMost      = 0.85;
 const float FarDepth      = 0.9999998; // as OpenSeaFarDepth: short of 1, which means sky
 
 vec3 skyIrradiance(vec3 n) {
@@ -78,13 +109,6 @@ vec3 skyIrradiance(vec3 n) {
          texelFetch(irradiance, ivec2(2,d.z), 0).rgb*n2.z;
   }
 
-float noise(vec2 p) {
-  const vec2  i = floor(p), f = fract(p);
-  const vec2  u = f*f*(3.0-2.0*f);
-  const vec4  h = fract(sin(vec4(dot(i,vec2(127.1,311.7)),           dot(i+vec2(1,0),vec2(127.1,311.7)),
-                                 dot(i+vec2(0,1),vec2(127.1,311.7)), dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);
-  return mix(mix(h.x,h.y,u.x), mix(h.z,h.w,u.x), u.y);
-  }
 #endif
 
 void main() {
@@ -118,21 +142,20 @@ void main() {
     discard;
 
   // broken up a little over long stretches, so a texture does not repeat to the eye
-  const float grain  = 0.8 + 0.25*noise(inPos.xz/3100.0) + 0.15*noise((inPos.xz+inPos.yy)/1100.0);
-  const vec3  albedo = textureAlbedo(base*grain);
+  const float grain  = 0.8 + 0.25*lumps(inPos.xz/3100.0) + 0.15*lumps((inPos.xz+inPos.yy)/1100.0);
+  // the land of the field, not the trees on it
+  const bool  ground = (inTex & Triplanar)!=0;
+  const vec3  albedo = textureAlbedo(ground ? relief(base, n)*grain : base*grain);
+  // its slopes a little steeper to the light than they are, so that the sun draws them
+  const vec3  nl     = ground ? normalize(vec3(n.x*1.6, n.y, n.z*1.6)) : n;
 
   // leaves and thin faces are lit from whatever side is turned to the sun
-  const float sun = max(dot(n, scene.lightDir), 0.0) * cloudSunLocal(inPos);
-  vec3 color = albedo*ambientLight(n, skyIrradiance(n))*scene.exposure*scene.ambientScale;
+  const float sun = max(dot(nl, scene.lightDir), 0.0) * cloudSunLocal(inPos);
+  vec3 color = albedo*ambientLight(nl, skyIrradiance(nl))*scene.exposure*scene.ambientScale;
   color += albedo*scene.lightColor*sun*Fd_Lambert*scene.exposure;
-  color += ambientLeast(albedo, n, 1.0);
+  color += ambientLeast(albedo, nl, 1.0);
 
-  const float away  = length(inPos.xz-scene.camPos.xz);
-  const float thick = 1.0 + 6.0*scene.weather.z + 2.0*scene.weather.x;
-  // the level's own land goes on from where the scene ends, so its haze starts there
-  const float clear = ofLevel ? scene.clipInfo.z : ClearDistance/thick;
-  const float reach = ofLevel ? 0.5*HazeDistance : HazeDistance;
-  const float haze  = min(1.0 - exp(-max(away - clear, 0.0)*thick*push.thickness/reach), HazeMost);
-  outColor = vec4(color, (1.0-haze)*(1.0-push.hidden));
+  // no haze here: it lies over all land at once (sky.frag, LAND_HAZE)
+  outColor = vec4(color, 1.0-push.hidden);
 #endif
   }

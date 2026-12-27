@@ -170,10 +170,23 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh, bool waves) {
   amplitude = float(sea->wave/sea->area);
   if(waves)
     lowest = level;
-  const Vec2 size = sea->max-sea->min;
+  // the map reaches over the still sheets above the sea as well (rasterize)
+  Level whole = *sea;
+  for(size_t i=0; i<mat.size(); ++i) {
+    if(mesh.materials[mat[i]].group!=zenkit::MaterialGroup::WATER)
+      continue;
+    for(int k=0; k<3; ++k) {
+      const auto& p = mesh.vertices[idx[i*3+size_t(k)]];
+      if(p.y-level>50.f && p.y-level<100.f) {
+        whole.min = Vec2(std::min(whole.min.x,p.x), std::min(whole.min.y,p.z));
+        whole.max = Vec2(std::max(whole.max.x,p.x), std::max(whole.max.y,p.z));
+        }
+      }
+    }
+  const Vec2 size = whole.max-whole.min;
   cellSize = std::max(200.f, std::max(size.x,size.y)/1000.f);
   // A border around the water, so the land behind it is known
-  origin   = sea->min - Vec2(cellSize*4.f, cellSize*4.f);
+  origin   = whole.min - Vec2(cellSize*4.f, cellSize*4.f);
   w        = int(std::ceil(size.x/cellSize))+8;
   h        = int(std::ceil(size.y/cellSize))+8;
   return true;
@@ -194,7 +207,10 @@ void CoastMap::rasterize(const zenkit::Mesh& mesh, Grid& g, bool waves) const {
     const auto& b = mesh.vertices[idx[i*3+1]];
     const auto& c = mesh.vertices[idx[i*3+2]];
     if(m.group==zenkit::MaterialGroup::WATER) {
-      if(isWater(m,waves) && std::abs(a.y-level)<50.f+swell)
+      // A mod may lay a second sheet of its sea a little higher, of water that never moves: Odyssee's off Jharkendar lies
+      // 72 cm up, a hundred hectares. Without a place in the map it stands in the sea as a smooth slab with a ruled edge
+      const float up = a.y-level;
+      if((isWater(m,waves) && std::abs(up)<50.f+swell) || (up>50.f && up<100.f+swell))
         eachCell(*this,a,b,c,[&](size_t id, float) { g.kind[id] = Grid::Sea; });
       continue;
       }
