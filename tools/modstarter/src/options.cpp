@@ -248,7 +248,7 @@ const QVector<Page>& Options::pages() {
         {"sprintStrength", Kind::Range,  T("Nötige Stärke"), T("So viel Stärke braucht der Held zum Sprinten."), "sprint", steps(0,200,10)},
         {"smoothCollision",Kind::Switch,T("An Kanten abrollen"), T("Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.")},
         {"diveByLook", Kind::Switch, T("Tauchen durch Blick"), T("Aus: Getaucht wird nur mit C oder der Sprungtaste.")},
-        {"waveSwim",  Kind::Switch, T("Wellen tragen"), T("Mit den Wellen schwimmt man schneller; braucht die Küstenwellen."), "waterCoast"},
+        {"waveSwim",  Kind::Switch, T("Wellen tragen"), T("Wellen schieben Schwimmende mit; braucht die Küstenwellen."), "waterCoast"},
         {"smoothAnims",    Kind::Switch, T("Weiche Animationen"), T("Animationen gehen weich ineinander über, statt zu springen.")},
         {"footIk",         Kind::Switch, T("Füße auf dem Boden"), T("Füße stehen auf Treppen und Hängen, statt zu schweben.")},
         {"moveLean",       Kind::Switch, T("In Kurven legen"), T("Figuren legen sich in Kurven, beim Anlaufen und beim Bremsen.")},

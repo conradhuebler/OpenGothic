@@ -567,7 +567,16 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
 
   if(swim || dive) {
     // [ENGINE] waterCurrent: flowing water carries the swimmer, as far as nothing is in the way
-    const auto drift = npc.world().waterFlow(pos0)*(float(dt)*0.001f);
+    auto drift = npc.world().waterFlow(pos0)*(float(dt)*0.001f);
+    // [ENGINE] waveSwim: the waves of the sea shove a swimmer along their way, most in the surf. Far below what he
+    // swims, so he always gets away from a shore; under water they do not reach him
+    if(swim && !dive && npc.isPlayer() && Gothic::settingsGetI("ENGINE","waveSwim")!=0) {
+      if(const auto view = npc.world().view()) {
+        const auto  wave  = view->waterWave(pos0);
+        const float speed = 55.f*std::clamp(wave.push,0.f,1.f); // cm per second
+        drift += Tempest::Vec3(wave.dir.x, 0, wave.dir.y)*(speed*float(dt)*0.001f);
+        }
+      }
     if(drift!=Tempest::Vec3()) {
       DynamicWorld::CollisionTest hit;
       tryMove(drift,hit);

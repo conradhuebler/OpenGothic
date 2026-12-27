@@ -591,7 +591,8 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
 - **Seen, Flüsse, Teiche:** unverändert. Wasser auf Meereshöhe, das keine Welle von außen erreicht (Becken hinter
   einer Barre), behält die alten Wellen zum nächsten Ufer.
 - **Kräuselwellen und lange Dünung** laufen mit der neuen Richtung (die Kräuselwellen in der nächsten von acht festen
-  Richtungen). Der Schub beim Schwimmen (`waveSwim`) folgt denselben Wellen (`CoastMap::wave`).
+  Richtungen). Der Schub beim Schwimmen (`waveSwim`) folgt denselben Wellen (`CoastMap::wave`). Seit dem 27.12. schieben sie den schwimmenden Helden auch im
+  Stillstand mit, in der Brandung mit höchstens 55 cm/s (nicht beim Tauchen); im Spiel noch nicht erprobt.
 - **Schaumkronen** (`whitecaps` in `shader/water/coast.glsl`): Windgetrieben. Die Windstärke wird aus Seegang und
   Wetterwind geschätzt (2 m/s an einem ruhigen Tag bis etwa 20 m/s im Sturm; eigene Annahme, nicht gemessen). Der
   Anteil weißer Fläche folgt W = 3,84·10⁻⁶·U^3,41 (U Wind in m/s; Monahan & O'Muircheartaigh 1980,
