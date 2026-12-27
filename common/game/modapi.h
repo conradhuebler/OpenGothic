@@ -32,6 +32,23 @@ void bindModApi(Bind&& bind, Host host) {
                                               int right, int up, int forward, int yaw, int flags) mutable -> int {
     return host.mod().addObject(id,visual,place(wp,right,up,forward,yaw),uint8_t(flags)) ? 1 : 0;
     });
+  bind("og_objectaddat", [host](std::string_view id, std::string_view visual, int x, int y, int z, int yaw,
+                                int flags) mutable -> int {
+    return host.mod().addObjectAt(id,visual,{float(x),float(y),float(z)},yaw,uint8_t(flags)) ? 1 : 0;
+    });
+  bind("og_wayadd", [host](std::string_view name, int x, int y, int z, int yaw) mutable -> int {
+    return host.mod().wayAdd(name,{float(x),float(y),float(z)},yaw,false) ? 1 : 0;
+    });
+  bind("og_spotadd", [host](std::string_view name, int x, int y, int z, int yaw) mutable -> int {
+    return host.mod().wayAdd(name,{float(x),float(y),float(z)},yaw,true) ? 1 : 0;
+    });
+  bind("og_wayremove", [host](std::string_view name) mutable -> int { return host.mod().wayRemove(name) ? 1 : 0; });
+  bind("og_waylink", [host](std::string_view a, std::string_view b) mutable -> int {
+    return host.mod().wayLink(a,b,true) ? 1 : 0;
+    });
+  bind("og_wayunlink", [host](std::string_view a, std::string_view b) mutable -> int {
+    return host.mod().wayLink(a,b,false) ? 1 : 0;
+    });
   bind("og_objectremove", [host](std::string_view id) mutable { host.mod().removeObject(id); });
   bind("og_objectexists", [host](std::string_view id) mutable -> int { return host.mod().hasObject(id) ? 1 : 0; });
   bind("og_firestart", [host,place](std::string_view id, std::string_view wp, int right, int up, int forward,

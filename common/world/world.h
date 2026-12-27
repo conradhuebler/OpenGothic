@@ -21,6 +21,7 @@
 #include "zonefog.h"
 #include "waypoint.h"
 #include "waymatrix.h"
+#include "waterflow.h"
 
 class GameSession;
 class RoofMap;
@@ -279,6 +280,9 @@ class World final {
     /// What the scripts of a mod have done to this world (OG_ functions)
     ModWorld&            modApi() { return modState; }
     void                 setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks);
+    WayMatrix*           wayNet() { return wmatrix.get(); }
+    // cm/s the water carries what swims at this place ([ENGINE] waterCurrent)
+    Tempest::Vec3        waterFlow(const Tempest::Vec3& pos) const;
     void                 setScriptedWeather(int kind);
     // shows or hides what of the level has this mesh within radius of a place, gives the transform of the first
     bool                 setVobsAt(std::string_view visual, const Tempest::Vec3& at, float radius, bool show, Tempest::Matrix4x4* found=nullptr);
@@ -295,6 +299,7 @@ class World final {
     std::unordered_multimap<std::string,Vob*> vobNames;   // declared before the objects: they unregister while they are destroyed
 
     std::unique_ptr<WayMatrix>            wmatrix;
+    std::unique_ptr<WaterFlow>            wflow; // none while [ENGINE] waterCurrent is off or no water flows
 
     struct BspSector final {
       int32_t guild=GIL_NONE;

@@ -32,6 +32,7 @@ class WayPoint final {
     Tempest::Vec3 dir;
     bool          underWater = false;
     bool          freePoint  = false;
+    bool          removed    = false; // taken out of the way net while the game runs
     std::string   name;
     Interactive*  ladder = nullptr;
 
@@ -47,6 +48,9 @@ class WayPoint final {
     float qDistTo(const Tempest::Vec3& to) const;
 
     void connect(WayPoint& w);
+    void disconnect(const WayPoint& w);
+    bool hasConn(const WayPoint& w) const;
+    void clearConn() { conn.clear(); }
     const std::vector<Conn>& connections() const { return conn; }
     bool hasLadderConn(const WayPoint* w) const;
 

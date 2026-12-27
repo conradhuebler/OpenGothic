@@ -565,6 +565,15 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   const bool jumping = bs==BS_JUMP || npc.isJumpAnim() || npc.isFlyAnim() || npc.isCutsceneJump();
   const bool walk  = npc.walkOverride.value_or(bool(npc.wlkMode & WalkBit::WM_Walk)) && (state==Run) && !jumping;
 
+  if(swim || dive) {
+    // [ENGINE] waterCurrent: flowing water carries the swimmer, as far as nothing is in the way
+    const auto drift = npc.world().waterFlow(pos0)*(float(dt)*0.001f);
+    if(drift!=Tempest::Vec3()) {
+      DynamicWorld::CollisionTest hit;
+      tryMove(drift,hit);
+      }
+    }
+
   DynamicWorld::CollisionTest info;
   const auto                  input = dp;
   switch(rollAlong(dp,info)) {

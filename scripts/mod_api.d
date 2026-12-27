@@ -18,10 +18,19 @@ func int OG_Version () { return 0; };
 
 // Objects, fires, lights. A place is a way point plus cm to the right, up and forward as the way point faces
 func int  OG_ObjectAdd    (var string id, var string visual, var string wp, var int right, var int up, var int forward, var int yaw, var int flags) { return 0; };
+func int  OG_ObjectAddAt  (var string id, var string visual, var int x, var int y, var int z, var int yaw, var int flags) { return 0; };
 func void OG_ObjectRemove (var string id) {};
 func int  OG_ObjectExists (var string id) { return 0; };
 func int  OG_FireStart    (var string id, var string wp, var int right, var int up, var int forward, var int size) { return 0; };
 func int  OG_LightAdd     (var string id, var string wp, var int right, var int up, var int forward, var int range, var int rgb) { return 0; };
+
+// The way net while the game runs: points characters walk between, spots they stand at, ways between two points.
+// Places are cm of the level, yaw is where the point faces (degrees, 0 looks along +z). Saved with the world
+func int  OG_WayAdd       (var string name, var int x, var int y, var int z, var int yaw) { return 0; };
+func int  OG_SpotAdd      (var string name, var int x, var int y, var int z, var int yaw) { return 0; };
+func int  OG_WayRemove    (var string name) { return 0; };
+func int  OG_WayLink      (var string a, var string b) { return 0; };
+func int  OG_WayUnlink    (var string a, var string b) { return 0; };
 
 // The level, the sky, torches
 func int  OG_VobShow (var string vobName, var int show, var int solid) { return 0; };

@@ -145,6 +145,55 @@ bool ModWorld::addObject(std::string_view id, std::string_view visual, const Pla
   return true;
   }
 
+bool ModWorld::addObjectAt(std::string_view id, std::string_view visual, const Vec3& at, int yaw, uint8_t flags) {
+  Object o;
+  o.id     = upperCase(id);
+  o.visual = visual;
+  o.flags  = flags;
+  Vec3 pos = at;
+  if(flags&OnGround) {
+    const auto hit = world.physic()->landRay(pos+Vec3(0,200,0));
+    if(hit.hasCol)
+      pos.y = hit.v.y;
+    }
+  o.transform.identity();
+  o.transform.translate(pos);
+  o.transform.rotateOY(float(yaw));
+  if(visual.empty() || !build(o))
+    return false;
+  objects.push_back(std::move(o));
+  if(flags&BlockWay)
+    updateWayBlocks();
+  return true;
+  }
+
+static Vec3 facing(int yaw) {
+  const double a = double(yaw)*M_PI/180.0;
+  return Vec3(float(std::sin(a)),0,float(std::cos(a)));
+  }
+
+bool ModWorld::wayAdd(std::string_view name, const Vec3& at, int yaw, bool spot) {
+  auto* net = world.wayNet();
+  if(net==nullptr)
+    return false;
+  const auto* p = spot ? net->addSpot(at,facing(yaw),name) : net->addWayPoint(at,facing(yaw),name);
+  if(p==nullptr)
+    Log::e("OG: the name of a point is empty or taken: ",name);
+  return p!=nullptr;
+  }
+
+bool ModWorld::wayRemove(std::string_view name) {
+  auto* net = world.wayNet();
+  return net!=nullptr && net->removePoint(name);
+  }
+
+bool ModWorld::wayLink(std::string_view a, std::string_view b, bool on) {
+  auto* net = world.wayNet();
+  if(net==nullptr)
+    return false;
+  return on ? net->connect(a,b) : net->disconnect(a,b);
+  }
+
 bool ModWorld::addLight(std::string_view id, const Place& at, int range, uint32_t rgb) {
   Object o;
   o.id    = upperCase(id);

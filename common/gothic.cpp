@@ -482,6 +482,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "waterCoast",         1);
   // The waves of the sea carry the swimming hero along or hold him back, needs waterCoast
   defaults->set("ENGINE", "waveSwim",           0);
+  defaults->set("ENGINE", "waterCurrent",       0);
   // A sea that ends with the level goes on to the horizon
   defaults->set("PATCHES", "openSea",           1);
   // The neighbouring lands of a level as distant scenery, see docs/distant-lands.md

@@ -1,6 +1,8 @@
 #include "waypoint.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 #include <cstring>
 #include <cctype>
 
@@ -69,6 +71,17 @@ void WayPoint::connect(WayPoint &w) {
   c.point = &w;
   c.len   = l;
   conn.push_back(c);
+  }
+
+void WayPoint::disconnect(const WayPoint& w) {
+  std::erase_if(conn, [&w](const Conn& c) { return c.point==&w; });
+  }
+
+bool WayPoint::hasConn(const WayPoint& w) const {
+  for(auto& c:conn)
+    if(c.point==&w)
+      return true;
+  return false;
   }
 
 bool WayPoint::hasLadderConn(const WayPoint* w) const {

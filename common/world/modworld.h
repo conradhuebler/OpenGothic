@@ -43,7 +43,15 @@ class ModWorld final {
     bool   addObject   (std::string_view id, std::string_view visual, const Place& at, uint8_t flags);
     bool   addLight    (std::string_view id, const Place& at, int range, uint32_t rgb);
     bool   startFire   (std::string_view id, const Place& at, int size);
+    // at a place of the level in cm, turned by yaw degrees around the vertical
+    bool   addObjectAt (std::string_view id, std::string_view visual, const Tempest::Vec3& at, int yaw, uint8_t flags);
     void   removeObject(std::string_view id);
+
+    // The way net while the game runs (WayMatrix, docs/seamless-world.md): points the characters walk between, spots
+    // they stand at, and the ways between two points. All of it is saved with the world
+    bool   wayAdd      (std::string_view name, const Tempest::Vec3& at, int yaw, bool spot);
+    bool   wayRemove   (std::string_view name);
+    bool   wayLink     (std::string_view a, std::string_view b, bool on);
     bool   hasObject   (std::string_view id) const;
 
     // false: no vob of the level has this name

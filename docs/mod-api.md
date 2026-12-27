@@ -14,6 +14,10 @@ timer name are chosen by the mod; upper and lower case are the same.
 | Function | What it does |
 |---|---|
 | `OG_ObjectAdd (id, visual, wp, right, up, forward, yaw, flags)` | places a mesh (`.3DS`), model (`.MDS`, `.ASC`) or particle effect (`.PFX`). Several objects may share an id. Flags: `OG_SOLID` collides, `OG_ONGROUND` drops it to the ground, `OG_BLOCKWAY` makes characters take another way if there is one |
+| `OG_ObjectAddAt (id, visual, x, y, z, yaw, flags)` | the same at a place of the level in cm, turned by `yaw` degrees |
+| `OG_WayAdd (name, x, y, z, yaw)`, `OG_SpotAdd (name, x, y, z, yaw)` | a new way point (characters walk between these) or spot (they stand there, a "free point") at a place of the level in cm. 0 if the name is taken. Saved with the world ([seamless-world.md](seamless-world.md)) |
+| `OG_WayLink (a, b)`, `OG_WayUnlink (a, b)` | adds or cuts the way between two way points, of the level or new. 0 if nothing changed |
+| `OG_WayRemove (name)` | takes a way point or spot out of the level, with its ways. Who stands there or walks to it finishes that |
 | `OG_ObjectRemove (id)`, `OG_ObjectExists (id)` | takes away everything of that id, fires and lights too |
 | `OG_FireStart (id, wp, right, up, forward, size)` | a fire with smoke and flickering light, size 1 (small) to 3 (large). It burns until removed, whether somebody is near or not. Put out with `OG_ObjectRemove`. With the switch `fireDamage` on (a mod can hold it, [mod-force.md](mod-force.md)) its flames hurt |
 | `OG_LightAdd (id, wp, right, up, forward, range, rgb)` | a light without a flame, range in cm, color as `0xRRGGBB` written as a number |

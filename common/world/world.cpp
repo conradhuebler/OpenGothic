@@ -175,12 +175,17 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     loadProgress(70);
 
     globFx.reset(new GlobalEffects(*this));
-    wmatrix.reset(new WayMatrix(*this, *world.way_net));
+    wmatrix.reset(new WayMatrix(this, *world.way_net));
     for(auto& vob:world.world_vobs)
       wobj.addRoot(vob,startup);
     Resources::dropPreparedMeshes();
 
     wmatrix->buildIndex();
+    if(Gothic::settingsGetI("ENGINE","waterCurrent")!=0) {
+      wflow.reset(new WaterFlow(world.world_mesh));
+      if(wflow->isEmpty())
+        wflow.reset();
+      }
     time.step("load/vobs-and-waypoints");
     loadProgress(100);
     }
@@ -301,6 +306,9 @@ void World::load(Serialize &fin) {
   npcControlCaster = nullptr;
   controlRangeWarning = false;
   fin.setContext(this);
+  // before the characters: they name the points they stand at and walk to
+  if(wmatrix!=nullptr)
+    wmatrix->load(fin,wname);
   fin.setEntry("worlds/",wname,"/world");
 
   uint32_t sz=0;
@@ -341,6 +349,8 @@ void World::save(Serialize &fout) {
 
   wobj.save(fout);
   modState.save(fout);
+  if(wmatrix!=nullptr)
+    wmatrix->save(fout,wname);
   globFx->save(fout);
   wsound.save(fout);
   fireVobs.save(fout);
@@ -1265,6 +1275,10 @@ size_t World::setVobTreeVisual(std::string_view name, bool show, bool collide) {
     ++count;
     }
   return count;
+  }
+
+Tempest::Vec3 World::waterFlow(const Tempest::Vec3& pos) const {
+  return wflow!=nullptr ? wflow->at(pos) : Tempest::Vec3();
   }
 
 void World::setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks) {
