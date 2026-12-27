@@ -1,6 +1,8 @@
-# L'Hiver, Valley of Mines: Khorinis lies in the north-north-west beyond the strait
+# L'Hiver, Valley of Mines: Khorinis lies against it in the north
 time 12 0
 hero OW_XN_PATH_03 0 0 0
 view ow1_kueste_nach_khorinis OW_PATH_NL_SEA_03 0 400 0 OW_XN_PATH_02 0 3000 0
 view ow2_ueber_kueste OW_PATH_NL_SEA_03 0 9000 0 OW_XN_PATH_02 0 6000 0
 view ow3_burg_nach_nordwesten OC_CENTER_GUARD_02 0 20000 0 OW_XN_PATH_02 0 14000 0
+view ow4_pass WP_INTRO09 0 300 0 WP_INTRO02 0 300 0
+view ow5_ueber_pass WP_INTRO09 0 6000 0 WP_INTRO02 0 6000 0

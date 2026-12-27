@@ -54,35 +54,63 @@ Angaben von Khorinis aus gesehen, in cm; die Sicht von den anderen Welten aus re
 
 ### L'Hiver Edition (Spine 201)
 
-Status: 🤖 KI-geschrieben. Ohne Spiel geprüft (`tests/lhiverfar`, Draufsicht). **Im Spiel noch nicht angesehen, von
-keinem Menschen getestet.**
+Status: 🤖 KI-geschrieben. Ohne Spiel geprüft (`tests/lhiverfar`, Draufsichten der Engine und des Werkzeugs).
+**Im Spiel noch nicht angesehen, von keinem Menschen getestet.**
 
 L'Hiver behält die Namen der Welten des Spiels, hat aber Land ergänzt: Khorinis reicht hinter dem Erzweg 260 m weiter
-nach Süden bis an ein Meer mit Inseln, das Minental hat im Nordwesten eine Küste mit Inseln bekommen, und ein dritter
-Weltwechsel (der Küstenweg, `NW_3_OW_ORETRAIL` / `OW_3_NW_ORETRAIL`) verbindet beide auf Meereshöhe. Mit den Lagen des
-Grundspiels stünde die Küste des Minentals auf diesem neuen Weg. Für L'Hiver gelten deshalb eigene Lagen, ohne dass
-etwas einzustellen ist:
+nach Süden bis an ein Meer mit Inseln (im Folgenden die Landzunge), das Minental hat im Nordwesten eine Küste mit
+Inseln bekommen, und ein dritter Weltwechsel (der Küstenweg, `NW_3_OW_ORETRAIL` / `OW_3_NW_ORETRAIL`) verbindet beide
+auf Meereshöhe. Für L'Hiver gelten deshalb eigene Lagen, ohne dass etwas einzustellen ist:
 
 | Welt | Verschiebung x, y, z | Winkel | Woher |
 |---|---|---|---|
-| Minental | 89000, 3361, -126000 | 15 | jenseits einer Meerenge südlich von Khorinis, siehe unten |
-| Jharkendar | 92938, 1484, 102148 | 0 | wie im Grundspiel, 50 m weiter nördlich, weil die Berge im Nordosten gewachsen sind |
+| Minental | 42650, 3361, -74610 | 29 | gewichtete Anpassung an die drei Weltwechsel, siehe unten |
+| Jharkendar | 91419, 1484, 95058 | 0 | Nordosten, nicht gedreht, an Khorinis herangerückt, bis die Ränder sich treffen |
+
+Vorgabe des Spielers: Die Länder liegen aneinander, ohne Meerenge dazwischen; der Küstenweg zählt am wenigsten; wo
+zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dort ausgeblendet.
 
 - **Erkennung:** an Boden, den nur L'Hiver hat (je Welt eine Stelle mit Höhe, auf 3 m genau): Khorinis
   (29059, 116, -57681), Minental (-30103, -2321, 34428), Jharkendar (-28121, -1543, 23623). Das Grundspiel, Odyssee
-  und Velaya haben dort keinen Boden auf dieser Höhe und behalten ihre Lagen. Im Log steht dann
+  und Velaya haben dort keinen Boden auf dieser Höhe und behalten ihre Lagen und Regeln. Im Log steht dann
   `distant lands: NEWWORLD is the one of L'Hiver Edition`.
-- **Die drei Weltwechsel zwischen Khorinis und dem Minental legen die Lage nicht fest.** Legt man die drei Paare
-  aufeinander (kleinste Quadrate, Drehung frei), kommen 135 Grad heraus und Reste von 107 m (Erzweg), 60 m (Mine) und
-  89 m (Küstenweg); 64 ha Land beider Welten lägen dann aufeinander. Die Abstände passen nicht: Erzweg–Mine 108 m in Khorinis und 162 m im Minental,
-  Erzweg–Küstenweg 218 m und 384 m. Die Wechsel sind die Enden von Wegen unbekannter Länge, nicht dieselben Orte.
-  Die Gehrichtungen ergeben am Erzweg 19 Grad, an der Mine 38 Grad und am Küstenweg 196 Grad.
-- **Gewählt:** der Winkel des Grundspiels (15 Grad, passt zu Erzweg und Mine); die Höhe aus den Meeren (L'Hiver:
-  -667, -4028, -2151; am Küstenweg stimmen die Höhen beider Seiten damit auf 3,7 m); die Lage so nah wie möglich,
-  ohne dass Land der einen Welt näher als 75 m an einem Weg der anderen steht. Die Enden des Küstenwegs liegen dann
-  220 m auseinander, die des Erzwegs 658 m, die der Mine 873 m. Zwischen beiden Ländern liegt Wasser, das beide Welten
-  dort selbst als Meer haben. Gerechnet mit `eine-welt/werkzeug/lhiver_frei.py`, Bild mit `lhiver_bild.py`.
+- **Minental, Winkel 29 Grad:** das gewichtete Mittel der Winkel, die die Gehrichtungen an den drei Weltwechseln
+  ergeben (Erzweg 19 Grad, Mine 38 Grad, Küstenweg 196 Grad; Gewichte 1, 1 und 0,1).
+- **Minental, Verschiebung:** bei diesem Winkel die Lage, bei der die gewichtete Summe der Abstandsquadrate der drei
+  Punktepaare am kleinsten ist (gleiche Gewichte). Die Enden liegen dann auseinander: Erzweg 119 m, Mine 153 m,
+  Küstenweg 497 m. Am Erzweg und an der Mine ändert der Winkel daran zwischen 0 und 45 Grad kaum etwas (114 bis 119 m
+  und 147 bis 155 m): In Khorinis liegt die Mine 108 m nördlich des Erzwegs, im Minental 162 m südlich davon. Die
+  Wechsel sind die Enden von Wegen unbekannter Länge, nicht dieselben Orte.
+- **Die Abstände allein legen den Winkel nicht fest.** Ohne die Gehrichtungen fällt der Rest stetig bis 160 Grad
+  (Erzweg 60 m, Mine 42 m); dann läge das Minental verkehrt herum auf Khorinis (73 ha aufeinander).
+- **Überdeckung:** 16 ha Land liegen aufeinander (je 16 % beider Länder): die Landzunge von Khorinis mit dem Erzweg
+  steckt im Norden des Minentals.
+- **Jharkendar:** von der alten Lage 72 m auf das Portal von Khorinis zu geschoben. Die Ränder treffen sich (0,09 ha
+  aufeinander), und kein Weg Jharkendars kommt näher als 10 m an Land von Khorinis.
+- Gerechnet mit `eine-welt/werkzeug/lhiver_fuge.py`, Draufsichten je Standort mit `lhiver_sicht.py`.
 - Die Dracheninsel wird wie im Grundspiel von nirgends gezeigt.
+
+**Wer gewinnt, wo zwei Länder denselben Boden haben** (nur bei L'Hiver; sonst gilt weiter: der höhere Punkt):
+
+| Gesehen von | Regel | Ausgeblendet |
+|---|---|---|
+| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land und in drei Kreisen offener See. | Minental: 35 ha von 102 ha (34 %), Jharkendar 0,1 ha |
+| Minental | Das Minental ist die Welt selbst und bleibt ganz. Khorinis endet an ihrem Land. | Khorinis: 16 ha von 103 ha (16 %, die Landzunge), Jharkendar 0,1 ha |
+| Jharkendar | Jharkendar bleibt ganz. Zwischen den beiden Nachbarn behält das Minental den Boden, weil es das geschlossenere Land ist (98 % in einem Stück; Khorinis 95 %, mit Inseln und Landzunge). | Khorinis: 16 ha (die Landzunge), Minental nichts |
+
+- Die Welt, in der man steht, kann nicht verlieren: Sie ist das begehbare Level. Deshalb sieht man von Khorinis aus
+  die Landzunge und vom Minental aus dessen Norden an derselben Stelle. Das widerspricht sich und ist so gewollt.
+- **Drei Kreise offener See vor Khorinis** (`HarbourLHiver`, in cm von Khorinis, x, z, Radius): vor den Kais
+  (-14000, -56000, 22000) wie im Grundspiel; um die Landzunge mit ihrem Meer und ihren Inseln (20000, -64000, 24000),
+  wo der Küstenweg auf Meereshöhe läuft; am Fuß der Klippen dazwischen (4000, -37000, 16000). Ohne die beiden neuen
+  stünde das Minental auf dem Wasser, das L'Hiver dort gebaut hat, und über elf Wegpunkten, die meisten am Küstenweg.
+- **Dort bleibt Wasser:** Südwestlich der Landzunge liegt eine Bucht von rund 250 m Breite (aus der Draufsicht), das
+  Meer von L'Hiver selbst. Land an Land liegen Khorinis und das Minental an der Ostflanke der Landzunge; südlich
+  schließt das Minental die Bucht.
+- Vom Minental aus steht das Land von Khorinis ab rund 125 m (aus der Draufsicht) nordöstlich der neuen Küste im Meer
+  des Minentals. Kein
+  Wegpunkt des Minentals oder Jharkendars liegt unter einer Kulisse (geprüft mit 10 m Abstand).
+- Aufgefüllt wurde nichts: Es blieb keine Meerenge.
 
 ### Anderen Winkel probieren
 

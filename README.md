@@ -96,8 +96,8 @@ Much of it is checked in test runs only, not in long play.
 - **Distant lands:** Khorinis, the Valley of Mines and Jharkendar see each other on the horizon, as textured height
   fields, finer with trees or coarser and bare (`distantLands`, on; how far: `farView`; `distantLandsDetail`; no camps or buildings
   shown; open water instead of the one range that stood right off the quays of Khorinis). Land cut off by the view distance no longer shows open sea in its place
-  L'Hiver Edition (Spine 201) is told by its ground and gets places of its own: its Valley of Mines beyond a strait south of
-  Khorinis (not yet seen in the game).
+  L'Hiver Edition (Spine 201) is told by its ground and gets places of its own: its lands lie against each other without a
+  strait, and where two hold the same ground one of them is hidden there (not yet seen in the game).
   (AI-written, checked offline, not tested by a person, [docs/distant-lands.md](docs/distant-lands.md)).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
