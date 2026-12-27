@@ -1656,13 +1656,8 @@ void Renderer::drawSteam(Encoder<CommandBuffer>& cmd, const WorldView& wview, co
 
 void Renderer::drawHeatHaze(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldView& wview) {
   auto& src = heatHaze.sources;
-  if(src.empty() || !Resources::device().properties().hasSamplerFormat(zBufferFormat))
+  if((src.empty() && heatHaze.ground<=0) || !Resources::device().properties().hasSamplerFormat(zBufferFormat))
     return;
-
-  auto& ssbo = heat.sources[fId];
-  if(ssbo.isEmpty())
-    ssbo = Resources::device().ssbo(BufferHeap::Upload, Tempest::Uninitialized, HeatHaze::MaxSources*sizeof(HeatHaze::Source));
-  ssbo.update(src.data(), 0, src.size()*sizeof(src[0]));
 
   // the columns read the picture as it was before any of them
   auto& scene = usesAttachment(heat.scene, TextureFormat::R11G11B10UF, sceneLinear.size());
@@ -1673,6 +1668,26 @@ void Renderer::drawHeatHaze(Encoder<CommandBuffer>& cmd, uint8_t fId, const Worl
   cmd.draw(nullptr, 0, 3);
 
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}});
+  if(heatHaze.ground>0) {
+    // the ground far away, under the columns over fires
+    auto& g = wview.sceneGlobals();
+    cmd.setDebugMarker("Heat of the ground");
+    cmd.setBinding(0, g.uboGlobal[SceneGlobals::V_Main]);
+    cmd.setBinding(1, scene,         Sampler::bilinear(ClampMode::ClampToEdge));
+    cmd.setBinding(2, zbuffer,       Sampler::nearest (ClampMode::ClampToEdge));
+    cmd.setBinding(3, g.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+    cmd.setPushData(heatHaze.ground);
+    cmd.setPipeline(shaders.heatGround);
+    cmd.draw(nullptr, 0, 3);
+    }
+  if(src.empty())
+    return;
+
+  auto& ssbo = heat.sources[fId];
+  if(ssbo.isEmpty())
+    ssbo = Resources::device().ssbo(BufferHeap::Upload, Tempest::Uninitialized, HeatHaze::MaxSources*sizeof(HeatHaze::Source));
+  ssbo.update(src.data(), 0, src.size()*sizeof(src[0]));
+  cmd.setDebugMarker("Heat haze");
   cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(1, ssbo);
   cmd.setBinding(2, scene,   Sampler::bilinear(ClampMode::ClampToEdge));

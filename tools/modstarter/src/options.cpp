@@ -303,7 +303,7 @@ const QVector<Page>& Options::pages() {
         {"lampsAtNight",    Kind::Switch, T("Laternen bei Nacht"), T("Lampen und Laternen im Freien brennen von Sonnenuntergang bis Sonnenaufgang, wie die Fackeln.")},
         {"lampReach",      Kind::Range, T("Reichweite von Kerzen und Lampen"), T("Wie weit Kerzen, Öllampen und Laternen leuchten; weiter kostet etwas Leistung."), nullptr, steps(50,200,10), T(" %")},
         {"fireRadius",      Kind::Range, T("Feuer nur bei Leuten"), T("Feuer brennen nur, wenn jemand so nah ist; bei 0 brennen sie immer."), nullptr, {0,5,10,15,20,25,30,40,50,60,80,100}, T(" m")},
-        {"heatHaze",        Kind::Range, T("Hitzeflimmern"), T("Heiße Luft flimmert über Flammen und Lava; 0 schaltet das ab."), nullptr, steps(0,200,10), T(" %")},
+        {"heatHaze",        Kind::Range, T("Hitzeflimmern"), T("Heiße Luft flimmert über Flammen, Lava und heißem Wüstenboden; 0 schaltet das ab."), nullptr, steps(0,200,10), T(" %")},
         }},
       {T("Fenster und Relief"), {
         {"rimBackFaces",    Kind::Switch, T("Fels von hinten"), T("Dünner Fels zeigt von hinten Fels statt Himmel; gilt ab dem nächsten Laden.")},

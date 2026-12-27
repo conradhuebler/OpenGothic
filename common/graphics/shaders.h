@@ -100,6 +100,7 @@ class Shaders {
     Tempest::RenderPipeline  windowPane, windowPaneRq, windowLight, windowLightRq;
     Tempest::RenderPipeline  windowFigure, windowFigureSkin, windowFigureMorph;
     Tempest::RenderPipeline  heatHaze;
+    Tempest::RenderPipeline  heatGround;
     // [PATCHES] realFire
     Tempest::RenderPipeline  fire;
     Tempest::ComputePipeline fireNoise, fireAdvect, fireCurl, fireForce, fireDiverge, fireJacobi, fireProject;

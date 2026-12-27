@@ -116,6 +116,9 @@ Much of it is checked in test runs only, not in long play.
   outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
   scripted runs on frame pairs, not tested by a person;
   [docs/weather-water.md](docs/weather-water.md#heat-haze-and-wind-on-flames-)).
+- **Shimmer over hot ground:** in desert worlds the far, sun-heated ground wavers around noon under a clear sky
+  (`heatHaze`; checked by the AI in scripted stills, not tested by a person;
+  [docs/weather-water.md](docs/weather-water.md#shimmer-over-hot-ground-)).
 - **Real fire:** flames of torches, camp fires, hearths and candles as ray-marched volumes with tongues that tear
   off, coloured by Planck's law and brighter than white in the core; on request a simulated flow bends and trails the
   hero's torch and stirs the nearest camp fires. Windows with a real room show the flames behind them (`realFire`, off
