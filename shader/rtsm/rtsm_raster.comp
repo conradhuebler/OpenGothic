@@ -259,13 +259,9 @@ void main() {
   if(tileHeader.y==0)
     return;
 
-  if((tileHeader.y & BIN_BAD_BIT)!=0) {
-    // error - emit 4x4 grid to display
-    ivec2 tile    = fragCoord/4;
-    float opacity = (tile.x+tile.y)%2==0 ? 1.0 : 0.0;
-    imageStore(outputImage, fragCoord, vec4(opacity));
+  // no room for the list of the tile: leave it lit, until the renderer has grown the buffer
+  if((tileHeader.y & BIN_BAD_BIT)!=0)
     return;
-    }
 
   const ivec2 size   = textureSize(depth, 0);
   const bool  valid  = all(lessThan(fragCoord, size));
