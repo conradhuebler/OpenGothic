@@ -171,7 +171,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
 
     wview = wviewFut.get();
     if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR)
-      wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh)));
+      wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
+                                        data->coast->reachesEdge()));
     loadProgress(60);
     meshesFut.get();
     time.step("load/mesh-jobs-and-bsp");

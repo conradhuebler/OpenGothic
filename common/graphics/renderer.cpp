@@ -661,6 +661,8 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
     }
   wview.setSwimmer(swimmer);
   wview.setWaterCoast(settings.waterCoast, camera.originLwc());
+  // [PATCHES] distantLands: known once the distant lands are built
+  wview.setDust(wview.backdrop()!=nullptr ? wview.backdrop()->dust() : 0.f);
   wview.setOpenSea(settings.openSea && sky.quality!=PathTrace && !settings.pathTraceEnabled &&
                    Resources::device().properties().hasSamplerFormat(zBufferFormat));
   wview.setWaterFalls(camera.originLwc());
@@ -2928,8 +2930,11 @@ void Renderer::drawLandHaze(Encoder<CommandBuffer>& cmd, const WorldView& wview,
      camera.isInWater() || sky.quality==PathTrace)
     return;
   struct Push {
-    float hasClouds3d = 0, strength = 0, hasBackdrop = 0;
+    float hasClouds3d = 0, strength = 0, hasBackdrop = 0, mistLevel = -1e9f;
     } push;
+  // banks of low cloud lie over a sea, a desert has none
+  if(wview.backdrop()->hasSea())
+    push.mistLevel = wview.backdrop()->seaLevel();
   push.strength    = settings.distantHaze;
   push.hasBackdrop = backdropDrawn ? 1.f : 0.f;
 

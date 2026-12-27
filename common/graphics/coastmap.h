@@ -70,6 +70,8 @@ class CoastMap final {
     bool findSea(const zenkit::Mesh& mesh, bool waves);
     void rasterize(const zenkit::Mesh& mesh, Grid& g, bool waves) const;
     bool findEdge(const Grid& g) const;
+    // Would a sea at `level` drown land that the level shows dry, as in a desert valley with a lake
+    bool floodsLand(const zenkit::Mesh& mesh) const;
     void dropSmallIslands(Grid& g) const;
     void travelTime(const Grid& g, std::vector<float>& time) const;
     void findSwell(const Grid& g, const std::vector<float>& time);

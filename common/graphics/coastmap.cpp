@@ -83,7 +83,7 @@ CoastMap::CoastMap(const zenkit::Mesh& mesh) {
     return;
   Grid g;
   rasterize(mesh, g, waves);
-  atEdge = findEdge(g);
+  atEdge = findEdge(g) && !floodsLand(mesh);
   if(!waves)
     return;
   dropSmallIslands(g);
@@ -249,6 +249,93 @@ bool CoastMap::findEdge(const Grid& g) const {
           }
       }
   return float(rim)*cellSize>=MinOpenRim;
+  }
+
+// A level of an island has its low ground under its water, or open toward it. A desert or an inland valley with a lake
+// that reaches the rim of the mesh has wide ground below the level of that lake, shut in by land: an open sea would fill
+// it. On a raster of 5 m: the ground below the level without water over it, with land in 7 of 8 directions within 1 km,
+// against the water. Measured over the installed worlds: a desert of Odyssee 1.8, all others at most 0.12
+bool CoastMap::floodsLand(const zenkit::Mesh& mesh) const {
+  constexpr float C     = 500.f;
+  constexpr int   reach = 200;
+  auto& idx = mesh.polygons.vertex_indices;
+  auto& mat = mesh.polygons.material_indices;
+  Vec2 lo = { std::numeric_limits<float>::max(),  std::numeric_limits<float>::max()};
+  Vec2 hi = {-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()};
+  for(auto id:idx) {
+    const auto& v = mesh.vertices[id];
+    lo = Vec2(std::min(lo.x,v.x), std::min(lo.y,v.z));
+    hi = Vec2(std::max(hi.x,v.x), std::max(hi.y,v.z));
+    }
+  const int gw = std::min(4000, int((hi.x-lo.x)/C)+3), gh = std::min(4000, int((hi.y-lo.y)/C)+3);
+  std::vector<float>   ground(size_t(gw)*size_t(gh), -1e9f);
+  std::vector<uint8_t> water (size_t(gw)*size_t(gh), 0);
+  for(size_t i=0; i<mat.size(); ++i) {
+    const auto& m = mesh.materials[mat[i]];
+    const bool  isWaterFace = m.group==zenkit::MaterialGroup::WATER;
+    // invisible walls around a level are no ground
+    if(!isWaterFace && (m.disable_collision || m.texture.find("FULLALPHA")!=std::string::npos))
+      continue;
+    float p[3][3];
+    for(int k=0; k<3; ++k) {
+      const auto& v = mesh.vertices[idx[i*3+size_t(k)]];
+      p[k][0] = (v.x-lo.x)/C+1.f;
+      p[k][1] = v.y;
+      p[k][2] = (v.z-lo.y)/C+1.f;
+      }
+    const float d = (p[1][0]-p[0][0])*(p[2][2]-p[0][2]) - (p[2][0]-p[0][0])*(p[1][2]-p[0][2]);
+    if(std::fabs(d)<1e-6f)
+      continue;
+    const int x0 = std::max(0,    int(std::ceil (std::min({p[0][0],p[1][0],p[2][0]}))));
+    const int x1 = std::min(gw-1, int(std::floor(std::max({p[0][0],p[1][0],p[2][0]}))));
+    const int z0 = std::max(0,    int(std::ceil (std::min({p[0][2],p[1][2],p[2][2]}))));
+    const int z1 = std::min(gh-1, int(std::floor(std::max({p[0][2],p[1][2],p[2][2]}))));
+    for(int z=z0; z<=z1; ++z)
+      for(int x=x0; x<=x1; ++x) {
+        const float u  = ((float(x)-p[0][0])*(p[2][2]-p[0][2]) - (p[2][0]-p[0][0])*(float(z)-p[0][2]))/d;
+        const float vv = ((p[1][0]-p[0][0])*(float(z)-p[0][2]) - (float(x)-p[0][0])*(p[1][2]-p[0][2]))/d;
+        if(u<-0.001f || vv<-0.001f || u+vv>1.001f)
+          continue;
+        const float  y  = p[0][1] + u*(p[1][1]-p[0][1]) + vv*(p[2][1]-p[0][1]);
+        const size_t at = size_t(x) + size_t(z)*size_t(gw);
+        if(!isWaterFace)
+          ground[at] = std::max(ground[at],y);
+        else if(std::fabs(y-level)<100.f)
+          water[at] = 1;
+        }
+    }
+
+  static const int dirs[8][2] = {{1,0},{-1,0},{0,1},{0,-1},{1,1},{-1,-1},{1,-1},{-1,1}};
+  std::vector<uint8_t> sides(ground.size(),0);
+  std::vector<int>     away (ground.size(),0);
+  for(auto& dir:dirs)
+    for(int k=0; k<gh; ++k) {
+      const int z = dir[1]>0 ? gh-1-k : k;
+      for(int i=0; i<gw; ++i) {
+        const int    x  = dir[0]>0 ? gw-1-i : i;
+        const size_t at = size_t(x)+size_t(z)*size_t(gw);
+        const int    nx = x+dir[0], nz = z+dir[1];
+        if(nx<0 || nz<0 || nx>=gw || nz>=gh) {
+          away[at] = reach+1;
+          continue;
+          }
+        const size_t n = size_t(nx)+size_t(nz)*size_t(gw);
+        away[at] = ground[n]>level+30.f ? 1 : std::min(away[n]+1, reach+1);
+        if(away[at]<=reach)
+          ++sides[at];
+        }
+      }
+  size_t wet = 0, shut = 0;
+  for(size_t i=0; i<ground.size(); ++i) {
+    if(water[i]!=0) {
+      if(ground[i]<=level+30.f)
+        ++wet;
+      }
+    else if(ground[i]>-1e8f && ground[i]<level-150.f && sides[i]>=7)
+      ++shut;
+    }
+  // 5 ha of it at least: a few hollows by a small sea are no reason
+  return shut>2000 && shut*2>wet;
   }
 
 // Waves pass rocks and posts, they do not run toward them from all sides

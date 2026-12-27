@@ -23,7 +23,7 @@ class Backdrop final {
     using Vertex = BackdropMesh::Vertex;
 
     // for levels under the open sky
-    static std::unique_ptr<Backdrop> make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level);
+    static std::unique_ptr<Backdrop> make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea);
     ~Backdrop();
 
     // Starts the work on the first call and again when `detail` changes (-1: no neighbours, 0 low, 1 high); true once
@@ -35,6 +35,10 @@ class Backdrop final {
     float hidden(const Tempest::Vec3& camera) const;
 
     float  seaLevel()   const { return own.seaLevel; }
+    // false for a desert or inland level: nothing there is cut at a sea or misted over it
+    bool   hasSea()     const { return openSea; }
+    // of the haze over this level, 0..1
+    float  dust()       const { return fixedDust>=0.f ? fixedDust : ownDust; }
     // the first indices are the level itself
     size_t ownIndices() const { return ownCount; }
     auto& vertices() const { return vbo; }
@@ -47,11 +51,12 @@ class Backdrop final {
     struct Result final {
       BackdropMesh::Data      data;
       BackdropMesh::Footprint own;
+      float                   dust = 0;
       };
 
     Backdrop() = default;
     static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                        std::shared_ptr<const zenkit::Mesh> level, int detail);
+                        std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea);
     void          upload();
 
     std::string                                 world;
@@ -62,6 +67,9 @@ class Backdrop final {
     // after the first build: does not hold the prepared level in memory once nothing else does ([ENGINE] worldCacheMiB)
     std::weak_ptr<const zenkit::Mesh>           levelLater;
     int                                         detail   = -2;
+    bool                                        openSea  = false;
+    float                                       ownDust   = 0;
+    float                                       fixedDust = -1; // from an ini or the name of the level
     size_t                                      ownCount = 0;
     std::future<Result>                         work;
     std::unique_ptr<Result>                     pending; // built, its textures not all loaded yet

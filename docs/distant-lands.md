@@ -103,6 +103,33 @@ Ein Gesetz für alles Land, ob von der Welt gezeichnet, Ersatzland oder Nachbar 
 fernen Land und Meer liegen Bänke tiefer Wolken (`[PATCHES] lowClouds` und Wetter): dicht am Meeresspiegel, einige
 Zehnermeter höher weg, sodass Grate und Gipfel herausragen; unter 350 m Entfernung nichts.
 
+## Wüste und Binnenland
+
+Ein offenes Meer bekommt eine Welt nicht, wenn es Land fluten würde, das sie trocken zeigt: Zählt man den Boden unter
+dem Wasserspiegel, der kein Wasser über sich hat und im Umkreis von 1 km in mindestens 7 von 8 Richtungen von Land
+umschlossen ist, und ist das mehr als halb so viel wie die Wasserfläche (und mindestens 5 ha), bleibt das Meer weg
+(`CoastMap::floodsLand`). Die Ersatzlande enden dort auf einem Boden unter der Welt, ohne Küste und ohne Wolkenbänke.
+
+Geprüft mit allen installierten Welten (Grundspiel, Odyssee, Spine-Mods, Archolos): Nur `DESERTOFVARANT` verliert das
+Meer (Wert 1,8), alle anderen liegen bei höchstens 0,12 und behalten es. Ohne Meer waren schon vorher die Höhlen-,
+Bergwerks- und Freiberg-Welten.
+
+## Staubiger Dunst
+
+Die Farbe des Dunstes folgt dem Boden der Welt: Ist sein Mittel warm und hell (Sand), werden Dunst und Himmel über dem
+Horizont gelbgrau statt blau, oben bleibt der Himmel. Von selbst trifft das nur `DESERTOFVARANT`. Festlegen in Prozent,
+`Gothic.ini` vor der `.ini` der Mod:
+
+```ini
+[HAZE]                 ; Gothic.ini
+DESERTOFVARANT=60
+
+[OPENGOTHIC_HAZE]      ; .ini einer Mod
+MYWORLD=100
+```
+
+Der schwache Nebel des Himmelsmodells direkt vor der Kamera (`fog.frag`) bleibt unverändert.
+
 ## Offenes Meer
 
 Ersatzland tiefer als 60 cm über dem Meer wird nicht gezeichnet, damit es keine Löcher in die Wellen schneidet.

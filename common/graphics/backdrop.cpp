@@ -30,7 +30,7 @@ static std::string stemOf(std::string_view name) {
   return ret;
   }
 
-std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level) {
+std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea) {
   const std::string stem = stemOf(world);
 
   // Gothic.ini, else the ini of the mod, else what is built in
@@ -73,7 +73,16 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   ret->list   = std::move(list);
   ret->island = island;
   ret->calm   = calm;
-  ret->level  = std::move(level);
+  ret->level   = std::move(level);
+  ret->openSea = openSea;
+  // the colour of the haze: Gothic.ini [HAZE] or the mod's [OPENGOTHIC_HAZE] name the dust of a level in percent
+  std::string dust(Gothic::settingsGetS("HAZE",stem));
+  if(dust.empty())
+    dust = std::string(Gothic::modSettingsGetS("OPENGOTHIC_HAZE",stem));
+  if(!dust.empty())
+    ret->fixedDust = float(std::clamp(std::atoi(dust.c_str()),0,100))*0.01f;
+  else if(stem.find("DESERT")!=std::string::npos)
+    ret->fixedDust = 1.f;
   return ret;
   }
 
@@ -100,7 +109,7 @@ bool Backdrop::ready(int wanted) {
       }
     pending.reset();
     loaded.clear();
-    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail);
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, openSea);
     }
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
     if(level!=nullptr) {
@@ -131,7 +140,8 @@ void Backdrop::upload() {
         return;
       }
     }
-  own = std::move(pending->own);
+  own     = std::move(pending->own);
+  ownDust = pending->dust;
   if(!data.indices.empty()) {
     if(textured) {
       // a texture that is nowhere to be found leaves the average colour of the material
@@ -172,12 +182,13 @@ static uint32_t colorOf(const zenkit::Material& m) {
   }
 
 Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                                 std::shared_ptr<const zenkit::Mesh> level, int detail) {
+                                 std::shared_ptr<const zenkit::Mesh> level, int detail, bool openSea) {
   Workers::setThreadName("Distant lands thread");
   const auto start = Application::tickCount();
 
   Result ret;
-  ret.own = BackdropMesh::footprint(*level);
+  const float floor = openSea ? 0.f : BackdropMesh::floorOf(*level);
+  ret.own = BackdropMesh::footprint(*level, BackdropMesh::Cell, openSea ? nullptr : &floor);
 
   // A mod may use a name of the game for a world of its own: the built in places are only for the worlds of the game,
   // which have land at these spots
@@ -198,6 +209,7 @@ Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Nei
     auto* node = Resources::vdfsIndex().find(name);
     return node!=nullptr ? node->open_read() : nullptr;
     };
+  ret.dust = BackdropMesh::dustOf(*level, color);
   for(auto& error:BackdropMesh::compose(ret.data, *level, near, ret.own, detail, open, color))
     Log::e("distant lands: ", error);
   Log::i("distant lands of ", world, ", detail ", detail, ": ", ret.data.indices.size()/3, " triangles, ",

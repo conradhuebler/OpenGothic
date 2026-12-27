@@ -261,6 +261,7 @@ class SceneGlobals final {
       float                           caveDark   = 0;  // [PATCHES] darkCaves underground, 0..1
       float                           darkRooms  = 0;  // [PATCHES] darkCaves as set
       float                           smoothTextures = 0; // [PATCHES] smoothTextures: of magnified textures
+      float                           dust = 0; // of the haze, by the ground of the level (BackdropMesh::dustOf)
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -276,6 +277,7 @@ class SceneGlobals final {
     void                              setWaterFoam(float strength) { uboGlobalCpu.waterFoam = strength; }
     void                              setBumpMapping(float strength) { uboGlobalCpu.bumpMapping = strength; }
     void                              setNormalMapStrength(float s) { uboGlobalCpu.normalMapStrength = s; }
+    void                              setDust(float d) { uboGlobalCpu.dust = d; }
     void                              setSmoothTextures(bool s) { uboGlobalCpu.smoothTextures = s ? 1.f : 0.f; }
     void                              setAmbientScale(float s) { uboGlobalCpu.ambientScale = s; }
     void                              setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {

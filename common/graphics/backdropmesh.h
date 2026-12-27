@@ -91,10 +91,17 @@ class BackdropMesh final {
     // gets two spots that world has land on, so a world of a mod under the same name is told apart
     static std::vector<Neighbour> ofGame(const std::string& stem, const float (*&island)[2], Calm& calm);
 
+    // How dusty the air over a level is, 0..1, by the mean colour of its ground seen from above: the warm light sand
+    // of a desert. Temperate land and islands give 0
+    static float     dustOf(const zenkit::Mesh& level, const ColorOf& colorOf);
+
     // Vertices of textures that `present` says are not there fall back to their colour. Their flags stay
     static void      dropTextures(Data& data, const std::function<bool(uint32_t)>& present);
 
-    static Footprint footprint(const zenkit::Mesh& level, float cell = Cell);
+    // `seaLevel`: where the sea lies, if the caller knows better than the largest flat water of the level
+    static Footprint footprint(const zenkit::Mesh& level, float cell = Cell, const float* seaLevel = nullptr);
+    // for a level without an open sea: a floor below all of it, where the walls of a stand-in end and nothing is cut
+    static float     floorOf(const zenkit::Mesh& level);
 
     // All of it: first the land of the level itself, then the neighbours: detail -1 none, 0 their height field, 1 a
     // finer one with their trees on it. Returns what could not be loaded

@@ -101,6 +101,7 @@ struct SceneDesc {
   float caveDark;        // [PATCHES] darkCaves while the eye is underground, 0..1
   float darkRooms;       // [PATCHES] darkCaves as set, 0..1
   float smoothTextures;  // [PATCHES] smoothTextures: 1 to smooth magnified textures of walls and ground, else 0
+  float dust;            // of the haze over the level, 0 the blue of clean air, 1 the sand of a desert
   };
 
 // A cell of CoastMap (common/graphics/coastmap.h), unpacked in water/coast.glsl

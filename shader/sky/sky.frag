@@ -38,6 +38,7 @@ layout(push_constant, std430) uniform Push {
 #if defined(LAND_HAZE)
   float strength;
   float hasBackdrop;
+  float mistLevel;   // the sea the banks of low cloud lie on, far below without one
 #endif
   } push;
 #include "water/open_sea.glsl"
@@ -60,9 +61,9 @@ float mistLumps(vec2 p) {
 // near the sea, gone some tens of meters up, so that ridges and peaks stand out of them. Nothing near the player
 float farMist(vec3 ray, float dist) {
   const float amount = clamp(scene.lowFog.y + 0.5*scene.weather.z, 0.0, 1.6);
-  if(amount<=0.0)
+  if(amount<=0.0 || push.mistLevel<-1e8)
     return 0.0;
-  const float level = scene.openSea.x>0.0 ? scene.openSea.y : scene.coastLevel;
+  const float level = push.mistLevel;
   float sum = 0.0;
   // the last part of the way to the pixel: what lies in front of the far land counts too
   for(int i=0; i<6; ++i) {
@@ -205,8 +206,13 @@ void main() {
   // a darker night asked for by the player: the sky goes along, to two fifths
   lum *= mix(0.4, 1.0, clamp(scene.ambientScale, 0.0, 1.0));
   lum += dither(gl_FragCoord.xy, SKY_DITHER_TARGET_BITS);
+  // Dust scatters all colours much alike and forward (Mie), and keeps to the ground: over a desert the haze and the
+  // sky low over the horizon go from blue to a pale sandy grey, overhead the sky stays. The same for the sky, the far
+  // sea and the far land, or a seam of colour would stand between them
+  const float dusty = scene.dust*(1.0 - smoothstep(0.0, 0.3, view.y));
+  lum = mix(lum, vec3(dot(lum, vec3(0.2125, 0.7154, 0.0721)))*vec3(1.17, 1.01, 0.76), 0.75*dusty);
 #if defined(LAND_HAZE)
-  lum += maxFog*(scene.GSunIntensity*scene.exposure);
+  lum += mix(maxFog, vec3(dot(maxFog, vec3(0.2125, 0.7154, 0.0721)))*vec3(1.17, 1.01, 0.76), 0.75*dusty)*(scene.GSunIntensity*scene.exposure);
   // the banks are whiter than the haze, as cloud is
   lum *= 1.0 + 0.45*mistShare/max(haze,0.01);
   tr   = haze;
@@ -217,7 +223,7 @@ void main() {
     c.a = mix(c.a, 1.0, 0.55*(1.0 - smoothstep(-0.2, -0.04, sunDir.y)));
     lum = lum*c.a + c.rgb*(scene.GSunIntensity*scene.exposure);
     }
-  lum += maxFog*(scene.GSunIntensity*scene.exposure);
+  lum += mix(maxFog, vec3(dot(maxFog, vec3(0.2125, 0.7154, 0.0721)))*vec3(1.17, 1.01, 0.76), 0.75*dusty)*(scene.GSunIntensity*scene.exposure);
   tr   = haze;
 #endif
   outColor = vec4(lum, tr);

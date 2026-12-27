@@ -78,6 +78,7 @@ class WorldView {
     void setCaveDark(float d) { sGlobal.setCaveDark(d); }
     void setSkyVis(std::shared_ptr<const SkyVis> vis) { sGlobal.setSkyVis(std::move(vis)); }
     void setDarkRooms(float d) { sGlobal.setDarkRooms(d); }
+    void setDust(float d) { sGlobal.setDust(d); }
     void setAmbientScale(float s) { sGlobal.setAmbientScale(s); }
     void setClouds3d(bool on, bool exactShadow) { sGlobal.setClouds3d(on, exactShadow); }
     void setCloudStyle(bool fromPicture, float stormSeed) { sGlobal.setCloudStyle(fromPicture, stormSeed); }

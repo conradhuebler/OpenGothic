@@ -236,6 +236,38 @@ float BackdropMesh::Calm::weight(float cx, float cy, float cz, float seaLevel) c
   return (1.f-step(radius, radius+fade, dist))*(1.f-step(seaLevel+low, seaLevel+high, cy));
   }
 
+float BackdropMesh::dustOf(const zenkit::Mesh& mesh, const ColorOf& colorOf) {
+  std::vector<uint32_t> colors(mesh.materials.size(),0);
+  std::vector<uint8_t>  seen  (mesh.materials.size(),0);
+  double rgb[3] = {}, total = 0;
+  for(size_t i=0; i<mesh.polygons.material_indices.size(); ++i) {
+    const auto mat = mesh.polygons.material_indices[i];
+    if(kindOf(mesh.materials[mat])!=Kind::Land)
+      continue;
+    if(seen[mat]==0) {
+      seen  [mat] = 1;
+      colors[mat] = colorOf(mesh.materials[mat]);
+      }
+    const auto* id = &mesh.polygons.vertex_indices[i*3];
+    const auto& a  = mesh.vertices[id[0]];
+    const auto& b  = mesh.vertices[id[1]];
+    const auto& d  = mesh.vertices[id[2]];
+    const double area = std::fabs(double(b.x-a.x)*double(d.z-a.z) - double(d.x-a.x)*double(b.z-a.z));
+    for(int k=0; k<3; ++k)
+      rgb[k] += area*double((colors[mat]>>(8*k))&0xFF);
+    total += area;
+    }
+  if(total<=0)
+    return 0;
+  const float r = float(rgb[0]/total), g = float(rgb[1]/total), b = float(rgb[2]/total);
+  auto step = [](float lo, float hi, float v) {
+    const float t = std::clamp((v-lo)/(hi-lo), 0.f, 1.f);
+    return t*t*(3.f-2.f*t);
+    };
+  // warm and light. Measured: a desert 0.67 and 111, Khorinis 0.48 and 49, Jharkendar 0.36 and 96
+  return step(0.52f, 0.64f, (r-b)/std::max(r,1.f)) * step(65.f, 95.f, 0.3f*r + 0.55f*g + 0.15f*b);
+  }
+
 void BackdropMesh::dropTextures(Data& data, const std::function<bool(uint32_t)>& present) {
   for(auto& v:data.vertices) {
     // NoTexture is all ones of the index bits: setting them leaves the flags alone
@@ -254,10 +286,17 @@ uint32_t BackdropMesh::Data::texture(const std::string& name) {
   return it->second;
   }
 
-BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh, float Cell) {
+float BackdropMesh::floorOf(const zenkit::Mesh& mesh) {
+  float low = 1e9f;
+  for(auto id:mesh.polygons.vertex_indices)
+    low = std::min(low, mesh.vertices[id].y);
+  return low<1e8f ? low-500.f : 0.f;
+  }
+
+BackdropMesh::Footprint BackdropMesh::footprint(const zenkit::Mesh& mesh, float Cell, const float* seaLevel) {
   Footprint ret;
   ret.cell     = Cell;
-  ret.seaLevel = seaLevelOf(mesh);
+  ret.seaLevel = seaLevel!=nullptr ? *seaLevel : seaLevelOf(mesh);
 
   const Place  zero;
   const size_t tris    = mesh.polygons.material_indices.size();
@@ -956,7 +995,7 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
     return errors;
 
   // all neighbours in one field, so land that two of them hold is there once
-  const Footprint  fine = detail>0 ? footprint(level,FineCell) : Footprint();
+  const Footprint  fine = detail>0 ? footprint(level,FineCell,&own.seaLevel) : Footprint();
   const Footprint& cut  = detail>0 ? fine : own;
   Field            field;
   field.cell = cut.cell;
