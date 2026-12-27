@@ -22,6 +22,7 @@ layout(binding = 3, std430) readonly buffer CoastBuf { CoastTexel coastMap[]; };
 #define CLOUD_SHADOW_MAP
 #include "sky/cloud_deck.glsl"
 #include "water/foam.glsl"
+#include "water/rain_rings.glsl"
 
 // as the water of the level writes them (materials/main.frag)
 layout(location = 0) out vec4 outColor;
@@ -69,8 +70,16 @@ void main() {
     refrNormal = normalize(level - vec3(slope.x, 0, slope.y)*0.5);
     }
 
+  // rain rings as on the water of the level
+  if(scene.weather.x>0.0) {
+    const vec2 rings = rainRings(pos.xz, minLength, scene.weather.x, float(scene.tickCount32 % 1000000u)*0.001);
+    const vec3 level = wx.normal/max(wx.normal.y,0.001);
+    wx.normal  = normalize(level - vec3(rings.x, 0, rings.y));
+    refrNormal = normalize(refrNormal/max(refrNormal.y,0.001) - vec3(rings.x, 0, rings.y)*0.5);
+    }
+
   // Deep water: nothing comes up but the light the water itself scatters (waterShading with no bottom)
-  const float f     = fresnel(reflect(view, refrNormal), refrNormal, IorWater);
+  const float f     = fresnel(reflect(view, wx.normal), wx.normal, IorWater);
   vec3        color = waterHaze()*(1.0-f);
 
   // Foam as on the water of the level: the whitecaps of the wind, and the surf where the coast map reaches out here

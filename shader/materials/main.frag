@@ -587,7 +587,8 @@ vec3 waterScatter(vec3 back, vec3 normal, float len) {
 
 // Seen from below when the camera is under this point of the surface: with the camera in the surface,
 // one screen shows the water from both sides
-vec4 waterShading(vec4 t, const vec3 normal, const bool underWater) {
+// mirror: the normal the reflection pass reads from the g-buffer
+vec4 waterShading(vec4 t, const vec3 normal, const vec3 mirror, const bool underWater) {
 
   const float ior = underWater ? IorAir : IorWater;
 
@@ -596,9 +597,9 @@ vec4 waterShading(vec4 t, const vec3 normal, const bool underWater) {
 
   const vec3  view   = normalize(shInp.pos - camPos.xyz);
   const vec3  refr   = refract(view, normal, ior);
-        vec3  refl   = reflect(view, normal);
-
-  const float f      = fresnel(refl,normal,ior);
+  // What is not mirrored comes out of the water. The share has to be that of the reflection pass, of the same normal:
+  // with the gentler one of the refraction the two left black flecks on waves seen at a low angle
+  const float f      = fresnel(reflect(view, mirror),mirror,ior);
 
   if(underWater) {
     // From below the surface only lets light through near the zenith (Snell's window),
@@ -748,7 +749,7 @@ void mainWater(vec4 t) {
     wx.normal = normalize(mix(wx.normal*sign(wx.normal.y), vec3(0,1,0), 0.4));
     }
 
-  outColor       = waterShading(t,fromBelow ? wx.normal : refrNormal,fromBelow);
+  outColor       = waterShading(t,fromBelow ? wx.normal : refrNormal,wx.normal,fromBelow);
   float foam = 0.0;
   if(scene.waterFoam>0.0 && !fromBelow) {
     float       depth = 0.0;

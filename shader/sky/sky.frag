@@ -66,17 +66,17 @@ float farMist(vec3 ray, float dist) {
   const float level = push.mistLevel;
   float sum = 0.0;
   // the last part of the way to the pixel: what lies in front of the far land counts too
-  for(int i=0; i<8; ++i) {
-    const float at  = dist*(0.5 + 0.5*(float(i)+0.5)/8.0);
+  for(int i=0; i<16; ++i) {
+    const float at  = dist*(0.5 + 0.5*(float(i)+0.5)/16.0);
     const vec3  p   = scene.camPos + ray*at;
     // from near on gradually: a short ramp would draw its own arc across the sea
     const float far = 1.0 - exp(-max(at-35000.0, 0.0)/90000.0);
     const vec2  q   = (p.xz - scene.lowFog.zw)/26000.0;
     const float n   = 0.65*mistLumps(q) + 0.35*mistLumps(q*2.7 + 9.0);
     const float top = 2500.0 + 8500.0*mistLumps(q*0.6 + 4.0);
-    sum += far*smoothstep(0.38, 0.66, n)*(1.0 - smoothstep(top*0.4, top, p.y-level));
+    sum += far*smoothstep(0.30, 0.78, n)*(1.0 - smoothstep(top*0.4, top, p.y-level));
     }
-  return (1.0 - exp(-sum/8.0*5.0*amount))*0.92;
+  return (1.0 - exp(-sum/16.0*4.0*amount))*0.92;
   }
 
 // How much of the horizon covers the pixel. The sea has a haze of its own (sea_haze.frag): only what the common law

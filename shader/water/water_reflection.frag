@@ -364,6 +364,8 @@ void main() {
 
   const vec3  view    = normalize(start - camPos);
         vec3  refl    = reflect(view, normal);
+  // before the ray is bent up: the share the water shader left for it (main.frag, open_sea.frag)
+  const float share   = underWater ? 0.0 : fresnel(refl,normal,ior);
   if(refl.y<0 && !underWater) {
     intoWave = true;
     refl.y = 0;
@@ -376,7 +378,7 @@ void main() {
     spot = camPos + view*((scene.openSea.y-camPos.y)/view.y);
 
   // From below, total internal reflection depends on the incoming view ray
-  const float f = underWater ? 1.0-underwaterWindow(view,normal) : fresnel(refl,normal,ior);
+  const float f = underWater ? 1.0-underwaterWindow(view,normal) : share;
   if(f<=0.0001)
     discard;
 
