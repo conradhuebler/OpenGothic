@@ -111,3 +111,6 @@ MYWORLD=MYVALLEY.ZEN 0 0 -90000
 
 Die eingebauten Einträge gelten nur, wenn die Welt an zwei bekannten Stellen Land hat: Eine Mod, die unter einem Namen
 des Spiels eine eigene Welt mitbringt, bekommt keine.
+
+The haze over the stand-ins is thick on purpose (a third of what is left every 600 m, at most 85 %): outlines, not a
+place to look at. A wish from play; the values have not been seen by a person yet.

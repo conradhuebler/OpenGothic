@@ -62,9 +62,11 @@ layout(binding = 2) uniform texture2D irradiance;
 
 layout(location = 0) out vec4 outColor;
 
-// How far the land is lost in the haze, in cm: none up to here, then a third every so often
-const float ClearDistance = 20000.0;
-const float HazeDistance  = 350000.0;
+// How far the land is lost in the haze, in cm: none up to here, then a third every so often. Thick on purpose: what
+// lies beyond is meant as outlines, not as a place to look at. The haze stops short of hiding them
+const float ClearDistance = 5000.0;
+const float HazeDistance  = 60000.0;
+const float HazeMost      = 0.85;
 const float FarDepth      = 0.9999998; // as OpenSeaFarDepth: short of 1, which means sky
 
 vec3 skyIrradiance(vec3 n) {
@@ -129,7 +131,7 @@ void main() {
   // the level's own land goes on from where the scene ends, so its haze starts there
   const float clear = ofLevel ? scene.clipInfo.z : ClearDistance/thick;
   const float reach = ofLevel ? 0.5*HazeDistance : HazeDistance;
-  const float haze  = 1.0 - exp(-max(away - clear, 0.0)*thick/reach);
+  const float haze  = min(1.0 - exp(-max(away - clear, 0.0)*thick/reach), HazeMost);
   outColor = vec4(color, (1.0-haze)*(1.0-push.hidden));
 #endif
   }
