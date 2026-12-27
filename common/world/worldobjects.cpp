@@ -10,6 +10,7 @@
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
+#include "world/objects/fireplace.h"
 #include "world/objects/vob.h"
 #include "world/collisionzone.h"
 #include "world/triggers/cscamera.h"
@@ -308,6 +309,8 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
       i.curState = s;
       }
     }
+
+  tickLamps(dt);
 
   collisionZn.erase(std::remove_if(collisionZn.begin(), collisionZn.end(), [](CollisionZone* b){
     return b==nullptr;
@@ -1278,6 +1281,23 @@ void WorldObjects::setMobRoutine(gtime time, std::string_view scheme, int32_t st
   st.scheme = scheme;
   st.routines.push_back(r);
   routines.emplace_back(std::move(st));
+  }
+
+// Legend of Ahssûn and others never call Wld_SetMobRoutine for "FIREPLACE", as the scripts of Gothic do to light
+// the street lamps: without that the lamp posts stay dark for ever. [PATCHES] lampsAtNight
+void WorldObjects::tickLamps(uint64_t dt) {
+  lampTime += dt;
+  if(lampTime<1000)
+    return;
+  lampTime = 0;
+  for(auto& r:routines)
+    if(r.scheme=="FIREPLACE")
+      return;
+  const bool enabled = Gothic::settingsGetI("PATCHES","lampsAtNight")!=0;
+  const bool night   = owner.isLampNight();
+  for(auto& i:interactiveObj)
+    if(auto f = dynamic_cast<FirePlace*>(i))
+      f->keepLamp(enabled,night);
   }
 
 void WorldObjects::sendPassivePerc(Npc &self, Npc &other, Npc* victim, Item* itm, int32_t perc) {
