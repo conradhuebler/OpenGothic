@@ -3,8 +3,30 @@
 Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt. Im laufenden Spiel noch nicht angesehen.
 
 `[PATCHES] distantLands` (an; Menü *Mod-Optionen → Wasser*, beide Starter): Khorinis, das Minental und Jharkendar sind
-voneinander aus als Kulisse in der Ferne zu sehen, ohne Kollision, ohne Objekte, nicht begehbar. Das gilt für das
-Grundspiel und für die `MOD*`-Welten von Odyssee.
+voneinander aus als Kulisse in der Ferne zu sehen, ohne Kollision, nicht begehbar. Das gilt für das Grundspiel und für
+die `MOD*`-Welten von Odyssee.
+
+`[PATCHES] distantLandsDetail` (1; 0 niedrig, 1 hoch): **hoch** zeichnet die Weltnetze der Nachbarn selbst mit ihren
+Texturen und große Bäume und Felsen, **niedrig** nur ein Höhenfeld mit einem Punkt je 5 m, ebenfalls texturiert.
+
+Auch ohne Nachbarn gilt das Verfahren für **jede Außenwelt**: Was die eigene Welt jenseits der Sichtweite abschneidet,
+wird als grobe Silhouette ergänzt, die in den Dunst übergeht. Vorher schien dort das offene Meer durch. Das läuft,
+solange `distantLands` oder `openSea` an ist.
+
+## Was man nicht sehen soll
+
+Die Kulisse ist nur Bild: Sie ändert weder, was NPCs wahrnehmen, noch Tagesabläufe, Figuren oder Skripte. Aus der Ferne
+ist nur die Gestalt eines Landes zu sehen, nicht, was in ihm geschieht:
+
+- Von Nachbarwelten keine Lager, Gebäude, Feuer, Zelte oder Verzierungen (nach Texturnamen; Objekte nur Bäume und
+  Felsen).
+- Schnee nur in den oberen 30 % des höchsten Schneebergs, darunter gewöhnlicher Fels. Die Horte der Drachen (Vulkan,
+  Stein, Sumpf) sehen aus wie der übrige Fels.
+- Das eigene Land jenseits der Sichtweite ist ein Höhenfeld: nur die Außenhaut, keine Höhleneingänge.
+- **Aus der Hafenstadt von Khorinis** ist gar kein fernes Nachbarland zu sehen: Dort liegt offenes Meer. Voll
+  ausgeblendet bis 30 m über dem Meer im Umkreis von 220 m um (-4000, -18000), dazwischen weich bis 50 m und 320 m.
+
+Die Auswahl geht nach Namen und kann in Mods etwas durchlassen oder zu viel weglassen.
 
 ## Wo sie liegen
 
@@ -48,23 +70,27 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 
 ## Wie
 
-- Aus den Weltnetzen der Nachbarwelten entsteht ein gemeinsames Höhenfeld mit einem Punkt je 5 m und einer Farbe je
-  Punkt (Mittel aus dem Kopf der Textur). Gebäude des Weltnetzes erscheinen nur grob, Objekte (Vobs) und damit Bäume
-  gar nicht.
-- Wo die aktuelle Welt selbst Land über dem Meer hat, entfällt es. Wo die Nachbarwelt dort abgeschnitten ist, steigt sie
-  vom Rand des eigenen Landes an, damit der Pass nicht ins Meer abbricht; wo ihr Netz selbst aufhört, fällt sie mit 48
-  Grad zum Meer.
-- Gebaut wird in einem eigenen Thread beim ersten Bild, unter 0,5 s; danach liegt das Ergebnis unter
-  `cache/backdrop-<Welt>-*.bin` (2 bis 3 MB) neben den Spielständen.
+- Gebaut wird in einem eigenen Thread beim ersten Bild (0,25 bis 1 s); Texturen kommen danach, wenige je Bild. Kein
+  Zwischenspeicher auf der Platte.
+- Alle Materialien liegen in einem Texturfeld (Tempest `DescriptorArray`); ohne diese Fähigkeit des Geräts wird mit
+  der mittleren Farbe je Material gezeichnet.
+- Wo die aktuelle Welt selbst Land über dem Meer hat, wird nichts eines Nachbarn gezeichnet (je Bildpunkt). Unsichtbare
+  Wände (`FULLALPHA`, um das Meer von Khorinis) zählen nicht als Land.
+- Unter dem Netz liegt das Höhenfeld 3 m tiefer und füllt Lücken; wo ein Nachbar am eigenen Land abgeschnitten ist,
+  steigt es von dessen Höhe an, wo sein Netz aufhört, läuft es ins Meer aus.
 - Gezeichnet nach dem Himmel, vor Wasser und offenem Meer, mit eigenem Tiefenpuffer ohne ferne Ebene
-  (`shader/backdrop/`). Sonne, Himmelslicht, Wolkenschatten, Dunst und Nebel wie beim Land der Welt, keine Schlagschatten,
+  (`shader/backdrop/`). Sonne, Himmelslicht, Wolkenschatten, Dunst nach Entfernung und Nebel, keine Schlagschatten,
   nicht im Raytracing.
+- **Kosten** (RTX 5070 Ti, außerhalb des Spiels gemessen, 3440 x 1440, während das Spiel nebenher lief): hoch etwa
+  0,3 ms je Bild, niedrig etwa 0,2 ms. Hoch hat in Khorinis rund 0,5 Mio. Dreiecke, im größten Fall (Odyssee, vom
+  Minental aus) 1,6 Mio. Texturspeicher nicht gemessen.
 
 ## Grenzen
 
-- Was die eigene Welt jenseits der Sichtweite abschneidet, bleibt abgeschnitten; dahinter ist die Kulisse zu sehen.
+- Am Pass und an den Schnittkanten zum eigenen Land sind Flanken ergänzt.
+- Die ferne Kulisse hat keine Schlagschatten und wirkt flacher als das Land der Welt.
 - Von der Stadt aus verdecken die Berge von Khorinis Jharkendar weitgehend.
-- Am Pass steht man dicht vor einer ergänzten Flanke; dort sieht man, wie grob das Höhenfeld ist.
+- Unter dem Ersatzland jenseits der Sichtweite fehlen Objekte; Häuser und Bäume dort verschwinden weiter wie bisher.
 
 ## Andere Welten einstellen
 

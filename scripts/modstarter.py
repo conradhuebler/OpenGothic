@@ -125,7 +125,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "distantLandsDetail": 1, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -143,7 +143,8 @@ GROUPS = {
     "Feuer": ["realFire"],
     "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps", "rimBackFaces",
                            "rimSlopes"],
-    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands"],
+    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea", "distantLands",
+               "distantLandsDetail"],
     "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
     "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend", "windAllTrees"],
     "Wind und Nässe": ["wetness", "hailLayer", "footprints", "weatherSteps"],
@@ -626,7 +627,8 @@ def window(cfg):
              "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %"),
              "questNeeds": ("Quest-Gegenstände (0 aus, 1 nur Erwähntes, 2 alles):", 0, 2, 1, ""),
              "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, ""),
-             "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, "")}
+             "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, ""),
+             "distantLandsDetail": ("Ferne Lande, Details (0 niedrig, 1 hoch):", 0, 1, 1, "")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):

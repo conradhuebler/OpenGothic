@@ -217,6 +217,7 @@ class Renderer final {
       bool           waterCoast         = true;
       bool           openSea            = true;
       bool           distantLands       = true;
+      int            distantDetail      = 1;
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           smoothTextures     = true;  // [PATCHES] smoothTextures: magnified textures without blocks

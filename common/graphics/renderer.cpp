@@ -182,6 +182,7 @@ void Renderer::setupSettings() {
   settings.waterCoast         = Gothic::settingsGetI("ENGINE","waterCoast")!=0;
   settings.openSea            = Gothic::settingsGetI("PATCHES","openSea")!=0;
   settings.distantLands       = Gothic::settingsGetI("PATCHES","distantLands")!=0;
+  settings.distantDetail      = std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1);
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
   const float normals = Gothic::settingsGetF("PATCHES","normalMapStrength")/100.f;
@@ -2813,32 +2814,56 @@ void Renderer::drawGWater(Encoder<CommandBuffer>& cmd, WorldView& view) {
   }
 
 void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  // the level beyond its draw distance also without the neighbours: else the open sea shows where land was cut off
   auto* land = wview.backdrop();
-  if(!settings.distantLands || land==nullptr || camera.isInWater() || sky.quality==PathTrace ||
+  if(land==nullptr || !(settings.distantLands || settings.openSea) || camera.isInWater() || sky.quality==PathTrace ||
      !Resources::device().properties().hasSamplerFormat(zBufferFormat))
     return;
-  if(!land->ready() || camera.originLwc().y<=land->seaLevel())
+  if(!land->ready(settings.distantLands ? settings.distantDetail : -1))
     return;
+  // low in the harbour town there is nothing but open sea
+  const float  hidden = land->hidden(camera.originLwc());
+  const size_t ownEnd = land->ownIndices();
+  const size_t end    = hidden>=0.999f ? ownEnd : land->indices().size();
 
   auto&       scene = wview.sceneGlobals();
   auto&       depth = usesZBuffer(backdropZ, zBufferFormat, uint32_t(zbuffer.w()), uint32_t(zbuffer.h()));
-  const float sea   = land->seaLevel()-5.f;
+  const auto* tex   = land->textures();
+  struct Push {
+    float seaLevel, hidden, ownX, ownZ;
+    } push = {land->seaLevel()-5.f, hidden, land->ownX(), land->ownZ()};
+
+  // the level itself and its neighbours: only the latter are ever hidden
+  auto draw = [&](bool color) {
+    for(int part=0; part<2; ++part) {
+      const size_t first = part==0 ? 0 : ownEnd, last = part==0 ? ownEnd : end;
+      if(last<=first)
+        continue;
+      push.hidden = part==0 ? 0.f : hidden;
+      cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+      if(tex!=nullptr) {
+        cmd.setBinding(3, *tex);
+        cmd.setBinding(4, Sampler::anisotrophy());
+        }
+      cmd.setBinding(5, land->ownMap(), Sampler::nearest(ClampMode::ClampToEdge));
+      if(color) {
+        cmd.setBinding(1, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
+        cmd.setBinding(2, sky.irradianceLut);
+        }
+      cmd.setPushData(push);
+      if(color)
+        cmd.setPipeline(tex!=nullptr ? shaders.backdrop : shaders.backdropPlain); else
+        cmd.setPipeline(tex!=nullptr ? shaders.backdropPre : shaders.backdropPrePlain);
+      cmd.draw(land->vertices(), land->indices(), first, last-first);
+      }
+    };
 
   cmd.setDebugMarker("Distant lands");
   cmd.setFramebuffer({}, {depth, 1.f, Tempest::Preserve});
-  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
-  cmd.setPushData(sea);
-  cmd.setPipeline(shaders.backdropPre);
-  cmd.draw(land->vertices(), land->indices());
-
+  draw(false);
   // over the sky, the more of it showing through the farther
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {depth, Tempest::Readonly});
-  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
-  cmd.setBinding(1, zbuffer, Sampler::nearest(ClampMode::ClampToEdge));
-  cmd.setBinding(2, sky.irradianceLut);
-  cmd.setPushData(sea);
-  cmd.setPipeline(shaders.backdrop);
-  cmd.draw(land->vertices(), land->indices());
+  draw(true);
 
   cmd.setFramebuffer({}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);

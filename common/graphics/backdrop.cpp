@@ -6,11 +6,12 @@
 #include <zenkit/Stream.hh>
 #include <zenkit/Texture.hh>
 #include <zenkit/Vfs.hh>
-#include <zenkit/World.hh>
 
 #include <cstdio>
 #include <cstdlib>
-#include <filesystem>
+#include <algorithm>
+#include <cstring>
+#include <unordered_map>
 
 #include "gothic.h"
 #include "resources.h"
@@ -36,10 +37,16 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   std::string text(Gothic::settingsGetS("BACKDROP",stem));
   if(text.empty())
     text = std::string(Gothic::modSettingsGetS("OPENGOTHIC_BACKDROP",stem));
+
   std::vector<Neighbour> list;
   const float          (*island)[2] = nullptr;
-  if(text.empty())
-    list = BackdropMesh::ofGame(stem,island);
+  const float          (*spots)[2]  = nullptr;
+  BackdropMesh::Calm     calm;
+  auto builtIn = BackdropMesh::ofGame(stem,spots,calm);
+  if(text.empty()) {
+    list   = std::move(builtIn);
+    island = spots;
+    }
   // entries: file name, x, y, z and, if the world is turned, the angle
   for(size_t at=0; at<text.size(); ) {
     char      name[128] = {};
@@ -58,39 +65,90 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
     list.push_back(std::move(n));
     }
   std::erase_if(list, [](const Neighbour& n) { return Resources::vdfsIndex().find(n.zen)==nullptr; });
-  if(list.empty() || level==nullptr)
+  if(level==nullptr)
     return nullptr;
 
   auto ret = std::unique_ptr<Backdrop>(new Backdrop());
-  ret->world   = stem;
-  ret->list    = std::move(list);
-  ret->island  = island;
-  ret->level   = std::move(level);
+  ret->world  = stem;
+  ret->list   = std::move(list);
+  ret->island = island;
+  ret->calm   = calm;
+  ret->level  = std::move(level);
   return ret;
   }
 
 Backdrop::~Backdrop() {
   }
 
-bool Backdrop::ready() {
-  if(!started) {
-    started = true;
-    work = std::async(std::launch::async, &Backdrop::build, world, list, island, std::move(level));
+float Backdrop::hidden(const Vec3& camera) const {
+  return calm.weight(camera.x, camera.y, camera.z, own.seaLevel);
+  }
+
+bool Backdrop::ready(int wanted) {
+  if(wanted!=detail && !work.valid()) {
+    detail = wanted;
+    if(!ibo.isEmpty()) {
+      Resources::device().waitIdle();
+      vbo      = VertexBuffer<Vertex>();
+      ibo      = IndexBuffer<uint32_t>();
+      texArray = DescriptorArray();
+      ownTex   = Texture2d();
+      }
+    pending.reset();
+    loaded.clear();
+    work = std::async(std::launch::async, &Backdrop::build, world, list, island, level, detail);
     }
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
     try {
-      auto result = work.get();
-      sea = result.sea;
-      if(!result.data.indices.empty()) {
-        vbo = Resources::vbo(result.data.vertices.data(), result.data.vertices.size());
-        ibo = Resources::ibo(result.data.indices .data(), result.data.indices .size());
-        }
+      pending = std::make_unique<Result>(work.get());
       }
     catch(const std::exception& e) {
       Log::e("distant lands: ", e.what());
       }
     }
+  if(pending!=nullptr)
+    upload();
   return !ibo.isEmpty();
+  }
+
+// The textures come a few per frame, then all goes to the graphics card at once
+void Backdrop::upload() {
+  auto& data = pending->data;
+  textured = Resources::device().properties().descriptors.nonUniformIndexing;
+  if(textured) {
+    const auto start = Application::tickCount();
+    while(loaded.size()<data.textures.size()) {
+      loaded.push_back(Resources::loadTexture(data.textures[loaded.size()]));
+      if(Application::tickCount()-start>=4)
+        return;
+      }
+    }
+  own = std::move(pending->own);
+  if(!data.indices.empty()) {
+    if(textured) {
+      // a texture that is nowhere to be found leaves the average colour of the material
+      for(auto& v:data.vertices) {
+        const uint32_t id = v.tex & ~BackdropMesh::Triplanar;
+        if(v.tex!=BackdropMesh::NoTexture && (id>=loaded.size() || loaded[id]==nullptr))
+          v.tex = BackdropMesh::NoTexture;
+        }
+      for(auto& t:loaded)
+        if(t==nullptr)
+          t = &Resources::fallbackBlack();
+      if(loaded.empty())
+        loaded.push_back(&Resources::fallbackBlack());
+      texArray = Resources::device().descriptors(loaded);
+      }
+    Pixmap map(uint32_t(own.w), uint32_t(own.h), TextureFormat::R32F);
+    auto*  px = reinterpret_cast<float*>(map.data());
+    for(size_t i=0; i<own.mask.size(); ++i)
+      px[i] = own.mask[i] ? std::max(own.height[i], own.seaLevel) : 1e9f;
+    ownTex = Resources::device().texture(map,false);
+    ownCount = data.ownIndices;
+    vbo    = Resources::vbo(data.vertices.data(), data.vertices.size());
+    ibo    = Resources::ibo(data.indices .data(), data.indices .size());
+    }
+  pending.reset();
   }
 
 // colour of a material from the header of its texture
@@ -115,67 +173,35 @@ static uint32_t colorOf(const zenkit::Material& m) {
   }
 
 Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
-                                 std::shared_ptr<const zenkit::Mesh> level) {
+                                 std::shared_ptr<const zenkit::Mesh> level, int detail) {
   Workers::setThreadName("Distant lands thread");
   const auto start = Application::tickCount();
 
-  Result     ret;
-  const auto own = BackdropMesh::footprint(*level);
-  level = nullptr;
-  ret.sea = own.seaLevel;
+  Result ret;
+  ret.own = BackdropMesh::footprint(*level);
 
   // A mod may use a name of the game for a world of its own: the built in places are only for the worlds of the game,
   // which have land at these spots
-  if(island!=nullptr && !(own.covers(island[0][0],island[0][1]) && own.covers(island[1][0],island[1][1]))) {
-    Log::i("distant lands: ", world, " is not the world of the game, none drawn");
-    return ret;
+  std::vector<Neighbour> near = list;
+  if(island!=nullptr && !(ret.own.covers(island[0][0],island[0][1]) && ret.own.covers(island[1][0],island[1][1]))) {
+    Log::i("distant lands: ", world, " is not the world of the game, no neighbours drawn");
+    near.clear();
     }
 
-  // the copy on disk, while the levels it was made of are the same
-  uint64_t key = own.hash();
-  auto     add = [&key](uint64_t v) { key = (key^v)*1099511628211ull; };
-  for(auto& i:list) {
-    auto* node = Resources::vdfsIndex().find(i.zen);
-    auto  read = node->open_read();
-    read->seek(0, zenkit::Whence::END);
-    add(uint64_t(node->time()));
-    add(uint64_t(read->tell()));
-    for(auto c:i.zen)
-      add(uint8_t(c));
-    for(float v:i.place.offset)
-      add(uint64_t(int64_t(v)));
-    add(uint64_t(int64_t(i.place.yaw*100.f)));
-    }
-  constexpr int format = 6;
-  char file[256] = {};
-  std::snprintf(file, sizeof(file), "backdrop-%s-%d-%016llx.bin", world.c_str(), format, static_cast<unsigned long long>(key));
-  const auto path = std::filesystem::path("cache") / file;
-
-  const bool cached = BackdropMesh::load(ret.data,path);
-  if(!cached) {
-    BackdropMesh::Field field;
-    for(auto& i:list) {
-      try {
-        zenkit::World w;
-        auto          read = Resources::vdfsIndex().find(i.zen)->open_read();
-        w.load(read.get(), zenkit::GameVersion::GOTHIC_2);
-        BackdropMesh::add(field, w.world_mesh, i.place, own.seaLevel, colorOf);
-        }
-      catch(const std::exception& e) {
-        Log::e("distant lands: unable to load ", i.zen, ": ", e.what());
-        return ret;
-        }
-      }
-    BackdropMesh::finish(ret.data, field, own);
-    // copies made from older versions of these levels go
-    std::error_code ec;
-    const auto      prefix = "backdrop-" + world + "-";
-    for(auto& i:std::filesystem::directory_iterator("cache",ec))
-      if(i.path().filename().string().starts_with(prefix))
-        std::filesystem::remove(i.path(),ec);
-    BackdropMesh::save(ret.data,path);
-    }
-  Log::i("distant lands of ", world, ": ", ret.data.indices.size()/3, " triangles, ", cached ? "loaded" : "built",
-         " in ", Application::tickCount()-start, " ms");
+  std::unordered_map<std::string,uint32_t> colors;
+  const BackdropMesh::ColorOf color = [&colors](const zenkit::Material& m) {
+    auto [it,added] = colors.try_emplace(m.texture,0);
+    if(added)
+      it->second = colorOf(m);
+    return it->second;
+    };
+  const BackdropMesh::OpenFile open = [](const std::string& name) -> std::unique_ptr<zenkit::Read> {
+    auto* node = Resources::vdfsIndex().find(name);
+    return node!=nullptr ? node->open_read() : nullptr;
+    };
+  for(auto& error:BackdropMesh::compose(ret.data, *level, near, ret.own, detail, open, color))
+    Log::e("distant lands: ", error);
+  Log::i("distant lands of ", world, ", detail ", detail, ": ", ret.data.indices.size()/3, " triangles, ",
+         ret.data.textures.size(), " textures, built in ", Application::tickCount()-start, " ms");
   return ret;
   }

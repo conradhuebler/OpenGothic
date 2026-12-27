@@ -223,6 +223,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
       {"distantLands",    P, Kind::Switch, "Distant lands",     "Khorinis, the Valley of Mines and Jharkendar see each other afar."},
+      under("distantLands", {"distantLandsDetail", P, Kind::Choice, "Detail of distant lands", "High draws their land and large trees as they are, low a plain height field.", {0,1}, "", "Low|High"}),
       }},
     {"OPENGOTHIC_MODOPTIONS_CLOUDS", 1, "Clouds", "What the clouds look like.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},

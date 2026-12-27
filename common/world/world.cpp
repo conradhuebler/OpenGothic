@@ -170,7 +170,8 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
       holes = WindowGlass::findHoles(*this, *windows, world.world_mesh);
 
     wview = wviewFut.get();
-    wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh)));
+    if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR)
+      wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh)));
     loadProgress(60);
     meshesFut.get();
     time.step("load/mesh-jobs-and-bsp");
