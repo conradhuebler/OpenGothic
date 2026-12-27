@@ -257,6 +257,7 @@ void GeneratedMap::paint(Painter& p, const Rect& page) {
   zoom(1.f,-1.f,-1.f);
 
   const float u0 = cu-0.5f/zoomed, v0 = cv-0.5f/zoomed, span = 1.f/zoomed;
+  p.pushState();
   p.setScissor(page);
   p.setBrush(whole);
   p.drawRect(page.x,page.y,page.w,page.h,
@@ -294,7 +295,7 @@ void GeneratedMap::paint(Painter& p, const Rect& page) {
       };
     std::sort(missing.begin(), missing.end(), [&](const Key& a, const Key& b){ return far(a)>far(b); });
     }
-  p.setScissor(Rect(0,0,0x7fff,0x7fff));
+  p.popState();
 
   {
   std::lock_guard<std::mutex> guard(sync);
