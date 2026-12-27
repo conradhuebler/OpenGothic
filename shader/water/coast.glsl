@@ -308,7 +308,9 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   const float wind  = seaWindSpeed();
   // None in sheltered water: in a bay, and in the lee of land, where the map leaves a third of the sea (CoastMap::pack).
   // In the shallows the surf does the breaking
-  const float where = c.sea*smoothstep(0.45, 0.8, c.open)*(1.0-shore)*smoothstep(100.0, 350.0, c.depth);
+  // In a gale the wind tears the crests over deep water near a shore as well, not the surf alone
+  const float gale  = smoothstep(12.0, 25.0, wind);
+  const float where = c.sea*smoothstep(0.45, 0.8, c.open)*(1.0-shore*(1.0-0.6*gale))*smoothstep(100.0, 350.0, c.depth);
   // The paper counts what is white at a glance; the patches here also hold foam that has thinned to a net
   const float share = min(4.0*whitecapShare(wind), 0.6)*where;
   if(share<0.0005)
