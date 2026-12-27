@@ -95,6 +95,13 @@ static std::vector<std::string> vobMeshes(const zenkit::World& world) {
   return ret;
   }
 
+static std::string upperName(std::string_view name) {
+  std::string ret(name);
+  for(char& c:ret)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  return ret;
+  }
+
 World::World(GameSession& game, std::string_view file, bool startup, std::function<void(int)> loadProgress)
   :wname(std::move(file)), game(game), wsound(game,*this), wobj(*this) {
   if(Resources::vdfsIndex().find(wname)==nullptr) {
@@ -556,6 +563,7 @@ void World::tick(uint64_t dt) {
   static bool doTicks=true;
   if(!doTicks)
     return;
+  modState.tickShips(dt);
   wobj.tick(dt,dt);
   modState.tick(dt);
   fireVobs.tick(dt);
@@ -1215,12 +1223,6 @@ void World::addSound(const zenkit::VirtualObject& vob) {
     }
   }
 
-static std::string upperName(std::string_view name) {
-  std::string ret(name);
-  for(char& c:ret)
-    c = char(std::toupper(static_cast<unsigned char>(c)));
-  return ret;
-  }
 
 void World::registerVob(std::string_view name, Vob* vob) {
   if(!name.empty() && vob!=nullptr)
@@ -1261,6 +1263,24 @@ size_t World::setVobTreeVisual(std::string_view name, bool show, bool collide) {
 void World::setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks) {
   if(wmatrix!=nullptr)
     wmatrix->setBlocks(std::move(blocks));
+  }
+
+bool World::setVobsAt(std::string_view visual, const Tempest::Vec3& at, float radius, bool show, Tempest::Matrix4x4* found) {
+  const auto name = upperName(visual);
+  bool       ret  = false;
+  wobj.forEachVob([&](Vob& v) {
+    if((v.position()-at).quadLength()>radius*radius || upperName(v.visualName())!=name)
+      return;
+    if(found!=nullptr && !ret)
+      *found = v.transform();
+    v.setVobVisual(show,show);
+    ret = true;
+    });
+  return ret;
+  }
+
+float World::seaState() const {
+  return game.weather().seaState();
   }
 
 void World::setScriptedWeather(int kind) {

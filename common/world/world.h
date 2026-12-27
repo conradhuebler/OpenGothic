@@ -276,6 +276,9 @@ class World final {
     ModWorld&            modApi() { return modState; }
     void                 setWayBlocks(std::vector<std::pair<Tempest::Vec3,float>>&& blocks);
     void                 setScriptedWeather(int kind);
+    // shows or hides what of the level has this mesh within radius of a place, gives the transform of the first
+    bool                 setVobsAt(std::string_view visual, const Tempest::Vec3& at, float radius, bool show, Tempest::Matrix4x4* found=nullptr);
+    float                seaState() const;
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:

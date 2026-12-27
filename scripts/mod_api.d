@@ -38,6 +38,21 @@ func int  OG_GroupAt     (var string group, var string wp, var int radius) { ret
 func void OG_GroupRemove (var string group) {};
 func void OG_GroupForget (var string group) {};
 
+// Ships: meshes that move together, can be walked on and sail. On board: cm forward, up and right of the middle
+func int  OG_ShipNew        (var string id, var string wp, var int right, var int up, var int forward, var int yaw) { return 0; };
+func int  OG_ShipFromVob    (var string id, var string visual, var string wp, var int radius) { return 0; };
+func int  OG_ShipMove       (var string id, var string wp, var int right, var int up, var int forward, var int yaw) { return 0; };
+func void OG_ShipRemove     (var string id) {};
+func int  OG_ShipPart       (var string id, var string part, var string visual, var int forward, var int up, var int right, var int yaw) { return 0; };
+func void OG_ShipPartRemove (var string id, var string part) {};
+func int  OG_ShipPut        (var string id, var C_NPC n, var int forward, var int up, var int right, var int yaw) { return 0; };
+func void OG_ShipRelease    (var C_NPC n) {};
+func int  OG_ShipAboard     (var string id, var C_NPC n) { return 0; };
+func void OG_ShipSail       (var string id, var int x, var int y, var int z, var int speed) {};
+func void OG_ShipStop       (var string id) {};
+func int  OG_ShipSailing    (var string id) { return 0; };
+func int  OG_ShipTraveled   (var string id) { return 0; };
+
 // Timers: call the function of this name, without parameters, with self = hero
 func void OG_TimerStart   (var string funcName, var int delayMs, var int periodMs) {};
 func void OG_TimerStop    (var string funcName) {};

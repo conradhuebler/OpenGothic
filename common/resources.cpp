@@ -1,5 +1,7 @@
 #include "resources.h"
 
+#include "graphics/mesh/shipkit.h"
+
 #include <Tempest/MemReader>
 #include <Tempest/Pixmap>
 #include <Tempest/Device>
@@ -798,6 +800,14 @@ std::unique_ptr<ProtoMesh> Resources::implLoadMeshMain(std::string name) {
       preparedMeshes.erase(it);
       }
     }
+    // the parts of a ship of the engine's own (OG_Ship functions of mods)
+    if(ShipKit::isPart(name)) {
+      const auto ship = ShipKit::build(name);
+      if(ship.sub_meshes.empty())
+        return nullptr;
+      PackedMesh packed(ship,PackedMesh::PK_Visual);
+      return std::unique_ptr<ProtoMesh>{new ProtoMesh(std::move(packed),name)};
+      }
     FileExt::exchangeExt(name,"3DS","MRM");
     if(prepared!=nullptr)
       return std::unique_ptr<ProtoMesh>{new ProtoMesh(std::move(prepared->mesh),std::move(prepared->shape),name)};

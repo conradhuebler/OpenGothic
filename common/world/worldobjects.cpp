@@ -1040,6 +1040,11 @@ Vob* WorldObjects::addScriptObject(std::string_view visual, const Tempest::Matri
   return result;
   }
 
+void WorldObjects::forEachVob(const std::function<void(Vob&)>& f) {
+  for(auto& i:rootVobs)
+    i->forTree(f);
+  }
+
 void WorldObjects::invalidateVobIndex() {
   items.invalidate();
   interactiveObj.invalidate();

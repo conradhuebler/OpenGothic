@@ -487,6 +487,9 @@ class Npc final {
     auto      currentTaPoint() const -> const WayPoint*;
     void      attachToPoint(const WayPoint* p);
     GoToHint  moveHint() const { return go2.flag; }
+    // on board of a ship (OG_ShipPut): does not walk off, whatever its day says
+    void      setHeld(bool h);
+    bool      isHeld() const { return held; }
     // on the way to this point (OG_GroupMarch)
     bool      isWalkingTo(const WayPoint& to) const { return go2.flag==GoToHint::GT_Way && (go2.wp==&to || wayPath.last()==&to); }
     void      clearGoTo();
@@ -672,6 +675,7 @@ class Npc final {
     World&                         owner;
     // main props
     std::shared_ptr<zenkit::INpc>  hnpc={};
+    bool                           held=false; // not saved: ModWorld keeps who is held
     float                          x=0.f;
     float                          y=0.f;
     float                          z=0.f;
