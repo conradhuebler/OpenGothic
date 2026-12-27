@@ -4,6 +4,8 @@
 #include <zenkit/addon/daedalus.hh>
 #include <zenkit/CutsceneLibrary.hh>
 
+#include <array>
+#include <functional>
 #include <memory>
 #include <vector>
 #include <set>
@@ -301,6 +303,24 @@ class GameScript final {
     std::string      questNeedsText(const QuestLog::Quest& quest);
     /// same, "mode" as the setting questNeeds
     std::string      questNeedsText(const QuestLog::Quest& quest, int mode);
+    /// [PATCHES] numberSlots: script names of the items on the keys 1..0, part of the savegame
+    auto             numberSlot(int i) const -> const std::string& { return numberSlots[size_t(i)]; }
+    void             setNumberSlot(int i, std::string_view item)   { numberSlots[size_t(i)] = item; }
+    bool             hasNumberSlots() const;
+    void             saveNumberSlots(Serialize& fout) const;
+    void             loadNumberSlots(Serialize& fin);
+    void             saveQuestGathered(Serialize& fout) const { quests.saveGathered(fout); }
+    void             loadQuestGathered(Serialize& fin)        { quests.loadGathered(fin); }
+    void             saveQuestMarks(Serialize& fout) const { quests.saveMarks(fout); }
+    void             loadQuestMarks(Serialize& fin)        { quests.loadMarks(fin); }
+    /// an item a marked quest is about; "guessed": only its name stands in the entries of the quest
+    struct QuestItem {
+      uint32_t item    = 0;
+      int32_t  count   = 0;
+      bool     guessed = false;
+      };
+    /// "carried" are the items of the hero, which are the only ones guesses are made about
+    auto             questItems(const QuestLog::Quest& quest, const std::vector<uint32_t>& carried) -> std::vector<QuestItem>;
     /// name of an item instance that need not be in the world
     std::string      itemName(uint32_t item);
     /// what the hero can make at the stations, from his dialogs (combined screen)
@@ -655,7 +675,16 @@ class GameScript final {
     std::vector<std::string>                                    invCategoryNames;
     bool                                                        invCategoryNamesInit = false;
     std::vector<std::shared_ptr<zenkit::IInfo>>                 dialogsInfo;
+    std::array<std::string,10>                                  numberSlots;
+    /// [PATCHES] questReady: says once that all a running quest wants has been brought together
+    void                                                        tickQuestReady();
+    bool                                                        questReady(const QuestLog::Quest& quest);
+    uint64_t                                                    readyNext  = 0;
+    uint64_t                                                    readySeen  = 0; // of inventory and journal
+    std::vector<size_t>                                         readyQueue;     // quests to look at again
     std::unique_ptr<QuestNeeds>                                 questNeeds;
+    /// calls "fn" with questNeeds and what it asks the game; false if there is no hero or it failed
+    bool             withQuestNeeds(const std::function<void(QuestNeeds&,QuestNeeds::Host&,uint32_t)>& fn);
     std::unordered_map<uint32_t,std::string>                    questItemNames;
     std::unique_ptr<std::vector<CraftRecipes::Recipe>>          recipes;
     zenkit::CutsceneLibrary                                     dialogs;

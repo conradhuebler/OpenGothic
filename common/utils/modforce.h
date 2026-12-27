@@ -38,7 +38,7 @@ class ModForce {
       Value ini, script;
       bool  hasIni = false, hasScript = false;
       };
-    static constexpr size_t MaxKeys = 128;
+    static constexpr size_t MaxKeys = 192;
 
     const Entry* entry(std::string_view name) const;
     Entry*       entry(std::string_view name);

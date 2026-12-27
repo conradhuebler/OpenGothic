@@ -72,6 +72,15 @@ void MdlVisual::setYTranslationEnable(bool e) {
     skInst->setFlags(Pose::NoTranslation);
   }
 
+void MdlVisual::dollParts(std::vector<const MeshObjects::Mesh*>& out) const {
+  out.push_back(&view);
+  for(auto i:{&head,&helmet,&sword,&bow,&shield,&ammunition})
+    out.push_back(&i->view);
+  for(auto* list:{&item,&decor,&attach})
+    for(auto& i:*list)
+      out.push_back(&i.view);
+  }
+
 void MdlVisual::setVisualBody(World& owner, MeshObjects::Mesh&& body) {
   implSetBody(nullptr,*owner.view(),std::move(body),0);
   }

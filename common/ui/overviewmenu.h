@@ -4,6 +4,7 @@
 #include <Tempest/Painter>
 
 #include <array>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,9 @@ class OverviewMenu : public Tempest::Widget {
     // only while the game goes on behind the screen (allViewPause=0)
     void tick();
     bool isActive() const { return active; }
+    // the bar of the number keys, shown in the game while nothing else is on the screen
+    void showSlotBar(Npc* pl);
+    bool hasContent() const { return active || barPlayer!=nullptr; }
     void onWorldChanged();
     void draw(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     void paintNumOverlay(Tempest::PaintEvent& e);
@@ -49,12 +53,15 @@ class OverviewMenu : public Tempest::Widget {
     void mouseDownEvent (Tempest::MouseEvent& e) override;
     void mouseMoveEvent (Tempest::MouseEvent& e) override;
     void mouseWheelEvent(Tempest::MouseEvent& e) override;
+    void mouseDragEvent (Tempest::MouseEvent& e) override;
+    void mouseUpEvent   (Tempest::MouseEvent& e) override;
 
   protected:
     void paintEvent(Tempest::PaintEvent& e) override;
 
   private:
-    enum class Style : uint8_t { Normal, Head, Dim, Hi, Good, Bad };
+    // Title: a heading of the journal, in the headline font; New: a quest with entries not read yet
+    enum class Style : uint8_t { Normal, Head, Dim, Hi, Good, Bad, Guess, Title, New };
 
     struct Row {
       std::string text;
@@ -62,6 +69,7 @@ class OverviewMenu : public Tempest::Widget {
       std::string right;            // right aligned on the first line
       Style       style    = Style::Normal;
       int         id       = -1;    // selectable if >=0
+      int         box      = -1;    // a box to mark a quest before the text: 0 open, 1 marked
       };
 
     struct List {
@@ -74,7 +82,7 @@ class OverviewMenu : public Tempest::Widget {
     struct Hit {
       Tempest::Rect rect;
       Tab           tab;
-      enum Kind : uint8_t { Title, Chip, Row, Cell, Detail, Area } kind;
+      enum Kind : uint8_t { Title, Chip, Row, Cell, Detail, Area, Mark, Doll } kind;
       int           id = 0;
       };
 
@@ -82,6 +90,10 @@ class OverviewMenu : public Tempest::Widget {
     void refreshQuests();
     void refreshCharacter();
     void refreshCrafting();
+    void refreshWanted();
+    void toggleMark();
+    void paintSlotBar(Tempest::Painter& p, bool front);
+    void paintSlotCell(Tempest::Painter& p, Npc& pl, int slot, const Tempest::Rect& r, bool front);
     void findStations();
 
     void paint      (Tempest::Painter& p, bool front);
@@ -91,6 +103,7 @@ class OverviewMenu : public Tempest::Widget {
     void paintChips (Tempest::Painter& p, Tab tab, Tempest::Rect& area, const std::vector<std::string>& names, size_t current);
     void paintBox   (Tempest::Painter& p, const Tempest::Rect& r, bool focus);
     int  rowHeight  (const Row& r, int width) const;
+    auto rowFont    (Style s) const -> const GthFont&;
     int  drawRow    (Tempest::Painter& p, const Row& r, int x, int y, int width, bool selected);
     auto color      (Style s) const -> Tempest::Color;
     auto detailRows (Tab tab) const -> std::vector<Row>;
@@ -110,6 +123,7 @@ class OverviewMenu : public Tempest::Widget {
     const KeyCodec&   keycodec;
     InventoryRenderer renderer;
     Npc*              player = nullptr;
+    Npc*              barPlayer = nullptr;
     bool              active = false;
     bool              paused = false;
     uint64_t          refreshed = 0;
@@ -128,6 +142,17 @@ class OverviewMenu : public Tempest::Widget {
 
     std::array<List,T_Count> lists;
     std::vector<Hit>         hits;
+
+    // what marked quests are about, by item
+    struct Wanted {
+      int         count   = 0;     // 0 if only guessed
+      bool        guessed = false;
+      std::string quest;
+      };
+    std::map<uint32_t,Wanted> wanted;
+
+    float                     dollAngle = 180.f;
+    int                       dragX     = -1;
 
     struct Quest {
       size_t      id = 0;

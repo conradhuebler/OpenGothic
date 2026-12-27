@@ -149,6 +149,7 @@ class Npc final {
     void       setWalkOverride(std::optional<bool> walk) { walkOverride = walk; }
     void       setWalkStopChasm(bool enabled) { walkStopChasmEnabled = enabled; }
     bool       walkStopChasm() const { return walkStopChasmEnabled; }
+    MdlVisual& mdlVisual() { return visual; }
     WalkBit    walkMode() const;
     void       tick(uint64_t dt);
     void       tickAnimationTags();

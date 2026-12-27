@@ -4,11 +4,13 @@
 #include <Tempest/Application>
 
 #include <algorithm>
+#include <charconv>
 #include <cctype>
 #include <cstdlib>
 #include <set>
 
 #include "game/gamescript.h"
+#include "game/numberslots.h"
 #include "game/questlog.h"
 #include "game/questneeds.h"
 #include "graphics/mesh/animation.h"
@@ -30,6 +32,15 @@
 using namespace Tempest;
 
 namespace {
+
+// [PATCHES] logColor=RRGGBB, as the journal of the game colors quests with new entries
+Color newEntryColor() {
+  const auto hex = Gothic::settingsGetS("PATCHES","logColor");
+  uint32_t   rgb = 0xFFC040;
+  if(hex.size()!=6 || std::from_chars(hex.data(),hex.data()+hex.size(),rgb,16).ptr!=hex.data()+hex.size())
+    rgb = 0xFFC040;
+  return Color(float((rgb>>16)&0xFF)/255.f, float((rgb>>8)&0xFF)/255.f, float(rgb&0xFF)/255.f, 1.f);
+  }
 
 struct Category {
   const char* name;
@@ -155,7 +166,56 @@ void OverviewMenu::tick() {
     refresh();
   }
 
+void OverviewMenu::showSlotBar(Npc* pl) {
+  if(pl!=nullptr && (!NumberSlots::enabled() || !pl->world().script().hasNumberSlots()))
+    pl = nullptr;
+  barPlayer = pl;
+  }
+
+void OverviewMenu::paintSlotCell(Painter& p, Npc& pl, int i, const Rect& r, bool front) {
+  Item* it = NumberSlots::resolve(pl,i);
+  if(!front) {
+    p.setBrush(Color(0.f,0.f,0.f,0.45f));
+    p.drawRect(r.x,r.y,r.w,r.h);
+    if(slot!=nullptr) {
+      p.setBrush(*slot);
+      p.drawRect(r.x,r.y,r.w,r.h, 0,0,slot->w(),slot->h());
+      }
+    if(it!=nullptr)
+      renderer.drawItem(r.x,r.y,r.w,r.h,*it);
+    return;
+    }
+  auto& fnt = Resources::font(Gothic::interfaceScale(this)*0.9f);
+  const char key[2] = {NumberSlots::digit(i),0};
+  fnt.tinted(color(it!=nullptr ? Style::Head : Style::Dim)).drawText(p,r.x+3,r.y+fnt.pixelSize(),key);
+  if(it!=nullptr && it->count()>1) {
+    string_frm n(int(it->count()));
+    fnt.drawText(p,r.x+r.w-fnt.textSize(n).w-3,r.y+r.h-3,n);
+    }
+  }
+
+// only the keys that carry an item, small, above the bars at the bottom
+void OverviewMenu::paintSlotBar(Painter& p, bool front) {
+  if(barPlayer==nullptr)
+    return;
+  const float s    = Gothic::interfaceScale(this);
+  const int   cell = int(34*s);
+  std::vector<int> used;
+  for(int i=0; i<NumberSlots::count; ++i)
+    if(NumberSlots::resolve(*barPlayer,i)!=nullptr)
+      used.push_back(i);
+  if(used.empty())
+    return;
+  int       x = (w()-int(used.size())*cell)/2;
+  const int y = h()-std::max(10,margins().bottom)-cell-int(20*s);
+  for(int i:used) {
+    paintSlotCell(p,*barPlayer,i,Rect(x,y,cell,cell),front);
+    x += cell;
+    }
+  }
+
 void OverviewMenu::onWorldChanged() {
+  barPlayer = nullptr;
   close();
   player = nullptr;
   quests.clear();
@@ -167,6 +227,7 @@ void OverviewMenu::refresh() {
   if(player==nullptr)
     return;
   refreshed = Application::tickCount();
+  refreshWanted();
   refreshQuests();
   refreshCharacter();
   refreshCrafting();
@@ -191,6 +252,48 @@ auto OverviewMenu::inventoryCount() const -> size_t {
   for(auto it=player->inventory().iterator(Inventory::T_Inventory,categoryMask()); it.isValid(); ++it)
     ++n;
   return n;
+  }
+
+void OverviewMenu::refreshWanted() {
+  wanted.clear();
+  const auto* log = Gothic::inst().questLog();
+  if(log==nullptr || !log->hasMarks())
+    return;
+  std::vector<uint32_t> carried;
+  for(auto it=player->inventory().iterator(Inventory::T_Inventory); it.isValid(); ++it) {
+    // money is named everywhere and marks nothing
+    if(it->isGold())
+      continue;
+    carried.push_back(uint32_t(it->clsId()));
+    }
+  auto& script = player->world().script();
+  for(size_t i=0; i<log->questCount(); ++i) {
+    const auto& q = log->quest(i);
+    if(!log->isMarked(q.name))
+      continue;
+    for(auto& item:script.questItems(q,carried)) {
+      auto& w = wanted[item.item];
+      // what the scripts say counts over a guess
+      if(w.quest.empty() || (w.guessed && !item.guessed)) {
+        w.guessed = item.guessed;
+        w.quest   = q.name;
+        }
+      w.count = std::max(w.count,int(item.count));
+      }
+    }
+  }
+
+void OverviewMenu::toggleMark() {
+  auto&       l   = lists[T_Quests];
+  const auto* log = Gothic::inst().questLog();
+  if(log==nullptr || questTab!=0 || l.sel>=l.rows.size())
+    return;
+  const int id = l.rows[l.sel].id;
+  if(id<0 || size_t(id)>=quests.size() || quests[size_t(id)].id>=log->questCount())
+    return;
+  log->toggleMark(log->quest(quests[size_t(id)].id).name);
+  Feedback::play(Feedback::Effect::Confirm);
+  refresh();
   }
 
 void OverviewMenu::refreshQuests() {
@@ -223,10 +326,23 @@ void OverviewMenu::refreshQuests() {
     Row r;
     r.text  = q.name;
     r.sub   = entry.needs;
-    r.style = log->isUnread(q.name) ? Style::Head : Style::Normal;
+    r.style = log->isUnread(q.name) ? Style::New : Style::Normal;
     r.id    = int(quests.size());
+    if(questTab==0)
+      r.box = log->isMarked(q.name) ? 1 : 0;
     quests.push_back(std::move(entry));
     list.rows.push_back(std::move(r));
+    }
+  if(std::any_of(list.rows.begin(),list.rows.end(),[](const Row& r){ return r.style==Style::New; })) {
+    auto older = std::stable_partition(list.rows.begin(),list.rows.end(),[](const Row& r){ return r.style==Style::New; });
+    Row head;
+    head.style = Style::Title;
+    if(older!=list.rows.end()) {
+      head.text = std::string(UiText::tr("Older"));
+      list.rows.insert(older,head);
+      }
+    head.text = std::string(UiText::tr("New entries"));
+    list.rows.insert(list.rows.begin(),head);
     }
   if(list.rows.empty()) {
     Row r;
@@ -235,8 +351,11 @@ void OverviewMenu::refreshQuests() {
     list.rows.push_back(std::move(r));
     }
   list.sel = 0;
+  for(size_t i=list.rows.size(); i>0; --i)
+    if(list.rows[i-1].id>=0)
+      list.sel = i-1;
   for(size_t i=0; i<list.rows.size(); ++i)
-    if(list.rows[i].id==keep)
+    if(keep>=0 && list.rows[i].id==keep)
       list.sel = i;
   }
 
@@ -437,9 +556,16 @@ void OverviewMenu::refreshCrafting() {
       station = r.station;
       list.rows.push_back({station,"","",Style::Head,-1});
       }
+    bool forQuest = false;
+    for(auto& [item,n]:r.product) {
+      auto w = wanted.find(item);
+      forQuest |= w!=wanted.end() && !w->second.guessed && int(player->itemCount(item))<w->second.count;
+      }
     Row row;
     row.text  = r.name;
     row.id    = int(i);
+    if(forQuest)
+      row.right = std::string(UiText::tr("Quest"));
     if(!learned) {
       row.sub   = std::string(UiText::tr("Not learned yet"));
       row.style = Style::Dim;
@@ -473,6 +599,14 @@ auto OverviewMenu::color(Style s) const -> Color {
     case Style::Hi:   return Color(1.f, 0.95f, 0.75f,1.f);
     case Style::Good: return Color(0.70f,0.95f, 0.55f,1.f);
     case Style::Bad:  return Color(0.95f,0.55f, 0.45f,1.f);
+    case Style::Guess:return Color(0.65f,0.78f, 0.95f,1.f);
+    case Style::New:  return newEntryColor();
+    case Style::Title: {
+      // copper red, or ivory where the chosen color of new entries is close to that
+      const Color copper(0.87f,0.46f,0.30f,1.f), n = newEntryColor();
+      const float d = std::abs(n.r()-copper.r())+std::abs(n.g()-copper.g())+std::abs(n.b()-copper.b());
+      return d>0.4f ? copper : Color(0.93f,0.90f,0.80f,1.f);
+      }
     case Style::Normal: break;
     }
   return Color(1.f,1.f,1.f,1.f);
@@ -482,9 +616,36 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
   std::vector<Row> ret;
   const auto& list = lists[tab];
   if(tab==T_Inventory) {
-    auto it = itemAt(itemSel);
-    if(!it.isValid())
+    auto  it     = itemAt(itemSel);
+    auto& script = player->world().script();
+    auto  missing = [&]() {
+      bool head = false;
+      for(auto& [id,w]:wanted) {
+        const int have = int(player->itemCount(id));
+        if(w.guessed || have>=w.count)
+          continue;
+        if(!head)
+          ret.push_back({std::string(UiText::tr("Marked quests still need:")),"","",Style::Head,-1});
+        head = true;
+        ret.push_back({script.itemName(id),w.quest,std::string(string_frm(have,"/",w.count)),Style::Bad,-1});
+        }
+      };
+    auto keys = [&]() {
+      if(!NumberSlots::enabled())
+        return;
+      ret.push_back({std::string(UiText::tr("Number keys (1-0 puts the chosen item there):")),"","",Style::Head,-1});
+      for(int i=0; i<NumberSlots::count; ++i)
+        if(auto* k = NumberSlots::resolve(*player,i)) {
+          const char d[2] = {NumberSlots::digit(i),0};
+          ret.push_back({std::string(d)+"  "+std::string(k->description()),
+                         std::string(UiText::tr("instead of: "))+NumberSlots::replaced(*player,i),"",Style::Normal,-1});
+          }
+      };
+    if(!it.isValid()) {
+      missing();
+      keys();
       return ret;
+      }
     auto& item = *it;
     ret.push_back({std::string(item.description()),"","",Style::Head,-1});
     for(size_t i=0; i<Item::MAX_UI_ROWS; ++i) {
@@ -495,6 +656,17 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
       }
     if(!item.checkCond(*player))
       ret.push_back({std::string(UiText::tr("Requirements not met")),"","",Style::Bad,-1});
+    if(auto w = wanted.find(uint32_t(item.clsId())); w!=wanted.end()) {
+      const int have = int(player->itemCount(item.clsId()));
+      if(w->second.guessed)
+        ret.push_back({std::string(UiText::tr("Perhaps for: "))+w->second.quest,
+                       std::string(UiText::tr("Guessed: only the name stands in the journal.")),"",Style::Guess,-1});
+      else
+        ret.push_back({std::string(UiText::tr("For the quest: "))+w->second.quest,"",
+                       std::string(string_frm(have,"/",w->second.count)),have>=w->second.count ? Style::Good : Style::Head,-1});
+      }
+    missing();
+    keys();
     return ret;
     }
   if(list.sel>=list.rows.size() || list.rows[list.sel].id<0)
@@ -505,6 +677,15 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
     if(log==nullptr || size_t(id)>=quests.size() || quests[size_t(id)].id>=log->questCount())
       return ret;
     const auto& q = log->quest(quests[size_t(id)].id);
+    ret.push_back({q.name,"","",Style::Title,-1});
+    if(log->isMarked(q.name)) {
+      auto& script = player->world().script();
+      std::vector<uint32_t> none;
+      for(auto& i:script.questItems(q,none)) {
+        const int have = int(player->itemCount(i.item));
+        ret.push_back({script.itemName(i.item),"",std::string(string_frm(have,"/",i.count)),have>=i.count ? Style::Good : Style::Bad,-1});
+        }
+      }
     if(!quests[size_t(id)].needs.empty())
       ret.push_back({quests[size_t(id)].needs,"","",Style::Good,-1});
     for(size_t i=q.entry.size(); i>0; --i)
@@ -526,6 +707,12 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
       }
     if(!r.talents.empty())
       ret.push_back({std::string(UiText::tr(learned ? "Learned" : "Not learned yet")),"","",learned ? Style::Good : Style::Bad,-1});
+    for(auto& [item,n]:r.product) {
+      auto w = wanted.find(item);
+      if(w!=wanted.end() && !w->second.guessed)
+        ret.push_back({std::string(UiText::tr("For the quest: "))+w->second.quest,"",
+                       std::string(string_frm(int(player->itemCount(item)),"/",w->second.count)),Style::Head,-1});
+      }
     ret.push_back({std::string(UiText::tr(r.fromAnim ? "A step of the work at this station." : "Made at this station; here only shown.")),
                    "","",Style::Dim,-1});
     }
@@ -549,13 +736,23 @@ void OverviewMenu::paintBox(Painter& p, const Rect& r, bool active) {
   p.drawRect(r.x+r.w-t,r.y,t,r.h);
   }
 
+auto OverviewMenu::rowFont(Style s) const -> const GthFont& {
+  if(s==Style::Title)
+    return Resources::font("font_old_20_white.tga",Resources::FontType::Normal,scale*0.75f);
+  return Resources::font(scale);
+  }
+
 int OverviewMenu::rowHeight(const Row& r, int width) const {
-  auto& fnt   = Resources::font(scale);
+  auto& fnt   = rowFont(r.style);
+  if(r.box>=0)
+    width -= fnt.pixelSize()+int(4*scale);
   auto& small = Resources::font(scale*0.9f);
   const int right = r.right.empty() ? 0 : fnt.textSize(r.right).w+fnt.pixelSize();
   int h = std::max(fnt.pixelSize(),fnt.textSize(std::max(1,width-right),r.text).h);
   if(!r.sub.empty())
     h += std::max(small.pixelSize(),small.textSize(std::max(1,width-int(8*scale)),r.sub).h);
+  if(r.style==Style::Title)
+    h += int(5*scale); // the rule under a heading
   return h+std::max(2,int(3*scale));
   }
 
@@ -571,12 +768,31 @@ int OverviewMenu::drawRow(Painter& p, const Row& r, int x, int y, int width, boo
     p.drawRect(mark.x,mark.y,mark.w,t);
     p.drawRect(mark.x,mark.y+mark.h-t,mark.w,t);
     }
-  const auto fnt   = Resources::font(scale).tinted(color(selected && r.style==Style::Normal ? Style::Hi : r.style));
+  if(r.box>=0) {
+    const int  s = Resources::font(scale).pixelSize();
+    const Rect b(x,y+int(3*scale),s*3/4,s*3/4);
+    const int  t = std::max(1,int(scale));
+    p.setBrush(Color(0.94f,0.77f,0.45f,0.95f));
+    p.drawRect(b.x,b.y,b.w,t);
+    p.drawRect(b.x,b.y+b.h-t,b.w,t);
+    p.drawRect(b.x,b.y,t,b.h);
+    p.drawRect(b.x+b.w-t,b.y,t,b.h);
+    if(r.box==1)
+      p.drawRect(b.x+3*t,b.y+3*t,b.w-6*t,b.h-6*t);
+    x     += s+int(4*scale);
+    width -= s+int(4*scale);
+    }
+  const auto fnt   = rowFont(r.style).tinted(color(selected && r.style==Style::Normal ? Style::Hi : r.style));
   const auto small = Resources::font(scale*0.9f).tinted(color(Style::Dim));
   const int  right = r.right.empty() ? 0 : fnt.textSize(r.right).w+fnt.pixelSize();
   const int  textW = std::max(1,width-right);
   const int  textH = std::max(fnt.pixelSize(),fnt.textSize(textW,r.text).h);
   fnt.drawText(p,x,y+fnt.pixelSize(),textW,textH,r.text,AlignLeft);
+  if(r.style==Style::Title) {
+    const Color c = color(Style::Title);
+    p.setBrush(Color(c.r(),c.g(),c.b(),0.6f));
+    p.drawRect(x,y+textH+int(4*scale),width,std::max(1,int(scale)));
+    }
   if(!r.right.empty())
     fnt.drawText(p,x+width-fnt.textSize(r.right).w,y+fnt.pixelSize(),r.right);
   if(!r.sub.empty()) {
@@ -653,6 +869,8 @@ void OverviewMenu::paintList(Painter& p, Tab tab, const Rect& area) {
     const bool sel = i==l.sel && l.rows[i].id>=0 && tab!=T_Character;
     drawRow(p,l.rows[i],area.x,y,area.w,sel && focus==tab);
     hits.push_back({Rect(area.x,y,area.w,h),tab,Hit::Row,int(i)});
+    if(l.rows[i].box>=0)
+      hits.push_back({Rect(area.x,y,Resources::font(scale).pixelSize(),h),tab,Hit::Mark,int(i)});
     y += h;
     }
   auto& fnt = Resources::font(scale*0.9f);
@@ -729,6 +947,10 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
   columns  = std::max(1,area.w/cell);
   // the description below takes its share
   const int detailH = std::min(area.h/2,fnt.pixelSize()*11);
+  const bool slots  = NumberSlots::enabled();
+  const int  key    = slots ? std::min(area.w/NumberSlots::count,int(float(cell)*0.8f)) : 0;
+  if(slots)
+    area.h -= key+int(8*scale);
   gridRows = std::max(1,(area.h-detailH-int(8*scale))/cell);
 
   const size_t count = inventoryCount();
@@ -763,6 +985,18 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
           p.setBrush(*selU);
           p.drawRect(r.x,r.y,r.w,r.h, 0,0,selU->w(),selU->h());
           }
+        if(auto w = wanted.find(uint32_t(it->clsId())); w!=wanted.end()) {
+          // gold: the scripts of a marked quest ask for it; blue: only its name stands in the journal
+          const Color c = w->second.guessed ? Color(0.45f,0.65f,0.95f,1.f) : Color(1.f,0.80f,0.25f,1.f);
+          const int   t = std::max(2,int(2*scale));
+          p.setBrush(Color(c.r(),c.g(),c.b(),0.22f));
+          p.drawRect(r.x,r.y,r.w,r.h);
+          p.setBrush(c);
+          p.drawRect(r.x,r.y,r.w,t);
+          p.drawRect(r.x,r.y+r.h-t,r.w,t);
+          p.drawRect(r.x,r.y,t,r.h);
+          p.drawRect(r.x+r.w-t,r.y,t,r.h);
+          }
         renderer.drawItem(r.x,r.y,r.w,r.h,*it);
         hits.push_back({r,T_Inventory,Hit::Cell,int(id)});
         }
@@ -770,6 +1004,12 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
         if(it.count()>1) {
           string_frm n(int(it.count()));
           fnt.drawText(p,r.x+r.w-fnt.textSize(n).w-int(4*scale),r.y+r.h-int(4*scale),n);
+          }
+        if(auto w = wanted.find(uint32_t(it->clsId())); w!=wanted.end()) {
+          auto&      small = Resources::font(scale*0.9f);
+          const auto badge = w->second.guessed ? std::string("?") : std::string(string_frm(int(player->itemCount(it->clsId())),"/",w->second.count));
+          const auto tint  = small.tinted(color(w->second.guessed ? Style::Guess : Style::Head));
+          tint.drawText(p,r.x+r.w-small.textSize(badge).w-int(4*scale),r.y+small.pixelSize()+int(2*scale),badge);
           }
         if(it.slot()!=Item::NSLOT) {
           auto red = Resources::font(Resources::FontType::Red,scale);
@@ -781,9 +1021,15 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
       ++id;
       }
     }
+  int dy = area.y+gridRows*cell+int(8*scale);
+  if(slots) {
+    for(int i=0; i<NumberSlots::count; ++i)
+      paintSlotCell(p,*player,i,Rect(area.x+(area.w-key*NumberSlots::count)/2+i*key,dy,key,key),front);
+    dy += key+int(8*scale);
+    }
   if(front)
     return;
-  const int dy = area.y+gridRows*cell+int(12*scale);
+  dy += int(4*scale);
   paintDetail(p,T_Inventory,Rect(area.x,dy,area.w,a.y+a.h-dy),detailRows(T_Inventory));
   }
 
@@ -843,7 +1089,16 @@ void OverviewMenu::paint(Painter& p, bool front) {
     paintBox(p,box,focus==tab);
     hits.push_back({box,tab,Hit::Area,0});
     if(tab==T_Character) {
-      paintList(p,tab,area);
+      // beside the values if there is room, else above them
+      const bool side = area.w>=fnt.pixelSize()*30;
+      const Rect stage = side ? Rect(area.x,area.y,area.w*2/5,area.h) : Rect(area.x,area.y,area.w,area.h*9/20);
+      p.setBrush(Color(0.f,0.f,0.f,0.35f));
+      p.drawRect(stage.x,stage.y,stage.w,stage.h);
+      renderer.drawDoll(stage.x,stage.y,stage.w,stage.h,*player,dollAngle);
+      hits.push_back({stage,tab,Hit::Doll,0});
+      const int gap = int(10*scale);
+      paintList(p,tab,side ? Rect(stage.x+stage.w+gap,area.y,area.w-stage.w-gap,area.h)
+                           : Rect(area.x,stage.y+stage.h+gap,area.w,area.h-stage.h-gap));
       continue;
       }
     std::vector<std::string> names;
@@ -864,22 +1119,32 @@ void OverviewMenu::paint(Painter& p, bool front) {
 
   if(!front) {
     auto&      small = Resources::font(scale*0.9f);
-    const auto hint  = UiText::tr("Left/Right: next panel   Q/E: filter   Up/Down: select   Enter: use   PgUp/PgDn: read   Esc: close");
+    const auto hint  = UiText::tr("Left/Right: panel   Q/E: filter or turn   Up/Down: select   Enter: use or mark   PgUp/PgDn: read   Esc: close");
     small.tinted(color(Style::Dim)).drawText(p,left,bottom-int(2*scale),hint);
     }
   }
 
 void OverviewMenu::paintEvent(PaintEvent& e) {
   renderer.reset();
-  if(!active || player==nullptr)
+  if(!active || player==nullptr) {
+    if(barPlayer!=nullptr) {
+      Painter p(e);
+      paintSlotBar(p,false);
+      }
     return;
+    }
   Painter p(e);
   paint(p,false);
   }
 
 void OverviewMenu::paintNumOverlay(PaintEvent& e) {
-  if(!active || player==nullptr)
+  if(!active || player==nullptr) {
+    if(barPlayer!=nullptr) {
+      Painter p(e);
+      paintSlotBar(p,true);
+      }
     return;
+    }
   Painter p(e);
   paint(p,true);
   }
@@ -1005,6 +1270,8 @@ void OverviewMenu::useItem(uint8_t slotHint) {
 void OverviewMenu::activate() {
   if(focus==T_Inventory)
     useItem(Item::NSLOT);
+  else if(focus==T_Quests)
+    toggleMark();
   }
 
 void OverviewMenu::keyDownEvent(KeyEvent& e) {
@@ -1026,10 +1293,14 @@ void OverviewMenu::keyDownEvent(KeyEvent& e) {
     }
   if(e.key==KeyEvent::K_Tab)
     setFocus(Tab((int(focus)+((e.modifier & Event::M_Shift) ? int(T_Count)-1 : 1))%int(T_Count)));
-  else if(e.key==KeyEvent::K_Q)
-    setSub(focus,-1);
-  else if(e.key==KeyEvent::K_E)
-    setSub(focus,1);
+  else if(e.key==KeyEvent::K_Q || e.key==KeyEvent::K_E) {
+    const int dir = e.key==KeyEvent::K_E ? 1 : -1;
+    if(focus==T_Character)
+      dollAngle += float(dir*30); else
+      setSub(focus,dir);
+    }
+  else if(e.key==KeyEvent::K_Space)
+    activate();
   else if(e.key==KeyEvent::K_PageUp || e.key==KeyEvent::K_PageDown) {
     lists[focus].detailScroll += e.key==KeyEvent::K_PageDown ? 4 : -4;
     update();
@@ -1044,6 +1315,14 @@ void OverviewMenu::keyDownEvent(KeyEvent& e) {
     move(1,0);
   else if(act==KeyCodec::ActionGeneric || e.key==KeyEvent::K_Return)
     activate();
+  else if(focus==T_Inventory && NumberSlots::enabled() && NumberSlots::slotOf(e.key)>=0) {
+    auto it = itemAt(itemSel);
+    if(it.isValid()) {
+      NumberSlots::toggle(*player,NumberSlots::slotOf(e.key),*it);
+      lists[T_Inventory].detailScroll = 0;
+      Feedback::play(Feedback::Effect::Confirm);
+      }
+    }
   else if(focus==T_Inventory && ((KeyEvent::K_3<=e.key && e.key<=KeyEvent::K_9) || e.key==KeyEvent::K_0)) {
     auto it = itemAt(itemSel);
     if(it.isValid() && it->isSpellOrRune())
@@ -1082,6 +1361,13 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
           lists[h.tab].detailScroll = 0;
           }
         break;
+      case Hit::Mark:
+        lists[h.tab].sel = size_t(h.id);
+        toggleMark();
+        break;
+      case Hit::Doll:
+        dragX = e.pos().x;
+        break;
       case Hit::Cell:
         if(itemSel==size_t(h.id))
           useItem(Item::NSLOT); else
@@ -1094,6 +1380,18 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
     break;
     }
   update();
+  }
+
+void OverviewMenu::mouseDragEvent(MouseEvent& e) {
+  if(!active || dragX<0)
+    return;
+  dollAngle += float(e.pos().x-dragX)*0.5f;
+  dragX      = e.pos().x;
+  update();
+  }
+
+void OverviewMenu::mouseUpEvent(MouseEvent&) {
+  dragX = -1;
   }
 
 void OverviewMenu::mouseMoveEvent(MouseEvent& e) {

@@ -66,6 +66,10 @@ class QuestNeeds final {
     QuestNeeds(zenkit::DaedalusScript& script, std::vector<Dialog> dialogs);
 
     std::vector<Need> needs(std::string_view topic, uint32_t hero, Host& host);
+    /// what has been said about the quest: its entries and the heard lines of the dialogs, folded for mentions()
+    std::string       heard(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero, Host& host);
+    /// is the item called "name" spoken of in a text of heard()
+    static bool       namedIn(std::string_view heard, std::string_view name);
     /// lines for the text of the topic in the quest log, empty if there is nothing to say
     std::string       text (std::string_view topic, const std::vector<std::string>& entries, uint32_t hero,
                             Host& host, Mode mode, const Labels& labels);

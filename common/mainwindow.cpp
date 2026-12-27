@@ -35,6 +35,8 @@
 
 #include "commandline.h"
 #include "gothic.h"
+#include "game/numberslots.h"
+#include "world/objects/item.h"
 #include "game/definitions/musicdefinitions.h"
 #include <ctime>
 #include <filesystem>
@@ -499,6 +501,9 @@ void MainWindow::paintEvent(PaintEvent& event) {
     }
 
   renderer.dbgDraw(p);
+  overview.showSlotBar(world!=nullptr && !rootMenu.isActive() && !dialogs.isActive() && !inventory.isActive() &&
+                       !document.isActive() && !chapter.isActive() && !video.isActive() && !overview.isActive() ?
+                       Gothic::inst().player() : nullptr);
 
   const float scale = Gothic::interfaceScale(this);
 #if !defined(__ANDROID__)
@@ -1193,8 +1198,57 @@ static void swapShifts(KeyEvent& e) {
     key = Event::K_LShift;
   }
 
+// false if the key is not taken: nothing on it, or something else than the game has the keyboard
+bool MainWindow::useNumberSlot(int slot) {
+  auto* pl = Gothic::inst().player();
+  if(pl==nullptr || Gothic::inst().isPause() || Gothic::inst().checkLoading()!=Gothic::LoadState::Idle ||
+     rootMenu.isActive() || video.isActive() || chapter.isActive() || document.isActive() || dialogs.isActive() ||
+     inventory.isActive() || overview.isActive() || console.isActive() || sceneLocksUi())
+    return false;
+  Item* it = NumberSlots::resolve(*pl,slot);
+  if(it==nullptr)
+    return false;
+  if(slotKey!=Event::K_NoKey) // held: the key repeats
+    return true;
+  if(pl->isDown() || pl->isInAir() || pl->isSlide() || pl->interactive()!=nullptr || pl->world().isControlled(*pl) ||
+     pl->bodyStateMasked()==BS_UNCONSCIOUS || pl->bodyStateMasked()==BS_LIE)
+    return true;
+
+  const size_t cls    = it->clsId();
+  const auto   flags  = ItmFlags(it->mainFlag());
+  const bool   weapon = (flags & (ITM_CAT_NF|ITM_CAT_FF))!=0;
+  const bool   spell  = it->isSpellOrRune();
+  if(spell) {
+    // drawn as the game draws it, from a spell slot
+    if(!it->isEquipped())
+      pl->useItem(cls);
+    auto* ready = pl->getItem(cls);
+    if(ready!=nullptr && ready->isEquipped() && ready->slot()>=3 && ready->slot()<=10)
+      slotAction = KeyCodec::Action(KeyCodec::WeaponMage3+(ready->slot()-3));
+    }
+  else if(weapon && it->isEquipped()) {
+    slotAction = (flags & ITM_CAT_NF) ? KeyCodec::WeaponMele : KeyCodec::WeaponBow;
+    }
+  else {
+    if(pl->weaponState()!=WeaponState::NoWeapon) {
+      pl->stopAnim("");
+      pl->closeWeapon(false);
+      }
+    pl->useItem(cls);
+    }
+  if(slotAction!=KeyCodec::Idle)
+    player.onKeyPressed(slotAction,Event::K_NoKey,KeyCodec::Mapping::Primary);
+  return true;
+  }
+
 void MainWindow::keyDownEvent(KeyEvent &event) {
   onDesktopInput();
+  // [PATCHES] numberSlots: a filled slot takes its key before the game and the hooks of mods see it
+  if(const int slot = NumberSlots::slotOf(event.key); slot>=0 && NumberSlots::enabled() && useNumberSlot(slot)) {
+    slotKey = event.key;
+    event.accept();
+    return;
+    }
   if(!dialogs.wantsText())
     dmaKeyDown(KeyCodec::keyToScanCode(event.key));
   if(event.key==Event::K_ESCAPE) {
@@ -1360,6 +1414,14 @@ void MainWindow::keyRepeatEvent(KeyEvent& event) {
   }
 
 void MainWindow::keyUpEvent(KeyEvent &event) {
+  if(slotKey!=Event::K_NoKey && event.key==slotKey) {
+    if(slotAction!=KeyCodec::Idle)
+      player.onKeyReleased(slotAction,KeyCodec::Mapping::Primary);
+    slotKey    = Event::K_NoKey;
+    slotAction = KeyCodec::Idle;
+    event.accept();
+    return;
+    }
   dmaKeyUp(KeyCodec::keyToScanCode(event.key));
   if(event.key==(Gothic::settingsGetI("PATCHES","sprintLeftShift")!=0 ? Event::K_LShift : Event::K_RShift))
     player.setSprint(false);

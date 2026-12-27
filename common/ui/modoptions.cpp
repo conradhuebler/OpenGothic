@@ -111,6 +111,8 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_OVERVIEW", 0, "Combined screen", "Inventory, journal, character and crafting on one screen.", {
       {"allView",         P, Kind::Switch, "One screen for all",  "The keys for inventory, character and journal open one screen with all of them and crafting."},
       under("allView", {"allViewPause", P, Kind::Switch, "Game waits", "The game stands still while the combined screen is open."}),
+      {"questReady",      P, Kind::Switch, "Say when gathered", "A message once all items a running quest needs are in the inventory."},
+      {"numberSlots",     P, Kind::Switch, "Items on number keys", "Put items on 1 to 0 (Shift and a number in the inventory). A used slot takes over its key."},
       }},
     {"OPENGOTHIC_MODOPTIONS_INVENTORY", 0, "Inventory and loot", "Quick loot, inventory and item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},

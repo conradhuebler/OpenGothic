@@ -21,6 +21,8 @@ static const ModForce::Key allowed[] = {
   {"learnPreview", 0, 1},
   {"allView", 0, 1},
   {"allViewPause", 0, 1},
+  {"numberSlots", 0, 1},
+  {"questReady", 0, 1},
   {"quickLoot", 0, 1},
   {"quickLootItems", 0, 1},
   {"quickLootNoTheft", 0, 1},

@@ -162,6 +162,9 @@ Much of it is checked in test runs only, not in long play.
 - **One screen for inventory, journal, character and crafting** (`allView`, off): the keys for inventory, character and journal open it, in the textures
   and fonts of the game; crafting is read from the scripts and only shown (AI-written, checked with scripted runs, not
   by a person, [docs/comfort.md](docs/comfort.md#sammelbildschirm-allview-aus-)).
+- **Number keys, quest marks, gathered notice:** items on 1 to 0 (`numberSlots`, off; a filled slot takes over its
+  key), quests marked in the combined screen point out their items, and a message once all items of a quest are there
+  (`questReady`, off). AI-written, partly checked with scripted runs; the gathered notice not run yet ([docs/comfort.md](docs/comfort.md#schnellpl%C3%A4tze-numberslots-aus-)).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
 - **Attack input:** short taps and attacks pressed while a movement key is held are no longer lost, a held key counts

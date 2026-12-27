@@ -79,3 +79,45 @@ void QuestLog::load(Serialize &fin) {
     fin.read(i.name,reinterpret_cast<uint8_t&>(i.section),reinterpret_cast<uint8_t&>(i.status),i.entry);
     }
   }
+
+bool QuestLog::isMarked(std::string_view name) const {
+  return std::find(marked.begin(),marked.end(),name)!=marked.end();
+  }
+
+void QuestLog::toggleMark(std::string_view name) const {
+  auto it = std::find(marked.begin(),marked.end(),name);
+  if(it==marked.end())
+    marked.emplace_back(name); else
+    marked.erase(it);
+  }
+
+static void saveNames(Serialize &fout, const std::vector<std::string>& list) {
+  fout.write(uint32_t(list.size()));
+  for(auto& i:list)
+    fout.write(i);
+  }
+
+static void loadNames(Serialize &fin, std::vector<std::string>& list) {
+  uint32_t n = 0;
+  fin.read(n);
+  list.clear();
+  for(uint32_t i=0; i<n && i<1024; ++i) {
+    std::string name;
+    fin.read(name);
+    list.push_back(std::move(name));
+    }
+  }
+
+void QuestLog::saveMarks(Serialize &fout) const    { saveNames(fout,marked);   }
+void QuestLog::loadMarks(Serialize &fin)           { loadNames(fin, marked);   }
+void QuestLog::saveGathered(Serialize &fout) const { saveNames(fout,gathered); }
+void QuestLog::loadGathered(Serialize &fin)        { loadNames(fin, gathered); }
+
+bool QuestLog::isGathered(std::string_view name) const {
+  return std::find(gathered.begin(),gathered.end(),name)!=gathered.end();
+  }
+
+void QuestLog::setGathered(std::string_view name) const {
+  if(!isGathered(name))
+    gathered.emplace_back(name);
+  }

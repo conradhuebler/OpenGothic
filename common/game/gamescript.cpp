@@ -975,11 +975,10 @@ auto GameScript::craftRecipes() -> const std::vector<CraftRecipes::Recipe>& {
   return *recipes;
   }
 
-std::string GameScript::questNeedsText(const QuestLog::Quest& quest, int wanted) {
-  const auto mode = std::clamp(wanted,0,int(QuestNeeds::Mode::All));
-  auto*      pl   = owner.world()!=nullptr ? world().player() : nullptr;
-  if(mode==0 || pl==nullptr || quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
-    return "";
+bool GameScript::withQuestNeeds(const std::function<void(QuestNeeds&,QuestNeeds::Host&,uint32_t)>& fn) {
+  auto* pl = owner.world()!=nullptr ? world().player() : nullptr;
+  if(pl==nullptr)
+    return false;
 
   struct Host : QuestNeeds::Host {
     Host(GameScript& owner, Npc& hero):owner(owner), hero(hero) {}
@@ -1020,13 +1019,54 @@ std::string GameScript::questNeedsText(const QuestLog::Quest& quest, int wanted)
                         uint32_t(i->information), i->permanent!=0});
       questNeeds = std::make_unique<QuestNeeds>(vm,std::move(list));
       }
-    const QuestNeeds::Labels labels = {UiText::tr("Still needed: "), UiText::tr(" of "), UiText::tr(" or ")};
-    return questNeeds->text(quest.name,quest.entry,pl->instanceSymbol(),host,QuestNeeds::Mode(mode),labels);
+    fn(*questNeeds,host,pl->instanceSymbol());
+    return true;
     }
   catch(const std::exception& e) {
     Log::e("questNeeds: ",e.what());
-    return "";
+    return false;
     }
+  }
+
+std::string GameScript::questNeedsText(const QuestLog::Quest& quest, int wanted) {
+  const auto mode = std::clamp(wanted,0,int(QuestNeeds::Mode::All));
+  if(mode==0 || quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
+    return "";
+  std::string ret;
+  withQuestNeeds([&](QuestNeeds& needs, QuestNeeds::Host& host, uint32_t hero) {
+    const QuestNeeds::Labels labels = {UiText::tr("Still needed: "), UiText::tr(" of "), UiText::tr(" or ")};
+    ret = needs.text(quest.name,quest.entry,hero,host,QuestNeeds::Mode(mode),labels);
+    });
+  return ret;
+  }
+
+auto GameScript::questItems(const QuestLog::Quest& quest, const std::vector<uint32_t>& carried) -> std::vector<QuestItem> {
+  std::vector<QuestItem> ret;
+  if(quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
+    return ret;
+  const bool all = Gothic::settingsGetI("PATCHES","questNeeds")>=int(QuestNeeds::Mode::All);
+  withQuestNeeds([&](QuestNeeds& needs, QuestNeeds::Host& host, uint32_t hero) {
+    const auto list = needs.needs(quest.name,hero,host); // links the topic, before heard()
+    const auto said = needs.heard(quest.name,quest.entry,hero,host);
+    auto find = [&](uint32_t item) {
+      return std::find_if(ret.begin(),ret.end(),[&](const QuestItem& i){ return i.item==item; });
+      };
+    for(auto& need:list)
+      for(auto& option:need.options)
+        for(auto& i:option) {
+          // as in the journal: nothing nobody has spoken of, unless all is to be told
+          if(!all && !QuestNeeds::namedIn(said,host.itemName(i.item)))
+            continue;
+          auto at = find(i.item);
+          if(at==ret.end())
+            ret.push_back({i.item,i.count,false}); else
+            at->count = std::max(at->count,i.count);
+          }
+    for(auto item:carried)
+      if(find(item)==ret.end() && QuestNeeds::namedIn(said,host.itemName(item)))
+        ret.push_back({item,0,true});
+    });
+  return ret;
   }
 
 bool GameScript::loadOutputUnits(const std::string& prefix, zenkit::CutsceneLibrary& out) {
@@ -1133,6 +1173,97 @@ void GameScript::initializeInstanceItem(const std::shared_ptr<zenkit::IItem>& it
     }
 
   vm.init_instance(item, sym);
+  }
+
+// every item of every need of the quest is there, and the hero knows that he needs them
+bool GameScript::questReady(const QuestLog::Quest& quest) {
+  const bool all = Gothic::settingsGetI("PATCHES","questNeeds")>=int(QuestNeeds::Mode::All);
+  bool       ret = false;
+  withQuestNeeds([&](QuestNeeds& needs, QuestNeeds::Host& host, uint32_t hero) {
+    const auto list = needs.needs(quest.name,hero,host);
+    // the journal says nothing for more than four wishes under one topic: too unsure for a claim
+    if(list.empty() || list.size()>4)
+      return;
+    const auto said = all ? std::string() : needs.heard(quest.name,quest.entry,hero,host);
+    for(auto& need:list) {
+      bool met = false;
+      for(auto& option:need.options) {
+        bool have = !option.empty();
+        for(auto& i:option)
+          have &= host.itemCount(i.item)>=i.count && (all || QuestNeeds::namedIn(said,host.itemName(i.item)));
+        met |= have;
+        }
+      if(!met)
+        return;
+      }
+    ret = true;
+    });
+  return ret;
+  }
+
+void GameScript::tickQuestReady() {
+  if(Gothic::settingsGetI("PATCHES","questReady")==0 || owner.world()==nullptr)
+    return;
+  const uint64_t now = owner.tickCount();
+  if(now<readyNext)
+    return;
+  readyNext = now+200;
+  auto* pl = world().player();
+  if(pl==nullptr || pl->isDown() || Gothic::inst().isInDialog())
+    return;
+
+  uint64_t seen = 1469598103934665603ull;
+  auto     mix  = [&](uint64_t v){ seen = (seen^v)*1099511628211ull; };
+  for(auto it=pl->inventory().iterator(Inventory::T_Inventory); it.isValid(); ++it) {
+    mix(it->clsId());
+    mix(it.count());
+    }
+  for(size_t i=0; i<quests.questCount(); ++i) {
+    mix(quests.quest(i).entry.size());
+    mix(uint64_t(quests.quest(i).status));
+    }
+  if(seen!=readySeen) {
+    readySeen = seen;
+    readyQueue.clear();
+    for(size_t i=0; i<quests.questCount(); ++i) {
+      auto& q = quests.quest(i);
+      if(q.section==QuestLog::Mission && q.status==QuestLog::Status::Running && !quests.isGathered(q.name))
+        readyQueue.push_back(i);
+      }
+    }
+  if(readyQueue.empty())
+    return;
+  // one quest a step, reading their dialogs costs a little
+  const size_t at = readyQueue.back();
+  readyQueue.pop_back();
+  if(at>=quests.questCount() || !questReady(quests.quest(at)))
+    return;
+  const auto& q = quests.quest(at);
+  quests.setGathered(q.name);
+  // as the scripts announce a new entry of the journal (B_LogEntry)
+  int y = 70;
+  if(auto* sym = vm.find_symbol_by_name("YPOS_LOGENTRY"); sym!=nullptr)
+    y = sym->get_int();
+  const std::string text = std::string(UiText::tr("Items gathered: "))+q.name;
+  Gothic::inst().onPrintScreen(text,-1,y,4,Resources::font("font_old_10_white.tga",Resources::FontType::Normal,1.0));
+  Gothic::inst().emitGlobalSound("LogEntry");
+  Log::i("quest items gathered: ",q.name);
+  // the next one after this message has been read
+  readyNext = now+4500;
+  }
+
+bool GameScript::hasNumberSlots() const {
+  return std::any_of(numberSlots.begin(),numberSlots.end(),[](const std::string& s){ return !s.empty(); });
+  }
+
+void GameScript::saveNumberSlots(Serialize& fout) const {
+  for(auto& i:numberSlots)
+    fout.write(i);
+  }
+
+void GameScript::loadNumberSlots(Serialize& fin) {
+  for(auto& i:numberSlots)
+    fin.read(i);
   }
 
 void GameScript::saveQuests(Serialize &fout) {
@@ -2484,6 +2615,7 @@ uint64_t GameScript::tickCount() const {
   }
 
 void GameScript::tick(uint64_t dt) {
+  tickQuestReady();
   speech.tick(tickCount());
   if(dma!=nullptr)
     dma->tick(dt);

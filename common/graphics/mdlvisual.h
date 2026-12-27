@@ -37,6 +37,8 @@ class MdlVisual final {
     void                           setVisualBody(WorldView& owner, MeshObjects::Mesh&& body);
     void                           setVisualBody(Npc& npc, MeshObjects::Mesh&& h, MeshObjects::Mesh&& body, int32_t version);
     void                           syncAttaches();
+    /// the body and what is worn and carried, for the picture of the character; the body comes first
+    void                           dollParts(std::vector<const MeshObjects::Mesh*>& out) const;
     // draw the body and what hangs on it with the presentation extras of p; nullptr: as the pose is
     void                           present(const PoseDisplay::Params* p);
     const Skeleton*                visualSkeleton() const;

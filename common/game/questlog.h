@@ -38,6 +38,19 @@ class QuestLog final {
     // "OrderedLogs": a topic is unread from a new entry on until it is opened; not part of the savegame
     bool   isUnread(std::string_view name) const;
     void   markRead(std::string_view name) const;
+    // Quests the player marked on the combined screen: their items are pointed out in the inventory
+    bool   isMarked  (std::string_view name) const;
+    void   toggleMark(std::string_view name) const;
+    bool   hasMarks() const { return !marked.empty(); }
+    // an entry of their own in the savegame: saves without it have no marks, older builds do not read it
+    void   saveMarks(Serialize &fout) const;
+    // Quests whose items have been announced as gathered, once for each; kept in the savegame too
+    bool   isGathered (std::string_view name) const;
+    void   setGathered(std::string_view name) const;
+    bool   hasGathered() const { return !gathered.empty(); }
+    void   saveGathered(Serialize &fout) const;
+    void   loadGathered(Serialize &fin);
+    void   loadMarks(Serialize &fin);
 
     void   save(Serialize &fout);
     void   load(Serialize &fin);
@@ -50,5 +63,7 @@ class QuestLog final {
     Quest* find(std::string_view name);
 
     mutable std::vector<std::string> unread;
+    mutable std::vector<std::string> marked;
+    mutable std::vector<std::string> gathered;
     std::vector<Quest> quests;
   };
