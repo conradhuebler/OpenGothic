@@ -13,6 +13,9 @@ static constexpr double MinSeaArea = 100000;
 static constexpr float  MinOpenRim = 50000;
 // Height range of a swell modelled into the mesh of a still sea, in steps of 50 cm
 static constexpr int    SwellBand  = 20;
+// of a sloping sea: what each half meter of its height holds at least, m^2, and how much it slopes at least, cm
+static constexpr double MinSlopeArea = 10000;
+static constexpr float  MinSlope     = 300;
 static constexpr float  NoGround   = -std::numeric_limits<float>::max();
 static constexpr float  NoCeiling  = std::numeric_limits<float>::max();
 
@@ -83,9 +86,22 @@ CoastMap::CoastMap(const zenkit::Mesh& mesh) {
     return;
   Grid g;
   rasterize(mesh, g, waves);
-  atEdge = findEdge(g) && !floodsLand(mesh);
+  Vec3 open;
+  const bool edge = findEdge(g, &open);
+  // the dry land of a sloping sea is judged against its foot
+  const float mid = level;
+  if(tilt>0.f)
+    level = lowest;
+  atEdge = edge && !floodsLand(mesh);
+  level = mid;
+  if(edge && !atEdge)
+    side = open;
   if(!waves)
     return;
+  if(tilt>0.f) {
+    packOpen();
+    return;
+    }
   dropSmallIslands(g);
   std::vector<float> time, exposed, lit, arrive;
   travelTime(g, time);
@@ -107,7 +123,7 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh, bool waves) {
     Vec2   min  = { std::numeric_limits<float>::max(),  std::numeric_limits<float>::max()};
     Vec2   max  = {-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()};
     };
-  std::map<int,Level> levels;
+  std::map<int,Level> levels, slopes;
 
   auto& idx = mesh.polygons.vertex_indices;
   auto& mat = mesh.polygons.material_indices;
@@ -117,8 +133,7 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh, bool waves) {
     const auto& a = mesh.vertices[idx[i*3+0]];
     const auto& b = mesh.vertices[idx[i*3+1]];
     const auto& c = mesh.vertices[idx[i*3+2]];
-    if(waves && std::max({a.y,b.y,c.y})-std::min({a.y,b.y,c.y})>10.f)
-      continue;
+    const bool flat = std::max({a.y,b.y,c.y})-std::min({a.y,b.y,c.y})<=10.f;
     // Such a sea may have its swell modelled into the mesh: level enough is all that is asked, no waterfalls
     if(!waves) {
       const float nx = (b.y-a.y)*(c.z-a.z) - (b.z-a.z)*(c.y-a.y);
@@ -128,15 +143,23 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh, bool waves) {
         continue;
       }
     const double area = 0.5e-4*std::abs(doubleArea(a,b,c));
-    const float y = waves ? a.y : (a.y+b.y+c.y)/3.f;
-    auto& l = levels[int(std::lround(y/50.f))];
-    l.area += area;
-    l.y    += area*double(y);
-    l.wave += area*double(mesh.materials[mat[i]].wave_max_amplitude);
-    for(auto* p:{&a,&b,&c}) {
-      l.min = Vec2(std::min(l.min.x,p->x), std::min(l.min.y,p->z));
-      l.max = Vec2(std::max(l.max.x,p->x), std::max(l.max.y,p->z));
-      }
+    const float y = waves && flat ? a.y : (a.y+b.y+c.y)/3.f;
+    auto add = [&](Level& l) {
+      l.area += area;
+      l.y    += area*double(y);
+      l.wave += area*double(mesh.materials[mat[i]].wave_max_amplitude);
+      for(auto* p:{&a,&b,&c}) {
+        l.min = Vec2(std::min(l.min.x,p->x), std::min(l.min.y,p->z));
+        l.max = Vec2(std::max(l.max.x,p->x), std::max(l.max.y,p->z));
+        }
+      };
+    if(!waves || flat)
+      add(levels[int(std::lround(y/50.f))]);
+    // gentle enough for a sheet of a sloping sea, no waterfall
+    const float ex = std::max({a.x,b.x,c.x})-std::min({a.x,b.x,c.x});
+    const float ez = std::max({a.z,b.z,c.z})-std::min({a.z,b.z,c.z});
+    if(waves && std::max({a.y,b.y,c.y})-std::min({a.y,b.y,c.y})<=0.02f*std::max(ex,ez))
+      add(slopes[int(std::lround(y/50.f))]);
     }
 
   // Heights of a modelled swell count as one sea
@@ -166,10 +189,38 @@ bool CoastMap::findSea(const zenkit::Mesh& mesh, bool waves) {
   if(sea==nullptr)
     return false;
 
+  // Water with waves may lie on a slope, as the bay of a desert of Odyssee, 6 m over 2 km: then it is one sea, not the
+  // flattest part of it, or the rest stands still behind a ruled line. Every half meter of the slope holds some of it
+  int from = int(std::lround(lowest/50.f)), to = from;
+  if(waves) {
+    auto holds = [&](int i) { auto it = slopes.find(i); return it!=slopes.end() && it->second.area>=MinSlopeArea; };
+    while(holds(from-1))
+      --from;
+    while(holds(to+1))
+      ++to;
+    if(float(to-from)*50.f>=MinSlope) {
+      best = Level();
+      for(int i=from; i<=to; ++i) {
+        auto& l = slopes[i];
+        best.area += l.area;
+        best.y    += l.y;
+        best.wave += l.wave;
+        best.min   = Vec2(std::min(best.min.x,l.min.x), std::min(best.min.y,l.min.y));
+        best.max   = Vec2(std::max(best.max.x,l.max.x), std::max(best.max.y,l.max.y));
+        }
+      tilt = float(to-from)*25.f;
+      }
+    }
+
   level     = float(sea->y/sea->area);
   amplitude = float(sea->wave/sea->area);
   if(waves)
     lowest = level;
+  if(tilt>0.f) {
+    level  = float(from+to)*25.f;
+    lowest = float(from)*50.f;
+    swell  = 2.f*tilt;
+    }
   // the map reaches over the still sheets above the sea as well (rasterize)
   Level whole = *sea;
   for(size_t i=0; i<mat.size(); ++i) {
@@ -235,8 +286,9 @@ void CoastMap::rasterize(const zenkit::Mesh& mesh, Grid& g, bool waves) const {
   }
 
 // Water with nothing beside it, neither water nor land, is where the level was cut off
-bool CoastMap::findEdge(const Grid& g) const {
-  int rim = 0;
+bool CoastMap::findEdge(const Grid& g, Vec3* openSide) const {
+  int  rim = 0;
+  Vec2 out, at;
   for(int z=1; z+1<h; ++z)
     for(int x=1; x+1<w; ++x) {
       const size_t i = size_t(z*w+x);
@@ -245,10 +297,32 @@ bool CoastMap::findEdge(const Grid& g) const {
       for(size_t n:{i-1, i+1, i-size_t(w), i+size_t(w)})
         if(g.kind[n]==Grid::Void && g.ceiling[n]==NoCeiling) {
           ++rim;
+          at  += Vec2(float(x),float(z));
+          out += Vec2(float(int(n%size_t(w))-x), float(int(n/size_t(w))-z));
           break;
           }
       }
+  const float len = std::sqrt(out.x*out.x + out.y*out.y);
+  if(openSide!=nullptr && rim>0 && len>0.f) {
+    const Vec2 dir  = out*(1.f/len);
+    const Vec2 mean = origin + (at*(1.f/float(rim)) + Vec2(0.5f,0.5f))*cellSize;
+    // half a kilometer back from the middle of the rim
+    *openSide = Vec3(dir.x, dir.y, mean.x*dir.x + mean.y*dir.y - 50000.f);
+    }
   return float(rim)*cellSize>=MinOpenRim;
+  }
+
+void CoastMap::packOpen() {
+  // the same all over (openCoast in open_sea.frag); two cells a side tell coastAt of the slope
+  w = h    = 2;
+  cellSize = 2e8f;
+  origin   = Vec2(-cellSize, -cellSize);
+  Texel t;
+  t.travelTime = uint16_t((50.f-MinTime)*1000.f);
+  t.depth      = uint16_t((2000.f-MinDepth)*10.f);
+  t.open       = 255;
+  t.sea        = 255;
+  texels.assign(4, t);
   }
 
 // A level of an island has its low ground under its water, or open toward it. A desert or an inland valley with a lake

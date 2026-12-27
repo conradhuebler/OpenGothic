@@ -46,6 +46,13 @@ class CoastMap final {
     size_t byteSize() const { return texels.capacity()*sizeof(Texel); }
     // The sea ends where the level does, not at a shore: beyond it an open sea can be drawn
     bool   reachesEdge() const { return atEdge; }
+    // Where a sea beyond the level may lie although it would drown dry land elsewhere: only on the side of places p with
+    // dot(p.xz, side.xy) >= side.z. Zero direction: not at all, or all around where the sea reaches the edge
+    Tempest::Vec3 openSide() const { return side; }
+    // Height of the sea beyond the level, and the lowest it is taken to be. A sloping sea goes on at its foot, so that
+    // a beach there still looks over it
+    float  openHeight() const { return tilt>0.f ? lowest        : level;  }
+    float  openTrough() const { return tilt>0.f ? lowest-2*tilt : lowest; }
 
     Tempest::Vec2      origin;
     float              cellSize = 200;
@@ -62,14 +69,18 @@ class CoastMap final {
     static constexpr float MinTime  = -8.f;   // seconds
     static constexpr float MinDepth = -500.f; // cm
 
-    bool  atEdge = false;
+    bool          atEdge = false;
+    Tempest::Vec3 side;
+    float         tilt   = 0; // half the height of a sea whose mesh slopes
     float swell  = 0; // height range of a modelled swell
 
     struct Grid;
 
     bool findSea(const zenkit::Mesh& mesh, bool waves);
     void rasterize(const zenkit::Mesh& mesh, Grid& g, bool waves) const;
-    bool findEdge(const Grid& g) const;
+    bool findEdge(const Grid& g, Tempest::Vec3* openSide = nullptr) const;
+    // One sheet of open sea all over: for a sea that slopes, which the map of a single level can't follow
+    void packOpen();
     // Would a sea at `level` drown land that the level shows dry, as in a desert valley with a lake
     bool floodsLand(const zenkit::Mesh& mesh) const;
     void dropSmallIslands(Grid& g) const;

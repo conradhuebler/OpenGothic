@@ -77,7 +77,8 @@ Coast coastAt(vec3 pos) {
   const vec2  p    = (pos.xz-scene.coastOrigin)*scene.coastScale - vec2(0.5);
   const ivec2 size = scene.coastSize;
   // Ponds can lie above the level of the sea
-  if(size.x<2 || abs(pos.y-scene.coastLevel)>200.0 || any(lessThan(p,vec2(0))) || any(greaterThanEqual(p,vec2(size-1))))
+  // two cells a side: a sloping sea, the same all over (CoastMap::packOpen)
+  if(size.x<2 || abs(pos.y-scene.coastLevel)>(size==ivec2(2) ? 500.0 : 200.0) || any(lessThan(p,vec2(0))) || any(greaterThanEqual(p,vec2(size-1))))
     return noCoast();
   const ivec2 i = ivec2(p);
   const vec2  f = p-vec2(i);

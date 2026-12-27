@@ -114,6 +114,11 @@ Geprüft mit allen installierten Welten (Grundspiel, Odyssee, Spine-Mods, Archol
 Meer (Wert 1,8), alle anderen liegen bei höchstens 0,12 und behalten es. Ohne Meer waren schon vorher die Höhlen-,
 Bergwerks- und Freiberg-Welten.
 
+**Bucht am Rand einer Wüste:** Erreicht das Meer dort trotzdem den Rand, geht es nur zur offenen Seite hin weiter
+(aus den Randzellen ohne Nachbarn bestimmt, ab 500 m hinter deren Mitte), landeinwärts nicht. Die Bucht von
+`DESERTOFVARANT` liegt schief (6 m auf 2 km): Ein solches Meer wird im Ganzen als eine See behandelt, überall mit
+denselben Wellen; das offene Meer dahinter liegt auf der Höhe seines Fußes. Ohne Brandung an seinen Küsten.
+
 ## Staubiger Dunst
 
 Die Farbe des Dunstes folgt dem Boden der Welt: Ist sein Mittel warm und hell (Sand), werden Dunst und Himmel über dem

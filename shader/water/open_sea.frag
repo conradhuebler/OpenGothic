@@ -50,6 +50,9 @@ void main() {
 
   if(view.y>=0.0 || texelFetch(sceneDepth, ivec2(gl_FragCoord.xy), 0).r<1.0)
     discard;
+  // a desert with a bay: inland of it there is no sea
+  if(scene.openSeaSide.xy!=vec2(0) && dot(pos.xz, scene.openSeaSide.xy)<scene.openSeaSide.z)
+    discard;
 
   const Coast   coast = openCoast(pos);
   const SeaWave sea   = seaWave(coast, pos.xz, minLength);

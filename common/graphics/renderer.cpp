@@ -2838,7 +2838,7 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
     float seaLevel;
     // of the open sea where there is one, its level may differ from that of the level's main water; and above it by a
     // margin, or low ground of a stand-in would cut holes into the waves
-    } push = {(scene.hasOpenSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin};
+    } push = {(scene.hasOpenSea() && land->hasSea() ? std::max(scene.openSeaLevel(), land->seaLevel()) : land->seaLevel()) + BackdropMesh::SeaMargin};
 
   // the level itself and its neighbours: only the latter are ever hidden
   auto draw = [&](bool color) {

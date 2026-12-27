@@ -262,6 +262,7 @@ class SceneGlobals final {
       float                           darkRooms  = 0;  // [PATCHES] darkCaves as set
       float                           smoothTextures = 0; // [PATCHES] smoothTextures: of magnified textures
       float                           dust = 0; // of the haze, by the ground of the level (BackdropMesh::dustOf)
+      Tempest::Vec4                   openSeaSide = {}; // xy: toward the only open side, z: where it starts, see CoastMap::openSide
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

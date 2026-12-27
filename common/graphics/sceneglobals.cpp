@@ -241,11 +241,13 @@ void SceneGlobals::setCoast(const CoastMap* map, const Tempest::Vec3& camera) {
   }
 
 void SceneGlobals::setOpenSea(const CoastMap* map) {
-  if(map==nullptr || !map->reachesEdge()) {
+  const auto side = map!=nullptr ? map->openSide() : Tempest::Vec3();
+  uboGlobalCpu.openSeaSide = Tempest::Vec4(side.x, side.y, side.z, 0.f);
+  if(map==nullptr || (!map->reachesEdge() && side.x==0.f && side.y==0.f)) {
     uboGlobalCpu.openSea = {};
     return;
     }
-  uboGlobalCpu.openSea = Tempest::Vec4(1.f, map->level, map->amplitude, map->lowest);
+  uboGlobalCpu.openSea = Tempest::Vec4(1.f, map->openHeight(), map->amplitude, map->openTrough());
   }
 
 void SceneGlobals::setWaterFalls(const FallMap* map, const Tempest::Vec3& camera) {
