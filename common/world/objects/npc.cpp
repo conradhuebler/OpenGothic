@@ -6514,13 +6514,11 @@ void Npc::updateAnimation(uint64_t dt, bool force) {
   if(mvAlgo.isSwim() && !isDown() && owner.view()!=nullptr) {
       auto view = owner.view();
       bob = std::clamp(view->waterSurfaceOffset(position()), -150.f, 150.f);
-      // the stroke lays the body flat, lower in the water than when treading it
-      const auto at     = position();
-      const bool moving = dt>0 && (Vec2(at.x,at.z)-strokeFrom).quadLength()>float(dt*dt)*0.0025f; // over 5 cm/s
-      if(dt>0) {
-        strokeFrom  = Vec2(at.x,at.z);
-        strokeLift += ((moving ? 25.f : 0.f) - strokeLift)*std::min(1.f, float(dt)/250.f);
-        }
+      // the stroke lays the body flat, lower in the water than when treading it. Asked of the animation, not of the
+      // way made: waves and rivers carry a swimmer who only treads water
+      const bool stroke = visual.pose().isInAnim("S_SWIMF") || visual.pose().isInAnim("S_SWIMB");
+      if(dt>0)
+        strokeLift += ((stroke ? 25.f : 0.f) - strokeLift)*std::min(1.f, float(dt)/250.f);
       bob += strokeLift;
     } else {
     strokeLift = 0;
