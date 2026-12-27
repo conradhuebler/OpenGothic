@@ -76,6 +76,29 @@ static std::string baseName(std::string_view s) {
   return ret;
   }
 
+// [PATCHES] realWindowsSkip
+static bool isListed(std::string_view list, std::string_view texture) {
+  const auto name = baseName(texture);
+  while(!list.empty()) {
+    const auto comma = list.find(',');
+    auto item = list.substr(0, comma);
+    list.remove_prefix(comma==std::string_view::npos ? list.size() : comma+1);
+    while(!item.empty() && std::isspace(static_cast<unsigned char>(item.front())))
+      item.remove_prefix(1);
+    while(!item.empty() && std::isspace(static_cast<unsigned char>(item.back())))
+      item.remove_suffix(1);
+    const bool prefix = !item.empty() && item.back()=='*';
+    if(prefix)
+      item.remove_suffix(1);
+    if(item.empty())
+      continue;
+    const auto want = baseName(item);
+    if(prefix ? name.starts_with(want) : name==want)
+      return true;
+    }
+  return false;
+  }
+
 static bool isTranslucentGlass(const zenkit::Material& m) {
   if(m.alpha_func!=zenkit::AlphaFunction::BLEND && m.alpha_func!=zenkit::AlphaFunction::MULTIPLY &&
      m.alpha_func!=zenkit::AlphaFunction::MULTIPLY_ALT)
@@ -126,6 +149,7 @@ struct WindowData::Builder {
   using Key = std::tuple<int,int,int,int,int,int,int,int>;
 
   WindowData&          out;
+  std::string_view     skip;
   std::map<Key,Group>  groups;
   std::vector<Corner>  poly, tmp;
 
@@ -245,6 +269,8 @@ struct WindowData::Builder {
     }
 
   void addMaterial(const zenkit::Material& m, const Corner (&c)[3], const Vec3& normal, bool frame, Side side) {
+    if(!skip.empty() && isListed(skip, m.texture))
+      return;
     if(isTranslucentGlass(m)) {
       const Painted whole = {"", Stained, Unknown, 0,0,1,1};
       add(c, normal, whole, 0, m.texture, true, side);
@@ -418,8 +444,8 @@ void WindowData::renew() {
   serial = nextSerial();
   }
 
-WindowData::WindowData(const zenkit::Mesh& mesh, const zenkit::World& world) : serial(nextSerial()) {
-  Builder b{*this, {}, {}, {}, {}};
+WindowData::WindowData(const zenkit::Mesh& mesh, const zenkit::World& world, std::string_view skip) : serial(nextSerial()) {
+  Builder b{*this, skip, {}, {}, {}, {}};
   b.addWorldMesh(mesh);
   std::vector<const zenkit::VirtualObject*> stack;
   for(auto& vob:world.world_vobs)

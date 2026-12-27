@@ -656,7 +656,10 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   auto windows = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: window thread");
     SaveLoadProfile::Timer time("load/windows-parallel");
-    return std::make_shared<const WindowData>(data->world.world_mesh, data->world);
+    // [PATCHES] realWindowsSkip of the player and of the mod's ini, both
+    const std::string skip = std::string(Gothic::settingsGetS("PATCHES","realWindowsSkip")) + "," +
+                             std::string(Gothic::modSettingsGetS("PATCHES","realWindowsSkip"));
+    return std::make_shared<const WindowData>(data->world.world_mesh, data->world, skip);
     });
   auto map = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: map thread");
