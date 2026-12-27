@@ -1,0 +1,235 @@
+diff -ruN '--exclude=*.o' a/Engine/gapi/vulkan/memstat.h b/Engine/gapi/vulkan/memstat.h
+--- a/Engine/gapi/vulkan/memstat.h	1970-01-01 01:00:00.000000000 +0100
++++ b/Engine/gapi/vulkan/memstat.h	2026-12-27 13:47:38.270303855 +0100
+@@ -0,0 +1,94 @@
++#pragma once
++// Measuring variant only: VRAM by category with the call stacks of large allocations, driven by OG_MEM_LOG.
++#include <atomic>
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <execinfo.h>
++#include <map>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <unistd.h>
++
++namespace Tempest::Detail {
++struct MemStat {
++  struct Rec { uint64_t size; std::string cat; std::string info; void* bt[20]; int n; };
++  std::mutex                       sync;
++  std::map<std::pair<void*,size_t>,Rec> live;
++  std::map<std::string,std::pair<uint64_t,uint64_t>> total; // cat -> bytes,count
++  std::map<uint32_t,uint64_t>      pages;                   // memory type -> bytes
++  std::string                      file;
++  bool                             on = false;
++
++  static MemStat& inst() { static MemStat* m = new MemStat(); return *m; }
++  MemStat() {
++    if(const char* f = std::getenv("OG_MEM_LOG")) {
++      file = f; on = true;
++      std::thread([this](){ watch(); }).detach();
++      }
++    }
++  void add(void* page, size_t off, uint64_t size, const std::string& cat, const std::string& info) {
++    if(!on) return;
++    Rec r; r.size = size; r.cat = cat; r.info = info; r.n = 0;
++    if(size>=128*1024)
++      r.n = backtrace(r.bt,20);
++    std::lock_guard<std::mutex> g(sync);
++    live[{page,off}] = r;
++    auto& t = total[cat]; t.first += size; t.second++;
++    }
++  void sub(void* page, size_t off) {
++    if(!on) return;
++    std::lock_guard<std::mutex> g(sync);
++    auto it = live.find({page,off});
++    if(it==live.end()) return;
++    auto& t = total[it->second.cat]; t.first -= it->second.size; t.second--;
++    live.erase(it);
++    }
++  void page(uint32_t type, int64_t size) {
++    if(!on) return;
++    std::lock_guard<std::mutex> g(sync);
++    pages[type] = uint64_t(int64_t(pages[type])+size);
++    }
++  void watch() {
++    const std::string req = file+".req";
++    for(;;) {
++      std::this_thread::sleep_for(std::chrono::milliseconds(200));
++      FILE* f = std::fopen(req.c_str(),"r");
++      if(f==nullptr) continue;
++      char label[128] = {};
++      if(std::fgets(label,sizeof(label),f)==nullptr) label[0] = 0;
++      std::fclose(f);
++      label[std::strcspn(label,"\n")] = 0;
++      dump(label);
++      std::remove(req.c_str());
++      }
++    }
++  void dump(const char* label) {
++    FILE* o = std::fopen((file+"."+label).c_str(),"w");
++    if(o==nullptr) return;
++    if(FILE* m = std::fopen("/proc/self/maps","r")) {
++      char line[512];
++      if(std::fgets(line,sizeof(line),m)!=nullptr) std::fprintf(o,"MAPS %s",line);
++      std::fclose(m);
++      }
++    if(FILE* m = std::fopen("/proc/self/smaps_rollup","r")) {
++      char line[512];
++      while(std::fgets(line,sizeof(line),m)!=nullptr) std::fprintf(o,"SMAPS %s",line);
++      std::fclose(m);
++      }
++    std::lock_guard<std::mutex> g(sync);
++    for(auto& i:pages) std::fprintf(o,"PAGES type=%u bytes=%llu\n",i.first,(unsigned long long)i.second);
++    for(auto& i:total) std::fprintf(o,"TOTAL %s bytes=%llu count=%llu\n",i.first.c_str(),(unsigned long long)i.second.first,(unsigned long long)i.second.second);
++    for(auto& i:live) {
++      if(i.second.n==0) continue;
++      std::fprintf(o,"LIVE %s bytes=%llu %s bt=",i.second.cat.c_str(),(unsigned long long)i.second.size,i.second.info.c_str());
++      for(int k=0;k<i.second.n;++k) std::fprintf(o,"%p ",i.second.bt[k]);
++      std::fprintf(o,"\n");
++      }
++    std::fclose(o);
++    }
++  };
++}
+diff -ruN '--exclude=*.o' a/Engine/gapi/vulkan/vallocator.cpp b/Engine/gapi/vulkan/vallocator.cpp
+--- a/Engine/gapi/vulkan/vallocator.cpp	2026-12-22 09:54:34.288493555 +0100
++++ b/Engine/gapi/vulkan/vallocator.cpp	2026-12-27 13:47:38.277044491 +0100
+@@ -5,6 +5,7 @@
+ #include "vdevice.h"
+ #include "vbuffer.h"
+ #include "vtexture.h"
++#include "memstat.h"
+ 
+ #include "exceptions/exception.h"
+ 
+@@ -49,6 +50,7 @@
+       return memory;
+       }
+     vkFreeMemory(device->device.impl,lastFree,nullptr);
++    MemStat::inst().page(lastType,-int64_t(lastSize));
+     lastFree=VK_NULL_HANDLE;
+     }
+   VkDeviceMemory memory=VK_NULL_HANDLE;
+@@ -70,12 +72,15 @@
+   auto code = vkAllocateMemory(device->device.impl,&memoryAllocateInfo,nullptr,&memory);
+   if(code!=VK_SUCCESS)
+     return VK_NULL_HANDLE;
++  MemStat::inst().page(typeId,int64_t(size));
+   return memory;
+   }
+ 
+ void VAllocator::Provider::free(VAllocator::Provider::DeviceMemory m, size_t size, uint32_t typeId, void* mapped) {
+-  if(lastFree!=VK_NULL_HANDLE)
++  if(lastFree!=VK_NULL_HANDLE) {
+     vkFreeMemory(device->device.impl,lastFree,nullptr);
++    MemStat::inst().page(lastType,-int64_t(lastSize));
++    }
+   // reused memory gets mapped again by its new page
+   if(mapped!=nullptr)
+     vkUnmapMemory(device->device.impl,m);
+@@ -212,6 +217,20 @@
+     if(!commit(ret.page,ret.impl,mem,size)) {
+       throw std::system_error(Tempest::GraphicsErrc::OutOfHostMemory);
+       }
++    if(MemStat::inst().on) {
++      std::string cat = "buf";
++      if(MemUsage::AsStorage    ==(usage&MemUsage::AsStorage))     cat += ":as";
++      else if(MemUsage::ScratchBuffer==(usage&MemUsage::ScratchBuffer)) cat += ":scratch";
++      else if(MemUsage::Descriptor==(usage&MemUsage::Descriptor))  cat += ":desc";
++      else if(MemUsage::VertexBuffer==(usage&MemUsage::VertexBuffer)) cat += ":vbo";
++      else if(MemUsage::IndexBuffer==(usage&MemUsage::IndexBuffer)) cat += ":ibo";
++      else if(MemUsage::StorageBuffer==(usage&MemUsage::StorageBuffer)) cat += ":ssbo";
++      else if(MemUsage::UniformBuffer==(usage&MemUsage::UniformBuffer)) cat += ":ubo";
++      else cat += ":other";
++      cat += (bufHeap==BufferHeap::Device ? ":dev" : (bufHeap==BufferHeap::Upload ? ":upload" : ":readback"));
++      cat += (props[i]&VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) ? ":L" : ":H";
++      MemStat::inst().add(ret.page.page,ret.page.offset,ret.page.size,cat,"size="+std::to_string(size));
++      }
+     return ret;
+     }
+ 
+@@ -259,6 +278,8 @@
+   ret.mipCnt       = mip;
+   ret.isFilterable = (provider.device->props.hasFilteredFormat(pm.format()));
+   ret.createViews(dev);
++  MemStat::inst().add(ret.page.page,ret.page.offset,ret.page.size,"tex:file",
++                      "dim="+std::to_string(pm.w())+"x"+std::to_string(pm.h())+" mip="+std::to_string(mip)+" fmt="+std::to_string(int(format)));
+   return ret;
+   }
+ 
+@@ -323,12 +344,16 @@
+   ret.is3D           = (imageInfo.imageType==VK_IMAGE_TYPE_3D);
+   ret.isFilterable   = (provider.device->props.hasFilteredFormat(frm));
+   ret.createViews(dev);
++  MemStat::inst().add(ret.page.page,ret.page.offset,ret.page.size,d==0 ? (imageStore ? "img:storage" : "img:attach") : "img:3d",
++                      "dim="+std::to_string(w)+"x"+std::to_string(h)+"x"+std::to_string(d)+" mip="+std::to_string(mip)+" fmt="+std::to_string(int(imageInfo.format)));
+   return ret;
+   }
+ 
+ void VAllocator::free(VAllocator::Allocation &page) {
+-  if(page.page!=nullptr)
++  if(page.page!=nullptr) {
++    MemStat::inst().sub(page.page,page.offset);
+     allocator.free(page);
++    }
+   }
+ 
+ void VAllocator::free(VTexture &buf) {
+@@ -339,8 +364,10 @@
+   else if(buf.impl!=VK_NULL_HANDLE) {
+     vkDestroyImage  (dev,buf.impl,nullptr);
+     }
+-  if(buf.page.page!=nullptr)
++  if(buf.page.page!=nullptr) {
++    MemStat::inst().sub(buf.page.page,buf.page.offset);
+     allocator.free(buf.page);
++    }
+   }
+ 
+ void VAllocator::getMemoryRequirements(MemRequirements& out, VkBuffer buf) {
+diff -ruN '--exclude=*.o' a/Engine/gapi/vulkan/vswapchain.cpp b/Engine/gapi/vulkan/vswapchain.cpp
+--- a/Engine/gapi/vulkan/vswapchain.cpp	2026-12-22 09:54:34.288493555 +0100
++++ b/Engine/gapi/vulkan/vswapchain.cpp	2026-12-27 13:47:38.269252554 +0100
+@@ -1,5 +1,6 @@
+ #if defined(TEMPEST_BUILD_VULKAN)
+ 
++#include <cstdlib>
+ #include "vswapchain.h"
+ 
+ #include <Tempest/Application>
+@@ -543,6 +544,12 @@
+     VK_PRESENT_MODE_IMMEDIATE_KHR,    // no vsync
+     };
+ 
++  if(std::getenv("OG_PERF_NOVSYNC")!=nullptr) {
++    for(const auto available:availablePresentModes)
++      if(available==VK_PRESENT_MODE_IMMEDIATE_KHR)
++        return available;
++    }
++
+   for(auto mode:modes){
+     for(const auto available:availablePresentModes)
+       if(available==mode)
+--- a/Engine/system/api/x11api.cpp	2026-12-23 00:29:04.271657006 +0100
++++ b/Engine/system/api/x11api.cpp	2026-12-27 13:47:38.269322047 +0100
+@@ -345,6 +345,15 @@
+       hwnd = implCreateWindow(owner,width, height);
+       break;
+     case Maximized:
++      if(const char* sz = std::getenv("OG_PERF_SIZE")) {
++        int pw=0, ph=0;
++        if(std::sscanf(sz,"%dx%d",&pw,&ph)==2) {
++          hwnd = implCreateWindow(owner,uint32_t(pw),uint32_t(ph));
++          if(hwnd!=nullptr)
++            XResizeWindow(dpy, HWND(hwnd), uint32_t(pw), uint32_t(ph));
++          return hwnd;
++          }
++        }
+       // TODO
+       hwnd = implCreateWindow(owner,width, height);
+       if(hwnd!=nullptr)
