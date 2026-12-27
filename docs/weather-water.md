@@ -399,7 +399,8 @@ flames; 0 for none).
   (`RoofMap`, a height per meter). The longer a view ray runs inside that layer, the more the picture behind it
   moves: far, flat ground and what is seen just above it, up to 300 m along the ray. Nothing closer than 20 m moves,
   little before 40 m. Looking down steeply there is nothing.
-- **Mirage:** flat ground seen at a grazing angle from 60 m on takes a little of the picture above the horizon.
+- **No mirage:** an inferior mirage on flat ground at grazing angles was tried and taken out again: in five views of
+  the dunes of Varant not one pixel met its conditions.
 - **How** (`shader/heat_ground.frag`, `common/graphics/heathaze.cpp`): one pass over the whole picture after the fog,
   reading the copy the columns over flames read; 14 samples of the height map per pixel near the horizon, the others
   leave at once. The shift is a value noise on the direction of view that rises with time, up to about 4 pixels of
@@ -409,6 +410,10 @@ flames; 0 for none).
   wavering, so it is slightly smoothed. Not on a schedule of the ground's material: a green place in a hot world
   shimmers too.
 - **Sources:** no code or shader was taken from other renderers. No paper is cited for the look; none was looked up.
+- **Checked by the AI in the game window** (3440x1384, RTX 5070 Ti, stills at 13:30 in `DESERTOFVARANT`, haze at 100
+  and at 0): distant bushes, figures and dune crests waver, sand and plants close by do not. The pass takes 0.08 ms of
+  GPU time per frame; it is not drawn at 23:30 and not in `NEWWORLD`. **Not tested:** by a person; in motion; while
+  aiming; other hours, TAA, FSR, `WESTVARANT`, the override entries.
 
 ## Lakes and the wind
 

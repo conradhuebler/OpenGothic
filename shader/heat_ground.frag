@@ -14,8 +14,7 @@ layout(binding = 0, std140) uniform UboScene {
   };
 layout(binding = 1) uniform sampler2D  sceneColor; // the picture without hot air
 layout(binding = 2) uniform sampler2D  depth;
-layout(binding = 3) uniform usampler2D gbufNormal;
-layout(binding = 4) uniform sampler2D  roofMap;
+layout(binding = 3) uniform sampler2D  roofMap;
 
 layout(push_constant, std430) uniform Push {
   float strength;
@@ -95,28 +94,5 @@ void main() {
   if(zAt<1.0 && linearDepth(zAt, scene.clipInfo) < 0.7*min(dist, Reach))
     uv = gl_FragCoord.xy*scene.screenResInv;
 
-  vec3  color = textureLod(sceneColor, uv, 0).rgb;
-  float cover = smoothstep(0.02, 0.12, amount);
-
-  // A faint inferior mirage: flat ground far off, seen at a grazing angle, mirrors what is above the horizon
-  if(!sky && len>6000.0 && dir.y<0.0) {
-    const vec3  nrm   = normalFetch(gbufNormal, at);
-    const float graze = -dot(dir, nrm);
-    float mirror = smoothstep(0.035, 0.008, graze) * smoothstep(0.96, 0.99, nrm.y) * smoothstep(6000.0, 11000.0, len);
-    if(mirror>0.0) {
-      const vec3 up = vec3(dir.x, 0.003 - dir.y + 0.002*n.y, dir.z);
-      const vec4 c  = scene.viewProject*vec4(scene.camPos + up*100000.0, 1.0);
-      const vec2 m  = c.xy/c.w*0.5 + vec2(0.5);
-      if(c.w>0.0 && all(greaterThan(m, vec2(0.0))) && all(lessThan(m, vec2(1.0)))) {
-        const float zm = textureLod(depth, m, 0).r;
-        if(zm==1.0 || linearDepth(zm, scene.clipInfo) > 0.8*dist) {
-          mirror *= min(strength, 1.0)*(0.55 + 0.15*n.x);
-          color   = mix(color, textureLod(sceneColor, m, 0).rgb, mirror);
-          cover   = max(cover, step(0.01, mirror));
-          }
-        }
-      }
-    }
-
-  outColor = vec4(color, cover);
+  outColor = vec4(textureLod(sceneColor, uv, 0).rgb, smoothstep(0.02, 0.12, amount));
   }

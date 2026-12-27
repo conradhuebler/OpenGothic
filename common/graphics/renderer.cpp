@@ -1664,8 +1664,7 @@ void Renderer::drawHeatHaze(Encoder<CommandBuffer>& cmd, uint8_t fId, const Worl
     cmd.setBinding(0, g.uboGlobal[SceneGlobals::V_Main]);
     cmd.setBinding(1, scene,         Sampler::bilinear(ClampMode::ClampToEdge));
     cmd.setBinding(2, zbuffer,       Sampler::nearest (ClampMode::ClampToEdge));
-    cmd.setBinding(3, gbufNormal,    Sampler::nearest (ClampMode::ClampToEdge));
-    cmd.setBinding(4, g.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
+    cmd.setBinding(3, g.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
     cmd.setPushData(heatHaze.ground);
     cmd.setPipeline(shaders.heatGround);
     cmd.draw(nullptr, 0, 3);
