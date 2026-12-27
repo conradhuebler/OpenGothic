@@ -73,7 +73,7 @@ float detail(float dist, uint seed, uint part, float near, float far, float len)
 // Far off a head of a flower is a speck of its colour, facing the eye. It is as large as the head, but at least some
 // pixels wide, so that it does not flicker; grown that way it takes more of the colour of the ground, so the meadow is
 // not painted over
-void speck(uint corner, vec3 at, float size, vec3 petal, vec3 ground, out vec3 world, out vec3 color, out vec3 normal) {
+void speck(uint corner, vec3 at, float size, float there, vec3 petal, vec3 ground, out vec3 world, out vec3 color, out vec3 normal) {
   const vec3  view  = at - scene.camPos;
   const float len   = max(length(view), 1.0);
   const float pixel = len/max(abs(scene.project[1][1])*0.5*float(scene.screenRes.y), 1.0);
@@ -82,10 +82,11 @@ void speck(uint corner, vec3 at, float size, vec3 petal, vec3 ground, out vec3 w
   // a head lies flat: seen at a shallow angle it is a narrow strip, a little more than that by its cup
   const float high  = clamp(1.3*abs(view.y)/len + 0.25, 0.3, 1.0);
   const vec2  want  = vec2(1.4, 1.2*high)*min(size, 8.0);
-  const vec2  have  = max(want, vec2(1.6*pixel));
+  // the least width comes in with the plant, and its colour out of the ground: else a dot of full size pops up
+  const vec2  have  = max(max(want, vec2(1.6*pixel*there)), vec2(0.001));
   const vec2  c[6]  = vec2[6](vec2(-0.5,0.0), vec2(0.0,-0.5), vec2(0.5,0.0), vec2(-0.5,0.0), vec2(0.5,0.0), vec2(0.0,0.5));
   world  = at + right*(c[corner].x*have.x*1.25) + up*(c[corner].y*have.y*1.25);
-  color  = mix(ground*1.2, petal, clamp((want.x*want.y)/(have.x*have.y), 0.4, 0.85));
+  color  = mix(ground*1.2, petal, clamp((want.x*want.y)/(have.x*have.y), 0.4, 0.85)*there);
   normal = normalize(vec3(0.0, 1.0, 0.0) - vec3(view.x, 0.0, view.z)*(0.5/len));
   }
 
@@ -266,7 +267,7 @@ void main() {
       t = 1.0;
       if(far_<=0.001)
         height = 0.0;
-      speck(k-6u, top + vec3(0, kind==4u ? -size*0.8 : size*0.3, 0), size*sqrt(far_), petal*night, ground, world, color, normal);
+      speck(k-6u, top + vec3(0, kind==4u ? -size*0.8 : size*0.3, 0), size*sqrt(far_), min(fade*1.5, 1.0), petal*night, ground, world, color, normal);
       }
     else if(k<6u) {
       // the stem
@@ -399,7 +400,7 @@ void main() {
     const bool  clock = dandy && seeds<0.22;
     const float size  = (dandy ? 3.1 : 5.5)*min(fade*2.0, 1.0)*(1.0 + 0.9*smoothstep(900.0, 4000.0, dist));
     const vec3  petal = clock ? vec3(0.72, 0.72, 0.68) : (dandy ? vec3(0.93, 0.66, 0.03) : vec3(0.88, 0.74, 0.08));
-    speck(vert%6u, top + vec3(0, 1.0, 0), size*sqrt(far_), petal*night, ground, world, color, normal);
+    speck(vert%6u, top + vec3(0, 1.0, 0), size*sqrt(far_), min(fade*2.0, 1.0), petal*night, ground, world, color, normal);
     t = 1.0;
     if(far_<=0.001)
       height = 0.0;
