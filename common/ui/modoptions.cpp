@@ -176,7 +176,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air wavers over flames and lava; 0 for none.", steps(0,200,10), " %"},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
-      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,500,50), " %"},
+      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,600,50), " %"},
       {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
       under("bloom", {"bloomStrength", P, Kind::Range, "Bloom strength", "How strongly bright surfaces glow.", percent, " %"}),
       {"dof",             P, Kind::Switch, "Depth of field",    "Blurs the background in dialogs and cutscenes."},

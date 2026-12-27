@@ -1605,7 +1605,7 @@ float Gothic::settingsLandscapeDistance() {
 // flat, so what lies beyond it shows when the view turns and it comes to the edge of the screen: keep it far away
 float Gothic::settingsDistanceFactor() {
   const int percent = settingsGetI("PATCHES","drawDistance");
-  return percent<=0 ? 1.f : float(std::clamp(percent,100,500))*0.01f;
+  return percent<=0 ? 1.f : float(std::clamp(percent,100,600))*0.01f;
   }
 
 float Gothic::settingsObjectDistanceScale() {

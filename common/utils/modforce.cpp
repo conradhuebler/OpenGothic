@@ -55,7 +55,7 @@ static const ModForce::Key allowed[] = {
   {"lampReach", 50, 200},
   {"fireRadius", 0, 100},
   {"heatHaze", 0, 200},
-  {"drawDistance", 100, 500},
+  {"drawDistance", 100, 600},
   {"bloom", 0, 1},
   {"bloomStrength", 0, 100},
   {"dof", 0, 1},

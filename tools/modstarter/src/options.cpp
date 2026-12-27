@@ -267,7 +267,7 @@ const QVector<Page>& Options::pages() {
       }},
     {"graphics", T("Grafik"), T("Zusätzliche Bildeffekte. Auflösung, Schatten und Kantenglättung stehen im Grafikmenü des Spiels."), {
       {T("Bild"), {
-        {"drawDistance", Kind::Range,  T("Sichtweite"), T("Wie weit die Welt gezeichnet wird, gemessen am Original."), nullptr, steps(100,500,50), T(" %")},
+        {"drawDistance", Kind::Range,  T("Sichtweite"), T("Wie weit die Welt gezeichnet wird, gemessen am Original."), nullptr, steps(100,600,50), T(" %")},
         {"bloom",         Kind::Switch, T("Leuchten (Bloom)"), T("Helle Flächen leuchten.")},
         {"bloomStrength", Kind::Range,  T("Leuchtstärke"), T("So stark leuchten helle Flächen."), "bloom", percent, T(" %")},
         {"dof",         Kind::Switch, T("Tiefenschärfe"), T("Unscharfer Hintergrund in Gesprächen und Zwischensequenzen.")},
