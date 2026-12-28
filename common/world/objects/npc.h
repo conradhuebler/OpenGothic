@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game/followtrail.h"
 #include "graphics/mesh/pose.h"
 #include "graphics/mesh/animation.h"
 #include "graphics/meshobjects.h"
@@ -607,6 +608,8 @@ class Npc final {
       const WayPoint*  wp   = nullptr;
       Tempest::Vec3    pos  = {};
       const WayPoint*  via  = nullptr; // on the way to `npc`: the way point to walk to first, from Npc::wayPath
+      Tempest::Vec3    crumb     = {};    // or a point of the trail of `npc`, if hasCrumb
+      bool             hasCrumb  = false;
 
       void             save(Serialize& fout) const;
       void             load(Serialize&  fin);
@@ -651,6 +654,7 @@ class Npc final {
     bool      implFarRoutine();
     void      implWayToNpc(uint64_t dt);
     bool      isWayOpenTo(const Npc& to) const;
+    bool      implFollowDirect();
     bool      implCarryUnseen(const Tempest::Vec3& to);
     bool      isSeenByPlayer(const Tempest::Vec3& feet) const;
     bool      implGoTo   (uint64_t dt);
@@ -813,7 +817,12 @@ class Npc final {
       Tempest::Vec3 pos   = {};
       uint64_t      still = 0, worse = 0, check = 0, since = 0;
       float         best  = 0;
+      // [PATCHES] followDirect, see implFollowDirect
+      Tempest::Vec3 crumb   = {};
+      uint64_t      look    = 0, blocked = 0;
+      bool          direct  = false, onTrail = false;
       } npcWay;
+    FollowTrail                    followTrail; // the hero only
     const WayPoint*                goBestWp   = nullptr; // the way point of a walk, the nearest he has been to it and for how long not nearer
     float                          goBestDist = 0;
     uint64_t                       goBestTime = 0;

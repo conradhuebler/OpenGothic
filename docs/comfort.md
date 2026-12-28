@@ -357,6 +357,29 @@ ganze Welt 58 statt 24 µs.
 **Nicht von einem Menschen getestet.** Nicht abgedeckt: Lava ohne Schadenszone, Auslöser, die eine Figur auf dem
 ausgelassenen Stück berührt hätte.
 
+## Folgen ohne Umwege (`followDirect`, an) 🤖
+
+Seite *Held und Leute → Leute*. Wer dem Helden nachläuft (AI_GotoNpc), ein Begleiter oder eine Figur in einem
+`FOLLOW`-Zustand nahm oft das Wegnetz, auch wo man geradeaus gehen kann: Die gerade Prüfung reichte nur 30 m, sah über
+Kuppen und Senken nichts, und wer einem laufenden Helden nachsetzt, „kommt nicht näher“ und galt damit als
+steckengeblieben. Vom Wegnetz ging es erst nach 3 s wieder herunter.
+
+Jetzt wird dreimal je Sekunde geprüft:
+
+1. **Gerade**, wenn der Weg (bis 40 m) Schritt für Schritt begehbar ist: Boden auch links und rechts, keine Stufe über
+   40 cm, nichts Rutschsteiles, keine Wand, kein Zaun, keine Schadenszone, Wasser höchstens brusttief. Andere Figuren
+   zählen dabei nicht.
+2. Sonst **auf der Spur des Helden**: zum jüngsten Punkt seines Weges (ein Punkt je Meter, die letzten rund 250 m), der
+   so erreichbar ist. Jeder Schritt wird wie oben geprüft, Sprünge, Klettern, Schweben und Teleports des Helden führen
+   den Folgenden also nirgends hin. Die Spur gibt es nur für den Helden und wird nicht gespeichert.
+3. Sonst wie bisher über das Wegnetz, mit erneuter Prüfung nach 1 und 2.
+
+Kommt jemand so 1,5 s nicht vom Fleck, gilt 4 s lang wieder das Wegnetz. Wer niemandem folgt, läuft wie bisher.
+
+**Nicht getestet, auch nicht im Spielfenster.** Geprüft ist nur die Spur selbst (`tests/follow`) und dass es baut. Offen:
+schmale Stege und Türen (die seitliche Prüfung kann dort „nicht frei“ sagen, dann bleibt das Wegnetz), Kosten bei vielen
+Folgenden, Leitern.
+
 ## Ferne Figuren stehen am Ziel ihrer Routine (immer an) 🤖
 
 Das Original nimmt Figuren fern vom Helden aus der Welt und setzt sie am Punkt ihrer Tagesroutine wieder ein. Skripte und

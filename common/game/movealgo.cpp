@@ -1055,7 +1055,7 @@ Tempest::Vec3 MoveAlgo::npcFallSpeed(uint64_t dt) {
   }
 
 Tempest::Vec3 MoveAlgo::go2NpcMoveSpeed(const Tempest::Vec3& dp,const Npc& tg) {
-  return go2WpMoveSpeed(dp,npc.go2.via!=nullptr ? npc.go2.target() : tg.position());
+  return go2WpMoveSpeed(dp,(npc.go2.via!=nullptr || npc.go2.hasCrumb) ? npc.go2.target() : tg.position());
   }
 
 Tempest::Vec3 MoveAlgo::go2WpMoveSpeed(Tempest::Vec3 dp, const Tempest::Vec3& to) {

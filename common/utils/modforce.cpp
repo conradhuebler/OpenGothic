@@ -40,6 +40,7 @@ static const ModForce::Key allowed[] = {
   {"footIk", 0, 1},
   {"moveLean", 0, 1},
   {"lookAtPeople", 0, 1},
+  {"followDirect", 0, 1},
   {"pathShortcuts", 0, 1},
   {"skipUnseenWalk", 0, 1},
   {"npcPeaceRadius", 0, 50},

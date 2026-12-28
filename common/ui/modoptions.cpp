@@ -180,6 +180,7 @@ const std::vector<Page>& ModOptions::pages() {
       }},
     {"OPENGOTHIC_MODOPTIONS_PEOPLE", 1, "People", "How the people of the world behave.", {
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
+      {"followDirect",   P, Kind::Switch, "Followers go direct", "Whoever follows you walks straight or in your steps where that is free."},
       {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
       {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
