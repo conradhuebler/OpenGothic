@@ -269,7 +269,7 @@ const Entry entries[] = {
   {"Size of the picture", "Größe des Bildes", nullptr, nullptr},
   {"Share of the height of the screen the picture takes.", "Anteil der Bildschirmhöhe, den das Bild einnimmt.", nullptr, nullptr},
   {"Lockpicking help", "Schlossknack-Hilfe", nullptr, nullptr},
-  {"Shows the turns of the lock that were right so far.", "Zeigt die bisher richtigen Drehungen am Schloss.", nullptr, nullptr},
+  {"Arrows above show the turns of the lock known to be right.", "Oben stehen als Pfeile die Drehungen, die als richtig bekannt sind.", nullptr, nullptr},
   {"Autosave", "Autom. speichern", nullptr, nullptr},
   {"Saves on its own, but never during fights and dialogs.", "Speichert von selbst, aber nie in Kämpfen und Gesprächen.", nullptr, nullptr},
   {"Minutes between", "Zeitabstand", nullptr, nullptr},

@@ -145,7 +145,7 @@ const std::vector<Page>& ModOptions::pages() {
       under("autosave", {"autosaveEvents",  P, Kind::Switch, "Save after quests", "Saves also after a solved quest and at a new chapter."}),
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
-      {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
+      {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Arrows above show the turns of the lock known to be right."},
       {"generatedMap",   P, Kind::Choice, "Maps",               "Drawn: maps of the world and town are made from the level itself.", {0,1}, "",
        "Original|Drawn"},
       {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},

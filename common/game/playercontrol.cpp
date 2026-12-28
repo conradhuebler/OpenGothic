@@ -761,7 +761,7 @@ void PlayerControl::tickSprint(Npc& pl) {
 
 // Takes everything from the dead body or the open chest in focus
 // Ninja patch PickLockHelper (code by Fawkes, patch by Kirides, changes by mud-freak; Spine 325), also the chest help
-// of Union Thief Helper: the turns that fit so far, and above them the longest row reached at this lock.
+// of Union Thief Helper: the longest row of turns reached at this lock, as arrows above.
 void PlayerControl::tickPickLockHelp(Npc& pl) {
   auto inter = pl.interactive();
   if(inter==nullptr || inter->isCracked() || !inter->needToLockpick(pl) ||
@@ -773,19 +773,14 @@ void PlayerControl::tickPickLockHelp(Npc& pl) {
     }
   pickLockBest = std::max(pickLockBest,pickLockProgress);
 
-  const auto code = inter->pickLockCode();
-  auto       row  = [&](size_t count) {
-    std::string ret;
-    for(size_t i=0; i<count && i<code.size(); ++i) {
-      ret += char(std::toupper(code[i]));
-      ret += ' ';
-      }
-    return ret;
-    };
-  // printed anew every tick, so the rows vanish a second after the hero leaves the lock
-  auto& fnt = Resources::font(1.f);
-  Gothic::inst().onPrintScreen(row(pickLockBest),40,8,1,fnt);
-  Gothic::inst().onPrintScreen(row(pickLockProgress)+"_",40,12,1,fnt);
+  // one row of arrows that stands still: the turns known to be right, not a note of each try. The fonts of the game
+  // have no arrows, so they are drawn with their signs
+  const auto  code = inter->pickLockCode();
+  std::string known;
+  for(size_t i=0; i<pickLockBest && i<code.size(); ++i)
+    known += std::toupper(uint8_t(code[i]))=='L' ? "<-   " : "->   ";
+  // printed anew every tick, so it vanishes a second after the hero leaves the lock
+  Gothic::inst().onPrintScreen(known,40,8,1,Resources::font(1.f));
   }
 
 void PlayerControl::quickLoot() {
