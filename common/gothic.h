@@ -185,6 +185,8 @@ class Gothic final {
     void         updateAnimation(uint64_t dt);
     void         quickSave();
     void         autosaveSoon();
+    // the scripts of the mod do not let the player save here and [PATCHES] saveLock is on
+    bool         modForbidsSaving();
     void         quickLoad();
     void         save(std::string_view slot, std::string_view usrName);
     void         load(std::string_view slot);

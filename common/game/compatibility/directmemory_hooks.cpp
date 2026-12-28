@@ -78,14 +78,14 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
 
 /// Hooks that OpenGothic never fires, because it does what they do itself or has nothing they change:
 /// CoM's crafting view and typed answers (DialogMenu), pickup under water (Npc::takeItem), party members out of focus (MainWindow),
-/// inventory categories (InventoryMenu); telemetry, the console, Union's settings and save version, transparency of the inventory
+/// inventory categories (InventoryMenu); the save lock (ENABLESAVEGAME is answered directly); telemetry, the console, Union's settings and save version, transparency of the inventory
 bool DirectMemory::isHookReplaced(std::string_view name) {
   static const std::string_view prefixes[] = {
     "CRAFTINGVIEW_UPDATE", "OCINFORMATIONMANAGER__UPDATE_HOOK", "ZCVIEWDIALOGCHOICE__HANDLEEVENT_HOOK",
     "OCAIHUMAN__PC_DIVING_HOOK", "HIDEFOCUSFORPARTYMEMBERS_", "CATINV_",
     "OCITEM__INITBYSCRIPT_HOOK", "OCITEM__GETDESCRIPTION_HOOK", "OCNPC__PUTININV_HOOK", "OCNPC__OPENDEADNPC_HOOK",
     "TELEMETRY_", "_CC_HOOK", "ZERROR_SETTARGET_HOOK", "HANDLERESULTSTRING_MARVINMODE_", "APPLYSOMESETTINGS",
-    "PATCHSAVEGAMEVERSION_HOOK", "INVTRANSPARENCYHACK_HOOK",
+    "PATCHSAVEGAMEVERSION_HOOK", "INVTRANSPARENCYHACK_HOOK", "CGAMEMANAGER__MENUENABLED_HOOK",
     };
   for(auto p:prefixes)
     if(name.starts_with(p))

@@ -15,7 +15,8 @@ darunter und ist grau, solange dieser aus ist.
 | *Spielhilfen und Inventar* | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
 | | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
 | | *Sammelbildschirm* | alles auf einem Bildschirm, Meldung „beisammen“, Schnellplätze |
-| | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe, gezeichnete Karten, Lehrer-Vorschau |
+| | *Speichern* | Autosave, Speicherverbot der Mods |
+| | *Komfort* | Zeitraffer, Schlossknack-Hilfe, gezeichnete Karten, Lehrer-Vorschau |
 | *Held und Leute* | *Bewegung* | Sprinten, Abrollen, Tauchen, Hechtsprung, Animationen |
 | | *Nahkampf* | Freunde schonen, Schläge merken, Hiebweite, Ausweichen, Rundumhiebe |
 | | *Bogen und Armbrust* | freies Zielen, Streuung, Dauerschuss |
@@ -835,3 +836,11 @@ und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).
 Getragene und feste Fackeln, Laternen und Öllampen leuchten gleich stark und gleich weit (9 m bei `lampReach` 100,
 der Regler „Reichweite der Lampen“ gilt damit auch für Fackeln). Kerzen und Lagerfeuer bleiben nach ihrer Größe.
 Vom Nutzer im Spiel gesehen (28.12.): das Licht in dunklen Städten ist besser, die Radien waren vorher zu klein.
+
+## Speicherverbot der Mods (`saveLock`, an) 🤖
+
+Die Skripte von Archolos sperren das Speichern in Szenen und in einzelnen Kämpfen (`ENABLESAVEGAME`). Solange die
+Sperre gilt, verweigern Menü, Schnellspeichern und Autosave das Speichern, und eine Zeile im Spiel sagt das. Gesperrt
+wird nur, wo der Mod es selbst verlangt; eine allgemeine Sperre in Kämpfen gibt es nicht. `[PATCHES] saveLock=0`
+oder *Mod-Optionen → Spielhilfen und Inventar → Speichern* schaltet sie ab. Bei laufender Kamerafahrt wird unabhängig
+davon nicht gespeichert. Noch nicht in einer gesperrten Szene im Spiel erprobt.
