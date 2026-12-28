@@ -407,6 +407,8 @@ enum Action:uint32_t {
   AI_StopFx,
   AI_ForceFall,    // the jump of a cutscene of a mod: the character goes off the edge
   AI_TurnToPoint,
+  AI_PlayFx,
+  AI_SndPlay3d,
   };
 
 

@@ -756,6 +756,8 @@ void GameScript::initCommon() {
   bindExternal("ai_dropitem",                    &GameScript::ai_dropitem);
   bindExternal("ai_snd_play",                    &GameScript::ai_snd_play);
   bindExternal("ai_stopfx",                      &GameScript::ai_stopfx);
+  bindExternal("ai_playfx",                      &GameScript::ai_playfx);
+  bindExternal("ai_snd_play3d",                  &GameScript::ai_snd_play3d);
   bindExternal("ai_aligntowp",                   &GameScript::ai_aligntowp);
   bindExternal("ai_gotowp",                      &GameScript::ai_gotowp);
   bindExternal("ai_gotofp",                      &GameScript::ai_gotofp);
@@ -4295,6 +4297,24 @@ void GameScript::ai_snd_play(std::shared_ptr<zenkit::INpc> npcRef, std::string_v
     c = char(std::toupper(static_cast<unsigned char>(c)));
   if(auto* npc = findNpc(npcRef))
     npc->aiPush(AiQueue::aiSndPlay(name));
+  }
+
+void GameScript::ai_playfx(std::shared_ptr<zenkit::INpc> npcRef, std::shared_ptr<zenkit::INpc> targetRef, std::string_view effect) {
+  auto* npc    = findNpc(npcRef);
+  auto* target = findNpc(targetRef);
+  if(npc!=nullptr && target!=nullptr)
+    npc->aiPush(AiQueue::aiPlayFx(*target,effect));
+  }
+
+void GameScript::ai_snd_play3d(std::shared_ptr<zenkit::INpc> npcRef, std::shared_ptr<zenkit::INpc> atRef, std::string_view file) {
+  auto* npc = findNpc(npcRef);
+  auto* at  = findNpc(atRef);
+  if(npc==nullptr || at==nullptr)
+    return;
+  std::string name {file};
+  for(auto& c:name)
+    c = char(std::toupper(c));
+  npc->aiPush(AiQueue::aiSndPlay3d(*at,name));
   }
 
 void GameScript::ai_stopfx(std::shared_ptr<zenkit::INpc> npcRef, std::string_view effect) {

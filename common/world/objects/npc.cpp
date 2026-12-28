@@ -3620,6 +3620,15 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       if(auto* fx = Gothic::inst().loadVisualFx(act.s0))
         stopEffect(*fx);
       break;
+    case AI_PlayFx:
+      if(act.target!=nullptr && aiPolicy<NpcProcessPolicy::AiFar2)
+        if(auto* fx = Gothic::inst().loadVisualFx(act.s0))
+          startEffect(*act.target,*fx);
+      break;
+    case AI_SndPlay3d:
+      if(act.target!=nullptr && aiPolicy<NpcProcessPolicy::AiFar2)
+        owner.addSound(WorldSound::T_3D, act.s0, act.target->centerPosition(), 0.f, false);
+      break;
     case AI_Wait:
       implAiWait(uint64_t(act.i0));
       break;
