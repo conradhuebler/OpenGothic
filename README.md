@@ -241,6 +241,7 @@ Game and mod content belongs to its owners.
 | ![Gothic II: snow in the ice region of the Valley of Mines, with boot prints (test run)](docs/screenshots/37-valley-snow-tracks.jpg)<br>Gothic II: snow in the ice region of the Valley of Mines, with boot prints (test run) | ![Legend of Ahssûn: the harbour](docs/screenshots/38-ahssun-harbour.jpg)<br>Legend of Ahssûn: the harbour |
 | ![Legend of Ahssûn: town and mountains from a ledge, clear weather (same spot, 1/4)](docs/screenshots/39-ahssun-ledge-day.jpg)<br>Legend of Ahssûn: town and mountains from a ledge, clear weather (same spot, 1/4) | ![Legend of Ahssûn: the same spot in April weather, graupel on the land (2/4)](docs/screenshots/40-ahssun-ledge-april-1.jpg)<br>Legend of Ahssûn: the same spot in April weather, graupel on the land (2/4) |
 | ![Legend of Ahssûn: the same spot, the shower ten seconds later (3/4)](docs/screenshots/41-ahssun-ledge-april-2.jpg)<br>Legend of Ahssûn: the same spot, the shower ten seconds later (3/4) | ![Legend of Ahssûn: the same spot at night, the lights of the town (4/4)](docs/screenshots/42-ahssun-ledge-night.jpg)<br>Legend of Ahssûn: the same spot at night, the lights of the town (4/4) |
+| ![Odyssee: flowering meadow above forest and mountains](docs/screenshots/43-odyssee-meadow-mountains.jpg)<br>Odyssee: flowering meadow above forest and mountains |  |
 
 ## Android features
 
