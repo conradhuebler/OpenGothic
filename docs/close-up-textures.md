@@ -29,3 +29,10 @@ vergrößert wird (ein Texturpunkt ist größer als ein Bildschirmpunkt):
   Android.
 - Nicht geändert: Flächen mit Normalmap aus einem Texturpaket behalten deren Relief. Die Kanten zwischen Dreiecken mit
   verschieden gelegter Textur bleiben sichtbar.
+
+## Gedehnter Fels ohne Relief 🤖
+Auf den Bergen von Archolos ist eine Textur über viele Meter Fels gezogen (ein Texturpunkt mehr als 16 cm). Das Relief
+aus der Helligkeit machte daraus unter tiefer Sonne helle Wellen mit einem Muster aus Punkten. Das Relief läuft jetzt
+zwischen 6 und 18 cm je Texturpunkt aus. Verglichen an einem Spielstand (Fels unter dem Helden und Gipfel daneben),
+nicht in Bewegung und nicht an anderen Orten.
+
