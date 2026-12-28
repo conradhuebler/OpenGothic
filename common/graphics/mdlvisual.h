@@ -73,6 +73,13 @@ class MdlVisual final {
     void                           setMagicWeapon(Effect&& spell, World& owner);
     void                           setMagicWeaponKey(World& owner, SpellFxKey key, int32_t keyLvl=0);
 
+    // [PATCHES] mageLight: the Light spell of a mage or paladin, only to be seen: held in the hand as a drawn spell
+    // (in place of the night torch), or cast, floating above (for a fight). Neither is a spell to the game, nor saved
+    void                           setMageHandLight (World& owner, Npc& npc, const VisualFx* vfx);
+    void                           setMageFightLight(World& owner, Npc& npc, const VisualFx* vfx);
+    bool                           hasMageHandLight () const { return mageHand .handle()!=nullptr; }
+    bool                           hasMageFightLight() const { return mageFight.handle()!=nullptr; }
+    void                           setMageLightShadowless(bool s);
     void                           startEffect (World& owner, Effect&& pfx, int32_t slot, bool noSlot);
     void                           stopEffect  (const VisualFx& vfx);
     void                           stopEffect  (int32_t slot);
@@ -198,6 +205,7 @@ class MdlVisual final {
     PfxSlot                        pfx;
 
     TorchSlot                      torch;
+    Effect                         mageHand, mageFight;
 
     std::string                    hnpcVisualName;
     bool                           hnpcFlagGhost = false;

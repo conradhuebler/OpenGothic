@@ -149,7 +149,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -178,7 +178,7 @@ GROUPS = {
                                  "moonLight", "dayLength", "duskLength"],
         "Feuer": ["realFire", "flameLightSmall", "flameLightLarge", "campfiresRest", "lampsAtNight", "lampReach",
                   "fireRadius", "fireDamage", "heatHaze"],
-        "Fackeln bei Nacht": ["torchInFight", "spellGlow", "npcTorches", "npcTorchDawn", "npcTorchDusk", "npcTorchShadowRadius",
+        "Fackeln bei Nacht": ["torchInFight", "spellGlow", "npcTorches", "mageLight", "npcTorchDawn", "npcTorchDusk", "npcTorchShadowRadius",
                               "npcTorchLightDistance"],
     },
     "Himmel und Wetter": {
@@ -231,7 +231,7 @@ TITLES = {
     "realFire": "Echtes Feuer", "flameLightSmall": "Kerzen und Lampen", "flameLightLarge": "Fackeln und Feuer",
     "campfiresRest": "Lagerfeuer ruhen tags", "lampsAtNight": "Laternen bei Nacht",
     "lampReach": "Reichweite Lampen", "fireRadius": "Feuer nur bei Leuten",
-    "fireDamage": "Feuer brennt", "heatHaze": "Hitzeflimmern", "torchInFight": "Fackel im Kampf", "spellGlow": "Licht von Zaubern in der Hand",
+    "fireDamage": "Feuer brennt", "heatHaze": "Hitzeflimmern", "torchInFight": "Fackel im Kampf", "spellGlow": "Licht von Zaubern in der Hand", "mageLight": "Licht der Magier und Paladine",
     "npcTorches": "Fackeln bei Nacht", "npcTorchDawn": "Aus vor Aufgang",
     "npcTorchDusk": "An nach Untergang", "npcTorchShadowRadius": "Fackelschatten",
     "npcTorchLightDistance": "Nicht am Licht", "hazeStrength": "Dunst in der Ferne",

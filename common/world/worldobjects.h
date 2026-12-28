@@ -227,6 +227,7 @@ class WorldObjects final {
 
     void             tickNear(uint64_t dt);
     void           tickNightTorches(const Npc& pl);
+    void           tickMageLights(const Npc& pl);
     void           tickDrawCheck();
     void             tickRespawns();
     void             tickTriggers(uint64_t dt);

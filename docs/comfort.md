@@ -1082,3 +1082,24 @@ Rechnung und der Abgleich der beiden Starter geprüft.
 
 Töne: beim Verschieben ins Angebot das Klicken des Inventars, bei Münzen und beim Abschluss der Geldbeutel.
 **Nicht gehört.**
+
+## Licht der Magier und Paladine (`mageLight`, an) 🤖
+
+*Mod-Optionen → Licht, Feuer und Nacht → Fackeln bei Nacht* oder `[PATCHES] mageLight` (beide Starter). Gilt für die
+Feuer-, Wasser- und dunklen Magier und in Gothic II für Paladine (nach der Gildennummer: G2 Paladin, Magier,
+die „Suchenden“ als dunkle Magier, Wassermagier; G1 Feuer-, Wasser- und schwarze Magier). Nie für den Helden oder wen er
+steuert, nie für Geister, Weggeparkte und Monster.
+
+- **Statt der Fackel:** Wo sie nachts eine Fackel trügen (`npcTorches`), haben sie den gezogenen Lichtzauber in der
+  Hand, mit dem Lichtschein von `spellGlow` (auch wenn dieser Schalter aus ist). Er geht unter denselben Bedingungen
+  an und aus wie die Fackel, auch „höchstens ein Licht je Gruppe“ und „nicht am Licht“.
+- **Vor einem Nahkampf im Dunkeln:** Wer die Nahkampfwaffe oder die Fäuste zieht und angreift, bekommt das
+  schwebende Licht des Zaubers über den Kopf (Paladine `PalLight`), mit dessen Klang, ohne Zaubergeste, damit der
+  Ablauf des Kampfes gleich bleibt. Es bleibt bis 10 Sekunden nach dem Angriff. Kein Licht: bei Bogen, Armbrust und
+  Zauber (ein brennendes geht dann sofort aus), beim Schleichen, am Tag, in Räumen des Levels und näher als „nicht am
+  Licht“ an einem brennenden Licht.
+- Nur Bild und Licht: kein Mana, kein Gegenstand, kein Zauber für Skripte, niemand reagiert wie auf einen gezogenen
+  Zauber, nichts wird gespeichert. Beim Verstecken im Dunkeln (`darkSight`) gilt ein Träger als voll beleuchtet.
+- Mods, die die Gildennummern anders belegen, können die falschen Leute treffen.
+
+**Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.

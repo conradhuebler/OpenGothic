@@ -232,6 +232,43 @@ void MdlVisual::setMagicWeaponKey(World& owner, SpellFxKey key, int32_t keyLvl) 
   pfx.view.setKey(owner,key,keyLvl);
   }
 
+void MdlVisual::setMageHandLight(World& owner, Npc& npc, const VisualFx* vfx) {
+  if(vfx==nullptr || skeleton==nullptr) {
+    mageHand = Effect();
+    return;
+    }
+  mageHand = Effect(*vfx,owner,npc,SpellFxKey::Init);
+  mageHand.setLooped(true);
+  mageHand.setPhysicsDisable();
+  mageHand.bindAttaches(*skInst,*skeleton);
+  mageHand.setActive(true);
+  mageHand.setupHandGlow(owner,true);
+  mageHand.setCarried();
+  syncAttaches();
+  }
+
+void MdlVisual::setMageFightLight(World& owner, Npc& npc, const VisualFx* vfx) {
+  if(vfx==nullptr || skeleton==nullptr) {
+    mageFight = Effect();
+    return;
+    }
+  // as restoreLightSpell, without a spell id: scripts must not take it for the spell
+  mageFight = Effect(*vfx,owner,npc,SpellFxKey::Cast);
+  mageFight.setPhysicsDisable();
+  mageFight.setOrigin(&npc);
+  mageFight.setTarget(&npc);
+  mageFight.setMesh(&view);
+  mageFight.bindAttaches(*skInst,*skeleton);
+  mageFight.setActive(true);
+  mageFight.setCarried();
+  syncAttaches();
+  }
+
+void MdlVisual::setMageLightShadowless(bool s) {
+  mageHand .setShadowless(s);
+  mageFight.setShadowless(s);
+  }
+
 void MdlVisual::setSlotItem(MeshObjects::Mesh &&itm, std::string_view bone) {
   if(bone.empty() || skeleton==nullptr)
     return;
@@ -681,6 +718,9 @@ bool MdlVisual::updateAnimation(Npc* npc, Interactive* mobsi, World& world, uint
       }
     }
 
+  mageHand .tick(dt);
+  mageFight.tick(dt);
+
   solver.update(tickCount);
   pose.setObjectMatrix(pos,false);
   if(!force && poseInterval>0 && tickCount-poseUpdated<poseInterval)
@@ -1067,6 +1107,8 @@ void MdlVisual::rebindAttaches(const Skeleton& to) {
     i.view.bindAttaches(*skInst,to);
   pfx.view.bindAttaches(*skInst,to);
   hnpcVisual.view.bindAttaches(*skInst,to);
+  mageHand .bindAttaches(*skInst,to);
+  mageFight.bindAttaches(*skInst,to);
   }
 
 template<class View>
@@ -1092,6 +1134,8 @@ void MdlVisual::syncAttaches() {
     }
   pfx.view.setObjMatrix(pos);
   hnpcVisual.view.setObjMatrix(pos);
+  mageHand .setObjMatrix(pos);
+  mageFight.setObjMatrix(pos);
   if(torch.view!=nullptr) {
     auto& pose = *skInst;
     auto  p    = pos;

@@ -85,9 +85,9 @@ void Effect::setupPfx(World& owner) {
 // The original data does not give such a light: the hand effects of some spells name a light preset, but their keys for
 // a drawn spell set its range to 0.001, the others name none. The color is the one of that preset, else the one of the
 // particles if they glow (additive)
-void Effect::setupHandGlow(World& owner) {
+void Effect::setupHandGlow(World& owner, bool always) {
   handGlow = LightGroup::Light();
-  if(root==nullptr || Gothic::settingsGetI("PATCHES","spellGlow")==0)
+  if(root==nullptr || (!always && Gothic::settingsGetI("PATCHES","spellGlow")==0))
     return;
   auto view = owner.view();
   if(view==nullptr)
@@ -120,6 +120,20 @@ void Effect::setupHandGlow(World& owner) {
   handGlow.setCarried();
   handGlow.setEnabled(active);
   syncAttachesSingle(pos);
+  }
+
+void Effect::setCarried() {
+  if(next!=nullptr)
+    next->setCarried();
+  light   .setCarried();
+  handGlow.setCarried();
+  }
+
+void Effect::setShadowless(bool s) {
+  if(next!=nullptr)
+    next->setShadowless(s);
+  light   .setShadowless(s);
+  handGlow.setShadowless(s);
   }
 
 void Effect::setupSfx(World& owner) {

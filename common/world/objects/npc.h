@@ -18,6 +18,7 @@
 #include "world/waypath.h"
 
 #include <cstdint>
+#include <functional>
 #include <utility>
 #include <optional>
 #include <string>
@@ -215,8 +216,12 @@ class Npc final {
     uint64_t   busyHandsAt = 0; // tick at which the hands were last full, for the torch of the night
     // [PATCHES] npcTorchRadius: a torch for the night, only to be seen: none in the pack, none dropped or saved
     void       setNightTorch(bool use);
-    void       setTorchShadowless(bool s) { visual.setTorchShadowless(s); }
-    bool       isUsingNightTorch() const { return nightTorch && isUsingTorch(); }
+    void       setTorchShadowless(bool s) { visual.setTorchShadowless(s); visual.setMageLightShadowless(s); }
+    // or the light in the hand which a mage or paladin has in its place ([PATCHES] mageLight)
+    bool       isUsingNightTorch() const { return (nightTorch && isUsingTorch()) || visual.hasMageHandLight(); }
+    // [PATCHES] mageLight: casts a light for a fight in the dark, lit: tells whether a lamp is near enough to do without
+    bool       hasMageFightLight() const { return visual.hasMageFightLight(); }
+    void       tickMageLight(const std::function<bool()>& lit);
 
     void       setVisualBody (int32_t headTexNr, int32_t teethTexNr,
                               int32_t bodyVer, int32_t bodyColor,
@@ -776,6 +781,8 @@ class Npc final {
     Inventory                      invent;
     bool                           invTorch = false;
     bool                           nightTorch = false;
+    uint64_t                       mageLightUntil = 0, mageLightCheck = 0;
+    const VisualFx*                mageLightFx() const;
     uint64_t                       sentAwayAt  = 0;
     float                          sentAwayFar = 0;
     int32_t                        sparedNpc  = -1; // the friend a blow of the hero passed last, and when

@@ -376,6 +376,7 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
   if(pl==nullptr)
     return;
   tickNightTorches(*pl);
+  tickMageLights(*pl);
   tickDrawCheck();
 
   for(auto& ptr:npcNear) {
@@ -557,6 +558,29 @@ void WorldObjects::tickDrawCheck() {
   for(auto* npc:npcNear)
     if(!npc->isPlayer() && view.testPoint(npc->centerPosition(),0.f))
       npc->logDrawTrouble();
+  }
+
+// [PATCHES] mageLight: every tick, a fight starts at any moment; near lamps as for the night torches
+void WorldObjects::tickMageLights(const Npc& pl) {
+  const float lit   = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchLightDistance"),0,100))*100.f;
+  const float exact = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchShadowRadius"),0,100))*100.f;
+  std::vector<LightGroup::Near> lamps;
+  for(auto& i:npcArr) {
+    Npc& npc = *i;
+    npc.tickMageLight([&]() {
+      if(lit<=0 || owner.view()==nullptr)
+        return false;
+      lamps.clear();
+      owner.view()->lights().lightsNear(npc.position(), lit, lamps);
+      for(auto& l:lamps)
+        if(l.lit && !l.carried)
+          return true;
+      return false;
+      });
+    // night torches get this in tickNightTorches
+    if(npc.hasMageFightLight())
+      npc.setTorchShadowless(npc.qDistTo(pl.position()) >= exact*exact);
+    }
   }
 
 // [PATCHES] npcTorches: people out of doors carry a torch at night;

@@ -1123,10 +1123,62 @@ void Npc::setHeld(bool h) {
   wayPath.clear();
   }
 
+// [PATCHES] mageLight: the Light spell of the game for who has one of the magic guilds or is a paladin
+const VisualFx* Npc::mageLightFx() const {
+  if(Gothic::settingsGetI("PATCHES","mageLight")==0 || (uint32_t(hnpc->flags) & 4u)!=0)
+    return nullptr;
+  const bool     g2  = owner.version().game==2;
+  const uint32_t gil = guild();
+  const bool     pal = g2 && gil==GIL_PAL;
+  const bool     mage = g2 ? (gil==GIL_KDF || gil==GIL_KDW || gil==GIL_DMT)
+                           : (gil==GIL_G1_KDF || gil==GIL_G1_KDW || gil==GIL_G1_DMB);
+  if(!pal && !mage)
+    return nullptr;
+  if(pal) {
+    if(auto* vfx = Gothic::inst().loadVisualFx("spellFX_PalLight"))
+      return vfx;
+    }
+  return Gothic::inst().loadVisualFx("spellFX_Light");
+  }
+
+void Npc::tickMageLight(const std::function<bool()>& lit) {
+  const auto ws    = weaponState();
+  const bool melee = ws==WeaponState::Fist || ws==WeaponState::W1H || ws==WeaponState::W2H;
+  const bool own   = isPlayer() || owner.isControlling(*this);
+  if(own && visual.hasMageHandLight())
+    visual.setMageHandLight(owner,*this,nullptr);
+  if(!visual.hasMageFightLight() && (!melee || own))
+    return;
+  const VisualFx* vfx = own ? nullptr : mageLightFx();
+  // not who shoots or throws spells, his light would only show him; nor who sneaks
+  const bool allowed = vfx!=nullptr && (melee || ws==WeaponState::NoWeapon) && !isDown() && !isParked() &&
+                       !bool(walkMode() & WalkBit::WM_Sneak) && bodyStateMasked()!=BS_SNEAK &&
+                       owner.isLampNight() && portalName().empty();
+  const uint64_t now = owner.tickCount();
+  if(allowed && melee && isAttack()) {
+    mageLightUntil = now+10000;
+    if(!visual.hasMageFightLight() && now>=mageLightCheck) {
+      mageLightCheck = now+1000;
+      if(!lit())
+        visual.setMageFightLight(owner,*this,vfx);
+      }
+    }
+  else if(visual.hasMageFightLight() && (!allowed || now>=mageLightUntil)) {
+    visual.setMageFightLight(owner,*this,nullptr);
+    }
+  }
+
 void Npc::setNightTorch(bool use) {
+  if(visual.hasMageHandLight() && (!use || Gothic::settingsGetI("PATCHES","mageLight")==0))
+    visual.setMageHandLight(owner,*this,nullptr);
   if(use) {
-    if(isUsingTorch())
+    if(isUsingTorch() || visual.hasMageHandLight())
       return;
+    if(auto* vfx = mageLightFx()) {
+      visual.setMageHandLight(owner,*this,vfx);
+      if(visual.hasMageHandLight())
+        return;
+      }
     setTorch(true);
     nightTorch = isUsingTorch();
     }
@@ -1136,6 +1188,7 @@ void Npc::setNightTorch(bool use) {
   }
 
 bool Npc::toggleTorch() {
+  visual.setMageHandLight(owner,*this,nullptr);
   if(isUsingNightTorch())
     setTorch(false); // the one of the pack takes its place
   nightTorch = false;
@@ -1152,6 +1205,8 @@ bool Npc::toggleTorch() {
 
 void Npc::setTorch(bool use) {
   nightTorch = false;
+  if(use)
+    visual.setMageHandLight(owner,*this,nullptr);
   if(isUsingTorch()==use)
     return;
 
@@ -2691,6 +2746,8 @@ void Npc::implSetFightMode(const Animation::EvCount& ev) {
                          Gothic::settingsGetI("PATCHES","torchInFight")!=0;
   if(!keepTorch)
     dropTorch();
+  if(ev.weaponCh!=zenkit::MdsFightMode::NONE && visual.hasMageHandLight())
+    visual.setMageHandLight(owner,*this,nullptr);
   visual.stopDlgAnim(*this);
   updateWeaponSkeleton();
   }
@@ -6430,7 +6487,8 @@ float Npc::lightExposure() const {
   const uint64_t now = owner.tickCount();
   if(exposureAt==0 || now>=exposureAt+300 || now<exposureAt) {
     exposureAt = now+1;
-    exposure   = isUsingTorch() ? 1.f : owner.lightAt(centerPosition()+Tempest::Vec3(0,30,0));
+    // who carries a light is seen by it
+    exposure   = isUsingTorch() || visual.hasMageHandLight() || visual.hasMageFightLight() ? 1.f : owner.lightAt(centerPosition()+Tempest::Vec3(0,30,0));
     }
   return exposure;
   }

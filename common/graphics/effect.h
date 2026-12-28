@@ -34,7 +34,11 @@ class Effect final {
     void     setActive(bool e);
     void     setLooped(bool l);
     // [PATCHES] spellGlow: the spell held ready sheds light from the hand, while the effect is active
-    void     setupHandGlow(World& owner);
+    // always: also with spellGlow off (the light of [PATCHES] mageLight)
+    void     setupHandGlow(World& owner, bool always=false);
+    // the lights of an effect which a character carries about: no lamp of the place
+    void     setCarried();
+    void     setShadowless(bool s);
 
     void     setTarget   (const Npc* npc);
     void     setOrigin   (Npc* npc);
