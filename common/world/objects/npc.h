@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/followtrail.h"
+#include "game/traderpurse.h"
 #include "graphics/mesh/pose.h"
 #include "graphics/mesh/animation.h"
 #include "graphics/meshobjects.h"
@@ -474,7 +475,11 @@ class Npc final {
     void      sellItem   (size_t id, Npc& to,            size_t count=1);
     void      buyItem    (size_t id, Npc& from,          size_t count=1);
     // [PATCHES] barterTrade: carries out a confirmed exchange. False if the offers do not add up (nothing happens then)
-    bool      barter     (Npc& trader, const Barter& offer);
+    // With "limited" the trader pays no more change than his purse holds, and the hero's money goes into it
+    bool      barter     (Npc& trader, const Barter& offer, bool limited);
+    // [PATCHES] traderPurse: fills the till at the first visit and in a new chapter
+    void      openPurse();
+    int64_t   purseValue() const { return purse.available(int64_t(invent.goldCount())); }
     void      dropItem   (size_t id,                     size_t count=1);
     Item*     itemInSlot (std::string_view slot);
     bool      dropFromSlot(std::string_view slot);
@@ -780,6 +785,7 @@ class Npc final {
 
     // inventory
     Inventory                      invent;
+    TraderPurse                    purse;
     bool                           invTorch = false;
     bool                           nightTorch = false;
     // [PATCHES] mageLight: cast as the hero would, before the weapon is drawn: spell out, cast, spell away

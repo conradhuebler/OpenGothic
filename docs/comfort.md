@@ -1090,7 +1090,7 @@ Nennwert.
   genug Geld, legt die erste Bestätigung den fehlenden Betrag dazu („Drauflegen“), die zweite handelt.
 - Bietet der Held mehr, bleibt zuerst sein angebotenes Geld bei ihm, den Rest gibt der Händler als Wechselgeld. Wie
   bei jedem Verkauf im Spiel entsteht dieses Geld neu; die Börse des Händlers begrenzt es nicht. Das Geld, das der
-  Held bezahlt, verschwindet wie bei jedem Kauf.
+  Held bezahlt, verschwindet wie bei jedem Kauf. Beides ändert die Händlerkasse (unten).
 - Geld, das der Händler selbst bei sich hat, steht bei seinen Waren und kann mit verlangt werden.
 - Das Angebot ist nur eine Ansicht: Bis zur Bestätigung verlässt nichts ein Inventar, Schließen verwirft es.
 - Nicht anbietbar: Angelegtes und in der Hand Gehaltenes, Gegenstände mit `ITEM_MISSION` (strenger als der normale
@@ -1102,6 +1102,28 @@ Rechnung und der Abgleich der beiden Starter geprüft.
 
 Töne: beim Verschieben ins Angebot das Klicken des Inventars, bei Münzen und beim Abschluss der Geldbeutel.
 **Nicht gehört.**
+
+### Händlerkasse (`traderPurse`, aus) 🤖
+
+*Mod-Optionen → Komfort → Händlerkasse* (unter *Tauschhandel*) oder `[PATCHES] traderPurse=1` (beide Starter). Wirkt
+nur zusammen mit `barterTrade`; der normale Kaufen-und-Verkaufen-Handel bleibt wie im Spiel.
+
+- **Was der Händler hat:** die Münzen in seinem Inventar plus eine Kasse, die man nicht plündern kann. Die Anzeige
+  „Seine Kasse“ nennt beides zusammen.
+- **Füllung:** beim ersten Öffnen des Tauschbildschirms 25 % des Werts seiner Waren (ohne Münzen und Angelegtes),
+  mindestens 200. Beginnt ein neues Kapitel (Skriptvariable `KAPITEL`), wird sie beim nächsten Öffnen auf den dann
+  gültigen Betrag aufgefüllt, nie obendrauf gelegt. Ohne die Variable gibt es nur die erste Füllung. Münzen, die ihm
+  die Skripte geben, zählen zusätzlich.
+- **Zufluss:** was der Held bezahlt, kommt in die Kasse. **Abfluss:** Wechselgeld geht zuerst aus der Kasse, dann aus
+  seinen Münzen. Münzen, die der Held als Ware verlangt, stehen nicht zugleich für Wechselgeld bereit.
+- **Reicht es nicht:** die Bilanz zeigt das gekürzte Wechselgeld und „Er kann nicht zahlen“. Die erste Bestätigung
+  meldet „Nochmal: er zahlt weniger.“, die zweite handelt; jede Änderung am Angebot setzt das zurück. Käme gar
+  nichts zurück (kein Geld, keine Ware), wird nicht getauscht: „Er hat kein Geld mehr.“
+- **Spielstände:** Die Kasse steht je Händler in einem eigenen Eintrag (`compat-trader-purse`). Alte Stände laden;
+  die Kasse entsteht beim nächsten Öffnen. Ältere Programmstände überlesen den Eintrag und verlieren ihn beim
+  Speichern. Bei abgeschaltetem Schalter bleibt die Kasse unverändert gespeichert.
+
+**Nicht im Spiel getestet.** Nur gebaut, die Rechnung und der Abgleich der beiden Starter geprüft.
 
 ## Licht der Magier und Paladine (`mageLight`, an) 🤖
 

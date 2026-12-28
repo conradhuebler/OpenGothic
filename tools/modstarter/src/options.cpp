@@ -49,6 +49,7 @@ const QVector<Default>& Options::patches() {
     {"learnPreview",   true },
     {"walkToUse",      false},
     {"barterTrade",    false},
+    {"traderPurse",    false},
     {"dodgeByDistance", true },
     {"backParry",      true },
     {"splash",         false},
@@ -262,6 +263,7 @@ const QVector<Page>& Options::pages() {
         {"learnPreview", Kind::Switch, T("Lehrer-Vorschau"), T("Beim Lernen: neuer Wert, Kosten und übrige Lernpunkte.")},
         {"walkToUse", Kind::Switch, T("Hinlaufen"), T("Der Held läuft zu dem, was er benutzen will, statt „zu weit weg“ zu sagen oder hinzuspringen; jede Bewegung bricht ab.")},
         {"barterTrade", Kind::Switch, T("Tauschhandel"), T("Handeln wie in Gothic 1: beide Seiten legen ein Angebot, dann bestätigst du den Tausch.")},
+        {"traderPurse", Kind::Switch, T("Händlerkasse"), T("Ein Händler zahlt nur aus, was er hat: ein Budget, je Kapitel erneuert, und was du ihm gezahlt hast."), "barterTrade"},
         }},
       }},
     {"play", T("Held und Leute"), T("Bewegung, Kampf und wie sich Leute verhalten."), {

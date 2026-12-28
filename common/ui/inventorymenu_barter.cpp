@@ -31,6 +31,17 @@ void InventoryMenu::barterStart() {
   tradeButton     = Rect();
   barterNoteUntil = 0;
   barterOn        = Gothic::settingsGetI("PATCHES","barterTrade")!=0;
+  purseOn         = barterOn && Gothic::settingsGetI("PATCHES","traderPurse")!=0;
+  shortAsked      = false;
+  if(purseOn && trader!=nullptr)
+    trader->openPurse();
+  }
+
+// The balance, with the change capped by the trader's purse
+Barter::Result InventoryMenu::barterResult() const {
+  if(!purseOn || trader==nullptr)
+    return offer.result();
+  return offer.result(std::max<int64_t>(0,trader->purseValue()-int64_t(offer.currency(Barter::Take))));
   }
 
 // What an owner can put into the offer: what he wears or has in his hands stays with him
@@ -98,6 +109,7 @@ void InventoryMenu::barterCheck() {
   for(auto side:{Barter::Give,Barter::Take})
     cut |= offer.clamp(side,[&](size_t cls){ return barterOwned(side,cls); });
   if(cut) {
+    shortAsked = false;
     adjustScroll();
     update();
     }
@@ -116,6 +128,7 @@ void InventoryMenu::barterMove(size_t count) {
     const size_t cls = lines[id].cls;
     const auto* back = const_cast<Inventory&>(barterOwner(side)->inventory()).getItem(cls);
     offer.remove(side,cls,count);
+    shortAsked = false;
     barterSound(back!=nullptr && back->isGold());
     if(offer.offered(side,cls)==0) {
       // a held button must not go on with the item that moves up into this place
@@ -153,6 +166,7 @@ void InventoryMenu::barterMove(size_t count) {
   const bool    gold  = itm->isGold();
   const int64_t price = gold ? 1 : (side==Barter::Give ? itm->sellCost() : itm->cost());
   offer.add(side,cls,count,barterOwned(side,cls),price,gold);
+  shortAsked = false;
   barterSound(gold);
   adjustScroll();
   update();
@@ -167,10 +181,12 @@ void InventoryMenu::barterConfirm() {
   bool cut = false;
   for(auto side:{Barter::Give,Barter::Take})
     cut |= offer.clamp(side,[&](size_t cls){ return barterOwned(side,cls); });
+  const auto r = barterResult();
   if(cut) {
+    shortAsked = false;
     barterNotice("Something is gone, look again.");
     }
-  else if(!offer.result().ok()) {
+  else if(!r.ok()) {
     // The quick way to buy: the first confirmation lays the missing currency on the offer, the second one trades
     auto& script = player->world().script();
     auto* gold   = script.goldId();
@@ -181,7 +197,16 @@ void InventoryMenu::barterConfirm() {
       barterSound(true);
       }
     }
-  else if(player->barter(*trader,offer)) {
+  else if(r.unpaid>0 && r.change==0 && offer.lines(Barter::Take).empty()) {
+    // nothing would come back at all
+    barterNotice("He has no money left.");
+    }
+  else if(r.unpaid>0 && !shortAsked) {
+    shortAsked = true;
+    barterNotice("Again: he pays less.");
+    }
+  else if(player->barter(*trader,offer,purseOn)) {
+    shortAsked = false;
     offer.clear();
     offerFocus = false;
     Feedback::play(Feedback::Effect::Confirm);
@@ -357,7 +382,8 @@ Rect InventoryMenu::balanceRect() const {
   const int right = gridLeft(Barter::Give)-tabsWidth()-gap;
   const int width = std::max(0,std::min(right-left,int(360*scale)));
   const int line  = Resources::font(scale).pixelSize();
-  return Rect((left+right-width)/2,headerTop(),width,line*6+gap*2);
+  // two more lines with a purse: what he has, and what he cannot pay
+  return Rect((left+right-width)/2,headerTop(),width,line*(purseOn ? 8 : 6)+gap*2);
   }
 
 void InventoryMenu::drawBalance(Painter& p) {
@@ -369,7 +395,7 @@ void InventoryMenu::drawBalance(Painter& p) {
   const auto  hi   = fnt.tinted(Color(1.f,0.85f,0.3f,1.f));
   const int   line = fnt.pixelSize();
   const int   gap  = int(10*scale);
-  const auto  r    = offer.result();
+  const auto  r    = barterResult();
 
   if(tex!=nullptr) {
     p.setBrush(*tex);
@@ -385,14 +411,21 @@ void InventoryMenu::drawBalance(Painter& p) {
     };
   text(fnt,UiText::tr("You give"),r.give);
   text(fnt,UiText::tr("You get"), r.take);
+  if(purseOn)
+    text(fnt,UiText::tr("His purse"),trader->purseValue());
   if(r.missing>0)
     text(hi,UiText::tr("Missing"),r.missing);
-  else if(r.change>0)
+  else if(r.change>0 || r.unpaid>0)
     text(hi,UiText::tr("Change"),r.change);
   else if(r.pay>0)
     text(hi,UiText::tr("You pay"),int64_t(r.pay));
   else
     y += line;
+  if(purseOn) {
+    if(r.unpaid>0)
+      text(hi,UiText::tr("He cannot pay"),r.unpaid); else
+      y += line;
+    }
 
   auto*      goldId  = player->world().script().goldId();
   const bool canFill = r.missing>0 && goldId!=nullptr &&

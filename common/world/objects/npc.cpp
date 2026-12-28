@@ -320,6 +320,11 @@ void Npc::save(Serialize &fout, size_t id, std::string_view directory) {
     for(auto& i:props)
       fout.write(i.slot,i.visual);
     }
+  // an entry of its own: older saves have none, older builds skip it
+  if(purse.isOpen()) {
+    fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-trader-purse");
+    fout.write(uint8_t(1),uint64_t(purse.cash),purse.chapter);
+    }
   if(auto* light = owner.script().findSymbol("SPL_LIGHT"); light!=nullptr && light->type()==zenkit::DaedalusDataType::INT) {
     const uint64_t remaining = visual.spellRemainingTime(light->get_int(),owner.tickCount());
     if(remaining>0) {
@@ -457,6 +462,17 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
         fin.read(slot,mesh);
         setProp(slot,mesh);
         }
+      }
+    }
+
+  purse = TraderPurse();
+  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/compat-trader-purse")) {
+    uint8_t version = 0;
+    fin.read(version);
+    if(version==1) {
+      uint64_t cash = 0;
+      fin.read(cash,purse.chapter);
+      purse.cash = int64_t(cash);
       }
     }
 
@@ -4908,8 +4924,15 @@ void Npc::buyItem(size_t id, Npc &from, size_t count) {
     invent.addItem(owner.script().goldId()->index(),size_t(-price)*count,owner);
   }
 
-bool Npc::barter(Npc& trader, const Barter& offer) {
-  const auto r    = offer.result();
+void Npc::openPurse() {
+  purse.visit(owner.script().chapter(),invent.waresValue());
+  }
+
+bool Npc::barter(Npc& trader, const Barter& offer, bool limited) {
+  // coins of the trader the hero asks for are not there to pay change with
+  const auto till = limited ? std::max<int64_t>(0,trader.purseValue()-int64_t(offer.currency(Barter::Take)))
+                            : Barter::NoLimit;
+  const auto r    = offer.result(till);
   const auto gold = owner.script().goldId()->index();
   if(!r.ok() || offer.empty())
     return false;
@@ -4917,17 +4940,26 @@ bool Npc::barter(Npc& trader, const Barter& offer) {
   for(auto& i:offer.lines(Barter::Give))
     if(!i.currency)
       Inventory::transfer(trader.invent,invent,this,i.cls,i.count,owner);
-  // currency the hero pays is gone, as with every purchase
-  if(r.pay>0)
+  // currency the hero pays is gone, as with every purchase, or goes into the trader's till
+  if(r.pay>0) {
     invent.delItem(gold,r.pay,*this);
+    if(limited)
+      trader.purse.receive(int64_t(r.pay));
+    }
 
   for(auto& i:offer.lines(Barter::Take)) {
     Inventory::transfer(invent,trader.invent,nullptr,i.cls,i.count,owner);
     notifyItemTaken(invent.getItem(i.cls));
     }
-  // and the trader's change comes as with every sale
-  if(r.change>0)
+  // and the trader's change comes as with every sale, or out of his till and then out of his coins
+  if(r.change>0) {
+    if(limited) {
+      const int64_t coins = trader.purse.pay(r.change);
+      if(coins>0)
+        trader.invent.delItem(gold,size_t(coins),trader);
+      }
     invent.addItem(gold,size_t(r.change),owner);
+    }
   return true;
   }
 

@@ -263,6 +263,14 @@ size_t Inventory::goldCount() const {
   return 0;
   }
 
+int64_t Inventory::waresValue() const {
+  int64_t ret = 0;
+  for(auto& i:items)
+    if(!i->isGold() && i->count()>i->equipCount())
+      ret += int64_t(i->cost())*int64_t(i->count()-i->equipCount());
+  return ret;
+  }
+
 size_t Inventory::itemCount(const size_t cls) const {
   for(auto& i:items)
     if(i->clsId()==cls)

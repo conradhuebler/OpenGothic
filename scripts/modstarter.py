@@ -76,6 +76,7 @@ PATCHES = {
     "learnPreview": "Lehrer: neuer Wert, Kosten und übrige Lernpunkte bei jeder Wahl und nach dem Lernen",
     "walkToUse": "Komfort: der Held läuft zu Truhe, Bett oder Hebel, statt „zu weit weg“ zu sagen oder hinzuspringen",
     "barterTrade": "Tauschhandel wie in Gothic 1: beide Seiten legen ein Angebot, der Tausch erfolgt erst nach Bestätigung",
+    "traderPurse": "Tauschhandel: Händler zahlen nur aus, was in ihrer Kasse ist",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
     "backParry": "Kampf: Wer mit Schwert oder Axt zurückweicht, pariert",
     "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",
@@ -125,7 +126,7 @@ PATCHES = {
 OPTIONAL = {"muteSmalltalk", "distantLandsBarrier", "allView", "questReady", "numberSlots", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage", "walkToUse", "barterTrade"}
+            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage", "walkToUse", "barterTrade", "traderPurse"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"], "muteSmalltalk": ["214"]}
@@ -163,7 +164,8 @@ GROUPS = {
         "Sammelbildschirm": ["allView", "allViewPause", "questReady", "numberSlots"],
         "Speichern": ["autosave", "autosaveMinutes", "autosaveSlots", "autosaveEvents", "saveLock"],
         "Komfort": ["speedFreak",
-                    "speedFreakMultiplier", "pickLockHelper", "generatedMap", "learnPreview", "walkToUse", "barterTrade"],
+                    "speedFreakMultiplier", "pickLockHelper", "generatedMap", "learnPreview", "walkToUse", "barterTrade",
+                    "traderPurse"],
     },
     "Held und Leute": {
         "Bewegung": ["sprint", "sprintLeftShift", "sprintStrength", "smoothCollision", "diveByLook", "smoothAnims",
@@ -216,7 +218,7 @@ TITLES = {
     "allViewPause": "Spiel wartet", "questReady": "Meldung: beisammen", "numberSlots": "Schnellplätze",
     "autosave": "Autom. speichern", "autosaveMinutes": "Zeitabstand", "autosaveSlots": "Spielstände",
     "autosaveEvents": "Auch nach Quests", "saveLock": "Speicherverbot der Mods", "speedFreak": "Zeitraffer", "speedFreakMultiplier": "Tempo",
-    "pickLockHelper": "Schlossknack-Hilfe", "generatedMap": "Gezeichnete Karten", "learnPreview": "Lehrer-Vorschau", "walkToUse": "Hinlaufen", "barterTrade": "Tauschhandel",
+    "pickLockHelper": "Schlossknack-Hilfe", "generatedMap": "Gezeichnete Karten", "learnPreview": "Lehrer-Vorschau", "walkToUse": "Hinlaufen", "barterTrade": "Tauschhandel", "traderPurse": "Händlerkasse",
     "sprint": "Sprinten", "sprintLeftShift": "Mit links Umschalt", "sprintStrength": "Nötige Stärke",
     "smoothCollision": "An Kanten abrollen", "diveByLook": "Tauchen durch Blick", "smoothAnims": "Weiche Animationen",
     "footIk": "Füße auf dem Boden", "moveLean": "In Kurven legen", "noFriendlyFire": "Freunde schonen",

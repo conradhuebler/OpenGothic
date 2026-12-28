@@ -154,6 +154,8 @@ class InventoryMenu : public Tempest::Widget {
     // [PATCHES] barterTrade: inventorymenu_barter.cpp. Both sides have the grid of their items (page) and, below it,
     // the grid of their offer; "offerFocus" says that the selection of the current page is in the offer
     bool                      barterOn   = false;
+    bool                      purseOn    = false; // [PATCHES] traderPurse
+    bool                      shortAsked = false; // the trader cannot pay all of it, a second confirmation takes less
     bool                      offerFocus = false;
     Barter                    offer;
     PageLocal                 offerLocal[2]; // by Barter::Side
@@ -164,6 +166,7 @@ class InventoryMenu : public Tempest::Widget {
     Barter::Side              barterSide() const { return page==0 ? Barter::Take : Barter::Give; }
     Npc*                      barterOwner(Barter::Side s) const { return s==Barter::Give ? player : trader; }
     size_t                    barterOwned(Barter::Side s, size_t cls) const;
+    Barter::Result            barterResult() const;
     const Item*               selectedItem();
     Inventory::Iterator       gridSelection(); // in the grid of the current side
     size_t                    gridSize();

@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 class Barter final {
@@ -29,6 +30,7 @@ class Barter final {
       int64_t missing = 0; // by so much his offer falls short
       int64_t change  = 0; // currency the trader adds, after the offered currency went back
       size_t  pay     = 0; // offered currency the hero really parts with
+      int64_t unpaid  = 0; // change the trader cannot pay, see traderpurse.h
       bool    ok() const { return missing==0; }
       };
 
@@ -94,22 +96,34 @@ class Barter final {
       return ret;
       }
 
-    Result result() const {
+    size_t currency(Side s) const {
+      size_t ret = 0;
+      for(auto& i:side[s])
+        if(i.currency)
+          ret += i.count;
+      return ret;
+      }
+
+    static constexpr int64_t NoLimit = std::numeric_limits<int64_t>::max();
+
+    // till: the most change the trader can pay
+    Result result(int64_t till = NoLimit) const {
       Result r;
       r.give = value(Give);
       r.take = value(Take);
-      int64_t currency = 0;
-      for(auto& i:side[Give])
-        if(i.currency)
-          currency += int64_t(i.count);
+      const int64_t paid = int64_t(currency(Give));
       if(r.give<r.take) {
         r.missing = r.take-r.give;
-        r.pay     = size_t(currency);
+        r.pay     = size_t(paid);
         return r;
         }
       const int64_t surplus = r.give-r.take;
-      r.pay    = size_t(std::max<int64_t>(0,currency-surplus));
-      r.change = std::max<int64_t>(0,surplus-currency);
+      r.pay    = size_t(std::max<int64_t>(0,paid-surplus));
+      r.change = std::max<int64_t>(0,surplus-paid);
+      if(r.change>till) {
+        r.unpaid = r.change-std::max<int64_t>(0,till);
+        r.change = std::max<int64_t>(0,till);
+        }
       return r;
       }
 

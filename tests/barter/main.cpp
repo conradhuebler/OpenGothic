@@ -1,4 +1,5 @@
 #include "game/barter.h"
+#include "game/traderpurse.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -40,6 +41,32 @@ int main() {
   CHECK(b.empty());
   b.add(Barter::Give,Sword,2,2,30,false);
   CHECK(b.result().change==60 && b.result().pay==0 && b.result().ok());
+  // the trader pays no more than he has
+  CHECK(b.result(100).change==60 && b.result(100).unpaid==0);
+  CHECK(b.result(25).change==25 && b.result(25).unpaid==35 && b.result(25).ok());
+  CHECK(b.result(0).change==0 && b.result(0).unpaid==60);
+  b.add(Barter::Give,Gold,10,10,1,true);
+  CHECK(b.result(0).pay==0 && b.result(0).unpaid==60 && b.currency(Barter::Give)==10);
+
+  // the purse: a floor, filled once per chapter, never added on top
+  TraderPurse p;
+  CHECK(!p.isOpen());
+  p.visit(1,100);
+  CHECK(p.isOpen() && p.cash==TraderPurse::Floor);
+  p.visit(1,100000);
+  CHECK(p.cash==TraderPurse::Floor);
+  CHECK(p.available(30)==TraderPurse::Floor+30);
+  // the till first, then his coins
+  CHECK(p.pay(150)==0 && p.cash==50);
+  CHECK(p.pay(70)==20 && p.cash==0);
+  p.receive(500);
+  p.visit(2,100);
+  CHECK(p.cash==500);
+  p.visit(3,4000);
+  CHECK(p.cash==1000);
+  p.pay(900);
+  p.visit(2,4000);
+  CHECK(p.cash==100);
   std::puts("barter: ok");
   return 0;
   }
