@@ -107,6 +107,22 @@ float valueNoise(vec2 p) {
              mix(valueHash(i+ivec2(0,1)), valueHash(i+ivec2(1,1)), u.x), u.y);
   }
 
+// Noise for rims: three sizes of value noise, each turned against the last, so that no side of their lattices shows.
+// -0.5 to 0.5. minLength: finer ones than a pixel holds are left out
+float rimNoise(vec2 pos, float minLength) {
+  float sum = 0.0, size = 420.0, part = 0.48;
+  for(int i=0; i<3; ++i) {
+    const float fade = 1.0 - smoothstep(0.3, 0.8, minLength/size);
+    if(fade<=0.0)
+      break;
+    sum += part*fade*(valueNoise(pos/size + vec2(float(i)*17.3))-0.5);
+    pos   = vec2(pos.x*0.8 - pos.y*0.6, pos.x*0.6 + pos.y*0.8);
+    size *= 0.47;
+    part *= 0.68;
+    }
+  return sum;
+  }
+
 float coastWeight(Coast c) {
   return c.sea * smoothstep(0.35, 0.8, length(c.dir)) * (1.0 - smoothstep(8.0, 18.0, c.travelTime));
   }
@@ -166,6 +182,40 @@ void windSwell(inout SeaWave w, vec2 pos, float minLength, float strength) {
     const float a     = height[i]*strength*fade;
     w.height += a*cos(x);
     w.slope  -= dir*(a*k*sin(x));
+    }
+  }
+
+// What a heavy sea has on top of the swells (seaStrength above 100 %): shorter waves in several directions that cross,
+// each with the speed deep water gives its length. In cm, radians off the swell, and height over length
+const int   windSeaCount    = 11;
+const float windSeaLength[] = float[](1400.0, 1070.0, 830.0, 640.0, 500.0, 390.0, 300.0, 235.0, 185.0, 147.0, 118.0);
+const float windSeaTurn[]   = float[](   0.55, -0.70,  0.15, -1.05,  0.95, -0.35,  1.30,  -1.40,   0.35,  -0.90,   0.75);
+const float windSeaSteep    = 0.014;
+
+void windSea(inout SeaWave w, vec2 pos, float minLength, float strength) {
+  const float time  = seaTime();
+  const vec2  d     = seaSwellDir();
+  // they come in groups, which travel
+  const vec2  drift = pos - d*(time*250.0);
+  const float g0    = 0.35 + 1.3*valueNoise(drift/2300.0 + vec2(3.0, 61.0));
+  const float g1    = 0.35 + 1.3*valueNoise(vec2(drift.x*0.8+drift.y*0.6, drift.y*0.8-drift.x*0.6)/1500.0);
+  // far off no stripes: bent as the swells are
+  const vec2  bent  = waveBend(pos, 2500.0, smoothstep(5.0, 40.0, minLength));
+  const float near  = max(length(pos - scene.camPos.xz) - 3000.0, 0.0)*0.01;
+  for(int i=0; i<windSeaCount; ++i) {
+    const float k     = 2.0*M_PI/windSeaLength[i];
+    const float fade  = 1.0 - smoothstep(0.6, 2.0, k*minLength);
+    // the mesh has fewer corners far off: there these waves only shade it
+    const float lift  = 1.0 - smoothstep(0.6, 2.0, k*near);
+    if(fade<=0.0 && lift<=0.0)
+      continue;
+    const float s     = sin(windSeaTurn[i]), c = cos(windSeaTurn[i]);
+    const vec2  dir   = vec2(d.x*c - d.y*s, d.x*s + d.y*c);
+    const float speed = round(sqrt(981.0*k)*seaPeriod/(2.0*M_PI)) * (2.0*M_PI/seaPeriod);
+    const float x     = dot(dir,bent)*k - time*speed + float(i)*2.4;
+    const float a     = windSeaSteep*windSeaLength[i]*strength*((i&1)==0 ? g0 : g1);
+    w.height += a*lift*cos(x);
+    w.slope  -= dir*(a*fade*k*sin(x));
     }
   }
 
@@ -264,7 +314,8 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const float xf      = x + 0.08*(valueNoise(pos*0.004) - 0.5) + 0.035*(valueNoise(pos*0.013 + vec2(5.0)) - 0.5);
   const float phaseF  = fract(xf);
   const int   foamId  = ((int(floor(xf)) % coastWaveCount) + coastWaveCount) % coastWaveCount;
-  const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(foamId*7.31, foamId*3.77));
+  // ragged: a threshold on the coarse noise alone draws the sides of its lattice
+  const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(foamId*7.31, foamId*3.77)) + 0.2*rimNoise(pos + vec2(19.0), minLength);
   const float wet     = smoothstep(-60.0, 0.0, c.depth);
   w.foam  = (smoothstep(0.90, 0.975, phaseF)*breaking(green*set, limit)*(0.6 + 0.4*set) +
              (1.0-smoothstep(0.0, 0.07, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)) * wet;
@@ -302,6 +353,8 @@ SeaWave seaWave(Coast c, vec2 pos, float minLength) {
     w.wash    = s.wash*w.shore;
     w.slap    = s.slap*w.shore;
     }
+  if(scene.seaRich>0.0)
+    windSea(w, pos, minLength, scene.seaRich*c.sea*c.open*smoothstep(50.0, 300.0, c.depth)*(1.0-0.5*w.shore));
   return w;
   }
 
@@ -339,8 +392,11 @@ float breakingSpot(vec2 at, int crest, float chance, float ragged) {
   const float mid   = 0.5 + (1.0-width)*(fract(r.w*7.0 + r.y*3.0) - 0.5);
   const float reach = 0.5*width*pow(sin(M_PI*t), 0.5);
   const float d     = abs(f.x-mid)/max(reach, 1e-3) + ragged;
-  return 1.0 - smoothstep(0.35, 1.0, d);
+  // It ends before its cell does, on a ragged line: cut off at the side of the cell it would be a rectangle
+  const float side = min(min(f.x, 1.0-f.x), min(f.y, 1.0-f.y)) - 0.12*ragged;
+  return (1.0 - smoothstep(0.35, 1.0, d))*smoothstep(0.0, 0.16, side);
   }
+
 
 // Whitecaps: in wind the crests of the open sea break here and there. A crest that passes through a patch of the
 // water breaks for as long as it is in it and leaves the foam behind, which stays where it is and thins out within
@@ -348,10 +404,10 @@ float breakingSpot(vec2 at, int crest, float chance, float ragged) {
 // minLength: the longer side of a pixel on the water, foamLength: see foamLength()
 // Of the far whitecaps: white dashes along the crests, at places of their own (noise, no lattice). w: along the wind's
 // grid of the sea, moving with it
-float capDash(vec2 w, vec2 wdir, float thr) {
+float capDash(vec2 w, vec2 wdir, float thr, float rough) {
   const vec2  q = vec2(dot(w,vec2(-wdir.y,wdir.x))/1500.0, dot(w,wdir)/550.0);
-  const float n = 0.6*valueNoise(q) + 0.4*valueNoise(vec2(q.x*0.8+q.y*0.6, q.y*0.8-q.x*0.6)*2.3 + vec2(19.0));
-  return smoothstep(thr, thr+0.07, n);
+  const float n = 0.6*valueNoise(q) + 0.4*valueNoise(vec2(q.x*0.8+q.y*0.6, q.y*0.8-q.x*0.6)*2.3 + vec2(19.0)) + rough;
+  return smoothstep(thr, thr+0.12, n);
   }
 
 Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float shore) {
@@ -394,7 +450,10 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
     const float flat_ = 1.0 - smoothstep(0.02, 0.15, high/away);
     const vec2  back = normalize(scene.camPos.xz - pos + vec2(1e-3))*min(80.0*away/high, 2500.0);
     const float thr  = 0.80 - 0.22*min(share*gust, 0.6) - 0.05*flat_;
-    const float dash = max(capDash(w,wdir,thr), max(0.8*capDash(w+back*0.5,wdir,thr), 0.6*capDash(w+back,wdir,thr)));
+    // torn rims and an uneven middle, as far as a pixel can show it
+    const float rough = 0.3*rimNoise(w, foamLength);
+    const float dash = max(capDash(w,wdir,thr,rough), max(0.8*capDash(w+back*0.5,wdir,thr,rough), 0.6*capDash(w+back,wdir,thr,rough)))*
+                       clamp(0.8 + 1.4*rimNoise(w*2.7 + vec2(911.0), foamLength*2.7), 0.0, 1.0);
     const float held = 1.0 - smoothstep(800.0, 5000.0, foamLength);
     far = mix(0.25*min(share*gust, 0.6), 0.9*dash, held);
     }
@@ -404,7 +463,11 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
   if(seen>0.0) {
     // The rim of the foam is no straight line, neither along the crest nor at its sides
     const float jag   = 0.07*(valueNoise(pos*0.004) - 0.5) + 0.03*(valueNoise(pos*0.013 + vec2(5.0)) - 0.5);
-    const float ragged = 0.5*(valueNoise(pos*0.0045 + vec2(31.0)) - 0.5) + 0.25*(valueNoise(pos*0.012 + vec2(57.0)) - 0.5);
+    const float ragged = 0.5*(valueNoise(pos*0.0045 + vec2(31.0)) - 0.5) + 0.25*(valueNoise(pos*0.012 + vec2(57.0)) - 0.5) +
+                         0.6*rimNoise(pos, minLength);
+    // neither the sides of the cells nor the crest where the foam starts are ruled lines
+    const float front  = rimNoise(pos*1.6 + vec2(53.0), minLength*1.6);
+    const vec2  torn   = vec2(rimNoise(pos + vec2(131.0), minLength), front);
     float cover = 0.0;
     // on the longest swell and on the shortest
     for(int i=0; i<3; i+=2) {
@@ -421,11 +484,11 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
       const vec2  cell   = vec2(dot(moved, vec2(-dir.y,dir.x))/4000.0, dot(moved,dir)/2000.0) + vec2(float(i)*31.7);
       for(int n=0; n<3; ++n) {
         const float crest = mod(id-float(n), count);
-        const float age   = (phase+float(n))*period;
+        const float age   = (phase+float(n))*period + 0.9*front;
         // closed white where the crest has just broken; behind it the foam opens into a net within seconds,
         // tears into shreds and is gone after ten
-        const float life  = smoothstep(0.0, 0.12, age)*mix(0.62, 1.0, exp(-max(age-0.6, 0.0)/2.5))*(1.0 - 0.45*smoothstep(3.0, 10.0, age))*(1.0 - smoothstep(8.5, 10.0, age));
-        cover = max(cover, life*breakingSpot(cell, int(crest) + i*977, min(share*gust, 0.75), ragged));
+        const float life  = smoothstep(0.0, 0.45, age)*mix(0.62, 1.0, exp(-max(age-0.6, 0.0)/2.5))*(1.0 - 0.45*smoothstep(3.0, 10.0, age))*(1.0 - smoothstep(8.5, 10.0, age));
+        cover = max(cover, life*breakingSpot(cell + torn*0.3, int(crest) + i*977, min(share*gust, 0.75), ragged));
         }
       }
     ret.cover = cover*seen*(1.0-afar);
@@ -439,7 +502,7 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
       // not ruled with a ruler: they wander sideways and break off
       const vec2  w = pos + vec2(-wdir.y,wdir.x)*(700.0*(valueNoise(pos*0.0011 + vec2(3.0)) - 0.5));
       const vec2  q = vec2(dot(w, vec2(-wdir.y,wdir.x))/230.0, dot(w,wdir)/1900.0);
-      const float n = 0.6*valueNoise(q) + 0.4*valueNoise(q*vec2(2.3,2.9) + vec2(19.0));
+      const float n = 0.6*valueNoise(q) + 0.4*valueNoise(q*vec2(2.3,2.9) + vec2(19.0)) + 0.3*rimNoise(w, foamLength);
       ret.cover = max(ret.cover, 0.6*streak*lod*(1.0-afar)*smoothstep(0.64 - 0.10*streak, 0.80, n));
       }
     ret.veil += 0.06*streak*(1.0-lod);
