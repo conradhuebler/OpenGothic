@@ -209,7 +209,7 @@ GROUPS = {
 TITLES = {
     "interfaceSize": "Oberflächengröße", "xpBar": "Erfahrungsleiste", "stats": "Werte anzeigen", "compass": "Kompass",
     "itemLocator": "Gegenstände finden", "itemLocatorLoot": "Auch Beute", "orderedLog": "Questlog sortieren",
-    "logColor": "Farbe für Neues", "questNeeds": "Quest-Gegenstände", "quickLoot": "Quickloot",
+    "logColor": "Farbe für Neues", "questNeeds": "Quest-Gegenstände", "quickLoot": "Quickloot", "muteSmalltalk": "Kein Geplauder",
     "quickLootItems": "Auch lose Sachen", "quickLootNoTheft": "Fremdes lassen", "quickLootMouse": "Rechte Maustaste",
     "advInventory": "Inventar-Reiter", "inventoryScale": "Inventargröße", "invMaxColumns": "Inventarspalten",
     "itemPreview": "Großes Bild", "itemPreviewSize": "Größe des Bildes", "allView": "Alles auf einem",
