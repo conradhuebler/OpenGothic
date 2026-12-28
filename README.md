@@ -236,7 +236,9 @@ Game and mod content belongs to its owners.
 | ![Gothic II: lit windows with rooms behind them at night](docs/screenshots/27-gothic2-lit-windows.jpg)<br>Gothic II: lit windows with rooms behind them at night | ![Velaya: inventory, journal, character and crafting on one screen](docs/screenshots/28-velaya-combined-screen.jpg)<br>Velaya: inventory, journal, character and crafting on one screen |
 | ![Velaya: map drawn from the level (the generated image itself, not a screenshot)](docs/screenshots/29-velaya-generated-map.jpg)<br>Velaya: map drawn from the level (the generated image itself, not a screenshot) | ![Velaya: the coast seen with a free camera](docs/screenshots/30-velaya-coast-aerial.jpg)<br>Velaya: the coast seen with a free camera |
 | ![Legend of Ahssûn: lane lit by lanterns at night](docs/screenshots/31-ahssun-lantern-street.jpg)<br>Legend of Ahssûn: lane lit by lanterns at night | ![Legend of Ahssûn: houses with lit windows at night](docs/screenshots/32-ahssun-night-windows.jpg)<br>Legend of Ahssûn: houses with lit windows at night |
-| ![Legend of Ahssûn: torchlight and lit rooms behind the doorways](docs/screenshots/33-ahssun-torch-doorways.jpg)<br>Legend of Ahssûn: torchlight and lit rooms behind the doorways |  |
+| ![Legend of Ahssûn: torchlight and lit rooms behind the doorways](docs/screenshots/33-ahssun-torch-doorways.jpg)<br>Legend of Ahssûn: torchlight and lit rooms behind the doorways | ![Gothic II: patches of graupel on the sunny square (test run)](docs/screenshots/34-graupel-sunny-square.jpg)<br>Gothic II: patches of graupel on the sunny square (test run) |
+| ![Gothic II: graupel lying on roofs and ground (test run)](docs/screenshots/35-graupel-roofs.jpg)<br>Gothic II: graupel lying on roofs and ground (test run) | ![Velaya: footprints in graupel (test run)](docs/screenshots/36-graupel-footprints.jpg)<br>Velaya: footprints in graupel (test run) |
+| ![Gothic II: snow in the ice region of the Valley of Mines, with boot prints (test run)](docs/screenshots/37-valley-snow-tracks.jpg)<br>Gothic II: snow in the ice region of the Valley of Mines, with boot prints (test run) |  |
 
 ## Android features
 
