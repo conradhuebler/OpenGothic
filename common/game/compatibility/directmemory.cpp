@@ -18,6 +18,7 @@
 #include <cctype>
 #include <zenkit/addon/daedalus.hh>
 #include "world/objects/item.h"
+#include "world/objects/interactive.h"
 #include "world/objects/npc.h"
 #include "world/triggers/movetrigger.h"
 #include "world/world.h"
@@ -187,6 +188,32 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
     });
   safeOverrideFunction("HLP_IS_OCITEM", [this](int ptr) -> int {
     return dynamic_cast<zenkit::IItem*>(handles.instanceAt(ptr32_t(ptr)).get())!=nullptr ? 1 : 0;
+    });
+
+  // the mobsi that a character uses and an animation of its model (the cup game and tic-tac-toe of CoM 2.0): the scripts
+  // read the pointer and the class from the memory of the engine
+  safeOverrideFunction("NPC_GETCURRENTMOB", [this](std::shared_ptr<zenkit::INpc> ref) -> int {
+    if(ref==nullptr || ref->user_ptr==nullptr)
+      return 0;
+    auto* mob = reinterpret_cast<Npc*>(ref->user_ptr)->interactive();
+    return mob==nullptr ? 0 : int(mobPointer(*mob));
+    });
+  // the same for a mobsi that is named (the dice table): the engine's search knows the movers only
+  safeOverrideFunction("NPC_GETMOBBYVOBNAME", [this](std::string_view name) -> int {
+    Interactive* found = nullptr;
+    gameScript.world().forEachMobsi([&](Interactive& mob) {
+      const auto tag = mob.tag();
+      if(found==nullptr && tag.size()==name.size() &&
+         std::equal(tag.begin(),tag.end(),name.begin(),[](char a, char b) {
+           return std::toupper(static_cast<unsigned char>(a))==std::toupper(static_cast<unsigned char>(b));
+           }))
+        found = &mob;
+      });
+    return found==nullptr ? 0 : int(mobPointer(*found));
+    });
+  safeOverrideFunction("MOB_STARTANIMATION", [this](int ptr, std::string_view anim) -> int {
+    auto* mob = mobAt(uint32_t(ptr));
+    return mob!=nullptr && mob->startMobAnim(anim) ? 1 : 0;
     });
 
   safeOverrideFunction("_RENDER_INIT", [this]() {

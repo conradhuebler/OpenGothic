@@ -40,6 +40,8 @@ class Interactive : public Vob {
     void                tick(uint64_t dt);
     void                onKeyInput(KeyCodec::Action act);
 
+    /// an animation of the model that a script of a mod asks for by name
+    bool                startMobAnim(std::string_view name);
     std::string_view    tag() const;
     std::string_view    focusName() const;
     bool                checkMobName(std::string_view dest) const;

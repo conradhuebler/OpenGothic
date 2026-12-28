@@ -502,6 +502,10 @@ const Tempest::Vec3* Interactive::bBox() const {
   return bbox;
   }
 
+bool Interactive::startMobAnim(std::string_view name) {
+  return visual.startAnimAndGet(name,world.tickCount(),true)!=nullptr;
+  }
+
 bool Interactive::setMobState(std::string_view scheme, int32_t st) {
   const bool ret = Vob::setMobState(scheme,st);
   if(state==st)
