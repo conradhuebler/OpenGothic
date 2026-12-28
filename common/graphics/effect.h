@@ -12,6 +12,7 @@
 #include <memory>
 
 class World;
+class WorldView;
 class Npc;
 class Pose;
 class Skeleton;
@@ -39,6 +40,8 @@ class Effect final {
     // the lights of an effect which a character carries about: no lamp of the place
     void     setCarried();
     void     setShadowless(bool s);
+    // color of the light an effect sheds, false if it does not glow
+    static bool glowColor(const VisualFx& vfx, const WorldView& view, Tempest::Vec3& color);
 
     void     setTarget   (const Npc* npc);
     void     setOrigin   (Npc* npc);

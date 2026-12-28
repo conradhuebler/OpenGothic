@@ -82,6 +82,23 @@ void Effect::setupPfx(World& owner) {
   pfx.setLooped(looped);
   }
 
+bool Effect::glowColor(const VisualFx& vfx, const WorldView& view, Vec3& color) {
+  if(!vfx.lightPresetName.empty()) {
+    color = view.lights().presetColor(vfx.lightPresetName);
+    } else {
+    const ParticleFx* p = Gothic::inst().loadParticleFx(vfx.visName_S);
+    if(p==nullptr || p->visMaterial.alpha!=Material::AdditiveLight || std::max(p->visAlphaStart,p->visAlphaEnd)<=0)
+      return false;
+    color = (p->visTexColorStart + p->visTexColorEnd)*(0.5f/255.f);
+    }
+  const float peak = std::max({color.x, color.y, color.z});
+  if(peak<=0)
+    return false;
+  // full brightness for every hue, a quarter of white so that the surroundings keep their colors
+  color = color*(0.75f/peak) + Vec3(0.25f,0.25f,0.25f);
+  return true;
+  }
+
 // The original data does not give such a light: the hand effects of some spells name a light preset, but their keys for
 // a drawn spell set its range to 0.001, the others name none. The color is the one of that preset, else the one of the
 // particles if they glow (additive)
@@ -94,19 +111,8 @@ void Effect::setupHandGlow(World& owner, bool always) {
     return;
 
   Vec3 color;
-  if(!root->lightPresetName.empty()) {
-    color = view->lights().presetColor(root->lightPresetName);
-    } else {
-    const ParticleFx* p = Gothic::inst().loadParticleFx(root->visName_S);
-    if(p==nullptr || p->visMaterial.alpha!=Material::AdditiveLight || std::max(p->visAlphaStart,p->visAlphaEnd)<=0)
-      return;
-    color = (p->visTexColorStart + p->visTexColorEnd)*(0.5f/255.f);
-    }
-  const float peak = std::max({color.x, color.y, color.z});
-  if(peak<=0)
+  if(!glowColor(*root,*view,color))
     return;
-  // full brightness for every hue, a quarter of white so that the surroundings keep their colors
-  color = color*(0.75f/peak) + Vec3(0.25f,0.25f,0.25f);
 
   // weaker than a torch (strength 500, reach 900 cm): as bright as a light of 250 cm, fading out at 500 cm
   static const float strength = 250, reach = 500;

@@ -590,6 +590,22 @@ Dunkeln so gesehen wie bei Tag, also wie mit Fackel.
 
 Eine Änderung des Schalters wirkt ab dem nächsten Ziehen des Zaubers. **Nicht getestet** (nur gebaut).
 
+### Glühende Pfeile und Bolzen (gleicher Schalter) 🤖
+
+Ist der Bogen oder die Armbrust gezogen und die aufgelegte Munition glüht, leuchtet sie, bei Held und NSCs; ebenso im
+Flug. Das Licht ist schwächer als das eines Zaubers (hell wie ein Licht von 2 m, ausblendend bei 4 m). Mit dem
+Wegstecken und mit dem letzten Pfeil erlischt es.
+
+Woran es erkannt wird: an dem Effekt, den die Skripte der Munition geben (`C_ITEM.effect`, z. B. `SPELLFX_FIREARROW`,
+`SPELLFX_ARROW`, `SPELLFX_BOLT`). Die Engine hat ihn bisher nicht abgespielt; jetzt erscheinen auch die Partikel
+(Flamme, blaues Funkeln) an der Pfeilspitze. Nennt ein Mod keinen Effekt, zählt die Schadensart Feuer, zuletzt ein
+Netz wie `ItRw_FireArrow.3ds` (Renovation).
+
+Die Skripte von Gothic II (NdR), Velaya, Golden Gate, Battle of the Kings 3, Archolos (Feuerpfeil, Zauberpfeil,
+Zauberbolzen), Nature of Animals und Odyssee (dazu u. a. Feuer-, Spreng- und Eispfeile) nennen solche Effekte.
+
+**Nicht getestet.**
+
 ## Fackel im Kampf
 
 `[PATCHES] torchInFight` (an): Beim Ziehen einer Einhandwaffe behält der Held die Fackel in der linken Hand. Mit

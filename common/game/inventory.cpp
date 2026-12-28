@@ -531,6 +531,7 @@ void Inventory::updateView(Npc& owner) {
   if(ammotSlot.item!=nullptr) {
     auto  vbody  = world.addView(ammotSlot.item->handle());
     owner.setAmmoItem(std::move(vbody),ammotSlot.slot);
+    owner.setAmmoGlow(ammotSlot.item->handle());
     }
   if(stateSlot.item!=nullptr) {
     auto  vitm   = world.addView(stateSlot.item->handle());
@@ -867,6 +868,7 @@ void Inventory::putAmmunition(Npc& owner, size_t cls, std::string_view slot) {
   auto& itData = it->handle();
   auto  vitm   = owner.world().addView(itData);
   owner.setAmmoItem(std::move(vitm),slot);
+  owner.setAmmoGlow(itData);
   }
 
 void Inventory::implPutState(Npc& owner, size_t cls, std::string_view slot) {

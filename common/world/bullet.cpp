@@ -27,6 +27,8 @@ Bullet::Bullet(World& owner, const Item& itm, const Vec3& pos)
     } else {
     material = uint8_t(itm.handle().material);
     setView(owner.addView(itm.handle()));
+    glow.setup(owner,itm.handle(),view);
+    glow.setActive(true);
     }
 
   setPosition(pos);
@@ -125,6 +127,7 @@ bool Bullet::onEffectCollide(Npc& other) {
 
 void Bullet::onStop() {
   flg = Flg(flg|Stopped);
+  glow.setActive(false);
   updateMatrix();
   }
 
@@ -173,6 +176,7 @@ void Bullet::updateMatrix() {
     return;
   auto mat = obj->matrix();
   view.setObjMatrix(mat);
+  glow.setObjMatrix(mat);
   // HACK: lighting bolt spell
   mat.rotateOY(90);
   vfx.setObjMatrix(mat);

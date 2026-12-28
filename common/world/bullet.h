@@ -7,6 +7,7 @@
 #include "game/damagecalculator.h"
 #include "graphics/meshobjects.h"
 #include "graphics/effect.h"
+#include "graphics/itemglow.h"
 
 class World;
 class Item;
@@ -81,6 +82,7 @@ class Bullet final : public DynamicWorld::BulletCallback {
 
     MeshObjects::Mesh         view;
     Effect                    vfx;
+    ItemGlow                  glow;
 
     uint8_t                   material=0;
     Flg                       flg=NoFlags;

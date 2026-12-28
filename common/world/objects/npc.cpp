@@ -1355,6 +1355,10 @@ void Npc::setAmmoItem(MeshObjects::Mesh&& itm, std::string_view slot) {
   visual.setAmmoItem(std::move(itm),slot);
   }
 
+void Npc::setAmmoGlow(const zenkit::IItem& item) {
+  visual.setAmmoGlow(owner,item);
+  }
+
 void Npc::clearSlotItem(std::string_view slot) {
   visual.clearSlotItem(slot);
   }
