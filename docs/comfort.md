@@ -699,7 +699,7 @@ einmal nimmt ihn herunter. Im Spiel erscheinen die belegten Plätze klein unten 
   jede Taste abfragen. Ein **belegter** Platz übernimmt seine Taste (auch vor den Mods), ein leerer lässt sie wie sie
   ist. Ist der Gegenstand verbraucht, gilt wieder die alte Funktion. Was ersetzt wird, steht unter dem Inventar; eigene
   Tastenbelegungen von Mods kann das Spiel nicht erkennen.
-- **Wirkung:** Waffe: anlegen, beim nächsten Druck ziehen. Rune und Spruchrolle: in einen Zauberplatz legen und
+- **Wirkung:** Waffe: anlegen und ziehen, mit einem Druck. Rune und Spruchrolle: in einen Zauberplatz legen und
   ziehen. Trank, Essen, Schrift, Fackel: benutzen.
 - Stehen im Spielstand; alte Spielstände laden ohne sie.
 

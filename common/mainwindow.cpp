@@ -1234,11 +1234,16 @@ bool MainWindow::useNumberSlot(int slot) {
     slotAction = (flags & ITM_CAT_NF) ? KeyCodec::WeaponMele : KeyCodec::WeaponBow;
     }
   else {
+    // one press does it all, as the keys of the game do: what is in the hand is put away at once, not over a second
+    // press, and a weapon that had to be put on first is drawn
     if(pl->weaponState()!=WeaponState::NoWeapon) {
       pl->stopAnim("");
-      pl->closeWeapon(false);
+      pl->closeWeapon(true);
       }
     pl->useItem(cls);
+    auto* ready = pl->getItem(cls);
+    if(weapon && ready!=nullptr && ready->isEquipped())
+      slotAction = (flags & ITM_CAT_NF) ? KeyCodec::WeaponMele : KeyCodec::WeaponBow;
     }
   if(slotAction!=KeyCodec::Idle)
     player.onKeyPressed(slotAction,Event::K_NoKey,KeyCodec::Mapping::Primary);
