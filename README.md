@@ -127,7 +127,9 @@ Much of it is checked in test runs only, not in long play.
   rays in the game; looked at by the AI in scripted runs only, the cliff still looks made).
   (AI-written, checked offline, not tested by a person, [docs/distant-lands.md](docs/distant-lands.md)).
 - **Walk across:** walking off your own land into a neighbour land you have been to before loads that world where you stand
-  (`walkAcross`, off). Few places qualify (AI-written, checked offline only, not tested in the game, [docs/crossing.md](docs/crossing.md)).
+  (`walkAcross`, off). Few places qualify. A swimmer is taken over where the sea of his land ends and that of the neighbour
+  goes on: in L'Hiver Edition between Khorinis harbour and the Valley's northwest coast, both ways (AI-written, checked
+  offline, triggered by the AI in scripted runs, not tested by a person, [docs/crossing.md](docs/crossing.md)).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).

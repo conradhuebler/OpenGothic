@@ -95,16 +95,22 @@ zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dor
 
 | Gesehen von | Regel | Ausgeblendet |
 |---|---|---|
-| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land, in drei Kreisen offener See und im Abstand zu ihren Wegen. | Minental: 48 ha von 102 ha (47 %), Jharkendar 2 ha |
+| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land, in zwei Kreisen offener See und im Abstand zu ihren Wegen. | Minental: 48 ha von 102 ha (47 %, Stand mit drei Kreisen; ohne den Kreis vor den Kais nicht neu gezählt), Jharkendar 2 ha |
 | Minental | Das Minental ist die Welt selbst und bleibt ganz. Khorinis endet an ihrem Land und im Abstand zu ihren Wegen. | Khorinis: 30 ha von 103 ha (29 %), Jharkendar 0,1 ha |
 | Jharkendar | Jharkendar bleibt ganz. Zwischen den beiden Nachbarn behält das Minental den Boden, weil es das geschlossenere Land ist (98 % in einem Stück; Khorinis 95 %, mit Inseln und Landzunge). | Khorinis: 22 ha (die Landzunge und die Ecke vor Jharkendars Wegen), Minental nichts |
 
 - Die Welt, in der man steht, kann nicht verlieren: Sie ist das begehbare Level. Deshalb sieht man von Khorinis aus
   die Landzunge und vom Minental aus dessen Norden an derselben Stelle. Das widerspricht sich und ist so gewollt.
-- **Drei Kreise offener See vor Khorinis** (`HarbourLHiver`, in cm von Khorinis, x, z, Radius): vor den Kais
-  (-14000, -56000, 22000) wie im Grundspiel; um die Landzunge mit ihrem Meer und ihren Inseln (20000, -64000, 24000),
-  wo der Küstenweg auf Meereshöhe läuft; am Fuß der Klippen dazwischen (4000, -37000, 16000). Ohne die beiden neuen
-  stünde das Minental auf dem Wasser, das L'Hiver dort gebaut hat, und über elf Wegpunkten, die meisten am Küstenweg.
+- **Zwei Kreise offener See vor Khorinis** (`SeaLHiver`, in cm von Khorinis, x, z, Radius): um die Landzunge mit
+  ihrem Meer und ihren Inseln (20000, -64000, 24000), wo der Küstenweg auf Meereshöhe läuft; am Fuß der Klippen
+  zwischen ihr und dem Hafen (4000, -37000, 16000). Ohne sie stünde das Minental auf dem Wasser, das L'Hiver dort
+  gebaut hat, und über elf Wegpunkten, die meisten am Küstenweg.
+- **Der Kreis vor den Kais ist entfallen** (28.12.2026, vom Spieler entschieden; vorher 220 m um (-14000, -56000) wie
+  im Grundspiel). Er blendete die ganze Nordwestküste des Minentals mit ihren Inseln aus, die bei dieser Platzierung
+  350 m südlich der Kais liegt und zu der man hinüberschwimmt ([crossing.md](crossing.md), „Schwimmweg“). Der Spieler
+  stand dort im offenen Meer und vermisste die Küste (Spielstand „hier muesste etwas das miniental mit der kueste
+  sein“). Vom Hafen aus sieht man jetzt hinter der Landspitze mit dem Turm die Küste des Minentals. Im Spiel von der KI
+  nur aus dem Wasser südlich des Hafens angesehen (ein Bild, Sperre an), nicht von den Kais.
 - **Abstand zum begehbaren Gebiet** (`Bay::keepOff`, nur L'Hiver): Kein Nachbar steht näher als 250 m an einem
   Wegpunkt der Welt, in der man steht, und näher als 100 m an ihrem Land (Inseln und Ufer haben keine Wegpunkte).
   Dahinter steigt die Kulisse mit einer Neigung von 0,45 (24 Grad) aus dem Meer, ohne Wand. Anlass: Im Spiel stand
@@ -136,7 +142,9 @@ ihren Materialien und seine Bäume, gezeichnet wie ein Objekt der Welt (Licht, S
 übernimmt die Kulisse; beide überdecken sich 30 m.
 
 - **Zum Spieler hin endet es in einer Felsklippe**, die aus dem Meer steigt (Neigung im Mittel 1,6, also 58 Grad, mit
-  Buckeln bis 11 m). Über der Klippe ist das Land abgeschnitten. Die Klippe trägt den häufigsten Fels des Nachbarn.
+  Buckeln bis 11 m). Über der Klippe ist das Land abgeschnitten.
+- **Fels in der Farbe der eigenen Welt:** Klippe, Körper und die Felsflächen des Nachbarn tragen das Felsmaterial
+  der Welt, in der man steht (siehe unten, „Gebirge verbunden“).
 - **Darunter liegt ein geschlossener Körper** (Höhenfeld, ein Punkt je 2,5 m, knapp unter der Oberfläche). Wo dem
   Nachbarn Flächen fehlen, weil er sie nie von außen gezeigt hat (die Rückseiten seiner Randberge), sieht man diesen
   Körper, an Steilstellen als Fels. Einseitige Schalen in der Luft gibt es dadurch nicht.
@@ -152,15 +160,15 @@ nirgends hängen bleiben. Die Wand ist ein statischer Körper wie der eines Obje
 Verbindungen) und 30 m von Land der Welt, auch von Inseln und Ufern ohne Wege, **soweit dieses Land näher als 100 m an
 einem Weg liegt**; bis 150 m läuft der Abstand auf null aus (`FarWays`, `FarFade`). Weiter draußen ist das Land der Welt
 die Rückseite ihrer Randberge, und das Sperrland schließt daran an. Wasser zwischen zwei Stücken der
-Welt, das schmaler als 300 m ist (Küste und vorgelagerte Insel, Buchten), bleibt ganz frei. Vor dem Hafen von Khorinis
-bleibt die offene See wie bisher; die beiden anderen Kreise von L'Hiver entfallen, solange die Sperre an ist.
+Welt, das schmaler als 300 m ist (Küste und vorgelagerte Insel, Buchten), bleibt ganz frei. Die Kreise
+offener See von L'Hiver entfallen, solange die Sperre an ist.
 
 Geprüft ohne Spiel (`tests/barrier`, alle drei Welten von L'Hiver; schlägt fehl, wenn die Wand näher als 30 m an
 einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt oder sie eine Lücke hat):
 
 | Welt | Sperrland | nächster Weg zur Wand | nächstes eigenes Land in Wegnähe (bis 70 m) zur Wand | Wege oder Land hinter der Wand |
 |---|---|---|---|---|
-| Khorinis | Minental im Süden, Jharkendar im Nordosten | 48 m | 30 m | keine |
+| Khorinis | Minental im Süden und Südwesten, Jharkendar im Nordosten | 39 m | 30 m | keine |
 | Minental | Khorinis im Nordosten | 63 m | 29 m | keine |
 | Jharkendar | Khorinis im Süden | 60 m | 29 m | keine |
 
@@ -173,6 +181,28 @@ einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt ode
   (`tests/lhiverfar/khorinis2.txt`, `minental2.txt`): Die erste liegt jetzt im Inneren des Sperrlands, an der zweiten
   steht die Klippe; westlich davon bleibt ein Spalt von wenigen Metern, in dem die Wand steht. Hingeschwommen ist
   niemand. Wie der Held dorthin kam, ist nicht bekannt.
+- **Gebirge verbunden, Fels der eigenen Welt** (28.12.2026). Anlass: Spielstand des Spielers „hier gebirge
+  verbinden“ (Khorinis bei 46851, -71810, im Wasser hinter den Bergen östlich der Landzunge, 109 m vom nächsten Weg).
+  Dort lag ein Kanal von 25 m zwischen dunklem Fels von Khorinis und der helleren, olivfarbenen Klippe des Minentals.
+  - *Verbinden:* Eine **Klippe der eigenen Welt** (Land, das im Umkreis von 7,5 m mindestens 15 m über das Meer
+    steigt) gilt schon ab 90 m von den Wegen als Rückseite der Randberge (`CliffWays`; bis 60 m voller Abstand,
+    dazwischen läuft er aus). Dort hält das Sperrland keinen Abstand mehr, sondern greift 25 m in den Fels der Welt
+    hinein (`RimIn`), sodass an der Naht kein Wasser und kein Spalt unter Meereshöhe bleibt. Flaches Land (Strände,
+    Inseln) behält den Abstand wie bisher bis 100 m, auslaufend bis 150 m.
+  - *Farbe:* Klippe, Körper und alle Felsflächen des Nachbarn im Sperrland (jedes Material, von dem mehr als die
+    Hälfte der Fläche steil ist) tragen jetzt **das Felsmaterial der eigenen Welt**: das häufigste an ihren
+    Steilflächen, die dem Sperrland zugewandt sind (bis 50 m vor dessen Fuß). Die Texturgröße wird angeglichen (cm
+    Land je Texturlänge des Materials in der eigenen Welt). In Khorinis ist das `NW_NATURE_STEIN_01`, im Minental
+    `OW_SURFACE_MOUNTAIN_01`, in Jharkendar `NW_SEQ_MOUNTAIN_03_XL` (`tests/barrier` nennt es). Gras, Wege, Schnee,
+    Sand und Wasser des Nachbarn bleiben. Die ferne Kulisse hinter den 300 m ist unverändert.
+  - *Geprüft:* `tests/barrier` für alle drei Welten bestanden; die Stelle des Spielstands liegt jetzt 29 m hinter dem
+    Fuß. Von der KI im Spiel in Khorinis angesehen (`tests/lhiverfar/gebirge.txt`, aus dem Wasser westlich der Stelle
+    und von oben): Der Kanal endet, wo beide Felsen zusammenstoßen, beide im selben Stein. Am oberen Rand der Naht
+    bleibt eine Kerbe, durch die man Himmel sieht; die Klippe zeigt weiter die gestreckte Textur. Minental und
+    Jharkendar nicht angesehen.
+  - *Folgen:* Der Spielstand selbst liegt jetzt im Inneren des Sperrlands (ohne Kollision; von dort sieht man es von
+    innen). Der Test „Wand nicht näher als 20 m an Land der Welt“ gilt nur noch für Land, das vollen Abstand bekommt
+    (`BarrierMesh::standsOff`); der nächste Wert in Khorinis ist 25 m (vorher 30 m), der nächste Weg 39 m.
 - **Nicht gelöst:** Das offene Meer trägt den Schwimmer überall weiter, auch wo die Welt kein eigenes Wasser hat. Wo
   kein Sperrland steht, kommt man weiter hinter die Randberge. Das zu schließen hieße, das Schwimmen im offenen Meer
   an einer Linie um die Welt enden zu lassen.

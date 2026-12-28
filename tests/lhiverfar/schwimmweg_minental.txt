@@ -1,0 +1,9 @@
+# L'Hiver, the Valley, a save in which the hero has been to Khorinis (docs/crossing.md): he stands where the save has him, by a way at the coast
+# of the northwest, then swims at the end of the sea of the Valley. With [PATCHES] walkAcross the log names the
+# crossing; the save after it (save_slot_9.sav) is the start of schwimmweg_khorinis.txt
+time 12 0
+weather 0
+herofollows
+view meer HERO 0 400 -900 @ -43200 -4100 46400
+saveat 30
+at 2 60

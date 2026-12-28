@@ -1,0 +1,9 @@
+# L'Hiver, Khorinis, the save schwimmweg_minental.txt left: the hero stands by a way on the beach under the tower south
+# of the town, then swims at the end of the sea of Khorinis. The log names the crossing back
+time 12 0
+weather 0
+herofollows
+view ufer HERO 0 400 -900 @ 2873 45 -32094
+view meer HERO 0 400 -900 @ -18400 -740 -34800
+saveat 30
+at 2 60

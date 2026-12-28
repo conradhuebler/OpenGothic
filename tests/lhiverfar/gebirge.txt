@@ -1,0 +1,10 @@
+# L'Hiver, Khorinis: the place of the player's save "hier gebirge verbinden" of 28.12.2026, in the water behind the
+# mountains east of the tongue of land, between rock of the level and near land of the Valley; looking round and from above
+time 12 0
+weather 0
+hero @ 41750 -718 -73000
+view oben @ 46851 6000 -74810 @ 46851 -500 -71810
+view oben2 @ 43851 5000 -70810 @ 48851 -500 -72310
+view kanal @ 41750 -350 -73000 @ 46851 0 -71810
+view kanal2 @ 42500 2500 -74500 @ 46000 0 -71500
+at 12

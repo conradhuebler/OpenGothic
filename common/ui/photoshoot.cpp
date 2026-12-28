@@ -168,6 +168,9 @@ std::string Photoshoot::tick(uint64_t dt) {
     return "";
   elapsed += dt;
   if(!ready) {
+    // he can not die while the world settles either: a save may stand among monsters
+    auto* pl = Gothic::inst().player();
+    pl->handle().flags = static_cast<zenkit::NpcFlag>(uint32_t(pl->handle().flags) | uint32_t(zenkit::NpcFlag::IMMORTAL));
     if(elapsed<warmUp)
       return "";
     setup();

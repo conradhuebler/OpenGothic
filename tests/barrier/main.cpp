@@ -2,7 +2,7 @@
 // wall blocks nothing one can walk or swim. Original data is read from the player's own installation, nothing is kept.
 //   barrier <WORLD.ZEN> <archive or folder of archives>...
 // Fails (exit 1) if a way point or a piece of a way lies nearer to the wall than 30 m or behind it, or if land of the
-// level does. With BARRIER_MAP=<file.ppm> a top view is written, 2.5 m a pixel, north up: land of the level grey, its
+// level does (land near the ways; a cliff of the level farther than 60 m from them may be joined by the barrier). With BARRIER_MAP=<file.ppm> a top view is written, 2.5 m a pixel, north up: land of the level grey, its
 // ways yellow, the barrier green (brighter with height), the wall red. With BARRIER_RAW=<file> all triangles, for a picture without the game.
 // Build (ZenKit as built by the engine):
 //   g++ -std=c++20 -O2 -DZKNO_REM=1 -D_ZKEXPORT=1 -D_ZK_WITH_MMAP=1 -I lib/ZenKit/include -I common/graphics \
@@ -95,7 +95,9 @@ int main(int argc, char** argv) {
   auto own = BackdropMesh::footprint(level, BarrierMesh::Cell, nullptr);
   own.bay    = bay;
   own.walked = walked;
-  BarrierMesh barrier(own);
+  BarrierMesh barrier(own,&level);
+  if(auto* rock = BarrierMesh::rockOf(level,barrier.clearance().get()))
+    std::printf("  rock of the level where it faces the barrier: %s\n", rock->texture.c_str());
   for(auto& n:list) {
     auto* file = vfs.find(n.zen);
     if(file==nullptr) {
@@ -211,11 +213,9 @@ int main(int argc, char** argv) {
       const float px = float(x+own.x0)*own.cell, pz = float(z+own.z0)*own.cell;
       if(clear->at(px,pz)>BarrierMesh::Reach)
         continue; // far from any wall
-      // land far from every way is the back of the mountains around the level: the barrier may close in on it
-      bool reached = false;
-      for(size_t i=0; i+1<walked.size() && !reached; i+=2)
-        reached = std::hypot(px-walked[i], pz-walked[i+1])<BarrierMesh::FarWays-BarrierMesh::FarFade-BarrierMesh::OffLand;
-      if(!reached)
+      // land far from every way is the back of the mountains around the level, and so is a cliff 90 m from them:
+      // the barrier may close in on it
+      if(!barrier.standsOff(px,pz))
         continue;
       float best  = 1e9f;
       int   cross = 0;

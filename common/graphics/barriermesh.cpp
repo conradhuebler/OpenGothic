@@ -76,7 +76,67 @@ struct BarrierMesh::Corner final {
     }
   };
 
-BarrierMesh::BarrierMesh(const BackdropMesh::Footprint& own) {
+// steep land that is neither snow nor sand, by material; `whole`: all land of it
+static void steepLand(const zenkit::Mesh& mesh, std::vector<double>& steep, std::vector<double>& whole,
+                      const BackdropMesh::Clearance* near = nullptr) {
+  steep.assign(mesh.materials.size(),0.0);
+  whole.assign(mesh.materials.size(),0.0);
+  for(size_t i=0; i<mesh.polygons.material_indices.size(); ++i) {
+    const auto  mat = mesh.polygons.material_indices[i];
+    const auto& m   = mesh.materials[mat];
+    if(BackdropMesh::kindOf(m)!=BackdropMesh::Kind::Land || mesh.polygons.flags[i].is_portal)
+      continue;
+    const auto& a = mesh.vertices[mesh.polygons.vertex_indices[i*3]];
+    const auto& b = mesh.vertices[mesh.polygons.vertex_indices[i*3+1]];
+    const auto& c = mesh.vertices[mesh.polygons.vertex_indices[i*3+2]];
+    const float nx = (b.y-a.y)*(c.z-a.z) - (b.z-a.z)*(c.y-a.y);
+    const float ny = (b.z-a.z)*(c.x-a.x) - (b.x-a.x)*(c.z-a.z);
+    const float nz = (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+    const float l  = std::hypot(nx,ny,nz);
+    // only what faces the land of the neighbours: within 50 m before its foot, or behind it
+    if(near!=nullptr && near->at(a.x,a.z)<-5000.f)
+      continue;
+    whole[mat] += double(l);
+    if(std::fabs(ny)<0.6f*l && !has(m.texture,"SNOW") && !has(m.texture,"SAND") && !has(m.texture,"_FAKE"))
+      steep[mat] += double(l);
+    }
+  }
+
+// cm of land one length of the texture covers, by material: the root of area over area in the texture
+static std::vector<float> texelSpan(const zenkit::Mesh& mesh) {
+  std::vector<double> land(mesh.materials.size(),0.0), tex(mesh.materials.size(),0.0);
+  for(size_t i=0; i<mesh.polygons.material_indices.size(); ++i) {
+    const auto  mat = mesh.polygons.material_indices[i];
+    const auto& a = mesh.vertices[mesh.polygons.vertex_indices[i*3]];
+    const auto& b = mesh.vertices[mesh.polygons.vertex_indices[i*3+1]];
+    const auto& c = mesh.vertices[mesh.polygons.vertex_indices[i*3+2]];
+    const auto& ta = mesh.features[mesh.polygons.feature_indices[i*3]].texture;
+    const auto& tb = mesh.features[mesh.polygons.feature_indices[i*3+1]].texture;
+    const auto& tc = mesh.features[mesh.polygons.feature_indices[i*3+2]].texture;
+    const float nx = (b.y-a.y)*(c.z-a.z) - (b.z-a.z)*(c.y-a.y);
+    const float ny = (b.z-a.z)*(c.x-a.x) - (b.x-a.x)*(c.z-a.z);
+    const float nz = (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+    land[mat] += double(std::hypot(nx,ny,nz));
+    tex [mat] += double(std::fabs((tb.x-ta.x)*(tc.y-ta.y) - (tc.x-ta.x)*(tb.y-ta.y)));
+    }
+  std::vector<float> ret(mesh.materials.size(),0.f);
+  for(size_t i=0; i<ret.size(); ++i)
+    if(tex[i]>0 && land[i]>0)
+      ret[i] = float(std::sqrt(land[i]/tex[i]));
+  return ret;
+  }
+
+auto BarrierMesh::rockOf(const zenkit::Mesh& mesh, const BackdropMesh::Clearance* near) -> const zenkit::Material* {
+  std::vector<double> steep, whole;
+  steepLand(mesh,steep,whole,near);
+  size_t best = size_t(-1);
+  for(size_t i=0; i<steep.size(); ++i)
+    if(steep[i]>0 && (best==size_t(-1) || steep[i]>steep[best]))
+      best = i;
+  return best==size_t(-1) ? nullptr : &mesh.materials[best];
+  }
+
+BarrierMesh::BarrierMesh(const BackdropMesh::Footprint& own, const zenkit::Mesh* level) {
   sea   = own.seaLevel;
   clear = std::make_shared<BackdropMesh::Clearance>();
   auto& c = *clear;
@@ -91,27 +151,57 @@ BarrierMesh::BarrierMesh(const BackdropMesh::Footprint& own) {
   const int    w = c.w, h = c.h;
   const size_t count = size_t(w)*size_t(h);
 
-  std::vector<float> ways(count,1e9f), land(count,1e9f);
+  std::vector<float> ways(count,1e9f), land(count,1e9f), inland(count,0.f);
   for(size_t i=0; i+1<own.walked.size(); i+=2) {
     const int x = int(std::lround(own.walked[i]/Cell))-c.x0, z = int(std::lround(own.walked[i+1]/Cell))-c.z0;
     if(x>=0 && z>=0 && x<w && z<h)
       ways[size_t(x+z*w)] = 0.f;
     }
+  // land of the level, and where it rises high
+  std::vector<float> high(count,1e9f);
   for(int z=0; z<h; ++z)
     for(int x=0; x<w; ++x) {
       const float px = float(x+c.x0)*Cell, pz = float(z+c.z0)*Cell;
-      if(own.own(int(std::floor(px/own.cell+0.5f)), int(std::floor(pz/own.cell+0.5f))))
-        land[size_t(x+z*w)] = 0.f;
+      const int   ox = int(std::floor(px/own.cell+0.5f)), oz = int(std::floor(pz/own.cell+0.5f));
+      if(!own.own(ox,oz)) {
+        inland[size_t(x+z*w)] = 0.f;
+        continue;
+        }
+      land  [size_t(x+z*w)] = 0.f;
+      inland[size_t(x+z*w)] = 1e9f;
+      if(own.height[size_t(ox-own.x0+(oz-own.z0)*own.w)]>=sea+CliffHigh)
+        high[size_t(x+z*w)] = 0.f;
       }
   spread(ways,w,h,Cell);
+  spread(high,w,h,Cell);
+  spread(inland,w,h,Cell);
+  // A cliff far from the ways: only what lies RimIn into it is kept, so the neighbour joins its face. Any other
+  // land is kept off as a whole
+  std::vector<float> cliff(count,1e9f), core(count,1e9f);
+  off.assign(count,0);
+  for(size_t i=0; i<count; ++i) {
+    if(land[i]>0.f)
+      continue;
+    off[i] = ways[i]<=(high[i]>CliffNear ? FarWays-FarFade : CliffWays-CliffFade) ? 1 : 0;
+    if(high[i]>CliffNear)
+      continue;
+    land[i] = 1e9f;
+    if(ways[i]<CliffWays)
+      cliff[i] = 0.f;
+    else if(inland[i]>=RimIn)
+      core[i] = 0.f;
+    }
   spread(land,w,h,Cell);
+  spread(cliff,w,h,Cell);
+  spread(core,w,h,Cell);
 
   // how far outside of what is kept free: the ways, the land and the bays
   std::vector<float> keep(count);
   for(int z=0; z<h; ++z)
     for(int x=0; x<w; ++x) {
       const size_t at = size_t(x+z*w);
-      float        k  = std::min(ways[at]-OffWays, land[at]-OffLand*std::clamp((FarWays-ways[at])/FarFade,0.f,1.f));
+      float        k  = std::min({ways[at]-OffWays, land[at]-OffLand*std::clamp((FarWays-ways[at])/FarFade,0.f,1.f),
+                                  cliff[at]-OffLand*std::clamp((CliffWays-ways[at])/CliffFade,0.f,1.f), core[at]});
       const float  px = float(x+c.x0)*Cell, pz = float(z+c.z0)*Cell;
       for(auto& b:own.bay.at)
         if(b.radius>0.f)
@@ -128,10 +218,34 @@ BarrierMesh::BarrierMesh(const BackdropMesh::Footprint& own) {
     c.dist[i] = (keep[i]<=0.f || back[i]>Strait) ? 0.f : 1e9f;
   spread(c.dist,w,h,Cell);
   // inside: negative, so the cliffs can be cut where it is nought
+  // before the foot: how far, for the rock of the level that faces it
+  std::vector<float> before(count);
+  for(size_t i=0; i<count; ++i)
+    before[i] = c.dist[i]>0.f ? 0.f : 1e9f;
+  spread(before,w,h,Cell);
+  if(level!=nullptr) {
+    BackdropMesh::Clearance probe = c;
+    for(size_t i=0; i<count; ++i)
+      if(c.dist[i]<=0.f)
+        probe.dist[i] = -before[i];
+    ownRock = rockOf(*level,&probe);
+    if(ownRock==nullptr)
+      ownRock = rockOf(*level);
+    if(ownRock!=nullptr) {
+      const float span = texelSpan(*level)[size_t(ownRock-level->materials.data())];
+      if(span>100.f)
+        rockSpan = span;
+      }
+    }
   for(size_t i=0; i<count; ++i)
     if(c.dist[i]<=0.f)
       c.dist[i] = -Cell;
   shore.assign(count,0);
+  }
+
+bool BarrierMesh::standsOff(float x, float z) const {
+  const int ix = int(std::lround(x/Cell))-clear->x0, iz = int(std::lround(z/Cell))-clear->z0;
+  return ix>=0 && iz>=0 && ix<clear->w && iz<clear->h && off[size_t(ix+iz*clear->w)]!=0;
   }
 
 float BarrierMesh::cap(float x, float z, float e) const {
@@ -378,7 +492,29 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
   }
 
   auto& m = out.land;
+  // The rock of the level instead of that of the neighbour: on cliff and body, and on what the neighbour has of
+  // rock itself, which is every material more of which is steep than not
   std::vector<uint32_t> remap(mesh.materials.size(),uint32_t(-1));
+  std::vector<float>    stretch(mesh.materials.size(),1.f); // of its texture, so the rock of the level keeps its grain
+  if(ownRock!=nullptr) {
+    const auto span = texelSpan(mesh);
+    std::vector<double> steepOf, whole;
+    steepLand(mesh,steepOf,whole);
+    uint32_t mine = uint32_t(-1);
+    for(size_t i=0; i<m.materials.size(); ++i)
+      if(m.materials[i].name==ownRock->name && m.materials[i].texture==ownRock->texture)
+        mine = uint32_t(i);
+    if(mine==uint32_t(-1)) {
+      mine = uint32_t(m.materials.size());
+      m.materials.push_back(*ownRock);
+      }
+    for(size_t i=0; i<remap.size(); ++i)
+      if(i==rock || (whole[i]>0 && steepOf[i]>0.5*whole[i])) {
+        remap[i] = mine;
+        if(span[i]>0.f)
+          stretch[i] = span[i]/rockSpan;
+        }
+    }
   auto material = [&](uint32_t id) {
     if(remap[id]==uint32_t(-1)) {
       remap[id] = uint32_t(m.materials.size());
@@ -417,8 +553,8 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
         // Laid from above, which stretches it up to twice on the cliff, as on the rock of the level itself. Laid
         // from the side per triangle, or moved up the slope per point, it broke into a herringbone at every triangle
         // turned, so its rows do not run along the grid of the points
-        q[k].uv[0] = (q[k].pos[0]*0.8f - q[k].pos[2]*0.6f)/1100.f;
-        q[k].uv[1] = (q[k].pos[0]*0.6f + q[k].pos[2]*0.8f)/1100.f;
+        q[k].uv[0] = (q[k].pos[0]*0.8f - q[k].pos[2]*0.6f)/rockSpan;
+        q[k].uv[1] = (q[k].pos[0]*0.6f + q[k].pos[2]*0.8f)/rockSpan;
         q[k].s     = 1.f;
         }
       // a steep piece is rock, whatever grows above it
@@ -457,8 +593,8 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
     for(int k=0; k<3; ++k) {
       auto& v = p[k];
       auto& f = mesh.features[mesh.polygons.feature_indices[i*3+size_t(k)]];
-      v.uv[0] = f.texture.x;
-      v.uv[1] = f.texture.y;
+      v.uv[0] = f.texture.x*stretch[mat];
+      v.uv[1] = f.texture.y*stretch[mat];
       v.n[0]  = f.normal.x*cs - f.normal.z*sn;
       v.n[1]  = f.normal.y;
       v.n[2]  = f.normal.x*sn + f.normal.z*cs;
