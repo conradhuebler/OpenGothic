@@ -94,6 +94,8 @@ class DirectMemory {
     void        syncFocusMage(zenkit::IFocus& focus);
     void        clearMobs();
     bool        eventArrowBlocked(Npc& shooter, Npc& target);
+    /// the bestiary and the bounty list of CoM as notes of the journal
+    void        syncModJournal(QuestLog& log);
     void        eventMobCanOpen(Interactive& mob);
     bool        eventDropVob(Npc& npc, Item& item);
     void        eventInventoryOpen(Npc& npc);
@@ -287,6 +289,7 @@ class DirectMemory {
     void        finishTelekinesis();
     void        tickTelekinesis();
     std::string                      lastCallOtherName;
+    std::vector<std::pair<std::string,std::string>> menuList; // what CoM has put into a list of its journal pages
     bool                             saveOff = false;           // ENABLESAVEGAME(FALSE) of CoM: no saving in the scenes
     bool                             loadOff = false;           // ENABLELOADGAME(FALSE) of CoM's scripted cameras
     bool                             dialogCameraOff = false;   // DIACAM_DISABLE of CoM patched oCAICamera::StartDialogCam

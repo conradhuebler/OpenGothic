@@ -290,6 +290,11 @@ void GameScript::dmaItemDropped(Npc& npc, Item& item) {
     dma->eventItemDropped(npc,item);
   }
 
+void GameScript::syncModJournal() {
+  if(dma!=nullptr)
+    dma->syncModJournal(quests);
+  }
+
 void GameScript::dmaItemInfo(const Item& item) {
   if(dma!=nullptr)
     dma->eventItemInfo(item);

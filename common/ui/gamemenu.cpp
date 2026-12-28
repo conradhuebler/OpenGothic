@@ -177,6 +177,9 @@ GameMenu::GameMenu(MenuRoot &owner, KeyCodec& keyCodec, zenkit::DaedalusVm& vm, 
     ch = char(std::toupper(static_cast<unsigned char>(ch)));
   statusMenu = section.find("STATUS")!=std::string::npos && section.find("LOG")==std::string::npos;
   }
+  if(section.find("LOG")!=std::string::npos)
+    if(auto* w = Gothic::inst().world())
+      w->script().syncModJournal();
 
   // The pages of ModOptions are not in the scripts, they take the frame of the options menu
   const bool modPage = ModOptions::isMenu(section);

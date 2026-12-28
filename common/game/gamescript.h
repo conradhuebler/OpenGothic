@@ -165,6 +165,8 @@ class GameScript final {
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);
+    /// before the journal is shown
+    void         syncModJournal();
     void         dmaItemMagic(Item& item);
     void         dmaItemDropped(Npc& npc, Item& item);
     bool         dmaIsUnlootable(Npc& npc);

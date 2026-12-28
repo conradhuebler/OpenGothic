@@ -1,4 +1,5 @@
 #include "directmemory.h"
+#include "game/questlog.h"
 
 #include <Tempest/Log>
 
@@ -421,6 +422,44 @@ bool DirectMemory::eventArrowBlocked(Npc& shooter, Npc& target) {
   const bool fired = fireHook(HookAdr::ArrowCollision,r);
   mem32.free(ai);
   return fired && r.args[5]==0;
+  }
+
+void DirectMemory::syncModJournal(QuestLog& log) {
+  struct Page { const char *array, *fill, *title; };
+  static const Page pages[] = {
+    {"BESTIARYENTRIES_ARRAY",  "BESTIARY_SETTOPICS",  "TOPIC_BEASTIARY"},
+    {"BOUNTYLOGENTRIES_ARRAY", "BOUNTYLOG_SETTOPICS", "TOPIC_WANTEDPOSTER"},
+    };
+  for(auto& p:pages) {
+    auto* array = vm.find_symbol_by_name(p.array);
+    auto* fill  = vm.find_symbol_by_name(p.fill);
+    auto* title = vm.find_symbol_by_name(p.title);
+    if(array==nullptr || fill==nullptr || title==nullptr || array->type()!=zenkit::DaedalusDataType::INT ||
+       title->type()!=zenkit::DaedalusDataType::STRING || array->get_int()==0)
+      continue;
+    menuList.clear();
+    try {
+      vm.call_function(fill);
+      }
+    catch(const std::exception& e) {
+      Log::e("journal of the mod: ",p.fill," has failed: ",e.what());
+      continue;
+      }
+    if(menuList.empty())
+      continue;
+    const std::string prefix = std::string(title->get_string())+": ";
+    log.removeNotes(prefix);
+    // the newest topic is shown first: the sorted list of the mod is added from its end
+    for(auto i=menuList.rbegin(); i!=menuList.rend(); ++i) {
+      std::string text = i->second;
+      // " ; " breaks the lines of the menu
+      for(size_t at=text.find(" ; "); at!=std::string::npos; at=text.find(" ; "))
+        text.replace(at,3,"\n");
+      const std::string name = prefix+i->first;
+      log.add(name,QuestLog::Note).entry.push_back(std::move(text));
+      }
+    menuList.clear();
+    }
   }
 
 /// CoM's maps are LeGo sprites (SpriteMap_Init), not documents of the engine
@@ -1198,6 +1237,14 @@ void DirectMemory::setupQuiverFunctions() {
     }
 
   cpu.register_thiscall(7566816,[](ptr32_t) {});   // oCNpc::DropAllInHand: OpenGothic drops the weapon itself (Npc::onNoHealth)
+
+  // The bestiary and the bounty list of CoM are pages of the menu of the original engine that fill a list box. The
+  // entries are taken from there, see syncModJournal
+  safe("ZCMENUITEMLIST__INSERTEND", [this](std::string_view title, std::string_view content,
+                                           std::string_view /*menu*/, std::string_view /*viewer*/) {
+    menuList.emplace_back(title,content);
+    });
+  safe("ZCMENUITEMLIST__DELETECONTENT", [](std::string_view /*menu*/) {});
 
   // STARTRAINNOW of CoM writes into the sky controller of the original engine (weight 0: no rain for that time)
   safe("STARTRAINNOW", [this](int weight, int hours) {
