@@ -899,3 +899,13 @@ Sperre gilt, verweigern Menü, Schnellspeichern und Autosave das Speichern, und 
 wird nur, wo der Mod es selbst verlangt; eine allgemeine Sperre in Kämpfen gibt es nicht. `[PATCHES] saveLock=0`
 oder *Mod-Optionen → Spielhilfen und Inventar → Speichern* schaltet sie ab. Bei laufender Kamerafahrt wird unabhängig
 davon nicht gespeichert. Noch nicht in einer gesperrten Szene im Spiel erprobt.
+
+## Ansprechen, während jemand redet oder predigt (immer an) 🤖
+
+Die Gesprächsskripte (`B_AssessTalk` in Gothic II und Velaya) leeren beim Ansprechen selbst die Befehlsschlange des
+Angesprochenen. Der schon laufende Satz blieb aber stehen, und die Figur tat bis zu seinem Ende nichts, auch nicht das
+Gespräch beginnen. Nimmt das Skript das Gespräch an, werden Satz, Ton und Untertitel jetzt abgebrochen. Lehnt es ab
+(„Nicht jetzt“, oder die Figur hört gar nicht zu, wie der Irre in Velaya), bleibt alles wie bisher. Wer mit dem
+Angesprochenen geplaudert hat, redet seinen eigenen Satz weiter.
+
+**Nicht getestet**, nur gebaut.

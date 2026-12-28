@@ -5533,8 +5533,23 @@ void Npc::setPerceptionDisable(PercType t) {
 void Npc::startDialog(Npc& pl) {
   if(pl.isDown() || pl.isInAir() || isPlayer() || isAtDeadPoint())
     return;
-  if(perceptionProcess(pl,nullptr,0,PERC_ASSESSTALK))
-    setOther(&pl);
+  if(!perceptionProcess(pl,nullptr,0,PERC_ASSESSTALK))
+    return;
+  setOther(&pl);
+  // The script has taken the talk: it starts now, not after the line he preaches or says to another. B_AssessTalk drops
+  // the queue itself, but not the line already running, and the queue waits for that. A refusal is left as it is
+  if(aiQueue.hasStartState(owner.script().talkState()))
+    breakOffSpeech();
+  }
+
+void Npc::breakOffSpeech() {
+  waitTime = 0;
+  if(owner.tickCount()>=aiOutputBarrier)
+    return;
+  outputSound.stop();
+  visual.stopDlgAnim(*this);
+  aiOutputBarrier = 0;
+  outWaitTime     = 0;
   }
 
 bool Npc::perceptionProcess(Npc &pl) {

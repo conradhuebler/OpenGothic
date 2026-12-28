@@ -24,6 +24,8 @@ class Sound final {
     void          setAmbient(bool a);
     void          setActive(bool a);
     void          play();
+    /// cuts it off for good
+    void          stop();
 
     uint64_t      effectPrefferedTime() const;
 

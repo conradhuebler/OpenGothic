@@ -252,7 +252,7 @@ class World final {
     bool                 canSeeSoundSource(const Tempest::Vec3& pos) const;
     bool                 isInPfxRange(const Tempest::Vec3& pos) const;
 
-    void                 addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range);
+    Sound                addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range);
 
     void                 addWeaponHitEffect(Npc& src, const Bullet* srcArrow, Npc& reciver);
     void                 addWeaponBlkEffect(ItemMaterial src, ItemMaterial reciver, const Tempest::Matrix4x4& pos);

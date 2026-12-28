@@ -13,6 +13,7 @@
 #include "physics/dynamicworld.h"
 #include "world/aiqueue.h"
 #include "world/fplock.h"
+#include "world/objects/sound.h"
 #include "world/waypath.h"
 
 #include <cstdint>
@@ -545,6 +546,9 @@ class Npc final {
     void      setVictim(Npc* ot);
 
     bool      haveOutput() const;
+    void      setOutputSound(Sound&& s) { outputSound = std::move(s); }
+    /// cuts the line spoken outside of a dialog window, and the wait of the queue for it
+    void      breakOffSpeech();
     void      setAiOutputBarrier(uint64_t dt, bool overlay);
 
     bool      doAttack(Anim anim, BodyState bs);
@@ -818,6 +822,7 @@ class Npc final {
     uint64_t                       outWaitTime=0;
 
     uint64_t                       aiOutputBarrier=0;
+    Sound                          outputSound;
     uint64_t                       tickDebt=0;
     NpcProcessPolicy               aiPolicy=NpcProcessPolicy::AiNormal;
     AiState                        aiState;

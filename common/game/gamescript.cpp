@@ -2485,7 +2485,7 @@ bool GameScript::aiOutput(Npc &npc, std::string_view outputname, bool overlay) {
     svmBarrier = tickCount()+duration;
   npc.setAiOutputBarrier(duration, overlay);
   npc.startFaceAnim("VISEME", 1, duration);
-  world().addDlgSound(*sound, pos, WorldSound::talkRange);
+  npc.setOutputSound(world().addDlgSound(*sound, pos, WorldSound::talkRange));
   return true;
   }
 

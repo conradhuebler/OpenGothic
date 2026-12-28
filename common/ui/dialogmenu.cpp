@@ -283,6 +283,7 @@ void DialogMenu::openPipe(Npc &player, Npc &npc, AiOuputPipe *&out) {
   pl     = &player;
   other  = &npc;
   state  = State::PreStart;
+  heardTime = 0; // the subtitle of a line that the talk has cut off
   }
 
 void DialogMenu::addGuest(Npc& guest) {

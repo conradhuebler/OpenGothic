@@ -1,4 +1,6 @@
 #include "world.h"
+
+#include "world/objects/sound.h"
 #include "graphics/skyvisjob.h"
 
 #include "world/segment.h"
@@ -1321,9 +1323,10 @@ bool World::isInPfxRange(const Tempest::Vec3& p) const {
   return wview->isInPfxRange(p);
   }
 
-void World::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range) {
+Sound World::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range) {
   auto sfx = wsound.addDlgSound(snd,pos,range);
   sfx.play();
+  return sfx;
   }
 
 void World::addUntouch(TriggerUntouch* trigger) {
