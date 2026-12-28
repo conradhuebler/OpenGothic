@@ -855,6 +855,8 @@ Bei Sturm (ab etwa 12 m/s Wind) reißen Schaumkronen auch in Küstennähe über 
 - Überlappende Zonen werden wie bisher gemittelt, die sehr großen Zonen, die den Nebel wieder wegnehmen, ebenso. Die
   eingefärbte Standardzone gilt weiter überall. Der Himmel verschwindet nur so weit, wie der Weg durch die Zone es
   trägt: Nach oben aus einem Sumpf sieht man durch eine flache Schicht.
+- Von außen nimmt ein Nebel höchstens drei Viertel von dem, was dahinter liegt, auch vom Himmel; die Kästen sind
+  hunderte Meter lang und wären sonst eine einfarbige Wand. Mit dem Weg der Kamera in die Zone wird daraus alles.
 - Höchstens 16 Zonen je Bild, die nächsten; die letzten davon blenden weich ein. Unter Wasser kein Zonennebel, wie bisher.
 - Automatisch geprüft: Auswahl der Zonen (`tests/zonefog`).
 - **Grenzen:** Durchsichtige Flächen und Partikel werden nach der Tiefe dahinter benebelt. Die Kästen der Welten sind

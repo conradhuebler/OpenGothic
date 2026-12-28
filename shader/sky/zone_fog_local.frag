@@ -10,6 +10,9 @@
 // through, so a swamp is seen as fog from outside and the world past it is dimmed by no more than the fog in between.
 
 const int MaxZones = 16; // Renderer::ZoneFogMax
+// The most a fog takes of what is behind it, seen from outside: the boxes of the levels are hundreds of meters long, and
+// with all of their fog a bank would be a wall of one color rather than something one sees poorly into
+const float OutsideMost = 0.75;
 
 struct Zone {
   vec4 centerInner; // center from the camera, share of the box with all of the fog
@@ -159,12 +162,19 @@ void main() {
       }
     }
 
+  // how far the camera is in a fog; the colored default zone is one everywhere
+  float within = fog.base.w>0.0 ? 1.0 : 0.0;
+  for(int i=0; i<count; ++i)
+    within += weightAt(i, vec3(0.0));
+  // thin fog is as it is, only the thick one runs out below `most`
+  const float most = mix(OutsideMost, 1.0, min(within, 1.0));
+
   depthSum = max(depthSum, 0.0);
-  float alpha = 1.0 - exp(-depthSum*depthSum);
+  float alpha = most*(1.0 - exp(-depthSum*depthSum/most));
   vec3  color = depthSum>0.0 ? max(colorSum/depthSum, vec3(0.0)) : vec3(0.0);
 
   // as much of the sky goes as the way through the zones justifies: little of it up out of a shallow layer
-  const float cover    = 1.0 - exp(-skyDepth*skyDepth);
+  const float cover    = most*(1.0 - exp(-skyDepth*skyDepth/most));
   const float zoneSky  = skyDepth>0.0 ? skySum/skyDepth : 0.0;
   const float skyAlpha = mix(baseSky, zoneSky, cover);
   const vec3  skyColor = skySum>0.0 ? mix(fog.base.rgb, skyColSum/skySum, cover) : fog.base.rgb;
