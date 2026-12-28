@@ -212,6 +212,26 @@ void MdlVisual::setHelmet(MeshObjects::Mesh&& h) {
 
 void MdlVisual::setAmmoItem(MeshObjects::Mesh&& a, std::string_view bone) {
   bind(ammunition,std::move(a),bone);
+  ammoGlow = ItemGlow();
+  }
+
+void MdlVisual::setAmmoGlow(World& owner, const zenkit::IItem& item) {
+  ammoGlow.setup(owner,item,ammunition.view);
+  syncAmmoGlow();
+  }
+
+void MdlVisual::syncAmmoGlow() {
+  if(ammunition.view.isEmpty())
+    return;
+  const bool drawn = fgtMode==WeaponState::Bow || fgtMode==WeaponState::CBow;
+  if(drawn) {
+    auto& pose = *skInst;
+    auto  p    = pos;
+    if(ammunition.boneId<pose.boneCount())
+      p = shown!=nullptr ? shown[ammunition.boneId] : pose.bone(ammunition.boneId);
+    ammoGlow.setObjMatrix(p);
+    }
+  ammoGlow.setActive(drawn);
   }
 
 void MdlVisual::setMagicWeapon(Effect&& spell, World& owner) {
@@ -1092,6 +1112,7 @@ void MdlVisual::syncAttaches() {
     }
   pfx.view.setObjMatrix(pos);
   hnpcVisual.view.setObjMatrix(pos);
+  syncAmmoGlow();
   if(torch.view!=nullptr) {
     auto& pose = *skInst;
     auto  p    = pos;

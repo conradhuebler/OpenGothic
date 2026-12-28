@@ -12,6 +12,7 @@
 #include <memory>
 
 class World;
+class WorldView;
 class Npc;
 class Pose;
 class Skeleton;
@@ -35,6 +36,8 @@ class Effect final {
     void     setLooped(bool l);
     // [PATCHES] spellGlow: the spell held ready sheds light from the hand, while the effect is active
     void     setupHandGlow(World& owner);
+    // color of the light an effect sheds, false if it does not glow
+    static bool glowColor(const VisualFx& vfx, const WorldView& view, Tempest::Vec3& color);
 
     void     setTarget   (const Npc* npc);
     void     setOrigin   (Npc* npc);

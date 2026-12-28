@@ -324,7 +324,7 @@ const QVector<Page>& Options::pages() {
         }},
       {T("Fackeln bei Nacht"), {
         {"torchInFight",    Kind::Switch, T("Fackel im Kampf"), T("Mit einer Einhandwaffe bleibt die Fackel in der linken Hand.")},
-        {"spellGlow",       Kind::Switch, T("Licht von Zaubern in der Hand"), T("Ein gezogener, leuchtender Zauber wirft etwas Licht, weniger als eine Fackel.")},
+        {"spellGlow",       Kind::Switch, T("Licht von Zaubern in der Hand"), T("Ein gezogener, leuchtender Zauber wirft etwas Licht, weniger als eine Fackel; ebenso Feuer- und Zauberpfeile.")},
         {"npcTorches",      Kind::Switch, T("Fackeln bei Nacht"), T("Wer draußen ist, trägt nachts eine Fackel.")},
         {"npcTorchDawn",    Kind::Range,  T("Aus vor Aufgang"), T("So lange vor Sonnenaufgang werden die Fackeln weggesteckt."), nullptr, {0,30,45,60,75,90,120,180}, T(" min")},
         {"npcTorchDusk",    Kind::Range,  T("An nach Untergang"), T("So lange nach Sonnenuntergang werden Fackeln und Laternen angezündet."), nullptr, {0,15,30,45,60,75,90,120}, T(" min")},

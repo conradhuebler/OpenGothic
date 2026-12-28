@@ -229,6 +229,7 @@ class Npc final {
     void       setSlotItem   (MeshObjects::Mesh&& itm, std::string_view slot);
     void       setStateItem  (MeshObjects::Mesh&& itm, std::string_view slot);
     void       setAmmoItem   (MeshObjects::Mesh&& itm, std::string_view slot);
+    void       setAmmoGlow   (const zenkit::IItem& item);
     void       clearSlotItem (std::string_view slot);
     void       setDecor      (MeshObjects::Mesh&& itm, std::string_view slot);
     void       clearDecor    (std::string_view slot);

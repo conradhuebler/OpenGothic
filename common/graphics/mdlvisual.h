@@ -2,6 +2,7 @@
 
 #include <Tempest/Matrix4x4>
 
+#include "graphics/itemglow.h"
 #include "graphics/mesh/animationsolver.h"
 #include "graphics/mesh/posedisplay.h"
 #include "game/constants.h"
@@ -61,6 +62,8 @@ class MdlVisual final {
     void                           setShield     (MeshObjects::Mesh&& shield);
     void                           setHelmet     (MeshObjects::Mesh&& helmet);
     void                           setAmmoItem   (MeshObjects::Mesh&& ammo, std::string_view bone);
+    // flame and light of the ammunition just set; shown while the bow or crossbow is drawn
+    void                           setAmmoGlow   (World& owner, const zenkit::IItem& item);
     void                           setSlotItem   (MeshObjects::Mesh&& itm,  std::string_view bone);
     void                           setStateItem  (MeshObjects::Mesh&& itm,  std::string_view bone);
     void                           clearSlotItem (std::string_view bone);
@@ -179,6 +182,7 @@ class MdlVisual final {
     void bind(Attach<View>& slot, std::string_view bone);
     template<class View>
     void syncAttaches(Attach<View>& mesh);
+    void syncAmmoGlow();
 
     template<class View>
     void rebindAttaches(Attach<View>& mesh, const Skeleton& to);
@@ -190,6 +194,7 @@ class MdlVisual final {
 
     MeshAttach                     head, helmet, sword, bow, shield;
     MeshAttach                     ammunition, stateItm;
+    ItemGlow                       ammoGlow;
     std::vector<MeshAttach>        item;
     std::vector<MeshAttach>        decor;   // visuals that scripts of mods hang on the model (quivers), not dropped by a hit
     std::vector<MeshAttach>        attach;

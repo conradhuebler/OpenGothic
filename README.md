@@ -148,7 +148,8 @@ Much of it is checked in test runs only, not in long play.
   shadows (`sunRays`, percent; checked by the AI in test runs, not tested by a person;
   [docs/weather-water.md](docs/weather-water.md#sun-rays-)).
 - **Light of spells in the hand:** a drawn spell that glows lights the surroundings in its color, less than a torch
-  (`spellGlow`, on; AI-written, not tested in the game).
+  (`spellGlow`, on; AI-written, not tested in the game). Fire and magic arrows shed light too, with their flame, while
+  the bow or crossbow is drawn and in flight (same switch; AI-written, not tested by a person).
 - **Heat haze and wind on flames:** hot air wavers over camp fires, torches, candles, lava and the flames of spells;
   outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
   scripted runs on frame pairs, not tested by a person;
