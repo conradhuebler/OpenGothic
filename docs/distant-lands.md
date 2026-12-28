@@ -169,7 +169,10 @@ einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt ode
   -5490, 53448, nördlich des Passes), 13 und 18 m vom Land der Welt, 168 und 169 m vom nächsten Weg. Dort lag ein
   Streifen von 30 m Wasser zwischen den Rückseiten der Berge, die von hinten keine Flächen haben, und der Klippe des
   Sperrlands; man sah durch die Welt. Jetzt liegt die erste Stelle 18 m hinter dem Fuß der Klippe, die zweite an
-  ihrem Fuß. Geprüft nur ohne Spiel (`tests/barrier` mit `BARRIER_AT`). Wie der Held dorthin kam, ist nicht bekannt.
+  ihrem Fuß (`tests/barrier` mit `BARRIER_AT`). Im Spiel hat die KI die Kamera an beide Stellen gesetzt
+  (`tests/lhiverfar/khorinis2.txt`, `minental2.txt`): Die erste liegt jetzt im Inneren des Sperrlands, an der zweiten
+  steht die Klippe; westlich davon bleibt ein Spalt von wenigen Metern, in dem die Wand steht. Hingeschwommen ist
+  niemand. Wie der Held dorthin kam, ist nicht bekannt.
 - **Nicht gelöst:** Das offene Meer trägt den Schwimmer überall weiter, auch wo die Welt kein eigenes Wasser hat. Wo
   kein Sperrland steht, kommt man weiter hinter die Randberge. Das zu schließen hieße, das Schwimmen im offenen Meer
   an einer Linie um die Welt enden zu lassen.
