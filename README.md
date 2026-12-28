@@ -243,6 +243,7 @@ Game and mod content belongs to its owners.
 | ![Legend of Ahssûn: the same spot, the shower ten seconds later (3/4)](docs/screenshots/41-ahssun-ledge-april-2.jpg)<br>Legend of Ahssûn: the same spot, the shower ten seconds later (3/4) | ![Legend of Ahssûn: the same spot at night, the lights of the town (4/4)](docs/screenshots/42-ahssun-ledge-night.jpg)<br>Legend of Ahssûn: the same spot at night, the lights of the town (4/4) |
 | ![Odyssee: flowering meadow above forest and mountains](docs/screenshots/43-odyssee-meadow-mountains.jpg)<br>Odyssee: flowering meadow above forest and mountains | ![Archolos: the town above the sea](docs/screenshots/44-archolos-town-sea.jpg)<br>Archolos: the town above the sea |
 | ![Archolos: evening sun over forest and mountains](docs/screenshots/45-archolos-evening-mountains.jpg)<br>Archolos: evening sun over forest and mountains | ![Gothic II: from Khorinis harbour, the mountains of the Valley of Mines on the horizon (distant lands)](docs/screenshots/46-gothic2-distant-valley.jpg)<br>Gothic II: from Khorinis harbour, the mountains of the Valley of Mines on the horizon (distant lands) |
+| ![Archolos: sunset over the mountains, haze in the valleys](docs/screenshots/47-archolos-sunset.jpg)<br>Archolos: sunset over the mountains, haze in the valleys | ![Archolos: sunset from the same hill, light shaft from the low sun](docs/screenshots/48-archolos-sunset-rays.jpg)<br>Archolos: sunset from the same hill, light shaft from the low sun |
 
 ## Android features
 
