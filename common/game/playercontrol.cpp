@@ -837,6 +837,8 @@ void PlayerControl::quickLootGround(World& w, Npc& pl) {
   }
 
 void PlayerControl::quickLoot(Npc& pl, Inventory& from, const Focus& focus) {
+  if(focus.npc!=nullptr && pl.world().script().dmaIsUnlootable(*focus.npc))
+    return;
   std::vector<std::pair<size_t,size_t>> items;
   for(auto it = from.iterator(Inventory::T_Ransack); it.isValid(); ++it)
     items.emplace_back(it->clsId(), it.count());

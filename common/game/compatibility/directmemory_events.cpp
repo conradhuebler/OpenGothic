@@ -649,6 +649,16 @@ void DirectMemory::eventItemMagic(Item& item) {
   self->set_instance(prev);
   }
 
+/// OCNPC__OPENDEADNPC_HOOK of CoM 2.0 (read from the DAT): a body that C_IsUnlootable names cannot be searched
+bool DirectMemory::isUnlootable(Npc& npc) {
+  if(!hasHook(HookAdr::OpenDeadNpc))
+    return false;
+  auto* fn = vm.find_symbol_by_name("C_ISUNLOOTABLE");
+  if(fn==nullptr || fn->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return false;
+  return vm.call_function<int>(fn,npc.handlePtr())!=0;
+  }
+
 void DirectMemory::eventItemInfo(const Item& item) {
   if(!hasHook(HookAdr::ItemInfoDraw))
     return;

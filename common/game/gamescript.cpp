@@ -270,6 +270,10 @@ void GameScript::dmaItemMagic(Item& item) {
     dma->eventItemMagic(item);
   }
 
+bool GameScript::dmaIsUnlootable(Npc& npc) {
+  return dma!=nullptr && dma->isUnlootable(npc);
+  }
+
 void GameScript::dmaItemInfo(const Item& item) {
   if(dma!=nullptr)
     dma->eventItemInfo(item);

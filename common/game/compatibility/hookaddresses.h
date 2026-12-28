@@ -41,6 +41,7 @@ namespace HookAdr {
   constexpr uint32_t InventoryOpen          = 0x762250; // oCNpc::OpenInventory: the hook of CoM closes it again in a fistfight
   // CoM 2.0 runs C_Item.magic of an item, which writes its texts and values anew (perks), see eventItemMagic
   constexpr uint32_t ItemInitByScript       = 0x711D8F; // oCItem::InitByScript
+  constexpr uint32_t OpenDeadNpc            = 0x762996; // oCNpc::OpenDeadNPC: CoM 2.0 keeps some bodies closed
   constexpr uint32_t ItemInfoDraw           = 0x706E40; // oCItemContainer::DrawItemInfo: [esp+4] = oCItem*
   constexpr uint32_t SellItem               = 0x68B840; // oCViewDialogTrade::OnTransferLeft: the player sells the selected item
   constexpr uint32_t HideFocusParty         = 0x6C36DB; // CoM: the party members (AIVAR[15]) are not in the focus of the player with a weapon

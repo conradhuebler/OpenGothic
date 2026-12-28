@@ -327,6 +327,8 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   }
 
 bool InventoryMenu::ransack(Npc &pl, Npc &tr) {
+  if(pl.world().script().dmaIsUnlootable(tr))
+    return false;
   if(pl.world().isControlled(pl) || pl.isDown())
     return false;
   auto it = tr.inventory().iterator(Inventory::T_Ransack);
