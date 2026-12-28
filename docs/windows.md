@@ -45,6 +45,19 @@ texture changes, painted frames and lead stay. Left alone on purpose: boards and
 wall), the stone disc and column (`NW_MONASTERY_WINDOW_06`, `_09`), the cloth of the
 frames (`OBJ_CITY_WINDOWOODIN_01`), pictures (`BILD_KIRCHE`) and furniture that uses a wall texture.
 
+### Bare holes without a room
+
+`OW_OLDCAMP_WINDOW_*` paints a black slit without glass. Such a hole is a window only where the level has something real
+behind its wall (a room seen from the street, the open seen from a room). Where it has not, or without ray query or with
+`realRooms=0`, the hole stays as the level paints it. Before, it got a computed room with a lamp: in Legend of Ahssûn a
+lit opening in the chimney wall of a smithy. The log says how many stay black (`bare holes`).
+
+### Leaving textures out (`realWindowsSkip`)
+
+`[PATCHES] realWindowsSkip` in `Gothic.ini`, or in the ini of a mod, names textures that are no windows: comma
+separated, without ending, a `*` at the end stands for any rest, e.g. `realWindowsSkip=OW_OLDCAMP_WINDOW_*`. Both
+lists count. Read when a level is loaded from disk. Not in the menu.
+
 ## The room and the street behind a window (`realRooms`)
 
 Behind these windows the wall is solid, but many houses have their room on the other side of it. With ray query and

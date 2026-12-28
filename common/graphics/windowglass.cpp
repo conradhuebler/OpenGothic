@@ -172,6 +172,12 @@ bool WindowGlass::findRoom(World& world, const WindowData::Pane& p, Kind kind, b
   return true;
   }
 
+// A black hole painted in a frame has no glass. Without something real behind its wall there is nothing it could show:
+// a made up room with a lamp in an arrow slit of a chimney or a tower reads as a mistake
+bool WindowGlass::isBareHole(size_t i) const {
+  return i<data->panes.size() && data->panes[i].style==WindowData::Opening && (!roomsUsed || state[i].behind<0);
+  }
+
 const WindowData::Pane& WindowGlass::pane(size_t i) const {
   return i<data->panes.size() ? data->panes[i] : inner[i-data->panes.size()];
   }
@@ -683,6 +689,15 @@ void WindowGlass::findRooms(World& world) {
     ++traced;
     }
   Log::i("windows: ",traced," more panes seen from a room show what is behind their wall");
+  size_t holes = 0, bare = 0;
+  for(size_t i=0; i<data->panes.size(); ++i) {
+    if(data->panes[i].style!=WindowData::Opening || state[i].kind==Ignore)
+      continue;
+    ++holes;
+    bare += state[i].behind<0 ? 1 : 0;
+    }
+  if(holes>0)
+    Log::i("windows: ",bare," of ",holes," painted bare holes have nothing behind them and stay as the level has them");
   Log::i("windows: ",painted," painted panes: a real room behind ",streetReal," of ",street," seen from outside, the real ",
          "outside behind ",innerReal," of ",fromRoom," seen from a room, ",Application::tickCount()-time," ms");
   addShutters(world);
@@ -783,7 +798,9 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       --looks;
       }
     }
-  std::erase_if(items, [this](const Item& i) { return state[i.id].kind<0 || state[i.id].kind==Ignore; });
+  std::erase_if(items, [this](const Item& i) {
+    return state[i.id].kind<0 || state[i.id].kind==Ignore || isBareHole(i.id);
+    });
   std::sort(items.begin(), items.end(), [this](const Item& a, const Item& b) {
     return pane(a.id).texture < pane(b.id).texture;
     });

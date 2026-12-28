@@ -135,6 +135,7 @@ class WindowGlass final {
     void addShutters(World& world);
     // panes of the level, then those of addInner
     const WindowData::Pane& pane(size_t i) const;
+    bool isBareHole(size_t i) const;
     const Tempest::Vec3*    paneVertices(const WindowData::Pane& pane, size_t i) const;
     size_t                  paneCount() const { return data->panes.size() + inner.size(); }
     static bool findRoom(World& world, const WindowData::Pane& pane, Kind kind, bool paired, Behind& out,

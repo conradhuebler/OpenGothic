@@ -6,6 +6,7 @@
 #include <Tempest/Vec>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // The windows of a level, as panes: glass the level draws translucent (stained glass of Odyssee), and the windows
@@ -13,7 +14,8 @@
 // world mesh and the meshes of the window frames, drawn by WindowGlass.
 class WindowData final {
   public:
-    WindowData(const zenkit::Mesh& mesh, const zenkit::World& world);
+    // skip: textures that are no windows, names without ending, separated by commas; a * at the end stands for any rest
+    WindowData(const zenkit::Mesh& mesh, const zenkit::World& world, std::string_view skip = "");
 
     // what the texture shows, as shader/window/window.glsl reads it
     enum Style : uint8_t {
