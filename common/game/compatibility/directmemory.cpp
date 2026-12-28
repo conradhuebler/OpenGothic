@@ -198,6 +198,23 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
     auto* mob = reinterpret_cast<Npc*>(ref->user_ptr)->interactive();
     return mob==nullptr ? 0 : int(mobPointer(*mob));
     });
+  // the walk mode of oCAniCtrl_Human as Npc_GetWalkMode of the mods reads it: run, walk, sneak, water, swim, dive.
+  // Legend of Ahssun fills bottles and buckets in water and notices a sneaking or backing hero with it
+  safeOverrideFunction("NPC_GETWALKMODE", [](std::shared_ptr<zenkit::INpc> ref) -> int {
+    if(ref==nullptr || ref->user_ptr==nullptr)
+      return 0;
+    auto& npc = *reinterpret_cast<Npc*>(ref->user_ptr);
+    if(npc.isDive())
+      return 5;
+    if(npc.isSwim())
+      return 4;
+    if(npc.isInWater())
+      return 3;
+    const auto walk = npc.walkMode();
+    if(bool(walk&WalkBit::WM_Sneak))
+      return 2;
+    return bool(walk&WalkBit::WM_Walk) ? 1 : 0;
+    });
   // the same for a mobsi that is named (the dice table): the engine's search knows the movers only
   safeOverrideFunction("NPC_GETMOBBYVOBNAME", [this](std::string_view name) -> int {
     Interactive* found = nullptr;
