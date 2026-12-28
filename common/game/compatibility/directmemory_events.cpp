@@ -1199,6 +1199,11 @@ void DirectMemory::setupQuiverFunctions() {
 
   cpu.register_thiscall(7566816,[](ptr32_t) {});   // oCNpc::DropAllInHand: OpenGothic drops the weapon itself (Npc::onNoHealth)
 
+  // STARTRAINNOW of CoM writes into the sky controller of the original engine (weight 0: no rain for that time)
+  safe("STARTRAINNOW", [this](int weight, int hours) {
+    gameScript.world().modApi().setRain(weight>0,hours);
+    });
+
   // ENABLESAVEGAME and ENABLELOADSAVEGAME of CoM switch the items of the menu of the original engine: the scenes do not let the
   // player save (the camera of a cutscene, the final boards)
   safe("ENABLESAVEGAME",     [this](int enable){ saveOff = enable==0; });

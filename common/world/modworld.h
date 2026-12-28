@@ -57,6 +57,8 @@ class ModWorld final {
     // false: no vob of the level has this name
     bool   showVob     (std::string_view name, bool show, bool solid);
     void   setWeather  (int kind); // -1: as the day brings it
+    /// STARTRAINNOW of CoM: rain, or none, for so many hours of the game
+    void   setRain     (bool rain, int hours);
     void   setTorch    (Npc& npc, bool use);
     bool   holdsTorch  (const Npc& npc) const;
 
@@ -209,5 +211,6 @@ class ModWorld final {
     std::vector<Topple> toppling;
     std::vector<Npc*>   held;     // on board: they stay where they are put
     int                 weather = -1;
+    uint64_t            weatherUntil = 0; // game time, 0: until it is changed
     uint64_t            look    = 0; // ms since the last round over groups and torches
   };
