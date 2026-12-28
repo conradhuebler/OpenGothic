@@ -147,6 +147,9 @@ Much of it is checked in test runs only, not in long play.
 - **Gaps in distant mountains:** two options, both off and taking effect when a save is loaded. `rimBackFaces` draws the
   natural rock from behind as well, `rimSlopes` hangs slopes from open mountain edges far from any way (AI-written, not
   tested by a person, never seen in the game yet, see [docs/mountain-rim.md](docs/mountain-rim.md)).
+- **Texture streaks:** rock faces the levels smear a texture over, as in the original game, get it laid on anew
+  (`fixSmearedTextures`, on; AI-written, not tested by a person, not yet seen in the game,
+  [docs/smeared-textures.md](docs/smeared-textures.md)).
 - **Windows:** the stained church windows of Odyssee glow and throw their colours onto the floor (`stainedGlass`);
   optionally, windows painted on houses get a room behind the pane and light at night where someone lives
   (`realWindows`, off). With ray query, where the house has a room behind that wall, the window shows it, and from that

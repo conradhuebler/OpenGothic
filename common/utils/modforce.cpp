@@ -85,6 +85,7 @@ static const ModForce::Key allowed[] = {
   {"npcTorchLightDistance", 0, 30},
   {"rimBackFaces", 0, 1},
   {"rimSlopes", 0, 1},
+  {"fixSmearedTextures", 0, 1},
   {"realWindows", 0, 1},
   {"realWindowsMode", 0, 1},
   {"innerWindows", 0, 1},

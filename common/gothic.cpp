@@ -521,6 +521,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // slopes from its open edges far from any way. Takes effect when a level is loaded
   defaults->set("PATCHES", "rimBackFaces",      0);
   defaults->set("PATCHES", "rimSlopes",         0);
+  // Rock faces the level smears a texture over in streaks get the texture laid on anew, see docs/smeared-textures.md
+  defaults->set("PATCHES", "fixSmearedTextures", 1);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
   // Textures of walls and ground seen from very close: no blocks in the relief, no diamonds between the texels, a fine

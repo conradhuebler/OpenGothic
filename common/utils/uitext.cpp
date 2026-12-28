@@ -381,6 +381,8 @@ const Entry entries[] = {
   {"Church windows of mods glow and throw their colors into the room; 0 for none.", "Kirchenfenster von Mods leuchten farbig in den Raum; 0 für keine.", nullptr, nullptr},
   {"Rock from behind", "Fels von hinten", nullptr, nullptr},
   {"Thin rock shows rock from behind, not sky. Takes effect when a save is loaded.", "Dünner Fels zeigt von hinten Fels statt Himmel. Gilt ab dem Laden.", nullptr, nullptr},
+  {"No texture streaks", "Keine Textur-Streifen", nullptr, nullptr},
+  {"Rock the level smears a texture over gets it laid on anew. Takes effect when a save is loaded.", "Fels, über den das Level eine Textur zu Streifen zieht, bekommt sie neu aufgelegt. Gilt ab dem Laden.", nullptr, nullptr},
   {"Added slopes", "Ergänzte Hänge", nullptr, nullptr},
   {"Slopes below open edges of far mountains. Takes effect when a save is loaded.", "Hänge unter offenen Kanten ferner Berge. Gilt ab dem Laden.", nullptr, nullptr},
   {"Real windows", "Echte Fenster", nullptr, nullptr},
