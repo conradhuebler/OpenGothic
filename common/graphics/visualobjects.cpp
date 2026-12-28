@@ -129,6 +129,11 @@ void VisualObjects::Item::startMMAnim(std::string_view anim, float intensity, ui
     owner->startMMAnim(id, anim, intensity, timeUntil);
   }
 
+void VisualObjects::Item::holdMMAnim(std::string_view anim) {
+  if(owner!=nullptr)
+    owner->startMMAnim(id, anim, 1, uint64_t(-1), true);
+  }
+
 const Material& VisualObjects::Item::material() const {
   if(owner==nullptr) {
     static Material m;
@@ -438,7 +443,7 @@ uint32_t VisualObjects::clusterId(const DrawBuckets::Bucket& bucket, size_t firs
   return uint32_t(ret);
   }
 
-void VisualObjects::startMMAnim(size_t i, std::string_view animName, float intensity, uint64_t timeUntil) {
+void VisualObjects::startMMAnim(size_t i, std::string_view animName, float intensity, uint64_t timeUntil, bool hold) {
   auto& obj        = objects[i];
   auto  staticMesh = obj.bucketId->staticMesh;
   if(staticMesh==nullptr || staticMesh->morph.anim==nullptr)
@@ -458,7 +463,7 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
   objectsMorph.insert(i);
 
   auto& m = anim[id];
-  if(timeUntil==uint64_t(-1) && m.duration>0)
+  if(timeUntil==uint64_t(-1) && m.duration>0 && !hold)
     timeUntil = scene.tickCount + m.duration;
 
   // extend time of anim
@@ -467,6 +472,7 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
       continue;
     i.timeUntil = timeUntil;
     i.intensity = intensity;
+    i.hold      = hold;
     return;
     }
 
@@ -476,9 +482,13 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
       continue;
     if(anim[i.id].layer!=m.layer)
       continue;
+    // the movement starts anew with another animation
+    if(hold)
+      i.timeStart = scene.tickCount;
     i.id        = id;
     i.timeUntil = timeUntil;
     i.intensity = intensity;
+    i.hold      = hold;
     return;
     }
 
@@ -494,6 +504,7 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
   ani.timeStart = scene.tickCount;
   ani.timeUntil = timeUntil;
   ani.intensity = intensity;
+  ani.hold      = hold;
   }
 
 void VisualObjects::setAsGhost(size_t id, bool g) {
@@ -563,6 +574,13 @@ void VisualObjects::preFrameUpdateMorph() {
       auto&    anim = (*bk.staticMesh->morph.anim)[ani.id];
       uint64_t time = (scene.tickCount-ani.timeStart);
 
+      bool     moving    = anim.numFrames>1;
+      if(ani.hold) {
+        const uint64_t last = uint64_t(anim.numFrames-1)*anim.tickPerFrame;
+        moving = time<last;
+        time   = std::min(time,last);
+        }
+
       float    alpha     = float(time%anim.tickPerFrame)/float(anim.tickPerFrame);
       float    intensity = ani.intensity;
 
@@ -571,7 +589,7 @@ void VisualObjects::preFrameUpdateMorph() {
         continue;
         }
 
-      if(anim.numFrames>1)
+      if(moving)
         reschedule = true;
 
       const uint32_t samplesPerFrame = uint32_t(anim.samplesPerFrame);

@@ -319,6 +319,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "soundRooms",      1);
   // At teachers: what each choice would give and cost, and after it what is left
   defaults->set("PATCHES", "learnPreview",    1);
+  // no saving where the scripts of the mod forbid it (ENABLESAVEGAME of CoM)
+  defaults->set("PATCHES", "saveLock",        1);
   // Log what becomes of every melee press
   defaults->set("PATCHES", "attackLog",       0);
   // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone
@@ -1172,12 +1174,17 @@ void Gothic::tick(uint64_t dt) {
 
 // Behaviour and defaults of the Ninja patch "Autosave" by szapp (mud-freak), https://github.com/szapp/Autosave
 // It reserves the last three slots of the save menu; here the autosaves have files of their own.
+bool Gothic::modForbidsSaving() {
+  auto w = world();
+  return w!=nullptr && settingsGetI("PATCHES","saveLock")!=0 && w->script().dmaSaveDisabled();
+  }
+
 bool Gothic::isAutosaveAllowed() {
   auto w  = world();
   auto pl = player();
   if(w==nullptr || pl==nullptr || !isInGameAndAlive() || isPause() || isInDialog())
     return false;
-  if(w->currentCs()!=nullptr || w->isCutsceneLock() || w->script().dmaSaveDisabled())
+  if(w->currentCs()!=nullptr || w->isCutsceneLock() || modForbidsSaving())
     return false;
   if(pl->interactive()!=nullptr || pl->isFalling() || pl->isInAir())
     return false;

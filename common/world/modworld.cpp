@@ -1,5 +1,7 @@
 #include "modworld.h"
 
+#include "game/weather.h"
+
 #include <Tempest/Log>
 
 #include <algorithm>
@@ -277,8 +279,15 @@ bool ModWorld::showVob(std::string_view name, bool show, bool solid) {
   }
 
 void ModWorld::setWeather(int kind) {
-  weather = std::clamp(kind,-1,5);
+  weather      = std::clamp(kind,-1,5);
+  weatherUntil = 0;
   applyWeather();
+  }
+
+void ModWorld::setRain(bool rain, int hours) {
+  // no duration is given by scenes that stop the rain at once
+  setWeather(rain ? Weather::Rain : Weather::Clear);
+  weatherUntil = uint64_t(world.time().toInt()) + uint64_t(std::max(1,hours))*60u*60u*1000u;
   }
 
 void ModWorld::applyWeather() {
@@ -425,6 +434,10 @@ void ModWorld::walk(Member& m) {
   }
 
 void ModWorld::tick(uint64_t dt) {
+  if(weatherUntil!=0 && uint64_t(world.time().toInt())>=weatherUntil) {
+    weather      = -1;
+    weatherUntil = 0;
+    }
   // the sky is the one of the session: a world without a wish of its own takes back that of another
   applyWeather();
   if(empty())
@@ -448,7 +461,10 @@ void ModWorld::save(Serialize& fout) const {
   if(empty())
     return;
   fout.setEntry("worlds/",world.name(),"/modApi");
-  fout.write(uint32_t(3), int32_t(weather));
+  // version 4 adds the end of the weather, only written when there is one
+  fout.write(uint32_t(weatherUntil!=0 ? 4 : 3), int32_t(weather));
+  if(weatherUntil!=0)
+    fout.write(weatherUntil);
 
   fout.write(uint32_t(objects.size()));
   for(auto& o:objects)
@@ -487,7 +503,8 @@ void ModWorld::load(Serialize& fin) {
   for(auto* n:held)
     n->setHeld(false);
   held.clear();
-  weather = -1;
+  weather      = -1;
+  weatherUntil = 0;
   if(!fin.setEntry("worlds/",world.name(),"/modApi")) {
     applyWeather();
     return;
@@ -495,9 +512,11 @@ void ModWorld::load(Serialize& fin) {
   uint32_t version = 0;
   int32_t  kind    = -1;
   fin.read(version, kind);
-  if(version!=1 && version!=3)
+  if(version!=1 && version!=3 && version!=4)
     return;
   weather = kind;
+  if(version==4)
+    fin.read(weatherUntil);
 
   uint32_t sz = 0;
   fin.read(sz);

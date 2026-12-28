@@ -138,11 +138,14 @@ const std::vector<Page>& ModOptions::pages() {
       {"questReady",      P, Kind::Switch, "Say when gathered", "A message once all items a running quest needs are in the inventory."},
       {"numberSlots",     P, Kind::Switch, "Items on number keys", "Put items on 1 to 0 (Shift and a number in the inventory). A used slot takes over its key."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, locks, maps and teachers.", {
+    {"OPENGOTHIC_MODOPTIONS_SAVING", 0, "Saving", "Autosave and the save lock of mods.", {
       {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, but never during fights and dialogs."},
       under("autosave", {"autosaveMinutes", P, Kind::Range,  "Minutes between",   "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"}),
       under("autosave", {"autosaveSlots",   P, Kind::Range,  "Autosave slots",    "So many autosaves are kept before the oldest one is overwritten.", steps(1,10,1)}),
       under("autosave", {"autosaveEvents",  P, Kind::Switch, "Save after quests", "Saves also after a solved quest and at a new chapter."}),
+      {"saveLock",       P, Kind::Switch, "Save lock of mods",  "No saving in the scenes and fights where the mod forbids it."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Fast forward, locks, maps and teachers.", {
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Arrows above show the turns of the lock known to be right."},

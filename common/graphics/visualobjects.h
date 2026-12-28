@@ -45,6 +45,7 @@ class VisualObjects final {
       void     setWind     (zenkit::AnimationType m, float intensity, float base);
       void     setBendable (float base); // grass and bushes: characters push them aside
       void     startMMAnim (std::string_view anim, float intensity, uint64_t timeUntil);
+      void     holdMMAnim  (std::string_view anim);
 
       const Material&    material() const;
       const Bounds&      bounds()   const;
@@ -114,6 +115,7 @@ class VisualObjects final {
       uint64_t timeStart = 0;
       uint64_t timeUntil = 0;
       float    intensity = 0;
+      bool     hold      = false; // once, then the last frame stays
       };
 
     struct Object {
@@ -150,7 +152,7 @@ class VisualObjects final {
     uint32_t clusterId(const PackedMesh::Cluster* cx, size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId);
     uint32_t clusterId(const DrawBuckets::Bucket& bucket, size_t firstMeshlet, size_t meshletCount, const StaticMesh::Lod* lod, uint16_t bucketId, uint16_t commandId);
 
-    void     startMMAnim(size_t i, std::string_view animName, float intensity, uint64_t timeUntil);
+    void     startMMAnim(size_t i, std::string_view animName, float intensity, uint64_t timeUntil, bool hold=false);
     void     setAsGhost(size_t i, bool g);
     void     setCarried(size_t i);
     void     rebucket(size_t i, const Material& mat);

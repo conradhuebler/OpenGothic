@@ -165,9 +165,12 @@ class GameScript final {
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);
+    /// before the journal is shown
+    void         syncModJournal();
     void         dmaItemMagic(Item& item);
     void         dmaItemDropped(Npc& npc, Item& item);
     bool         dmaIsUnlootable(Npc& npc);
+    bool         dmaArrowBlocked(Npc& shooter, Npc& target);
     void         dmaDialogBegin(Npc& npc, Npc& player);
     void         dmaDialogChoice(const DlgChoice* choice, bool subChoice, int selection);
     bool         dmaTakeInventoryClose();

@@ -281,9 +281,18 @@ bool GameScript::dmaIsUnlootable(Npc& npc) {
   return dma!=nullptr && dma->isUnlootable(npc);
   }
 
+bool GameScript::dmaArrowBlocked(Npc& shooter, Npc& target) {
+  return dma!=nullptr && dma->eventArrowBlocked(shooter,target);
+  }
+
 void GameScript::dmaItemDropped(Npc& npc, Item& item) {
   if(dma!=nullptr)
     dma->eventItemDropped(npc,item);
+  }
+
+void GameScript::syncModJournal() {
+  if(dma!=nullptr)
+    dma->syncModJournal(quests);
   }
 
 void GameScript::dmaItemInfo(const Item& item) {

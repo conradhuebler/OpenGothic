@@ -35,6 +35,7 @@
 
 #include "commandline.h"
 #include "gothic.h"
+#include "utils/uitext.h"
 #include "game/numberslots.h"
 #include "world/objects/item.h"
 #include "game/definitions/musicdefinitions.h"
@@ -2414,11 +2415,13 @@ void MainWindow::saveGame(std::string_view slot, std::string_view name) {
     }
   if(auto w = Gothic::inst().world(); w!=nullptr && w->currentCs()!=nullptr) {
     Log::i("No save: a camera scene runs");
+    Gothic::inst().onPrint(UiText::tr("Saving is not possible right now."));
     return;
     }
-  if(auto w = Gothic::inst().world(); w!=nullptr && w->script().dmaSaveDisabled()) {
-    // CoM does not let the player save in its scenes
+  if(Gothic::inst().modForbidsSaving()) {
+    // CoM does not let the player save in its scenes and in some of its fights
     Log::i("The scripts of the mod do not allow saving now (ENABLESAVEGAME)");
+    Gothic::inst().onPrint(UiText::tr("Saving is not possible right now."));
     return;
     }
 

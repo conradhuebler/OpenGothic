@@ -133,6 +133,9 @@ void OverviewMenu::open(Npc& pl, Tab tab) {
   itemSel    = 0;
   itemScroll = 0;
   scrollDelta = 0;
+  if(!wasActive)
+    if(auto* w = Gothic::inst().world())
+      w->script().syncModJournal();
   if(!wasActive && Gothic::settingsGetI("PATCHES","allViewPause")!=0) {
     Gothic::inst().pushPause();
     paused = true;

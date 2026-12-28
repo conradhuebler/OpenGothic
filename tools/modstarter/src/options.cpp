@@ -36,6 +36,7 @@ const QVector<Default>& Options::patches() {
     {"compass",        true },
     {"muteSmalltalk",  false},
     {"autosave",       true },
+    {"saveLock",       true },
     {"smoothCollision",false},
     {"freeAimAll",     false},
     {"moonPhases",     true },
@@ -239,11 +240,14 @@ const QVector<Page>& Options::pages() {
         {"questReady",   Kind::Switch, T("Meldung: beisammen"), T("Eine Meldung, sobald alle Gegenstände für eine laufende Quest im Inventar sind.")},
         {"numberSlots",  Kind::Switch, T("Schnellplätze"), T("Gegenstände auf 1 bis 0 (im Inventar Umschalt und Zahl). Ein belegter Platz übernimmt seine Taste.")},
         }},
-      {T("Komfort"), {
+      {T("Speichern"), {
         {"autosave",        Kind::Switch, T("Autom. speichern"), T("Speichert von selbst, aber nie in Kämpfen und Gesprächen.")},
         {"autosaveMinutes", Kind::Range,  T("Zeitabstand"), T("Zeit zwischen zwei automatischen Spielständen."), "autosave", {1,2,3,5,10,15,20,30,45,60}, T(" min")},
         {"autosaveSlots",   Kind::Range,  T("Spielstände"), T("So viele Stände bleiben erhalten, bevor der älteste überschrieben wird."), "autosave", steps(1,10,1)},
         {"autosaveEvents",  Kind::Switch, T("Auch nach Quests"), T("Speichert auch nach gelösten Quests und bei neuen Kapiteln."), "autosave"},
+        {"saveLock",        Kind::Switch, T("Speicherverbot der Mods"), T("Kein Speichern in den Szenen und Kämpfen, in denen der Mod es verbietet.")},
+        }},
+      {T("Komfort"), {
         {"speedFreak",           Kind::Switch, T("Zeitraffer"), T("Taste Y schaltet die schnellere Spielgeschwindigkeit an und aus.")},
         {"speedFreakMultiplier", Kind::Range,  T("Tempo"), T("So viel Mal schneller als normal."), "speedFreak", steps(2,10,1), T("-fach")},
         {"pickLockHelper", Kind::Switch, T("Schlossknack-Hilfe"), T("Zeigt die bisher richtigen Drehungen am Schloss.")},
