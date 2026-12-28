@@ -271,8 +271,9 @@ Game and mod content belongs to its owners.
 | ![Velaya: view from the lighthouse](docs/screenshots/20-velaya-lighthouse-view.jpg)<br>Velaya: view from the lighthouse | ![Gothic II: lit windows with rooms behind them at night](docs/screenshots/27-gothic2-lit-windows.jpg)<br>Gothic II: lit windows with rooms behind them at night |
 | ![Odyssee: stained church windows throwing colour onto the floor](docs/screenshots/25-odyssee-stained-glass.jpg)<br>Odyssee: stained church windows throwing colour onto the floor | ![Odyssee: desert](docs/screenshots/24-odyssee-desert.jpg)<br>Odyssee: desert |
 | ![Velaya: inventory, journal, character and crafting on one screen](docs/screenshots/28-velaya-combined-screen.jpg)<br>Velaya: inventory, journal, character and crafting on one screen | ![Legend of Ahssûn: town and mountains from a ledge in April weather, graupel on the land](docs/screenshots/40-ahssun-ledge-april-1.jpg)<br>Legend of Ahssûn: town and mountains from a ledge in April weather, graupel on the land |
-| ![Legend of Ahssûn: the town from a ledge at night, its lights](docs/screenshots/42-ahssun-ledge-night.jpg)<br>Legend of Ahssûn: the town from a ledge at night, its lights | ![Velaya: camp fire at night](docs/screenshots/51-velaya-night-campfire.jpg)<br>Velaya: camp fire at night |
-| ![Gothic II: April weather on the shore](docs/screenshots/52-gothic2-april-shore.jpg)<br>Gothic II: April weather on the shore | ![Gothic II: head first into the water](docs/screenshots/53-gothic2-dive.jpg)<br>Gothic II: head first into the water |
+| ![Legend of Ahssûn: the town from a ledge at night, its lights](docs/screenshots/42-ahssun-ledge-night.jpg)<br>Legend of Ahssûn: the town from a ledge at night, its lights | ![Velaya: by day the camp fire rests, only embers and smoke](docs/screenshots/54-velaya-campfire-day.jpg)<br>Velaya: by day the camp fire rests, only embers and smoke |
+| ![Velaya: the same camp fire at night](docs/screenshots/51-velaya-night-campfire.jpg)<br>Velaya: the same camp fire at night | ![Gothic II: April weather on the shore](docs/screenshots/52-gothic2-april-shore.jpg)<br>Gothic II: April weather on the shore |
+| ![Gothic II: head first into the water](docs/screenshots/53-gothic2-dive.jpg)<br>Gothic II: head first into the water |  |
 
 ## Android features
 
