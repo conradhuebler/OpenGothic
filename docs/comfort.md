@@ -897,6 +897,10 @@ Ladeort. Velaya beseitigt so das Fliegensummen in Sekobs Haus: Im Gespräch, in 
 der Mover `MUECKEN_EX_SEKOB` das Geräusch 11 m unter das Haus, außer Hörweite (800). Ebenso `KILL_FLIES_DEXTER`.
 Gebaut, **nicht im Spiel gehört**.
 
+Trigger auf ein Geräusch-Vob wirken jetzt auch dann, wenn ein anderes Weltobjekt denselben Namen trägt, und der so
+geschaltete Zustand steht im Spielstand (vorher war nach dem Laden wieder alles wie in der Weltdatei). Ein Eintrag je
+geschaltetem Geräusch, ältere Spielstände laden unverändert. **Nicht getestet.**
+
 ## Vorschau beim Lehrer (`learnPreview`, an) 🤖
 
 `[PATCHES] learnPreview` (beide Starter; *Mod-Optionen → Spielhilfen und Inventar → Komfort*). Unter jeder Dialogwahl, die Lernpunkte kostet,

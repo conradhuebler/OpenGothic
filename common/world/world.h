@@ -268,6 +268,8 @@ class World final {
     /// id of a sound vob for moveSound, size_t(-1) for a music zone
     size_t               addSound      (const zenkit::VirtualObject& vob);
     void                 moveSound     (size_t id, const Tempest::Vec3& pos);
+    int                  soundSwitch   (size_t id);
+    void                 setSoundSwitch(size_t id, bool on);
     void                 addSound      (WorldSound::SoundType type, std::string_view s, const Tempest::Vec3& pos, float range, bool freeSlot,
                                         float volumeMul = 1.f);
     Sound                addSound      (WorldSound::SoundType type, const Tempest::Sound& s, const Tempest::Vec3& pos, float range, bool freeSlot,

@@ -37,6 +37,25 @@ class SoundVob final : public Vob {
       : Vob(parent,world,vob,flags), id(world.addSound(vob)) {
       }
 
+    // an entry of its own, which older savegames just do not have
+    void save(Serialize& fout) const override {
+      Vob::save(fout);
+      const int on = world.soundSwitch(id);
+      if(on<0)
+        return;
+      fout.setEntry("worlds/",fout.worldName(),"/mobsi/",vobObjectID,"/sound");
+      fout.write(uint8_t(on));
+      }
+
+    void load(Serialize& fin) override {
+      Vob::load(fin);
+      if(!fin.setEntry("worlds/",fin.worldName(),"/mobsi/",vobObjectID,"/sound"))
+        return;
+      uint8_t on = 0;
+      fin.read(on);
+      world.setSoundSwitch(id,on!=0);
+      }
+
   private:
     void moveEvent() override {
       world.moveSound(id,position());

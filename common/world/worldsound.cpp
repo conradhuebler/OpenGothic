@@ -50,6 +50,7 @@ struct WorldSound::WSound final {
   bool           omni           = false;   // louder and quieter with the distance, but from no direction
   Tempest::Vec3  ellipsoid;                // half size of the space it is heard in, 0 for a sphere
   bool           active         = false;
+  int8_t         switched       = -1;      // by a trigger: 1 on, 0 off
   uint64_t       delay          = 0;
   uint64_t       delayVar       = 0;
   uint64_t       restartTimeout = 0;
@@ -504,14 +505,32 @@ void WorldSound::stopAllSounds() {
   freeSlot.clear();
   }
 
+int WorldSound::soundSwitch(size_t id) {
+  std::lock_guard guard(sync);
+  return id<worldEff.size() ? worldEff[id].switched : -1;
+  }
+
+void WorldSound::setSoundSwitch(size_t id, bool on) {
+  std::lock_guard guard(sync);
+  if(id>=worldEff.size())
+    return;
+  auto& s = worldEff[id];
+  s.switched = on ? 1 : 0;
+  // a sound that was played once by its trigger is not played again after loading
+  s.active   = on && (s.loop || s.random);
+  }
+
 bool WorldSound::execTriggerEvent(const TriggerEvent& e) {
   if(e.type!=TriggerEvent::T_Trigger && e.type!=TriggerEvent::T_Untrigger)
+    return false;
+  if(e.target.empty()) // most sounds have no name
     return false;
   std::lock_guard guard(sync);
   bool emitted=false;
   for(auto& i:worldEff)
     if(i.vobName==e.target) {
       i.active = e.type==TriggerEvent::T_Trigger;
+      i.switched = i.active ? 1 : 0;
       i.restartTimeout = 0;
       if(!i.active) {
         // The effect vector shares the slot. Releasing just current would

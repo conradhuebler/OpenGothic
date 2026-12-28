@@ -873,10 +873,9 @@ void World::execTriggerEvent(const TriggerEvent& e) {
     return;
     }
 
+  // every vob of that name gets it: a sound may be named like the trigger next to it
   bool emitted = wobj.execTriggerEvent(e);
-  if(!emitted) {
-    emitted = wsound.execTriggerEvent(e);
-    }
+  emitted |= wsound.execTriggerEvent(e);
 
   if(!emitted) {
     if(e.target=="EVT_LEFT_ROOM_01_TRAP_MOVER_FOR_DMG_MASTER" ||
@@ -1364,6 +1363,14 @@ size_t World::addSound(const zenkit::VirtualObject& vob) {
 
 void World::moveSound(size_t id, const Tempest::Vec3& pos) {
   wsound.moveSound(id,pos);
+  }
+
+int World::soundSwitch(size_t id) {
+  return wsound.soundSwitch(id);
+  }
+
+void World::setSoundSwitch(size_t id, bool on) {
+  wsound.setSoundSwitch(id,on);
   }
 
 
