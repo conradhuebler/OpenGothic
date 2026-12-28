@@ -170,6 +170,13 @@ void MoveAlgo::tickClimb(uint64_t dt) {
 
   pos.x += dp.x;
   pos.z += dp.z;
+  if(climbReach>0) {
+    const float step = std::min(climbReach, climbSpeed*float(dt));
+    Tempest::Vec3 p={}, v={0,0,step};
+    applyRotation(p,v);
+    pos        += p;
+    climbReach -= step;
+    }
   // npc.tryTranslate(pos);
   npc.setPosition(pos);
   }
@@ -1265,6 +1272,8 @@ bool MoveAlgo::startClimb(JumpStatus jump) {
   climbStart  = npc.world().tickCount();
   climbPos0   = npc.position();
   climbHeight = jump.height;
+  climbReach  = 0;
+  climbSpeed  = 0;
 
   const float dHeight = (jump.height - climbPos0.y);
 
@@ -1277,6 +1286,13 @@ bool MoveAlgo::startClimb(JumpStatus jump) {
   if(jump.anim==Npc::Anim::JumpUpMid || jump.anim==Npc::Anim::JumpUpLow ||
      (isJumpUp() && jump.anim==Npc::Anim::JumpHang)) {
     fall.set(Tempest::Vec3(0, dHeight / sq->totalTime(), 0));
+    if(jump.reach>0) {
+      Tempest::Vec3 p={}, v={0,0,jump.reach};
+      applyRotation(p,v);
+      climbPos0 += p;
+      climbReach = jump.reach;
+      climbSpeed = jump.reach / std::max(1.f,sq->totalTime());
+      }
     setState(ClimbUp);
     return true;
     }

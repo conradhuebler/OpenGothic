@@ -204,6 +204,9 @@ Much of it is checked in test runs only, not in long play.
 - **Climbing under an overhang:** where a cornice blocked the way straight up, the hero now takes off from a short step
   back (checked by a harness, not tested by a person,
   [docs/comfort.md](docs/comfort.md#klettern-unter-einem-vorsprung-)).
+- **Climbing a wall that leans back:** from the ship of Velaya the hero reaches the rock ledge again, although the face
+  below it cannot be stood on (scripted runs, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#klettern-an-eine-zur%C3%BCckgeneigte-wand-)).
 - **Not under the world:** a body stuck in a wall no longer walks through it, and a hero who falls out of the world is
   put back where he last stood (checked by a harness in part, not tested by a person,
   [docs/comfort.md](docs/comfort.md#nicht-unter-die-welt-fallen-)).

@@ -28,6 +28,7 @@ class MoveAlgo final {
       float                 height  = 0;
       bool                  noClimb = false;
       float                 back    = 0; // step back before the take-off, see Npc::tryJump
+      float                 reach   = 0; // ledge further ahead than climbMove, see Npc::ledgeBeyondFace
       };
 
     enum MvFlags {
@@ -234,6 +235,8 @@ class MoveAlgo final {
     uint64_t            climbStart=0;
     Tempest::Vec3       climbPos0={};
     float               climbHeight=0.f;
+    // way forward which a climb over a slanted face adds, spread over the animation. Not saved: climbPos0 has it already
+    float               climbReach=0.f, climbSpeed=0.f;
     uint8_t             jmp=0;
 
     uint64_t            diveStart  = 0;

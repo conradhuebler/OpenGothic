@@ -5956,6 +5956,41 @@ Npc::JumpStatus Npc::tryJump() {
   return ret;
   }
 
+// The face below a ledge may lean back (the rock above the ship of Velaya): at climbMove the probe hits this face,
+// which nobody can stand on, while the flat top is just a bit further. Only a face which rises without a break up to a
+// walkable top counts, only a steep one (a bank which leans back further is a slope, not a wall), and only for a top
+// that is too high to step up without the hands
+bool Npc::ledgeBeyondFace(const Vec3& pos0, const Vec3& fwd, float probeY, float minY, float& len, float& height) {
+  static const float step = 5, maxReach = 2.f*MoveAlgo::climbMove, tread = 15;
+  static const float wall = 0.5f; // y of the normal, 60 degrees
+  auto& dyn  = *owner.physic();
+  auto  top  = [&](float d) { return dyn.landRay(Vec3(pos0.x+fwd.x*d, probeY, pos0.z+fwd.z*d)); };
+
+  DynamicWorld::CollisionTest out;
+  float prev = height;
+  if(std::fabs(top(MoveAlgo::climbMove).surfaceNormal.y)>=wall)
+    return false;
+  for(float d=MoveAlgo::climbMove+step; d<=maxReach; d+=step) {
+    const auto l = top(d);
+    if(!l.hasCol || l.v.y<prev)
+      return false;
+    prev = l.v.y;
+    if(mvAlgo.testSlide(l.v,out)) {
+      if(std::fabs(l.surfaceNormal.y)>=wall)
+        return false;
+      continue;
+      }
+    // not only a bump in the face
+    const auto next = top(d+tread);
+    if(l.v.y<minY || !next.hasCol || next.v.y<l.v.y-step || mvAlgo.testSlide(next.v,out))
+      return false;
+    len    = d+step;
+    height = top(len).v.y;
+    return true;
+    }
+  return false;
+  }
+
 Npc::JumpStatus Npc::implTryJump(const Vec3& pos0, bool& overhang) {
   float len = MoveAlgo::climbMove;
   float rot = rotationRad();
@@ -5986,6 +6021,15 @@ Npc::JumpStatus Npc::implTryJump(const Vec3& pos0, bool& overhang) {
 
   auto  lnd   = owner.physic()->landRay(pos0 + dp + Vec3(0, jumpUp + jumpLow, 0));
   float jumpY = lnd.v.y;
+  // in the jump up the hero rises past the face, and what was too high for a step comes within its reach
+  if(isPlayer() && lnd.hasCol && (jumpY>y || mvAlgo.isJumpUp())) {
+    DynamicWorld::CollisionTest out;
+    if(mvAlgo.testSlide(Vec3(pos0.x+dp.x,jumpY,pos0.z+dp.z),out) &&
+       ledgeBeyondFace(pos0, Vec3(c,0,s), pos0.y+jumpUp+jumpLow, mvAlgo.isJumpUp() ? y : y+jumpLow, len, jumpY)) {
+      dp        = Vec3(c,0,s)*len;
+      ret.reach = len - MoveAlgo::climbMove;
+      }
+    }
   auto  pos1  = Vec3(pos0.x,jumpY,pos0.z);
   auto  pos2  = pos1 + dp;
 

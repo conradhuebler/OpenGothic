@@ -608,6 +608,22 @@ von einem Menschen getestet**. Ob das Original dort klettern lässt, ist nicht g
 
 Klostermauer am 26.12. vom Nutzer im Spiel gesehen: „kloster geht“.
 
+## Klettern an eine zurückgeneigte Wand 🤖
+
+Vom Schiff aus (Velaya, Ende der Planke) kam der Held nicht mehr auf den Felsabsatz: `tryJump` sucht die Kante 55 cm vor
+dem Helden. Dort trifft die Probe die schräge Felswand unter der Kante (etwa 65° steil, nicht begehbar) und lehnt ab,
+obwohl die ebene Kante etwa 1 m voraus in Greifhöhe liegt. Jetzt folgt die Suche einer solchen Wand bis 110 cm weit.
+Die Bedingungen sind: Die Wand ist steiler als 60°, steigt ohne Lücke an, endet in einer begehbaren Fläche, und diese
+liegt zu hoch für den bloßen Schritt. Der zusätzliche Weg nach vorn verteilt sich auf die Kletteranimation. Nur für den
+Helden.
+
+Geprüft mit Skripteingaben am gespeicherten Ort: Vorher fiel der Held beim Sprung vom Planken-Ende ins Wasser, jetzt
+steht er auf der Kante. Ein Vergleich im Umkreis von 30 m (Raster von 60 cm, 16 Richtungen, nur begehbare Standorte)
+ergab zwei zusätzliche Kletterstellungen, beide am selben Fleck an einer Felsstufe. **Nicht von einem Menschen
+getestet.** Nicht geprüft: Kanten über 2 m, die erst im Hochspringen gegriffen werden, und andere Welten. Dass das
+Original an dieser Stelle klettern lässt, stammt aus der Meldung eines Spielers. Wie das Original die Kante sucht, ist
+nicht bekannt, die Grenzen (60°, 110 cm) sind selbst gewählt.
+
 ## Nicht unter die Welt fallen 🤖
 
 Beim Klettern aufs Klosterdach fiel der Held unter die Texturen. Der Sturz selbst ließ sich im Testprogramm nicht

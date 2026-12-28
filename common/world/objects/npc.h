@@ -426,6 +426,7 @@ class Npc final {
                            DynamicWorld::CollisionTest& out);
 
     JumpStatus tryJump();
+    bool       ledgeBeyondFace(const Tempest::Vec3& pos0, const Tempest::Vec3& fwd, float probeY, float minY, float& len, float& height);
     JumpStatus implTryJump(const Tempest::Vec3& pos0, bool& overhang);
     bool       isWalledIn(float dist);
     bool      hasCollision() const { return physic.hasCollision(); }
