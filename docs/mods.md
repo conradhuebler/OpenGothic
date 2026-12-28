@@ -71,6 +71,9 @@ KI-erstellt, mit den Tests der Starter geprüft, noch von keinem Menschen getest
 - Fehlliste: Was Mods anfordern und nicht bekommen, steht je Mod in `gaps.tsv`.
 - Verwandlung in ein Tier: der Held behält dabei, was ihm schon erzählt wurde (`Npc_KnowsInfo`). Vorher galten in
   Tiergestalt alle Gespräche als nie geführt, und Fristen erledigter Aufgaben konnten auslösen. Nicht getestet.
+- 🤖 Archolos 2.0 und Legend of Ahssûn: Lücken aus den Skripten geschlossen (Questzustände, Glücksspiele, Effekte
+  und Bewusstlosigkeit, Gegenstandswerte, Untertitel der Videos, Ablegen von Dingen). Nicht im Spiel gesehen; Liste
+  des Offenen: [mods/archolos2.md](mods/archolos2.md), [mods/ahssun.md](mods/ahssun.md).
 - Funktionen, die nur in Windows-Plugins (DLL, Union) stecken, werden nicht geladen.
 
 ## Optionen im Spiel

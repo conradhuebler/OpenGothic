@@ -79,6 +79,9 @@ Much of it is checked in test runs only, not in long play.
   [docs/appimage.md](docs/appimage.md), German).
 - **Spine mods:** `-overlay <folder>` puts a mod folder on top of the game; more of what mods ask of Ikarus and LeGo.
 - **Archolos 2.0** (the release as a game of its own) loads from its untouched folder.
+- **Gaps of Archolos 2.0 and Legend of Ahssûn** found in their scripts: quest states, the gambling games, effects and
+  knock-outs, item values, video subtitles, putting things down (AI-written, loaded once by the AI, not played by a
+  human; what is still missing: [docs/mods/archolos2.md](docs/mods/archolos2.md), [docs/mods/ahssun.md](docs/mods/ahssun.md), German).
 - **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Light settings in one place:** the page *Licht und Dunkelheit* holds night, moon, indirect light and the length of
