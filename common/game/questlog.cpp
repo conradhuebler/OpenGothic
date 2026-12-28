@@ -27,6 +27,13 @@ void QuestLog::setStatus(std::string_view name, QuestLog::Status s) {
   q.status = s;
   }
 
+int QuestLog::status(std::string_view name) const {
+  for(auto& q:quests)
+    if(q.name==name)
+      return int(q.status);
+  return -1;
+  }
+
 void QuestLog::addEntry(std::string_view name, std::string_view entry) {
   if(auto m = find(name)) {
     m->entry.emplace_back(entry);

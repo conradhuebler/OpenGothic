@@ -223,6 +223,11 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
     npc.setDirection(wp->direction());
     });
   //
+  // LOG_GetTopicStatus walks the list of oCLogManager in the memory of the engine, the journal of OpenGothic is a list of
+  // its own. Legend of Ahssun asks it for every "quest is running" (RunningQ, SuccessQ) of its dialogs
+  safeOverrideFunction("LOG_GETTOPICSTATUS", [this](std::string_view topic) -> int {
+    return gameScript.logTopicStatus(topic);
+    });
   safeOverrideFunction("LOG_MOVETOTOP", [this](std::string_view topic) {
     // the script of the mod moves the entry in the list of the engine, the journal of OpenGothic is a list of its own
     gameScript.logMoveToTop(topic);

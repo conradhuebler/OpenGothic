@@ -204,6 +204,7 @@ class GameScript final {
     int          dmaDamageResult(Npc& victim, Npc& attacker, int damage, DmaDamage& d);
     void         dmaDamageEnd(Npc& victim, DmaDamage& d);
     auto         questLog() const -> const QuestLog&;
+    int          logTopicStatus(std::string_view topic) const { return quests.status(topic); }
 
     const World& world() const;
     World&       world();

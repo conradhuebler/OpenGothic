@@ -55,6 +55,9 @@ class QuestLog final {
     void   save(Serialize &fout);
     void   load(Serialize &fin);
 
+    /// status of a topic, -1 if there is none (LOG_GetTopicStatus of the mods)
+    int    status(std::string_view name) const;
+
     size_t questCount() const { return quests.size(); }
     auto   quest(size_t i) const -> const Quest& { return quests[i]; }
 
