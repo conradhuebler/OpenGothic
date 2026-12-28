@@ -97,6 +97,7 @@ class DirectMemory {
     bool        eventDropVob(Npc& npc, Item& item);
     void        eventInventoryOpen(Npc& npc);
     void        eventItemInfo(const Item& item);
+    void        eventItemMagic(Item& item);
     void        eventDialogBegin(Npc& npc, Npc& player);
     void        eventDialogChoice(const GameScript::DlgChoice* choice, bool subChoice, int selection);
     bool        eventSellItem(Npc& npc, Item& item);

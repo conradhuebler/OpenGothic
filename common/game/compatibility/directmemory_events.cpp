@@ -633,6 +633,22 @@ bool DirectMemory::takeInventoryClose() {
   return ret;
   }
 
+/// The hooks of CoM 2.0 in oCItem::InitByScript, oCNpc::PutInInv and oCItem::GetDescription all call C_Item.magic of the
+/// item with ITEM set to it. The function writes the texts and values that depend on what the hero has learned.
+void DirectMemory::eventItemMagic(Item& item) {
+  if(!hasHook(HookAdr::ItemInitByScript))
+    return;
+  const int32_t fn   = item.handle().magic;
+  auto*         sym  = fn>0 ? vm.find_symbol_by_index(uint32_t(fn)) : nullptr;
+  auto*         self = vm.global_item();
+  if(sym==nullptr || self==nullptr || sym->type()!=zenkit::DaedalusDataType::FUNCTION || sym->count()!=0)
+    return;
+  const auto prev = self->get_instance();
+  self->set_instance(item.handlePtr());
+  vm.call_function(sym);
+  self->set_instance(prev);
+  }
+
 void DirectMemory::eventItemInfo(const Item& item) {
   if(!hasHook(HookAdr::ItemInfoDraw))
     return;

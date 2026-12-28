@@ -213,7 +213,10 @@ void GameScript::dmaLoad(Serialize& fin) {
 
 void GameScript::dmaItemTaken(Npc& owner, Item& item) {
   if(dma!=nullptr)
+    {
+    dma->eventItemMagic(item);
     dma->eventItemTaken(owner,item);
+    }
   }
 
 int GameScript::dmaChangeAttribute(Npc& npc, int attribute, int change) {
@@ -254,8 +257,17 @@ void GameScript::dmaMobCanOpen(Interactive& mob) {
   }
 
 void GameScript::dmaInventoryOpen(Npc& npc) {
-  if(dma!=nullptr)
+  if(dma!=nullptr) {
+    // what the hero has learned since he got an item changes its texts
+    for(auto it = npc.inventory().iterator(Inventory::T_Inventory); it.isValid(); ++it)
+      dma->eventItemMagic(const_cast<Item&>(*it));
     dma->eventInventoryOpen(npc);
+    }
+  }
+
+void GameScript::dmaItemMagic(Item& item) {
+  if(dma!=nullptr)
+    dma->eventItemMagic(item);
   }
 
 void GameScript::dmaItemInfo(const Item& item) {
