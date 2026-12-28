@@ -42,6 +42,8 @@ class Effect final {
     void     setMesh     (const MeshObjects::Mesh* mesh);
     void     setBullet   (Bullet* b, World& owner);
     void     setSpellId  (int32_t splId, World& owner);
+    // the character the spell itself has struck: its explosion does not count for him a second time
+    void     setStruck   (const Npc* npc) { struck = npc; }
     bool     isActiveSpell(int32_t id) const { return root!=nullptr && spellAssigned && active && splId==id; }
 
     uint64_t effectPrefferedTime() const;
@@ -62,6 +64,7 @@ class Effect final {
     void               setupCollision(World& owner);
 
     const VisualFx::Key*  key  = nullptr;
+    SpellFxKey            keyType = SpellFxKey::Count;
     const VisualFx*       root = nullptr;
 
     PfxEmitter            pfx;
@@ -70,6 +73,7 @@ class Effect final {
     LightGroup::Light     light;
 
     Npc*                  origin = nullptr;
+    const Npc*            struck = nullptr;
     const Npc*            target = nullptr;
 
     Bullet*               bullet = nullptr;

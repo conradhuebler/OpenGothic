@@ -147,11 +147,13 @@ void PfxEmitter::setMesh(const MeshObjects::Mesh* mesh, const Pose* pose) {
     v.next->setMesh(mesh,pose);
   }
 
-void PfxEmitter::setPhysicsEnable(World& p, std::function<void (Npc&)> cb) {
+void PfxEmitter::setPhysicsEnable(World& p, std::function<void (Npc&)> cb, bool burst) {
   std::lock_guard<std::recursive_mutex> guard(bucket->parent.sync);
   auto& v = bucket->get(id);
   zone = CollisionZone(p, v.pos, bucket->decl);
   zone.setCallback(cb);
+  if(burst)
+    zone.setBurst();
   }
 
 void PfxEmitter::setPhysicsDisable() {

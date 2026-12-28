@@ -35,7 +35,7 @@ class PfxEmitter {
 
     void     setTarget(const Npc* tg);
 
-    void     setPhysicsEnable (World& physic, std::function<void(Npc& npc)> cb);
+    void     setPhysicsEnable (World& physic, std::function<void(Npc& npc)> cb, bool burst=false);
     void     setPhysicsDisable();
 
     uint64_t effectPrefferedTime() const;
