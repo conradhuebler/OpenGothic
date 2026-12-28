@@ -151,7 +151,19 @@ class Renderer final {
     void drawWetReflection(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawUnderwater   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawFog          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
-    void drawZoneFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
+    // [PATCHES] localFog: the zones for zone_fog_local.frag, ZoneFogMax as there
+    static constexpr size_t ZoneFogMax = 16;
+    struct ZoneFogUbo {
+      Tempest::Vec4 base;   // color, density2
+      Tempest::Vec4 params; // sky of the default zone, range of the colors, number of zones
+      struct Zone {
+        Tempest::Vec4 centerInner, halfWeight, color, sky;
+        } zone[ZoneFogMax];
+      };
+    Tempest::UniformBuffer<ZoneFogUbo> zoneFogUbo[Resources::MaxFramesInFlight];
+
+    void drawZoneFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera, uint8_t fId);
+    void drawLocalZoneFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera, uint8_t fId);
     void drawLowFog (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawSteam  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, const Camera& camera);
     void drawHeatHaze(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId, const WorldView& wview);

@@ -1146,7 +1146,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   drawFog(cmd, wview);
   drawSeaHaze(cmd, wview, camera);
   drawLandHaze(cmd, wview, camera);
-  drawZoneFog(cmd, wview, camera);
+  drawZoneFog(cmd, wview, camera, fId);
   drawLowFog(cmd, wview, camera);
   drawSteam(cmd, wview, camera);
   drawHeatHaze(cmd, fId, wview);
@@ -1581,16 +1581,13 @@ void Renderer::drawFog(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Worl
     }
   }
 
-void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
-  auto world = Gothic::inst().world();
-  auto game  = Gothic::inst().gameSession();
-  if(world==nullptr || game==nullptr || camera.isInWater())
-    return;
+// The haze is the user's choice. Foggy weather is thick enough already
+static float zoneFogStrength() {
+  auto game = Gothic::inst().gameSession();
+  return hazeOfSetting()*(1.f-0.7f*std::clamp(game->weather().fog(),0.f,1.f));
+  }
 
-  auto fog = world->zoneFog().at(camera.originLwc());
-  // The haze is the user's choice. Foggy weather is thick enough already
-  const float haze = hazeOfSetting();
-  const float k    = haze*(1.f-0.7f*std::clamp(game->weather().fog(),0.f,1.f));
+static void adjustZoneFog(ZoneFog::Fog& fog, float k, const WorldView& wview) {
   fog.density2 *= k;
   fog.sky      *= std::min(k,1.f);
   // the fog zones of a desert: a thin pale sand, not a grey that fills its valleys
@@ -1600,6 +1597,65 @@ void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
     fog.density2 *= 1.f-0.85f*dust;
     fog.sky      *= 1.f-0.5f*dust;
     }
+  }
+
+// [PATCHES] localFog: the fog of the zones only where their boxes are, see zone_fog_local.frag
+void Renderer::drawLocalZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera, uint8_t fId) {
+  auto&       zones = Gothic::inst().world()->zoneFog();
+  const float k     = zoneFogStrength();
+  if(k<=0.f)
+    return;
+
+  std::vector<ZoneFog::Box> box;
+  zones.boxes(camera.originLwc(), ZoneFogMax, box);
+  auto base = zones.everywhere();
+  adjustZoneFog(base, k, wview);
+  if(box.empty() && base.isEmpty())
+    return;
+
+  const float range = zones.colorRange();
+  const float dust  = wview.backdrop()!=nullptr ? wview.backdrop()->dust() : 0.f;
+
+  ZoneFogUbo ubo;
+  ubo.base   = Vec4(base.color.x,base.color.y,base.color.z,base.density2);
+  ubo.params = Vec4(base.sky, range, float(box.size()), 0);
+  for(size_t i=0; i<box.size(); ++i) {
+    auto& b = box[i];
+    auto& z = ubo.zone[i];
+    adjustZoneFog(b.fog, k, wview);
+    z.centerInner = Vec4(b.center.x,b.center.y,b.center.z,b.inner);
+    z.halfWeight  = Vec4(b.half.x,b.half.y,b.half.z,b.weight);
+    z.color       = Vec4(b.fog.color.x,b.fog.color.y,b.fog.color.z,b.fog.density2);
+    z.sky         = Vec4(b.fog.sky, b.skyDensity2*k*(1.f-0.85f*dust), 0, 0);
+    }
+
+  auto& buf = zoneFogUbo[fId];
+  if(buf.isEmpty())
+    buf = Resources::device().ubo(ubo); else
+    buf.update(&ubo);
+
+  cmd.setDebugMarker("Zone fog");
+  cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, zbuffer, Sampler::nearest());
+  cmd.setBinding(2, gbufDiffuse, Sampler::nearest());
+  cmd.setBinding(3, buf);
+  cmd.setPipeline(shaders.zoneFogLocal);
+  cmd.draw(nullptr, 0, 3);
+  }
+
+void Renderer::drawZoneFog(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera, uint8_t fId) {
+  auto world = Gothic::inst().world();
+  auto game  = Gothic::inst().gameSession();
+  if(world==nullptr || game==nullptr || camera.isInWater())
+    return;
+
+  if(Gothic::settingsGetI("PATCHES","localFog")!=0) {
+    drawLocalZoneFog(cmd, wview, camera, fId);
+    return;
+    }
+
+  auto fog = world->zoneFog().at(camera.originLwc());
+  adjustZoneFog(fog, zoneFogStrength(), wview);
   if(fog.isEmpty())
     return;
 

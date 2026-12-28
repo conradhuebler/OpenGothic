@@ -73,7 +73,7 @@ class Shaders {
     Tempest::RenderPipeline  skyTransmittance, skyMultiScattering;
     Tempest::RenderPipeline  skyViewLut, skyViewCldLut, sky, skySep;
     Tempest::RenderPipeline  fog;
-    Tempest::RenderPipeline  fog3dHQ, sunShafts, rain, zoneFog, lightning, lowFog, lowFogApply, steam;
+    Tempest::RenderPipeline  fog3dHQ, sunShafts, rain, zoneFog, zoneFogLocal, lightning, lowFog, lowFogApply, steam;
     // wet land in the rain: darkens the g-buffer, then adds what a wet surface and a puddle mirror
     Tempest::RenderPipeline  wetSurface, wetReflection, wetReflectionSSR;
     // the thin layer of graupel, into the colours of the g-buffer

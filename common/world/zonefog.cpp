@@ -63,8 +63,68 @@ ZoneFog::Fog ZoneFog::mkFog(const Zone& z, float defaultRange) {
   return f;
   }
 
+float ZoneFog::colorRange() const {
+  return std::max(defaultRange, usualRange);
+  }
+
+ZoneFog::Fog ZoneFog::everywhere() const {
+  return hasBase ? mkFog(base,colorRange()) : Fog();
+  }
+
+void ZoneFog::boxes(const Vec3& camera, size_t max, std::vector<Box>& out) const {
+  // cm over which the last zones that fit fade in, so none pops up
+  static const float fadeIn = 3000;
+  struct Near {
+    const Zone* zone  = nullptr;
+    Fog         fog;
+    float       dist  = 0;
+    bool        plain = false; // changes nothing on its own
+    };
+  const float       range = colorRange();
+  std::vector<Near> near;
+  near.reserve(zones.size());
+  for(auto& z:zones) {
+    Near n;
+    n.zone  = &z;
+    n.fog   = mkFog(z,range);
+    // where the default zone is colored, every zone takes some of its fog away
+    n.plain = !hasBase && n.fog.isEmpty();
+    const auto d = camera-z.center;
+    n.dist  = Vec3(std::max(0.f, std::abs(d.x)-z.half.x),
+                   std::max(0.f, std::abs(d.y)-z.half.y),
+                   std::max(0.f, std::abs(d.z)-z.half.z)).length();
+    near.push_back(n);
+    }
+
+  // a zone without fog of its own still thins the one it overlaps
+  auto overlaps = [](const Zone& a, const Zone& b) {
+    return std::abs(a.center.x-b.center.x) < a.half.x+b.half.x &&
+           std::abs(a.center.y-b.center.y) < a.half.y+b.half.y &&
+           std::abs(a.center.z-b.center.z) < a.half.z+b.half.z;
+    };
+  std::erase_if(near, [&](const Near& n) {
+    return n.plain && std::none_of(near.begin(), near.end(), [&](const Near& i){ return !i.plain && overlaps(*i.zone,*n.zone); });
+    });
+  std::stable_sort(near.begin(), near.end(), [](const Near& a, const Near& b){ return a.dist<b.dist; });
+
+  const float cut = near.size()>max ? near[max].dist : 0.f;
+  out.clear();
+  for(size_t i=0; i<near.size() && i<max; ++i) {
+    auto& n = near[i];
+    Box b;
+    b.center      = n.zone->center-camera;
+    b.half        = n.zone->half;
+    b.inner       = n.zone->inner;
+    b.fog         = n.fog;
+    b.skyDensity2 = 3.f/(n.zone->range*n.zone->range);
+    if(near.size()>max)
+      b.weight = std::clamp((cut-n.dist)/fadeIn, 0.f, 1.f);
+    out.push_back(b);
+    }
+  }
+
 ZoneFog::Fog ZoneFog::at(const Vec3& camera) const {
-  const float range = std::max(defaultRange, usualRange);
+  const float range = colorRange();
 
   Fog   ret;
   float sum = 0, sumColor = 0;

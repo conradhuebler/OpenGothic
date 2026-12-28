@@ -842,3 +842,22 @@ Spiel noch Velaya haben Klänge für Schnee oder Matsch, es werden nur vorhanden
   **Im Spiel nicht getestet, nicht angehört.**
 
 Bei Sturm (ab etwa 12 m/s Wind) reißen Schaumkronen auch in Küstennähe über tiefem Wasser auf, nicht nur die Brandung.
+
+## Nebel bleibt am Ort 🤖
+
+`[PATCHES] localFog` (0 aus, Standard; Menü *Mod-Optionen → Himmel und Wetter → Dunst und Sonne*, beide Starter).
+
+- **Vorher (und bei 0):** Die Nebelzonen (`zCZoneZFog`) um die **Kamera** bestimmen den Nebel des ganzen Bildes. Von außen
+  ist ein Sumpf klar, beim Betreten sinkt die Sichtweite überall.
+- **Mit 1:** Für jeden Bildpunkt zählt nur das Stück des Sehstrahls, das durch die Kästen der Zonen läuft, mit denselben
+  weichen Rändern (`inner_range_percentage`). Die Dichten gelten wie bisher für das Quadrat der Entfernung: Aufaddiert
+  wird ihre Wurzel entlang des Weges, danach quadriert. In der inneren Zone sieht Nahes daher aus wie vorher.
+- Überlappende Zonen werden wie bisher gemittelt, die sehr großen Zonen, die den Nebel wieder wegnehmen, ebenso. Die
+  eingefärbte Standardzone gilt weiter überall. Der Himmel verschwindet nur so weit, wie der Weg durch die Zone es
+  trägt: Nach oben aus einem Sumpf sieht man durch eine flache Schicht.
+- Höchstens 16 Zonen je Bild, die nächsten; die letzten davon blenden weich ein. Unter Wasser kein Zonennebel, wie bisher.
+- Automatisch geprüft: Auswahl der Zonen (`tests/zonefog`).
+- **Grenzen:** Durchsichtige Flächen und Partikel werden nach der Tiefe dahinter benebelt. Die Kästen der Welten sind
+  grob gesetzt; ein großer Kasten ist von außen als Nebel auch dort zu sehen, wo er über den Sumpf hinausreicht.
+  Die Schwaden haben keine eigene Struktur.
+

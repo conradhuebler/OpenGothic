@@ -85,6 +85,7 @@ const QVector<Default>& Options::patches() {
     {"cloudShadowExact",true },
     {"cloudsCoarse",   false},
     {"cloudsSkipHidden",false},
+    {"localFog",       false},
     };
   return ret;
   }
@@ -322,6 +323,7 @@ const QVector<Page>& Options::pages() {
         {"groundFog",    Kind::Range,  T("Bodennebel"), T("Nebel in Senken am Morgen und nach Regen; 0 für keinen."), nullptr, steps(0,200,10), T(" %")},
         {"sunRays",      Kind::Range,  T("Sonnenstrahlen"), T("Lichtstrahlen durch Bäume, Türen und Lücken; 0 für keine."), nullptr, steps(0,300,25), T(" %")},
         {"sunRayStep",     Kind::Range,  T("Strahlenschritt"), T("Feineinstellung: Kleinere Werte bewegen die Strahlen flüssiger."), nullptr, steps(1,20,1), T("")},
+        {"localFog",     Kind::Switch, T("Nebel bleibt am Ort"), T("Sumpfnebel liegt über dem Sumpf: von außen zu sehen, und hinaus keine verkürzte Sicht.")},
         }},
       {T("Wolken"), {
         {"cloudsFromSky",   Kind::Switch, T("Spielwolken"), T("Die Wolken bekommen ihre Form aus den Himmelsbildern des Spiels.")},

@@ -357,6 +357,7 @@ void Shaders::compileShaders() noexcept {
   grass   = device.pipeline(Triangles,state,vs,fs);
   }
   zoneFog            = fogShader ("zone_fog");
+  zoneFogLocal       = fogShader ("zone_fog_local");
   lowFog             = postEffect("low_fog",       RenderState::ZTestMode::Always);
   lowFogApply        = fogShader ("low_fog_apply");
   try {

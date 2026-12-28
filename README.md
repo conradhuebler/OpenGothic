@@ -131,6 +131,9 @@ Much of it is checked in test runs only, not in long play.
 - **Sun rays:** light shafts in the air through tree crowns, doorways and rock gaps, also with the software ray traced
   shadows (`sunRays`, percent; checked by the AI in test runs, not tested by a person;
   [docs/weather-water.md](docs/weather-water.md#sun-rays-)).
+- **Fog stays in place:** the fog of swamps and the like lies over its place: seen from outside, and looking out of it
+  the land beyond is dimmed only by the fog in between (`localFog`, off until switched on; AI-written, checked by the AI
+  in scripted runs, not tested by a person; [docs/weather-water.md](docs/weather-water.md#nebel-bleibt-am-ort-)).
 - **Heat haze and wind on flames:** hot air wavers over camp fires, torches, candles, lava and the flames of spells;
   outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
   scripted runs on frame pairs, not tested by a person;

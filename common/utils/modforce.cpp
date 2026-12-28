@@ -101,6 +101,7 @@ static const ModForce::Key allowed[] = {
   {"cloudsFromSky", 0, 1},
   {"clouds3d", 0, 1},
   {"cloudShadowExact", 0, 1},
+  {"localFog", 0, 1},
   {"cloudsCoarse", 0, 1},
   {"cloudsSkipHidden", 0, 1},
   {"cloudSoft", 0, 100},

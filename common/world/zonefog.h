@@ -16,8 +16,23 @@ class ZoneFog final {
       bool          isEmpty() const { return density2<=0 && sky<=0; }
       };
 
+    // [PATCHES] localFog: a zone as the box it is, for the fog that stays in its place
+    struct Box {
+      Tempest::Vec3 center, half; // center relative to the camera
+      float         inner       = 0;
+      float         weight      = 1; // below 1 for the farthest ones of more zones than there is room for
+      float         skyDensity2 = 0; // of the way through the box: how soon it hides what fade_out_sky takes of the sky
+      Fog           fog;
+      };
+
     void add(const zenkit::VZoneFog& zone);
     Fog  at(const Tempest::Vec3& camera) const;
+    // the colored default zone, else nothing
+    Fog  everywhere() const;
+    // the range for which a fog has its say in the color, see at()
+    float colorRange() const;
+    // the nearest zones that change anything, `max` at most
+    void boxes(const Tempest::Vec3& camera, size_t max, std::vector<Box>& out) const;
 
   private:
     struct Zone {

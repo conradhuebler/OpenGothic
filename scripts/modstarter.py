@@ -109,13 +109,14 @@ PATCHES = {
     "cloudShadowExact": "Grafik: Schatten dort, wo die sichtbaren 3D-Wolken stehen (kostet etwas Leistung)",
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
     "cloudsSkipHidden": "Grafik: 3D-Wolken hinter dem Land seltener berechnen (schneller, Himmel leicht anders)",
+    "localFog": "Grafik: Sumpfnebel bleibt am Ort (von außen zu sehen, hinaus keine verkürzte Sicht)",
 }
 
 # Off until switched on
 OPTIONAL = {"muteSmalltalk", "distantLandsBarrier", "allView", "questReady", "numberSlots", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage"}
+            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage", "localFog"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"], "muteSmalltalk": ["214"]}
@@ -171,7 +172,7 @@ GROUPS = {
                               "npcTorchLightDistance"],
     },
     "Himmel und Wetter": {
-        "Dunst und Sonne": ["hazeStrength", "fogStrength", "groundFog", "sunRays", "sunRayStep"],
+        "Dunst und Sonne": ["hazeStrength", "fogStrength", "groundFog", "sunRays", "sunRayStep", "localFog"],
         "Wolken": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden", "cloudSoft",
                    "fleeceClouds", "lowClouds"],
         "Wetterhäufigkeit": ["weatherPace", "weather", "weatherOvercast", "weatherRain", "weatherStorm",
@@ -225,7 +226,7 @@ TITLES = {
     "npcTorchDusk": "An nach Untergang", "npcTorchShadowRadius": "Fackelschatten",
     "npcTorchLightDistance": "Nicht am Licht", "hazeStrength": "Dunst in der Ferne",
     "fogStrength": "Nebeldichte", "groundFog": "Bodennebel", "sunRays": "Sonnenstrahlen",
-    "sunRayStep": "Strahlenschritt", "cloudsFromSky": "Spielwolken", "clouds3d": "3D-Wolken",
+    "sunRayStep": "Strahlenschritt", "localFog": "Nebel bleibt am Ort", "cloudsFromSky": "Spielwolken", "clouds3d": "3D-Wolken",
     "cloudShadowExact": "Genaue Schatten", "cloudsCoarse": "Grobe Schritte",
     "cloudsSkipHidden": "Verdeckte sparen", "cloudSoft": "Weiche Wolken", "fleeceClouds": "Schäfchenwolken",
     "lowClouds": "Tiefe Wolken", "weatherPace": "Wettertempo", "weather": "Zufälliges Wetter",

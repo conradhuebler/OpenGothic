@@ -227,6 +227,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
       {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
       under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
+      {"localFog",        P, Kind::Switch, "Fog stays in place", "Swamp fog lies over the swamp: seen from outside, and no shorter view out of it."},
       }},
     {"OPENGOTHIC_MODOPTIONS_CLOUDS", 3, "Clouds", "What the clouds look like.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},

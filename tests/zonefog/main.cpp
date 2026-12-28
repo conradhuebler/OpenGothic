@@ -86,6 +86,29 @@ int main() {
   e.add(zone(at,{-13551,8570,14484},2000,0.7f,grey,false,true));
   CHECK(e.at(at).density2>0);
 
+  // localFog: the boxes, the nearest first, relative to the camera
+  std::vector<ZoneFog::Box> box;
+  CHECK(f.everywhere().isEmpty());
+  CHECK(!d.everywhere().isEmpty());
+  f.boxes(at+Vec3(100000,0,0),16,box);
+  CHECK(box.size()==1 && box[0].center.x==-100000.f && box[0].weight==1.f && box[0].skyDensity2>0);
+  // a zone without fog of its own counts only where it overlaps one with fog
+  ZoneFog n;
+  n.add(defaultZone(20000,grey,false,false));
+  n.add(zone(at,{14360,4009,14480},4500,0.5f,swamp,true,true));
+  n.add(zone(at,{20000,20000,20000},30000,0.5f,grey,false,false));
+  n.add(zone(at+Vec3(900000,0,0),{2000,2000,2000},30000,0.5f,grey,false,false));
+  n.boxes(at,16,box);
+  CHECK(box.size()==2);
+  // more zones than room: the farthest kept one fades in
+  ZoneFog m;
+  for(int i=0; i<4; ++i)
+    m.add(zone(Vec3(float(i)*10000.f,0,0),{2000,2000,2000},2000,0.5f,swamp,true,true));
+  m.boxes(Vec3(0,0,0),2,box);
+  CHECK(box.size()==2 && box[0].weight==1.f && box[1].center.x==10000.f && box[1].weight==1.f);
+  m.boxes(Vec3(4900,0,0),1,box);
+  CHECK(box.size()==1 && box[0].weight<0.1f);
+
   std::printf(failed==0 ? "ok\n" : "%d failed\n", failed);
   return failed==0 ? 0 : 1;
   }

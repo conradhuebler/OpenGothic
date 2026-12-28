@@ -568,6 +568,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // the clouds of the weather as volumes with a march through them, instead of the flat deck; costs a few ms
   defaults->set("PATCHES", "clouds3d",          0);
   defaults->set("PATCHES", "cloudShadowExact",  1);
+  // the fog of swamps and the like lies where its zone is, instead of around the camera wherever that stands
+  defaults->set("PATCHES", "localFog",          0);
   // the flat deck of the weather shaped by a cloud picture of the game (SKYRAINCLOUDS, else the clouds of the day
   // sky); 0 for the computed clouds of before
   defaults->set("PATCHES", "cloudsFromSky",     1);
