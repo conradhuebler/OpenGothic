@@ -1049,8 +1049,12 @@ ruckartig an den Benutzungsplatz; bei mehr als 40 cm (oder mehr als 45° Drehung
 und dreht sich ein. Geht das nicht (blockiert, Stufe, im Wasser, Gegner greift an), wird er wie bisher hingesetzt.
 Aufheben, Durchsuchen und Ansprechen versetzen den Helden nicht.
 
-Schnellplündern (G) läuft ebenso zu einer Leiche oder offenen Truhe, die weiter als 3 m weg ist. Der Held läuft im
-eingestellten Gang (Laufen, Gehen, Schleichen), die letzten Schritte geht er.
+Schnellplündern (G) läuft ebenso zu einer Leiche oder offenen Truhe, die weiter als 3 m weg ist.
+
+Der Held bewegt sich wie eben: Wer schleicht, schleicht den ganzen Weg, auch die letzten Schritte, und richtet sich
+dafür nicht auf; wer geht, geht; wer rennt, rennt und geht nur die letzten Schritte. Beim Benutzen selbst gilt das
+Verhalten des Spiels. Im flachen Wasser watet er; schwimmend oder tauchend läuft er nicht hin, dort gilt das Spiel wie
+ohne den Schalter.
 
 Der Weg ist gerade, sonst über das Wegenetz, und wird nur gegangen, wo die Probe der geraden Strecke besteht: keine
 Lücke oder Stufe, kein Wasser über Kniehöhe, kein Schadensfeld (Feuer), keine Wand; Türen öffnet er nicht. Gibt es

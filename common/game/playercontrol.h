@@ -250,6 +250,7 @@ class PlayerControl final {
       Kind                       kind       = None;
       Phase                      phase      = Far;
       bool                       stickHeld  = false;     // the stick was not let go of since the walk started
+      bool                       slow       = false;     // walking by the analog gait when the walk started
       World*                     world      = nullptr;
       Npc*                       hero       = nullptr;
       Interactive*               mob        = nullptr;

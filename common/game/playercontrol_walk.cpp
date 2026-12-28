@@ -3,6 +3,7 @@
 // pathshortcut.cpp: no gap or drop, no deep water, no fire, no wall. Doors are not opened on the way.
 // Within reach the game puts the hero onto the place of use at once. With the switch he takes the last steps there and
 // turns into place first; where that does not work, the game puts him there as before.
+// He moves as he did: sneaking he sneaks all the way and never gets up for it, walking he does not run.
 #include "playercontrol.h"
 
 #include <algorithm>
@@ -147,8 +148,11 @@ bool PlayerControl::startWalkTo(WalkTo::Kind kind, Interactive* mob, Npc* body) 
 
   const bool held  = ctrl[KeyCodec::ActionGeneric];
   const bool stick = std::abs(gamepadLX)>0.25f || std::abs(gamepadLY)>0.25f || touchTurn!=0.f;
+  // the slow gait of a stick pushed only a little is gone with the input
+  const bool slow  = bool(pl->walkMode() & WalkBit::WM_Walk) && !bool(pl->baseWalkMode() & WalkBit::WM_Walk);
   clearInput();
   walk.kind        = kind;
+  walk.slow        = slow;
   walk.phase       = phase;
   walk.stickHeld   = stick;
   walk.world       = w;
@@ -168,8 +172,8 @@ bool PlayerControl::startWalkTo(WalkTo::Kind kind, Interactive* mob, Npc* body) 
   }
 
 void PlayerControl::stopWalkGait() {
-  // the last steps are walked whatever the gait; give the gait back
-  if(walk.kind==WalkTo::Use && walk.phase!=WalkTo::Far && walk.hero!=nullptr && Gothic::inst().world()==walk.world &&
+  // the gait was slowed for the walk; give it back
+  if(walk.kind!=WalkTo::None && (walk.slow || walk.phase!=WalkTo::Far) && Gothic::inst().world()==walk.world &&
      Gothic::inst().player()==walk.hero)
     walk.hero->setWalkOverride(std::nullopt);
   }
@@ -241,7 +245,6 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
     walk.phase     = WalkTo::Turn;
     walk.arrivedAt = now;
     pl.setAnim(Npc::Anim::Idle);
-    pl.setWalkOverride(std::nullopt);
     };
 
   if(walk.phase==WalkTo::Far) {
@@ -285,7 +288,9 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
       delta = std::remainder(spotYaw-pl.rotation(),360.f);
       pl.setAnimRotate(std::abs(delta)>20.f ? (delta>0 ? -1 : 1) : 0);
       }
-    if((std::abs(delta)>8.f || !pl.isStanding() || !canInteract()) && now<walk.arrivedAt+1000)
+    // sneaking is no idle pose to every animation set: a moment is enough there
+    const bool settled = pl.isStanding() || (pl.bodyStateMasked()==BS_SNEAK && now>=walk.arrivedAt+300);
+    if((std::abs(delta)>8.f || !settled || !canInteract()) && now<walk.arrivedAt+1000)
       return true;
 
     pl.setAnimRotate(0);
@@ -306,6 +311,8 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
     return true;
     }
 
+  if(walk.slow)
+    pl.setWalkOverride(true);
   while(walk.next+1<walk.route.size() && flatDist(at,walk.route[walk.next])<50.f) {
     ++walk.next;
     walk.look = now;

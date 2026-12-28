@@ -94,7 +94,7 @@ Much of it is checked in test runs only, not in long play.
 - **Backing off parries** and followers walk straight after the hero (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md#rückwärtsgehen-pariert-backparry-an-)).
 - **Walk there** instead of "too far away": the hero walks to the chest, bed or lever and uses it, steps into place instead of
-  jumping there, quick loot walks to the body (`walkToUse`, off; AI-written, not tested in the game,
+  jumping there, sneaking stays sneaking, quick loot walks to the body (`walkToUse`, off; AI-written, not tested in the game,
   [docs/comfort.md](docs/comfort.md#hinlaufen-statt-zu-weit-weg-walktouse-aus-)).
 - **Barter trading** as in Gothic 1: both sides build an offer and nothing changes hands before the hero confirms
   (`barterTrade`, off; AI-written, not tested in the game,
