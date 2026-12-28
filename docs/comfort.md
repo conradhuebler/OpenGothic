@@ -609,7 +609,10 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Spielhilfen und Inventar �
   Angebote (Händler, Lehrer) zählen nur, wenn sie die Quest abschließen oder die Gegenstände abnehmen. Der Dialog, der die
   Quest vergibt, zählt nicht. Was der Interpreter nicht verfolgen kann, ergibt nichts.
 - *nur Erwähntes*: Der Name des Gegenstands (Mehrzahlendungen und Umlaute egal) steht in einem Eintrag dieser Quest oder
-  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“.
+  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“. „Mana Elixier“ zählt auch
+  als „Manaelixiere“, ein Name aus mehreren Wörtern auch, wenn alle längeren davon in einer Zeile stehen.
+- 🤖 Eine Funktion, die viele Quests auf einmal abschließt (Velaya: `B_CloseTopics_Velaya`), zählt für keine davon als
+  Gespräch über die Quest. Vorher galten die Zeilen fast aller gehörten Dialoge für fast jede Quest.
 - Mit „oder“ verbundene Gegenstände sind Alternativen; mehrere Zeilen sind verschiedene Abgaben.
 - Grenzen: nur Gegenstände, nicht Gegner oder Gespräche; nur was Dialoge verlangen, nicht Truhen, Mobs oder Auslöser.
   Ein Eintrag, den eine andere Quest nebenbei bei einer Quest hinterlässt, kann deren Gegenstände dort mit anzeigen
@@ -625,8 +628,20 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 
 - **Bedienung:** Links/Rechts oder die Reiter oben wechseln das Feld, die drei Tasten springen dorthin (ein zweites
   Mal schließt), Q/E wechseln den Filter des Felds, Hoch/Runter wählen, Enter benutzt oder legt an, Bild auf/ab liest
-  weiter, Esc oder rechte Maustaste schließen. Maus: Klick wählt, zweiter Klick auf einen Gegenstand benutzt ihn,
-  Mausrad scrollt.
+  weiter, Esc oder rechte Maustaste außerhalb des Inventars schließen. Maus: Klick wählt, zweiter Klick auf einen
+  Gegenstand legt ihn an oder benutzt ihn, Mausrad scrollt.
+- 🤖 **Essen und Trinken mit der Maus:** linke Taste auf Essen oder Trank etwa 0,6 s halten, ein Balken füllt sich.
+  Früher loslassen oder wegziehen bricht ab; ein einzelner Klick wählt nur.
+- 🤖 **Ablegen:** rechte Taste auf einem angelegten Gegenstand legt ihn ab (auszieht), auf jedem anderen legt sie
+  beim Loslassen ein Stück vor die Füße, wie das Fallenlassen im Inventar des Spiels. Bei einem Stapel stellt das
+  Mausrad mit gedrückter Taste die Anzahl ein; woanders loslassen bricht ab. **Quest-Gegenstände**
+  (`ITM_MISSION`) bleiben beim Helden, anders als im klassischen Inventar. Ist gerade nichts möglich (in der Luft, an
+  einer Station, bewusstlos), steht das unten. Tasten: Entf legt ab (mit Umschalt den ganzen Stapel).
+- 🤖 **Stapel:** Gleiches liegt wie im Spiel in einem Feld mit Anzahl (angelegte Stücke einzeln). X oder die mittlere
+  Taste teilt einen Stapel in zwei Hälften und fügt ihn wieder zusammen. Das ist nur eine Ansicht dieses Bildschirms:
+  Inventar und Spielstand ändern sich nicht, beim Schließen ist sie vergessen.
+- **Maus-Neuerungen noch nie im Spiel gelaufen:** übersetzt, weder in einem Testlauf noch von einem Menschen
+  ausprobiert.
 - **Spiel wartet** (`allViewPause`, an): solange der Bildschirm offen ist, steht das Spiel. Angelegt wird sofort;
   was eine Handlung in der Welt braucht (Schrift, Fackel, Werkzeug), schließt den Bildschirm und wird dann benutzt.
 - **Essen und Trinken:** Essen und Tränke (Kategorie Nahrung oder Trank) lassen den Bildschirm offen. Die Wirkung tritt
@@ -652,8 +667,7 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   Mengen. **Nicht abgeleitet:** Rezepte von Mods mit eigenen Handwerksmenüs, Gebete an Schreinen und Götzen
   (bewusst ausgelassen).
 - **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
-  Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
-  werden.
+  Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht.
 - **Nicht angesehen:** die Logbuchfarben.
 - **Charakter:** im Feld „Charakter“ steht der Held, wie er gerade ist, mit Rüstung, Kopf und getragenen Waffen.
   Drehen mit Q/E (Feld gewählt) oder mit gedrückter linker Maustaste.
@@ -661,9 +675,13 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   weiß.
 - **Quest markieren:** im Logbuch eine laufende Quest mit Enter, Leertaste oder Klick auf das Kästchen markieren.
   Im Inventar sind ihre Gegenstände dann umrandet: **gold** mit Anzahl (z. B. 1/2), wenn die Dialog-Skripte sie
-  verlangen; **blau mit „?“**, wenn nur ihr Name in den Einträgen steht (vermutet). Was fehlt, steht darunter, und
+  verlangen. Was fehlt, steht darunter, und
   Rezepte, die es herstellen, sind mit „Quest“ gekennzeichnet. Die Angaben sind wie bei `questNeeds` aus den Skripten
   abgeleitet und können unvollständig sein. Markierungen stehen im Spielstand.
+- 🤖 **Vermutungen** (`[PATCHES] questGuess`, aus, nur in der `Gothic.ini`): mit `questGuess=1` wird zusätzlich **blau
+  mit „?“** markiert, was nur dem Namen nach in Einträgen oder gehörten Zeilen vorkommt, und nur bei Quests, zu denen
+  die Skripte nichts verlangen. Aus, weil das auch nach strengerem Wortvergleich meist falsch lag (in einem
+  Velaya-Spielstand etwa Zutaten, die längst abgegeben waren, „Wasser“, „Licht“, „Pech“).
 
 - **Stand:** in skriptgesteuerten Läufen mit Gothic II und Velaya bei 3440x1384 und (nur Oberfläche) 1920x1080
   angesehen: Felder, Filter, Ablegen einer Waffe, Benutzen eines Tranks, Rezepte, Stationsschritte Herd, Pfanne und

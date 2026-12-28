@@ -2132,6 +2132,9 @@ uint64_t MainWindow::tick() {
     return 0;
     }
 
+  // the combined screen holds the game and still has a button to watch
+  overview.tick();
+
   if(Gothic::inst().isPause()) {
     flushReleases();
     return 0;
@@ -2156,7 +2159,6 @@ uint64_t MainWindow::tick() {
   dialogs.tick(dt);
   document.tick(dt);
   inventory.tick(dt);
-  overview.tick();
   Gothic::inst().tick(dt);
   if(dialogs.isActive() || document.isActive())
     overview.close();

@@ -20,7 +20,8 @@ class KeyCodec;
   [PATCHES] allView: inventory, quest log, character values and crafting on one screen, in the fonts and textures of the
   game. Off by default; the screens of the game stay as they are then.
 
-  The screen only reads, except that an item of the inventory can be used or put on as in the inventory of the game.
+  The screen only reads, except that an item of the inventory can be used, put on or off and put down, as in the
+  inventory of the game. Splitting a stack in two cells is a view of this screen only.
   */
 class OverviewMenu : public Tempest::Widget {
   public:
@@ -119,11 +120,21 @@ class OverviewMenu : public Tempest::Widget {
     void moveList   (List& l, int delta);
     void activate   ();
     void useItem    (uint8_t slotHint);
+    void dropItems  (size_t cell, size_t count);
+    void takeOff    (size_t cell);
+    void toggleSplit(size_t cell);
+    void say        (std::string_view text);
+    void paintCellMenu(Tempest::Painter& p);
     auto usePreview () -> const std::array<int,4>*;
 
     bool canUseItems() const;
-    auto inventoryCount() const -> size_t;
-    auto itemAt     (size_t i) const -> Inventory::Iterator;
+    // one cell of the grid: an entry of the inventory, or a part of one that was split
+    struct Cell {
+      Inventory::Iterator it;
+      size_t              count = 0;
+      size_t              part  = 0;
+      };
+    auto cells() const -> std::vector<Cell>;
     auto categoryMask() const -> uint32_t;
 
     const KeyCodec&   keycodec;
@@ -156,6 +167,24 @@ class OverviewMenu : public Tempest::Widget {
       std::string quest;
       };
     std::map<uint32_t,Wanted> wanted;
+
+    // parts of split stacks by item; forgotten when the screen closes
+    mutable std::map<size_t,std::vector<size_t>> splits;
+    size_t                    actCls  = size_t(-1); // the part that is being used or put down
+    size_t                    actPart = 0;
+
+    // left button held on food or a potion; right button held on a stack, the wheel says how many
+    struct Press {
+      size_t        cls   = size_t(-1);
+      size_t        cell  = 0;
+      size_t        count = 1;
+      size_t        most  = 1;
+      uint64_t      since = 0;
+      Tempest::Rect rect;
+      };
+    Press                     hold, putDown;
+    std::string               notice;
+    uint64_t                  noticeUntil = 0;
 
     float                     dollAngle = 180.f;
 
@@ -190,4 +219,6 @@ class OverviewMenu : public Tempest::Widget {
     const Tempest::Texture2d* selU = nullptr;
     const Tempest::Texture2d* back = nullptr;
     const Tempest::Texture2d* menu = nullptr;
+    const Tempest::Texture2d* barB = nullptr;
+    const Tempest::Texture2d* barF = nullptr;
   };

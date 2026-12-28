@@ -1074,27 +1074,11 @@ auto GameScript::questItems(const QuestLog::Quest& quest, const std::vector<uint
   std::vector<QuestItem> ret;
   if(quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
     return ret;
-  const bool all = Gothic::settingsGetI("PATCHES","questNeeds")>=int(QuestNeeds::Mode::All);
+  const bool all   = Gothic::settingsGetI("PATCHES","questNeeds")>=int(QuestNeeds::Mode::All);
+  const bool guess = Gothic::settingsGetI("PATCHES","questGuess")!=0;
   withQuestNeeds([&](QuestNeeds& needs, QuestNeeds::Host& host, uint32_t hero) {
-    const auto list = needs.needs(quest.name,hero,host); // links the topic, before heard()
-    const auto said = needs.heard(quest.name,quest.entry,hero,host);
-    auto find = [&](uint32_t item) {
-      return std::find_if(ret.begin(),ret.end(),[&](const QuestItem& i){ return i.item==item; });
-      };
-    for(auto& need:list)
-      for(auto& option:need.options)
-        for(auto& i:option) {
-          // as in the journal: nothing nobody has spoken of, unless all is to be told
-          if(!all && !QuestNeeds::namedIn(said,host.itemName(i.item)))
-            continue;
-          auto at = find(i.item);
-          if(at==ret.end())
-            ret.push_back({i.item,i.count,false}); else
-            at->count = std::max(at->count,i.count);
-          }
-    for(auto item:carried)
-      if(find(item)==ret.end() && QuestNeeds::namedIn(said,host.itemName(item)))
-        ret.push_back({item,0,true});
+    for(auto& m:needs.marks(quest.name,quest.entry,hero,host,all,guess,carried))
+      ret.push_back({m.item,m.count,m.guessed});
     });
   return ret;
   }
