@@ -66,6 +66,8 @@ class Inventory final {
     int32_t      priceOf(size_t item) const;
     int32_t      sellPriceOf(size_t item) const;
     size_t       goldCount() const;
+    // value of what is there to sell: no currency, nothing worn
+    int64_t      waresValue() const;
     size_t       itemCount(const size_t id) const;
 
     static void  transfer(Inventory& to, Inventory& from, Npc *fromNpc, size_t cls, size_t count, World &wrld);

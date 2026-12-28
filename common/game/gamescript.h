@@ -231,6 +231,8 @@ class GameScript final {
     AiOuputPipe* openDlgOuput(Npc &player, Npc &npc);
 
     auto*            goldId() const { return itMi_Gold; }
+    // The chapter of the story (KAPITEL), 0 if the scripts have no such variable
+    int32_t          chapter();
     ScriptFn         playerPercAssessMagic();
     ScriptFn         talkState() const { return ZS_Talk; }
     std::string_view currencyName() const { return goldTxt; }

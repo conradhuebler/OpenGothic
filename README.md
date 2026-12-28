@@ -99,6 +99,7 @@ Much of it is checked in test runs only, not in long play.
 - **Barter trading** as in Gothic 1: both sides build an offer and nothing changes hands before the hero confirms
   (`barterTrade`, off; AI-written, not tested in the game,
   [docs/comfort.md](docs/comfort.md#tauschhandel-wie-in-gothic-1-bartertrade-aus-)).
+- **Trader's purse** in the barter: a trader pays out only what he has, renewed each chapter (`traderPurse`, off; AI-written, not tested in the game, [docs/comfort.md](docs/comfort.md#händlerkasse-traderpurse-aus-)).
 - **Weapons in a talk:** while lines are spoken the hero can draw and put away weapons and spells, not while the
   answers are shown (`drawInTalk`, on; AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md#waffe-und-zauber-im-gespräch-drawintalk-an-)).

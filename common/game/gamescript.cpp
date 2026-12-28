@@ -2042,6 +2042,13 @@ void GameScript::printCannotCastError(Npc &npc, int32_t plM, int32_t itM) {
   vm.call_function<void>(id, npc.isPlayer(), itM, plM);
   }
 
+int32_t GameScript::chapter() {
+  auto* sym = vm.find_symbol_by_name("KAPITEL");
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::INT)
+    return 0;
+  return sym->get_int();
+  }
+
 void GameScript::printCannotBuyError(Npc &npc) {
   auto id = vm.find_symbol_by_name("player_trade_not_enough_gold");
   if(id==nullptr)
