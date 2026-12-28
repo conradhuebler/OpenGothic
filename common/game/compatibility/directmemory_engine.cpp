@@ -10,6 +10,7 @@
 
 #include "world/aiqueue.h"
 #include "utils/keycodec.h"
+#include "gapreport.h"
 #include "logbudget.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
@@ -18,6 +19,7 @@
 #include "gothic.h"
 #include "gamemusic.h"
 #include "graphics/worldview.h"
+#include "graphics/visualfx.h"
 #include "resources.h"
 
 using namespace Tempest;
@@ -31,6 +33,9 @@ static constexpr uint32_t ZCMODEL__STARTANIMATION    = 5746544;
 static constexpr uint32_t ZCMODEL__ISANIMATIONACTIVE  = 5727888;
 static constexpr uint32_t OCINFOMANAGER__GETINFORMATION = 7350544;
 static constexpr uint32_t ZCSNDSYS_MSS__REMOVEALLACTIVESOUNDS = 5167008;
+static constexpr uint32_t OCNPC__ADDEFFECT           = 0x759530;
+static constexpr uint32_t OCNPC__REMOVEEFFECT        = 0x7597d0;
+static constexpr uint32_t OCNPC__DROPUNCONSCIOUS     = 0x735eb0;
 
 /// The matrix of the vob (zCVob.trafoObjToWorld) is at 60 in the memory of a character and of an item
 static constexpr size_t   TRAFO = 60;
@@ -439,6 +444,31 @@ void DirectMemory::setupEngineCalls() {
       if(l.name==name)
         return 1;
     return 0;
+    });
+
+  // Npc_AddEffect, Npc_RemoveEffect of the scripts of CoM 2.0 (buffs, burning, light spells)
+  cpu.register_thiscall(OCNPC__ADDEFFECT,[this](ptr32_t self, std::string name, ptr32_t /*origin*/) {
+    auto* npc = npcOf(handles.instanceAt(self));
+    if(npc==nullptr)
+      return;
+    auto* vfx = Gothic::inst().loadVisualFx(name);
+    if(vfx==nullptr) {
+      GapReport::add("missing effect", name);
+      return;
+      }
+    npc->startEffect(*npc,*vfx);
+    });
+  cpu.register_thiscall(OCNPC__REMOVEEFFECT,[this](ptr32_t self, std::string name) {
+    auto* npc = npcOf(handles.instanceAt(self));
+    if(npc==nullptr)
+      return;
+    if(auto* vfx = Gothic::inst().loadVisualFx(name))
+      npc->stopEffect(*vfx);
+    });
+  // Npc_DropUnconscious: burning, mind magic and the minimal damage of CoM 2.0 knock a person out instead of killing
+  cpu.register_thiscall(OCNPC__DROPUNCONSCIOUS,[this](ptr32_t self, float /*azimuth*/, ptr32_t attacker) {
+    if(auto* npc = npcOf(handles.instanceAt(self)))
+      npc->dropUnconscious(npcOf(handles.instanceAt(attacker)));
     });
 
   cpu.register_thiscall(ZCMODEL__STARTANIMATION,[this](ptr32_t self, std::string name, int) -> int32_t {

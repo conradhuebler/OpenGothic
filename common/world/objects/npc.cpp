@@ -3110,6 +3110,14 @@ std::vector<Npc::AnimLayer> Npc::animationLayers() const {
   return ret;
   }
 
+void Npc::dropUnconscious(Npc* attacker) {
+  if(isDead() || isUnconscious())
+    return;
+  if(attacker!=nullptr && attacker!=this)
+    lastHit = attacker;
+  onNoHealth(false,HS_Dead);
+  }
+
 void Npc::debugUnconscious(bool on) {
   if(isDead())
     return;

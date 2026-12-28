@@ -144,6 +144,8 @@ class Npc final {
       };
     std::vector<AnimLayer> animationLayers() const;
     void       debugUnconscious(bool on);
+    /// oCNpc::DropUnconscious as the script of a mod calls it
+    void       dropUnconscious(Npc* attacker);
     void       setWalkMode(WalkBit m);
     WalkBit    baseWalkMode() const { return wlkMode; }
     void       setWalkOverride(std::optional<bool> walk) { walkOverride = walk; }
