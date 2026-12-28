@@ -225,6 +225,7 @@ void MdlVisual::setMagicWeapon(Effect&& spell, World& owner) {
   pfx.view.setPhysicsDisable();
   if(skeleton!=nullptr)
     pfx.view.bindAttaches(*skInst,*skeleton);
+  pfx.view.setupHandGlow(owner);
   }
 
 void MdlVisual::setMagicWeaponKey(World& owner, SpellFxKey key, int32_t keyLvl) {

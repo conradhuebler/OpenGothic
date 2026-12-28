@@ -54,6 +54,8 @@ class LightGroup final {
     Light  add(const zenkit::VLight& vob);
     Light  add(std::string_view preset);
     size_t size() const { return lightSourceData.size(); }
+    // mean color of a preset of LIGHTPRESETS.ZEN, 0..1
+    Tempest::Vec3 presetColor(std::string_view preset) const;
 
     void   tick(uint64_t time);
     bool   updateLights();

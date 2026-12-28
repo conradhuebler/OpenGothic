@@ -574,6 +574,22 @@ Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter wei
 Lagerfeuer (draußen und in Höhlen) brennen noch zwei Spielstunden, nachdem der letzte Bewohner weg oder tot ist;
 der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht getestet.**
 
+## Licht von Zaubern in der Hand (`spellGlow`, an) 🤖
+
+Ein gezogener Zauber, dessen Effekt leuchtet, wirft aus der Hand Licht auf die Umgebung, bei Held und NSCs. Es ist
+deutlich schwächer als eine Fackel (Helligkeit wie ein Licht von 2,5 m, ausblendend bei 5 m; Fackel 5 m und 9 m) und
+erlischt, wenn der Zauber weggesteckt wird. Die Hand ist dabei wie im Original belegt.
+
+Die Originaldaten (`VISUALFX.DAT`) nennen für einige Handeffekte ein Lichtpreset (Feuer, `AURA`, Rot), stellen dessen
+Reichweite für den gezogenen Zauber aber auf 0,001; andere (Eispfeil, Licht, Heilung, Blitz) nennen keines. Diese
+Daten bleiben unverändert, das Licht kommt zusätzlich. Die Farbe ist die des Presets, sonst die der Partikel, wenn sie
+additiv gezeichnet werden. Rauch- und Schwarmeffekte ohne Preset (z. B. Schwarm, Windfaust, Wasserfaust) leuchten nicht.
+
+Zusammen mit `darkSight`: Das Licht zählt wie jede Lampe. Wer einen leuchtenden Zauber in der Hand hält, wird im
+Dunkeln so gesehen wie bei Tag, also wie mit Fackel.
+
+Eine Änderung des Schalters wirkt ab dem nächsten Ziehen des Zaubers. **Nicht getestet** (nur gebaut).
+
 ## Fackel im Kampf
 
 `[PATCHES] torchInFight` (an): Beim Ziehen einer Einhandwaffe behält der Held die Fackel in der linken Hand. Mit

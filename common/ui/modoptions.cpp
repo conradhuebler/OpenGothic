@@ -221,6 +221,7 @@ const std::vector<Page>& ModOptions::pages() {
       }},
     {"OPENGOTHIC_MODOPTIONS_TORCHES", 2, "Torches at night", "Who carries a torch at night, and when.", {
       {"torchInFight",    P, Kind::Switch, "Torch in a fight", "With a one-handed weapon the hero keeps the torch in the left hand."},
+      {"spellGlow",       P, Kind::Switch, "Light of spells in the hand", "A glowing spell held ready sheds some light, less than a torch."},
       {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
       under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
       under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),

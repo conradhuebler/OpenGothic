@@ -33,6 +33,8 @@ class Effect final {
 
     void     setActive(bool e);
     void     setLooped(bool l);
+    // [PATCHES] spellGlow: the spell held ready sheds light from the hand, while the effect is active
+    void     setupHandGlow(World& owner);
 
     void     setTarget   (const Npc* npc);
     void     setOrigin   (Npc* npc);
@@ -71,6 +73,7 @@ class Effect final {
     Sound                 sfx;
     GlobalFx              gfx;
     LightGroup::Light     light;
+    LightGroup::Light     handGlow;
 
     Npc*                  origin = nullptr;
     const Npc*            struck = nullptr;
