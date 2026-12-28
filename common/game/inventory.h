@@ -31,6 +31,7 @@ class Inventory final {
       T_Inventory,
       T_Trade,
       T_Ransack,
+      T_Barter,  // what a trader offers in a barter: as T_Trade, with his currency
       };
 
     class Iterator {

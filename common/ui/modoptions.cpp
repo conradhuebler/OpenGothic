@@ -153,6 +153,7 @@ const std::vector<Page>& ModOptions::pages() {
        "Original|Drawn"},
       {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},
       {"walkToUse",      P, Kind::Switch, "Walk there",         "The hero walks to what he would use instead of saying too far or jumping there; any move stops him."},
+      {"barterTrade",    P, Kind::Switch, "Barter",             "Trading as in Gothic I: both sides build an offer, then you confirm the exchange."},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 1, "Movement", "Sprinting, diving and smooth movement.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},

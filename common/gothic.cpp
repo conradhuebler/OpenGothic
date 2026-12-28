@@ -321,6 +321,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "learnPreview",    1);
   // What the hero is too far from, he walks to instead of saying so; within reach he steps into place instead of jumping
   defaults->set("PATCHES", "walkToUse",       0);
+  // Trading as in Gothic I: both sides build an offer, the exchange happens on confirmation
+  defaults->set("PATCHES", "barterTrade",     0);
   // no saving where the scripts of the mod forbid it (ENABLESAVEGAME of CoM)
   defaults->set("PATCHES", "saveLock",        1);
   // Log what becomes of every melee press

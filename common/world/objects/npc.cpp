@@ -2,6 +2,8 @@
 #include "graphics/worldview.h"
 #include "graphics/dynamic/frustrum.h"
 #include "npc.h"
+
+#include "game/barter.h"
 #include "utils/feedback.h"
 
 #include <Tempest/Matrix4x4>
@@ -4731,6 +4733,29 @@ void Npc::buyItem(size_t id, Npc &from, size_t count) {
   if(price>=0)
     invent.delItem(owner.script().goldId()->index(),size_t( price)*count,*this); else
     invent.addItem(owner.script().goldId()->index(),size_t(-price)*count,owner);
+  }
+
+bool Npc::barter(Npc& trader, const Barter& offer) {
+  const auto r    = offer.result();
+  const auto gold = owner.script().goldId()->index();
+  if(!r.ok() || offer.empty())
+    return false;
+
+  for(auto& i:offer.lines(Barter::Give))
+    if(!i.currency)
+      Inventory::transfer(trader.invent,invent,this,i.cls,i.count,owner);
+  // currency the hero pays is gone, as with every purchase
+  if(r.pay>0)
+    invent.delItem(gold,r.pay,*this);
+
+  for(auto& i:offer.lines(Barter::Take)) {
+    Inventory::transfer(invent,trader.invent,nullptr,i.cls,i.count,owner);
+    notifyItemTaken(invent.getItem(i.cls));
+    }
+  // and the trader's change comes as with every sale
+  if(r.change>0)
+    invent.addItem(gold,size_t(r.change),owner);
+  return true;
   }
 
 void Npc::dropItem(size_t id, size_t count) {

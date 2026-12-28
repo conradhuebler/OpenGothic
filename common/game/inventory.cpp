@@ -108,8 +108,8 @@ void Inventory::Iterator::skipHidden() {
     auto       equal = [](char a, char b) { return std::tolower(uint8_t(a))==b; };
     return std::search(full.begin(),full.end(),name.begin(),name.end(),equal)==full.end();
     };
-  if(type==T_Trade) {
-    while(at<it.size() && (it[at]->isEquipped() || it[at]->isGold() || other()))
+  if(type==T_Trade || type==T_Barter) {
+    while(at<it.size() && (it[at]->isEquipped() || (type==T_Trade && it[at]->isGold()) || other()))
       ++at;
     }
   if(type==T_Ransack) {
@@ -118,7 +118,7 @@ void Inventory::Iterator::skipHidden() {
       ++at;
       }
     }
-    if(type!=T_Trade && type!=T_Ransack) {
+    if(type!=T_Trade && type!=T_Ransack && type!=T_Barter) {
     while(at<it.size() && other())
       ++at;
     }

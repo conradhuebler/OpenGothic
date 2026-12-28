@@ -48,6 +48,7 @@ const QVector<Default>& Options::patches() {
     {"holdToShoot",    true },
     {"learnPreview",   true },
     {"walkToUse",      false},
+    {"barterTrade",    false},
     {"dodgeByDistance", true },
     {"backParry",      true },
     {"splash",         false},
@@ -258,6 +259,7 @@ const QVector<Page>& Options::pages() {
         {"generatedMap",   Kind::Switch, T("Gezeichnete Karten"), T("Welt- und Stadtkarte werden aus der Welt selbst gezeichnet, auf Pergament.")},
         {"learnPreview", Kind::Switch, T("Lehrer-Vorschau"), T("Beim Lernen: neuer Wert, Kosten und übrige Lernpunkte.")},
         {"walkToUse", Kind::Switch, T("Hinlaufen"), T("Der Held läuft zu dem, was er benutzen will, statt „zu weit weg“ zu sagen oder hinzuspringen; jede Bewegung bricht ab.")},
+        {"barterTrade", Kind::Switch, T("Tauschhandel"), T("Handeln wie in Gothic 1: beide Seiten legen ein Angebot, dann bestätigst du den Tausch.")},
         }},
       }},
     {"play", T("Held und Leute"), T("Bewegung, Kampf und wie sich Leute verhalten."), {

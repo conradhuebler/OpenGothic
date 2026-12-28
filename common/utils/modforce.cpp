@@ -20,6 +20,7 @@ static const ModForce::Key allowed[] = {
   {"questNeeds", 0, 2},
   {"learnPreview", 0, 1},
   {"walkToUse", 0, 1},
+  {"barterTrade", 0, 1},
   {"allView", 0, 1},
   {"allViewPause", 0, 1},
   {"numberSlots", 0, 1},

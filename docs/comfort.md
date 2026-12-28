@@ -1027,3 +1027,35 @@ Entfernung ab, sondern handelt aus der Fokusweite. Zauber auf Entfernung bleiben
 Skripten von Mods werden nicht erkannt.
 
 **Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.
+
+## Tauschhandel wie in Gothic 1 (`barterTrade`, aus) 🤖
+
+*Mod-Optionen → Komfort → Tauschhandel* oder `[PATCHES] barterTrade=1` (beide Starter). Statt sofort zu kaufen und zu
+verkaufen, hat jede Seite unter ihrem Inventar ein Angebotsfeld. Links steht der Händler mit „Verlangt: Wert“, rechts
+der Held mit „Angeboten: Wert“, dazwischen die Bilanz und die Schaltfläche zum Handeln. Gezählt werden die Preise des
+Spiels: Ware des Helden zum Ankaufpreis (`TRADE_VALUE_MULTIPLIER`), Ware des Händlers zum vollen Wert, Geld zum
+Nennwert.
+
+| Was | Tastatur / Maus | Controller |
+|---|---|---|
+| eins ins Angebot oder zurück | Aktionstaste, Linksklick (gehalten: schneller) | Annehmen |
+| zehn / hundert | Z / X | |
+| ganzer Stapel | Sprungtaste, Umschalt+Klick | Stapel übertragen |
+| Seite wechseln | links / rechts am Rand | linke / rechte Schulter |
+| ins Angebot und zurück | unten aus der letzten Zeile / oben | genauso |
+| handeln | Eingabe, Klick auf die Schaltfläche | X (Ablegen) |
+| abbrechen | Esc, Inventartaste, Rechtsklick | Zurück |
+
+- Getauscht wird nur, wenn das Angebot des Helden den Wert der verlangten Ware deckt. Fehlt etwas und hat der Held
+  genug Geld, legt die erste Bestätigung den fehlenden Betrag dazu („Drauflegen“), die zweite handelt.
+- Bietet der Held mehr, bleibt zuerst sein angebotenes Geld bei ihm, den Rest gibt der Händler als Wechselgeld. Wie
+  bei jedem Verkauf im Spiel entsteht dieses Geld neu; die Börse des Händlers begrenzt es nicht. Das Geld, das der
+  Held bezahlt, verschwindet wie bei jedem Kauf.
+- Geld, das der Händler selbst bei sich hat, steht bei seinen Waren und kann mit verlangt werden.
+- Das Angebot ist nur eine Ansicht: Bis zur Bestätigung verlässt nichts ein Inventar, Schließen verwirft es.
+- Nicht anbietbar: Angelegtes und in der Hand Gehaltenes, Gegenstände mit `ITEM_MISSION` (strenger als der normale
+  Handel dieser Engine) und was ein Mod beim Verkauf sperrt (`ITEM_IMPORTANT` in Chronicles of Myrtana, über
+  denselben Haken wie beim Einzelverkauf).
+
+Die Rechnung liegt in `common/game/barter.h`, geprüft von `tests/barter`. **Nicht im Spiel getestet.** Nur gebaut, die
+Rechnung und der Abgleich der beiden Starter geprüft.

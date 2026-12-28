@@ -27,6 +27,8 @@
 class Interactive;
 class WayPoint;
 
+class Barter;
+
 class Npc final {
   public:
     using JumpStatus = MoveAlgo::JumpStatus;
@@ -465,6 +467,8 @@ class Npc final {
     void      moveItem   (size_t id, Interactive& to,    size_t count=1);
     void      sellItem   (size_t id, Npc& to,            size_t count=1);
     void      buyItem    (size_t id, Npc& from,          size_t count=1);
+    // [PATCHES] barterTrade: carries out a confirmed exchange. False if the offers do not add up (nothing happens then)
+    bool      barter     (Npc& trader, const Barter& offer);
     void      dropItem   (size_t id,                     size_t count=1);
     Item*     itemInSlot (std::string_view slot);
     bool      dropFromSlot(std::string_view slot);

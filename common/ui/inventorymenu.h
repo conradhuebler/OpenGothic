@@ -5,6 +5,7 @@
 #include <Tempest/Timer>
 
 #include "graphics/inventoryrenderer.h"
+#include "game/barter.h"
 #include "game/inventory.h"
 #include "game/quickslots.h"
 
@@ -105,6 +106,7 @@ class InventoryMenu : public Tempest::Widget {
     struct InvPage;
     struct TradePage;
     struct RansackPage;
+    struct BarterPage;
 
     struct PageLocal final {
       size_t                  sel    = 0;
@@ -148,6 +150,39 @@ class InventoryMenu : public Tempest::Widget {
     bool                      searchKey(Tempest::KeyEvent& e);
 
     uint8_t                   page       =0;
+
+    // [PATCHES] barterTrade: inventorymenu_barter.cpp. Both sides have the grid of their items (page) and, below it,
+    // the grid of their offer; "offerFocus" says that the selection of the current page is in the offer
+    bool                      barterOn   = false;
+    bool                      offerFocus = false;
+    Barter                    offer;
+    PageLocal                 offerLocal[2]; // by Barter::Side
+    Tempest::Rect             tradeButton;
+    std::string_view          barterNote;
+    uint64_t                  barterNoteUntil = 0;
+    bool                      isBarter() const { return state==State::Trade && barterOn; }
+    Barter::Side              barterSide() const { return page==0 ? Barter::Take : Barter::Give; }
+    Npc*                      barterOwner(Barter::Side s) const { return s==Barter::Give ? player : trader; }
+    size_t                    barterOwned(Barter::Side s, size_t cls) const;
+    const Item*               selectedItem();
+    Inventory::Iterator       gridSelection(); // in the grid of the current side
+    size_t                    gridSize();
+    size_t                    offerRows() const;
+    int                       offerTop() const;
+    int                       gridLeft(Barter::Side s) const;
+    void                      barterStart();
+    void                      barterNotice(std::string_view text);
+    void                      barterCheck();
+    void                      barterConfirm();
+    void                      barterMove(size_t count);
+    bool                      barterKey(Tempest::KeyEvent& e);
+    bool                      barterSelectOffer(Tempest::Point pos);
+    bool                      barterNavigate(int dx, int dy);
+    void                      barterAdjustScroll();
+    void                      drawOffers(Tempest::Painter& p, DrawPass pass);
+    void                      drawBalance(Tempest::Painter& p);
+    Tempest::Rect             balanceRect() const;
+
     Tempest::Timer            takeTimer;
     size_t                    takeCount  =0;
     size_t                    controllerDropItem = size_t(-1);
