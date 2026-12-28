@@ -671,9 +671,23 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 - **Essen und Trinken:** Essen und Tränke (Kategorie Nahrung oder Trank) lassen den Bildschirm offen. Die Wirkung tritt
   sofort ein (Funktion des Gegenstands), der Gegenstand wird verbraucht, wenn seine Animation das vorsieht
   (`DEF_DESTROY_ITEM`). Die Animation spielt nur das Bild im Feld „Charakter“, nach der Uhr des Bildschirms; in der
-  Welt rührt sich der Held nicht, und die Trinkgeräusche der Animation fehlen. Mit `allViewPause=0` läuft alles wie im
-  klassischen Inventar, nur bleibt der Bildschirm offen. Bei gezogener Waffe steckt
+  Welt rührt sich der Held nicht, und die Trinkgeräusche der Animation fehlen. Mit `allViewPause=0` handelt der Held
+  selbst wie beim klassischen Inventar, der Bildschirm bleibt offen und das Bild zeigt ihn. Bei gezogener Waffe steckt
   dann der erste Druck nur die Waffe weg, erst der zweite trinkt. Bei wartendem Spiel bleibt die Waffe in der Hand.
+- 🤖 **Öffnen:** Beutel, Pakete, Muscheln, gefüllte Fische, Lernbücher und Steintafeln (Gegenstände mit der Animation
+  `MAPSEALED`, ohne Ausrüstung, Essen und Trank) lassen den Bildschirm ebenfalls offen (zweiter Klick oder Enter). Die
+  Funktion des Gegenstands läuft sofort, der Inhalt liegt danach im Inventar, und das Bild im Feld „Charakter“ zeigt
+  das Öffnen. Ausnahme: Ruft die Funktion (oder eine, die sie aufruft) ein Fenster auf oder etwas, das die Welt braucht
+  (Schrift, Video, Kapitel, Figur oder Gegenstand in der Welt, Dialogzeile, Teleport, neue Routine), gilt der alte Weg
+  mit geschlossenem Bildschirm. In Gothic II und Velaya sind das genau die drei versiegelten Briefe (Vatras, Saturas).
+  Alles andere mit Funktion bleibt beim Alten: Schriften und Karten (`MAP`), Instrumente, Besen und Bürste,
+  Sumpfkraut und die Trophäe mit Essbewegung (`ITAT_STING`). Ein Kommentar des Helden aus der Funktion kommt erst nach dem Schließen.
+- 🤖 **Bild während der Pause:** Ohne neue Eingabe wurde bei stehender Welt kein neues Bild gezeichnet, die Figur blieb
+  am Anfang ihrer Bewegung stehen (aus dem Quelltext geschlossen). Sie wird jetzt laufend neu gezeichnet. Sichtbar ist
+  sie nur, wenn das Feld „Charakter“ neben dem Inventar Platz hat.
+- **Zifferntasten:** im Bildschirm belegen sie nur die Schnellplätze; benutzt wird damit erst im Spiel, mit der
+  Animation in der Welt.
+- **Öffnen und Bild während der Pause:** gebaut, **nicht im Spiel getestet**.
 - **Balken:** Lebensenergie und Mana stehen mit den Balken des Spiels und Zahlen unten im Bildschirm. Ist im Inventar
   ein Trank oder Essen gewählt, zeigt ein hellerer Abschnitt, wie viel er bringt, mit Zahl; bei Tränken, die das
   Maximum heben, auch den Zuwachs. Die Werte stammen aus einem Trockenlauf der Funktion des Gegenstands (wie
