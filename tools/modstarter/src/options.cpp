@@ -34,6 +34,7 @@ const QVector<Default>& Options::patches() {
     {"itemLocator",    true },
     {"itemLocatorLoot",false},
     {"compass",        true },
+    {"muteSmalltalk",  false},
     {"autosave",       true },
     {"smoothCollision",false},
     {"freeAimAll",     false},
@@ -199,6 +200,7 @@ const QVector<PatchFiles>& Options::patchFiles() {
     {"sprint",  {"330"}       },
     {"stats",   {"361", "625"}},
     {"compass", {"357"}       },
+    {"muteSmalltalk", {"214"} },
     };
   return ret;
   }
@@ -274,6 +276,7 @@ const QVector<Page>& Options::pages() {
         {"holdToShoot",    Kind::Switch, T("Dauerschuss"), T("Pfeil-hoch gehalten schießen Bogen und Armbrust weiter.")},
         }},
       {T("Leute"), {
+        {"muteSmalltalk",  Kind::Switch, T("Kein Geplauder"), T("Das Gemurmel der Leute untereinander ist still (braucht den Spine-Patch Small Talk STFU).")},
         {"lookAtPeople",   Kind::Switch, T("Blickkontakt"), T("Im Gespräch wenden sich Kopf und Schultern dem Gegenüber zu.")},
         {"pathShortcuts",  Kind::Switch, T("Ecken abkürzen"), T("Figuren lassen eine Ecke ihres Weges aus, wenn der gerade Weg dorthin frei ist.")},
         {"skipUnseenWalk", Kind::Switch, T("Wege vorspulen"), T("Wen man nicht sieht, der wird auf seinem Weg ein Stück vorgerückt.")},

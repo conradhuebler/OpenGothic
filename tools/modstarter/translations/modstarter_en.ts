@@ -891,6 +891,14 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>With the forward key held, bow and crossbow keep shooting.</translation>
     </message>
     <message>
+        <source>Kein Geplauder</source>
+        <translation>No small talk</translation>
+    </message>
+    <message>
+        <source>Das Gemurmel der Leute untereinander ist still (braucht den Spine-Patch Small Talk STFU).</source>
+        <translation>Mutes the murmur of people among themselves (needs the Spine patch Small Talk STFU).</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="118"/>
         <source>Freunde schonen</source>
         <translation type="unfinished"></translation>

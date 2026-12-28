@@ -58,6 +58,7 @@ PATCHES = {
     "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
     "itemLocatorLoot": "Markierung auch für Truhen und Leichen mit Beute",
     "compass": "Kompass oben rechts",
+    "muteSmalltalk": "Kein Geplauder: das Gemurmel der Leute untereinander ist still (Spine-Patch 214)",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
     "smoothCollision": "An Wänden und Kanten abrollen statt hängenbleiben",
     "freeAimAll": "Freies Zielen mit Bogen und Armbrust (Schulterkamera, Fadenkreuz)",
@@ -111,13 +112,13 @@ PATCHES = {
 }
 
 # Off until switched on
-OPTIONAL = {"distantLandsBarrier", "allView", "questReady", "numberSlots", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
+OPTIONAL = {"muteSmalltalk", "distantLandsBarrier", "allView", "questReady", "numberSlots", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
             "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
-PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"]}
+PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"], "muteSmalltalk": ["214"]}
 
 # Switches the engine reads from another section than [PATCHES]
 SECTIONS = {"bumpMapping": "ENGINE", "waterRipples": "ENGINE", "waterFoam": "ENGINE",
@@ -159,7 +160,7 @@ GROUPS = {
         "Nahkampf": ["noFriendlyFire", "attackBuffer", "meleeReach", "dodgeByDistance", "splash", "splashEnemies",
                      "splashDistance"],
         "Bogen und Armbrust": ["freeAimAll", "aimSpread", "holdToShoot"],
-        "Leute": ["lookAtPeople", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight"],
+        "Leute": ["muteSmalltalk", "lookAtPeople", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight"],
     },
     "Licht, Feuer und Nacht": {
         "Licht und Dunkelheit": ["nightBrightness", "minBrightness", "darkCaves", "skyLight", "moonPhases",

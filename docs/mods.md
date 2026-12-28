@@ -195,3 +195,8 @@ Tested by machine (six Odyssee saves, autosave and reload), not yet by a person.
 
 Graphics from another mod, seen by the user in play (27.12.2026): Velaya with textures and models of L'Hiver loads and
 looks changed. Not looked at in detail (collision of replaced meshes, other targets).
+
+## Kein Geplauder
+
+Schalter `muteSmalltalk` in beiden Startern (aus): legt den Spine-Patch 214 „Gothic II NPC Small Talk STFU“ darüber, der
+die Tonaufnahmen des Geplauders durch Stille ersetzt. Nur wenn der Patch installiert ist. Noch nicht im Spiel gehört.
