@@ -816,4 +816,4 @@ und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).
 
 Getragene und feste Fackeln, Laternen und Öllampen leuchten gleich stark und gleich weit (9 m bei `lampReach` 100,
 der Regler „Reichweite der Lampen“ gilt damit auch für Fackeln). Kerzen und Lagerfeuer bleiben nach ihrer Größe.
-Noch von keinem Menschen angesehen.
+Vom Nutzer im Spiel gesehen (28.12.): das Licht in dunklen Städten ist besser, die Radien waren vorher zu klein.
