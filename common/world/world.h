@@ -331,6 +331,8 @@ class World final {
     std::unique_ptr<WorldView>            wview;
     std::unique_ptr<PhysicMeshShape>      barrierShape; // [PATCHES] distantLandsBarrier
     DynamicWorld::Item                    barrierWall;
+    std::unique_ptr<ProtoMesh>            barrierProto;
+    MeshObjects::Mesh                     barrierLand;
     std::vector<MeshObjects::Mesh>        barrierTrees;
     std::shared_ptr<const RoofMap>        roof;
     std::shared_ptr<SkyVisJob>            skyLight;

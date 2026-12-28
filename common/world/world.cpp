@@ -20,6 +20,7 @@
 
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "physics/physicmeshshape.h"
+#include "graphics/mesh/protomesh.h"
 #include "graphics/visualfx.h"
 #include "graphics/windowglass.h"
 #include "world/objects/globalfx.h"
@@ -256,9 +257,25 @@ void World::applyNearLand() {
   barrierWall = DynamicWorld::Item();
   barrierShape.reset();
   barrierTrees.clear();
-  wview->setNearLand(near->land);
+  barrierLand = MeshObjects::Mesh();
+  if(barrierProto!=nullptr) {
+    Resources::device().waitIdle();
+    barrierProto.reset();
+    }
+  // An object, not a second landscape: the renderer draws all landscape from the buffers of one mesh
+  if(!near->land.polygons.material_indices.empty()) {
+    barrierProto.reset(new ProtoMesh(PackedMesh(near->land,PackedMesh::PK_Visual), nullptr, "BARRIER"));
+    barrierLand = wview->addStaticView(barrierProto.get(),true);
+    Tempest::Matrix4x4 m;
+    m.identity();
+    barrierLand.setObjMatrix(m);
+    }
   for(auto& o:near->objects) {
-    auto tree = wview->addStaticView(o.visual);
+    // a tree stands with its foot on the ground it had; one that hangs on something not shown is left out
+    const auto* proto = Resources::loadMesh(o.visual);
+    if(proto==nullptr || std::fabs(o.pos[1]+proto->bbox()[0].y-o.ground)>400.f)
+      continue;
+    auto tree = wview->addStaticView(proto,true);
     tree.setObjMatrix(Tempest::Matrix4x4(o.rot[0], o.rot[3], o.rot[6], o.pos[0],
                                          o.rot[1], o.rot[4], o.rot[7], o.pos[1],
                                          o.rot[2], o.rot[5], o.rot[8], o.pos[2],

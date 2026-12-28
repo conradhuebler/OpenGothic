@@ -33,6 +33,7 @@ class BarrierMesh final {
       std::string visual;
       float       pos[3] = {};
       float       rot[9] = {}; // its columns
+      float       ground = 0;  // height of the land under it
       };
 
     struct Result final {
@@ -59,7 +60,7 @@ class BarrierMesh final {
   private:
     struct Corner;
     float cap(float x, float z, float e) const;
-    void  emit(const Corner tri[3], uint32_t material, int depth, bool top, const std::vector<float>& height);
+    void  emit(const Corner tri[3], uint32_t material, int depth, int test, const std::vector<float>& height);
 
     std::shared_ptr<BackdropMesh::Clearance> clear;
     float                sea = 0;

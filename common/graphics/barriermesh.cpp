@@ -145,7 +145,8 @@ float BarrierMesh::cap(float x, float z, float e) const {
   }
 
 // `height`: the lowest land around each point; what lies deeper is not the skin of the land
-void BarrierMesh::emit(const Corner tri[3], uint32_t material, int depth, bool topOnly, const std::vector<float>& height) {
+// `test` 1: only the skin of the land, 2: only where `height` has a value at all (water over land)
+void BarrierMesh::emit(const Corner tri[3], uint32_t material, int depth, int topOnly, const std::vector<float>& height) {
   float edge = 0;
   int   longest = 0;
   for(int i=0; i<3; ++i) {
@@ -198,7 +199,7 @@ void BarrierMesh::emit(const Corner tri[3], uint32_t material, int depth, bool t
     if(x<0 || z<0 || x>=clear->w || z>=clear->h)
       return;
     const float low = height[size_t(x+z*clear->w)];
-    if(low<=-1e8f || c[1]<low-300.f)
+    if(low<=-1e8f || (topOnly==1 && c[1]<low-300.f))
       return;
     }
   auto& m = out.land;
@@ -442,11 +443,16 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
             }
           }
         part = face ? 2 : 1;
-        emit(t,look,99,false,none);
+        emit(t,look,99,0,none);
         }
       }
   out.body += m.polygons.material_indices.size()-before;
 
+  // water stays where its bed is land above the sea: a lake or a river, not a swamp or lava at the level of the sea
+  std::vector<float> bed(count,-1e9f);
+  for(size_t i=0; i<count; ++i)
+    if(height[i]>sea+50.f)
+      bed[i] = -1e8f+1.f;
   // the land itself
   part = 0;
   const size_t first = m.polygons.material_indices.size();
@@ -482,7 +488,9 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
     const float nz = (p[1].pos[0]-p[0].pos[0])*(p[2].pos[1]-p[0].pos[1]) - (p[1].pos[1]-p[0].pos[1])*(p[2].pos[0]-p[0].pos[0]);
     if(!painted[mat] && ny*dir < -0.7f*std::hypot(nx,ny,nz))
       continue; // faces down: the underside of an overhang or a roof of rock; a rock face may lean
-    emit(p, material(mat), 0, kind==Kind::Land && !painted[mat], skin);
+    if(kind==Kind::Water)
+      emit(p, material(mat), 0, 2, bed); else
+      emit(p, material(mat), 0, painted[mat] ? 0 : 1, skin);
     }
   out.real += m.polygons.material_indices.size()-first;
 
@@ -524,6 +532,7 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
       o.rot[k*3+1] = col.y;
       o.rot[k*3+2] = col.x*sn + col.z*cs;
       }
+    o.ground = y;
     o.visual = vob->visual->name;
     out.objects.push_back(std::move(o));
     }
@@ -591,8 +600,10 @@ BarrierMesh::Result BarrierMesh::finish() {
     const float step    = (out.wallHigh-out.wallLow)/float(storeys);
     for(int i=0; i<storeys; ++i) {
       const float y0 = out.wallLow+step*float(i), y1 = y0+step;
-      const float q[6][3] = {{ax,y0,az},{bx,y0,bz},{bx,y1,bz}, {ax,y0,az},{bx,y1,bz},{ax,y1,az}};
-      for(int t=0; t<2; ++t) {
+      // both ways round: a ray is stopped only by the front of a triangle
+      const float q[12][3] = {{ax,y0,az},{bx,y0,bz},{bx,y1,bz}, {ax,y0,az},{bx,y1,bz},{ax,y1,az},
+                              {ax,y0,az},{bx,y1,bz},{bx,y0,bz}, {ax,y0,az},{ax,y1,az},{bx,y1,bz}};
+      for(int t=0; t<4; ++t) {
         m.polygons.material_indices.push_back(0);
         for(int k=0; k<3; ++k) {
           zenkit::VertexFeature f = {};
