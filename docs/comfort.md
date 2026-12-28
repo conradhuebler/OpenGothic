@@ -1079,3 +1079,6 @@ Nennwert.
 
 Die Rechnung liegt in `common/game/barter.h`, geprüft von `tests/barter`. **Nicht im Spiel getestet.** Nur gebaut, die
 Rechnung und der Abgleich der beiden Starter geprüft.
+
+Töne: beim Verschieben ins Angebot das Klicken des Inventars, bei Münzen und beim Abschluss der Geldbeutel.
+**Nicht gehört.**

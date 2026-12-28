@@ -73,6 +73,17 @@ int InventoryMenu::gridLeft(Barter::Side s) const {
   return w()-std::max(sidePadding,margins().right)-int(columsCount)*slotSize().w;
   }
 
+// The sounds of the game for the barter: coins for coins and for a deal, the click of the inventory for goods. A held
+// button moves piece after piece, which must not rattle
+static void barterSound(bool coins) {
+  static uint64_t next = 0;
+  const uint64_t  now  = Application::tickCount();
+  if(now<next)
+    return;
+  next = now+120;
+  Gothic::inst().emitGlobalSound(coins ? "GELDBEUTEL" : "INV_CHANGE");
+  }
+
 void InventoryMenu::barterNotice(std::string_view text) {
   barterNote      = UiText::tr(text);
   barterNoteUntil = Application::tickCount()+2500;
@@ -103,7 +114,9 @@ void InventoryMenu::barterMove(size_t count) {
     if(id>=lines.size())
       return;
     const size_t cls = lines[id].cls;
+    const auto* back = const_cast<Inventory&>(barterOwner(side)->inventory()).getItem(cls);
     offer.remove(side,cls,count);
+    barterSound(back!=nullptr && back->isGold());
     if(offer.offered(side,cls)==0) {
       // a held button must not go on with the item that moves up into this place
       takeTimer.stop();
@@ -140,6 +153,7 @@ void InventoryMenu::barterMove(size_t count) {
   const bool    gold  = itm->isGold();
   const int64_t price = gold ? 1 : (side==Barter::Give ? itm->sellCost() : itm->cost());
   offer.add(side,cls,count,barterOwned(side,cls),price,gold);
+  barterSound(gold);
   adjustScroll();
   update();
   }
@@ -161,14 +175,18 @@ void InventoryMenu::barterConfirm() {
     auto& script = player->world().script();
     auto* gold   = script.goldId();
     if(gold==nullptr || offer.topUp(gold->index(),barterOwned(Barter::Give,gold->index()))==0)
-      script.printCannotBuyError(*player); else
+      script.printCannotBuyError(*player);
+    else {
       Feedback::play(Feedback::Effect::Confirm);
+      barterSound(true);
+      }
     }
   else if(player->barter(*trader,offer)) {
     offer.clear();
     offerFocus = false;
     Feedback::play(Feedback::Effect::Confirm);
-    Gothic::inst().emitGlobalSound("TRADE_CLOSE");
+    // the screen stays open: the purse, not the sound of closing it
+    Gothic::inst().emitGlobalSound("GELDBEUTEL");
     }
   adjustScroll();
   update();
