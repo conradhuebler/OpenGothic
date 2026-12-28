@@ -2506,6 +2506,12 @@ std::string_view GameScript::spellCastAnim(Npc&, Item &it) {
   return spellFxAniLetters->get_string(uint16_t(it.spellId()));
   }
 
+std::string_view GameScript::spellAnimLetters(int32_t splId) const {
+  if(spellFxAniLetters==nullptr || splId<0 || size_t(splId)>=spellFxAniLetters->count())
+    return "";
+  return spellFxAniLetters->get_string(uint16_t(splId));
+  }
+
 bool GameScript::aiOutput(Npc &npc, std::string_view outputname, bool overlay) {
   if(outputname.empty())
     return true;

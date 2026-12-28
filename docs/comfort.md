@@ -1109,11 +1109,16 @@ steuert, nie für Geister, Weggeparkte und Monster.
 - **Statt der Fackel:** Wo sie nachts eine Fackel trügen (`npcTorches`), haben sie den gezogenen Lichtzauber in der
   Hand, mit dem Lichtschein von `spellGlow` (auch wenn dieser Schalter aus ist). Er geht unter denselben Bedingungen
   an und aus wie die Fackel, auch „höchstens ein Licht je Gruppe“ und „nicht am Licht“.
-- **Vor einem Nahkampf im Dunkeln:** Wer die Nahkampfwaffe oder die Fäuste zieht und angreift, bekommt das
-  schwebende Licht des Zaubers über den Kopf (Paladine `PalLight`), mit dessen Klang, ohne Zaubergeste, damit der
-  Ablauf des Kampfes gleich bleibt. Es bleibt bis 10 Sekunden nach dem Angriff. Kein Licht: bei Bogen, Armbrust und
-  Zauber (ein brennendes geht dann sofort aus), beim Schleichen, am Tag, in Räumen des Levels und näher als „nicht am
-  Licht“ an einem brennenden Licht.
+- **Vor einem Nahkampf im Dunkeln:** Wer im Angriff die Nahkampfwaffe ziehen oder die Fäuste heben will, wirkt erst
+  den Lichtzauber wie der Held: Zauber ziehen (mit dem Schein in der Hand), Zaubergeste, Zauber wegstecken, dann erst
+  die Waffe. In dieser Zeit (wenige Sekunden) wehrt er sich nicht und dreht sich nur zum Gegner. Das Licht (Paladine
+  `PalLight`) erscheint am Ende der Geste über dem Kopf und bleibt bis 10 Sekunden nach dem Angriff.
+  - Das gilt auch, wenn der Gegner schon in Reichweite ist: ein Treffer während des Zauberns bricht ihn ab, es gibt
+    dann kein Licht und in diesem Kampf keinen zweiten Versuch; er zieht seine Waffe. Ebenso bei Kampfende oder nach
+    8 Sekunden ohne Erfolg.
+  - Wer die Waffe schon gezogen hat, wenn der Angriff beginnt, steckt sie nicht weg und bekommt kein Licht.
+  - Kein Licht: bei Bogen, Armbrust und Zauber (ein brennendes geht dann sofort aus), beim Schleichen, am Tag, in
+    Räumen des Levels und näher als „nicht am Licht“ an einem brennenden Licht.
 - Nur Bild und Licht: kein Mana, kein Gegenstand, kein Zauber für Skripte, niemand reagiert wie auf einen gezogenen
   Zauber, nichts wird gespeichert. Beim Verstecken im Dunkeln (`darkSight`) gilt ein Träger als voll beleuchtet.
 - Mods, die die Gildennummern anders belegen, können die falschen Leute treffen.

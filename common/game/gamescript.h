@@ -312,6 +312,8 @@ class GameScript final {
     bool isAttackOrQueued(const Npc &pl) const;
 
     std::string_view spellCastAnim(Npc& npc, Item&  fn);
+    // the letters of the cast animation of a spell by its number, empty if unknown
+    std::string_view spellAnimLetters(int32_t splId) const;
     std::string_view messageFromSvm(std::string_view id,int voice) const;
     std::string_view messageByName (std::string_view id) const;
     /// a string constant of the scripts, empty if there is none

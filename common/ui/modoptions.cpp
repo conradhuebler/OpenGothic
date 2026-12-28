@@ -223,7 +223,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"torchInFight",    P, Kind::Switch, "Torch in a fight", "With a one-handed weapon the hero keeps the torch in the left hand."},
       {"spellGlow",       P, Kind::Switch, "Light of spells in the hand", "A glowing spell held ready sheds some light, less than a torch; so do fire and magic arrows."},
       {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
-      {"mageLight",       P, Kind::Switch, "Light of mages and paladins", "They hold the Light spell instead of a torch and cast it for a fight in the dark."},
+      {"mageLight",       P, Kind::Switch, "Light of mages and paladins", "They hold the Light spell instead of a torch and cast it before a fight in the dark."},
       under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
       under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),
       under("npcTorches", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",

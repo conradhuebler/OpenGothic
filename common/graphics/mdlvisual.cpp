@@ -1208,6 +1208,15 @@ const Animation::Sequence* MdlVisual::startAnimSpell(Npc &npc, std::string_view 
   return nullptr;
   }
 
+const Animation::Sequence* MdlVisual::startAnimSpellStance(Npc &npc, bool draw) {
+  const auto  from = draw ? WeaponState::NoWeapon : WeaponState::Mage;
+  const auto  to   = draw ? WeaponState::Mage     : WeaponState::NoWeapon;
+  const auto* sq   = solver.solveAnim(to,from,false);
+  if(skInst->startAnim(solver,sq,0,BS_STAND,Pose::NoHint,npc.world().tickCount()))
+    return sq;
+  return nullptr;
+  }
+
 bool MdlVisual::startAnimDialog(Npc &npc) {
   if((npc.bodyState()&BS_FLAG_FREEHANDS)==0 || fgtMode!=WeaponState::NoWeapon)
     return true;
