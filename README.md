@@ -68,6 +68,8 @@ Much of it is checked in test runs only, not in long play.
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   Models and textures of one installed mod (for example its trees) can be used in another one by ticking a box
   ("Grafik aus anderen Mods", [docs/mods.md](docs/mods.md#grafik-aus-anderen-mods); AI-written, not tested by a human).
+  Its "Gothic" page holds the game's own settings, and menu rows the engine ignores are gone from the menus:
+  [docs/gothic-settings.md](docs/gothic-settings.md) (German; 🤖 ⚙️ starter only, the menus not looked at).
   A Python version with the same files is in `scripts/modstarter.py`. Both also list mods of your own that lie in
   `<work folder>/mods/<name>/` (`System/*.ini` and `_work/Data`; AI-written, covered by the starter tests, not tested
   by a person).

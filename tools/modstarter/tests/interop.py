@@ -133,7 +133,11 @@ def build(root):
     config.parent.mkdir()
     config.write_text(json.dumps({"binary": str(engine), "workdir": str(work), "games": [str(game), str(km)], "spine": [],
                                   "patches": {"xpBar": True, "splash": True}, "values": {"seaStrength": 200, "later": 2.5},
-                                  "light": {"velaya": 4, "na": None}, "unknown": {"b": ["ä"]}}))
+                                  "light": {"velaya": 4, "na": None},
+                                  # settings of the game held by the starter, and one neither knows
+                                  "gothic": {"SOUND.soundVolume": "0.25", "GAME.subTitles": "0", "VIDEO.zVidGamma": "0.70",
+                                             "INTERNAL.vidResIndex": "1", "RENDERER_D3D.zFogRadial": "0",
+                                             "ENGINE.zMaxFPS": "90", "GAME.later": "1"}, "unknown": {"b": ["ä"]}}))
 
 
 def change_in_game(work):
@@ -207,6 +211,9 @@ def main(binary):
                            .replace("[ENGINE]", "[ENGINE]\nzCloudShadowScale=0", 1))
             run("start", "ren")
             run("preset")
+            # the game's menu changes a pinned setting and one that is left to it
+            ini.write_text(ini.read_text().replace("soundVolume=0.25", "soundVolume=0.900000")
+                           .replace("[SOUND]", "[SOUND]\nmusicVolume=0.800000", 1))
             run("preset", "high")
             run("start", "na")
             run("start", "ship")
@@ -253,6 +260,12 @@ def main(binary):
         ["-overlay", "<root>/work/mods/ship", "-game:Ship.ini", ""]
     assert "work/na-other/arguments.txt" in files_b and not any(n.startswith("work/half/") for n in files_b)
     assert len([n for n in files_b if n.startswith("work/velaya/backups/")]) == 30
+    na = files_b["work/na/Gothic.ini"].decode()
+    # the pinned one is back, the other one stays as the game left it, and neither is taken over
+    assert "soundVolume=0.25\n" in na and "musicVolume=0.800000" in na and "later=1" not in na, na
+    assert "musicVolume" not in files_b["work/ship/Gothic.ini"].decode()
+    assert "soundVolume" not in files_b["work/na/modstarter-written.json"].__str__()
+    assert files_b["opengothic/modstarter.json"]["gothic"]["SOUND.soundVolume"] == "0.25"
     print(f"{len(text_a)} commands and {len(files_a)} files compared, {failed} differ")
     return failed != 0
 

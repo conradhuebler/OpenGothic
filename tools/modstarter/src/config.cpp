@@ -182,6 +182,20 @@ void Config::setLight(const QString& mod, int method) {
   lights[mod] = method<0 ? QJsonValue() : QJsonValue(method);
   }
 
+QString Config::pinned(const QString& id) const {
+  return other["gothic"].toObject()[id].toString();
+  }
+
+void Config::pin(const QString& id, const QString& value) {
+  auto all = other["gothic"].toObject();
+  if(value.isEmpty())
+    all.remove(id); else
+    all[id] = value;
+  if(all.isEmpty())
+    other.remove("gothic"); else
+    other["gothic"] = all;
+  }
+
 QJsonObject Config::graphics(const QString& mod) const {
   return other["graphics"].toObject()[mod].toObject();
   }

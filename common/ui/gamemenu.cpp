@@ -152,6 +152,20 @@ struct GameMenu::SavNameDialog : Dialog {
   bool         accepted = false;
   };
 
+static bool isDropped(std::string_view option) {
+  static const std::string_view list[] = {
+    // nothing reads them
+    "modelDetail", "texDetailIndex", "skyEffects", "bloodDetail", "highlightInteractFocus", "perfQualityIndex",
+    "soundSpeakerIndex", "soundSampleRateIndex", "soundUseReverb", "useSpeechReverbLevel", "zWaterAniEnabled",
+    "zFarClipAlphaFade", "zAmbientPFXEnabled", "zVidDevice",
+#if !defined(__ANDROID__)
+    // [PATCHES] drawDistance sets the range, see Gothic::settingsLandscapeDistance
+    "sightValue", "zVobFarClipZScale",
+#endif
+    };
+  return std::find(std::begin(list),std::end(list),option)!=std::end(list);
+  }
+
 // Most that the labels of the journal grow in a window that keeps its size
 static constexpr float JournalLabelScale = 1.3f;
 
@@ -357,6 +371,30 @@ void GameMenu::initExtraOptions() {
     for(auto& item:hItems) if(item.name==name && item.handle!=nullptr) return &item;
     return nullptr;
     };
+  // Takes a row out, label and value, and moves what is below up: no gap, and nothing to navigate to
+  auto removeRow=[&](Item* label, Item* value) {
+    auto top=label!=nullptr ? label : value;
+    if(top==nullptr) return;
+    const int y=top->handle->pos_y;
+    // Remove the linked value too, keeping it out of navigation and EFFECTS chains.
+    if(label!=nullptr) *label=Item();
+    if(value!=nullptr) *value=Item();
+    int nextY=0;
+    for(const auto& item:hItems) {
+      if(item.handle==nullptr || item.name.ends_with("_BACK") ||
+         item.name.ends_with("_CHOICE") || item.name.ends_with("_SLIDER")) continue;
+      const int rowY=item.handle->pos_y;
+      if(rowY>y && (nextY==0 || rowY<nextY)) nextY=rowY;
+      }
+    if(nextY>y) {
+      const int spacing=nextY-y;
+      for(auto& item:hItems) {
+        if(item.handle==nullptr || item.handle->pos_y<=y || item.name.ends_with("_BACK")) continue;
+        item.handle=std::make_shared<zenkit::IMenuItem>(*item.handle);
+        item.handle->pos_y-=spacing;
+        }
+      }
+    };
 #if defined(__ANDROID__)
   auto voiceLabel=find("MENUITEM_AUDIO_SPEEKER");
   auto voiceSlider=find("MENUITEM_AUDIO_SPEEKER_CHOICE");
@@ -402,33 +440,11 @@ void GameMenu::initExtraOptions() {
       }
     }
 
-  auto removeRow=[&](std::string_view name) {
-    auto label=find(name);
-    if(label==nullptr) return;
-    const int y=label->handle->pos_y;
-    *label=Item();
-    // Remove the linked value too, keeping it out of navigation and EFFECTS chains.
-    if(auto choice=find(std::string(name)+"_CHOICE")) *choice=Item();
-    int nextY=0;
-    for(const auto& item:hItems) {
-      if(item.handle==nullptr || item.name.ends_with("_BACK")) continue;
-      const int rowY=item.handle->pos_y;
-      if(rowY>y && (nextY==0 || rowY<nextY)) nextY=rowY;
-      }
-    if(nextY>y) {
-      const int spacing=nextY-y;
-      for(auto& item:hItems) {
-        if(item.handle==nullptr || item.handle->pos_y<=y || item.name.ends_with("_BACK")) continue;
-        item.handle=std::make_shared<zenkit::IMenuItem>(*item.handle);
-        item.handle->pos_y-=spacing;
-        }
-      }
-    };
   for(auto name:{"MENUITEM_OPT_GRAPHICS", "MENUITEM_OPT_CONTROLS", "MENUITEM_PERF",
                  "MENUITEM_AUDIO_PROVIDER", "MENUITEM_AUDIO_REVERB", "MENUITEM_AUDIO_REVERB_SPEECH", "MENUITEM_AUDIO_SAMPLERATE",
                  "MENUITEM_EXT_FFT", "MENUITEM_EXT_WATERFADE", "MENUITEM_EXT_AMBIENTPFX",
                  "MENUITEM_GAME_FIGHTFOCUS", "MENUITEM_GAME_INTERACTFOCUS", "MENUITEM_GAME_BLOOD", "MENUITEM_M"})
-    removeRow(name);
+    removeRow(find(name),find(std::string(name)+"_CHOICE"));
 #endif
 
   // Rows OpenGothic adds below a menu's own, as label and value pairs; `after` puts one right below a script row instead
@@ -595,6 +611,23 @@ void GameMenu::initExtraOptions() {
      "Traced sun shadows for shadow maps; no effect with software traced shadows.", "ENGINE"},
     });
 #endif
+
+  // Rows of the original menus that OpenGothic ignores or that its own options replace, found by what they set, so
+  // that the menus of mods lose them as well
+  for(auto& item:hItems) {
+    if(item.handle==nullptr || !isDropped(item.handle->on_chg_set_option))
+      continue;
+    const std::string_view name=item.name;
+    Item* label=nullptr;
+    if(name.ends_with("_CHOICE") || name.ends_with("_SLIDER"))
+      label=find(name.substr(0,name.size()-7));
+    // or the text left of it, for menus that name their items differently
+    for(size_t i=size_t(&item-hItems); label==nullptr && i>0; --i)
+      if(hItems[i-1].handle!=nullptr && hItems[i-1].handle->type==zenkit::MenuItemType::TEXT &&
+         hItems[i-1].handle->pos_y==item.handle->pos_y)
+        label=&hItems[i-1];
+    removeRow(label,&item);
+    }
   }
 
 // The entry of the options menu that leads to the pages of ModOptions, below the last entry with a menu of its own
@@ -2572,6 +2605,8 @@ void GameMenu::updateValues() {
   set("MENU_ITEM_PLAYERGUILD","Debugger");
   set("MENU_ITEM_LEVEL","0");
   set("MENUITEM_AUDIO_PROVIDER_CHOICE", "OpenGothic|GothicKit");
+  // The original fills in the modes of the display; here it is the resolution the world is rendered at
+  set("MENUITEM_VID_RESOLUTION_CHOICE", "100%|75%|50%");
   for(auto& i:hItems) {
     if(i.name=="MENU_ITEM_CONTENT_VIEWER") {
       i.visible=false;

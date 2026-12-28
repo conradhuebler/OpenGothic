@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QJsonValue>
+#include <QPair>
 #include <QString>
 #include <QVector>
 
@@ -52,6 +53,37 @@ namespace Options {
     int         value[3]; // low, medium, high
     bool        strength = false;
     };
+
+  // A setting of the game itself, as far as OpenGothic reads it. Nothing of them is written unless it is pinned
+  enum class Form {
+    Switch,  // 0 or 1
+    Choice,  // one of choices
+    Percent, // 0 to 1, shown as percent
+    Number,  // 0 to max
+    };
+
+  struct Original {
+    const char* section;
+    const char* key;
+    const char* title;
+    Form        form;
+    const char* fallback; // of the engine, where neither Gothic.ini names a value
+    // the engine writes its default into the Gothic.ini of the working folder, the one of the game does not count
+    bool        own;
+    const char* help;
+    QVector<QPair<const char*,const char*>> choices = {}; // value and name
+    int         max  = 0;
+    const char* unit = "";
+    };
+
+  struct OriginalGroup {
+    const char*       title;
+    QVector<Original> options;
+    };
+
+  // In the order the Python starter writes them
+  const QVector<OriginalGroup>& originals();
+  QString                       id(const Original& opt); // "SECTION.key"
 
   const QVector<Preset>&     presets();
   // Names of the presets for the command line
