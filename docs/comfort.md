@@ -640,6 +640,8 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 - 🤖 **Stapel:** Gleiches liegt wie im Spiel in einem Feld mit Anzahl (angelegte Stücke einzeln). X oder die mittlere
   Taste teilt einen Stapel in zwei Hälften und fügt ihn wieder zusammen. Das ist nur eine Ansicht dieses Bildschirms:
   Inventar und Spielstand ändern sich nicht, beim Schließen ist sie vergessen.
+- **Maus-Neuerungen noch nie im Spiel gelaufen:** übersetzt, weder in einem Testlauf noch von einem Menschen
+  ausprobiert.
 - **Spiel wartet** (`allViewPause`, an): solange der Bildschirm offen ist, steht das Spiel. Angelegt wird sofort;
   was eine Handlung in der Welt braucht (Schrift, Fackel, Werkzeug), schließt den Bildschirm und wird dann benutzt.
 - **Essen und Trinken:** Essen und Tränke (Kategorie Nahrung oder Trank) lassen den Bildschirm offen. Die Wirkung tritt
