@@ -890,6 +890,13 @@ Quelle, bleibt ein Zehntel der Lautstärke. Das gilt auch für Geräusche, die d
 mehr als 40 m Reichweite (Küste, Höhenwind) und alles dichter als 3 m beim Helden. Ohne Fenster an den Objekten von
 NEWWORLD gerechnet, im Spiel noch nicht gehört.
 
+## Geräusche an bewegten Objekten
+
+Ein Geräusch-Vob, das an einem Mover hängt, wandert jetzt mit ihm (ohne Schalter; Fehlerkorrektur). Vorher blieb es am
+Ladeort. Velaya beseitigt so das Fliegensummen in Sekobs Haus: Im Gespräch, in dem man Onar Sekobs Tod meldet, fährt
+der Mover `MUECKEN_EX_SEKOB` das Geräusch 11 m unter das Haus, außer Hörweite (800). Ebenso `KILL_FLIES_DEXTER`.
+Gebaut, **nicht im Spiel gehört**.
+
 ## Vorschau beim Lehrer (`learnPreview`, an) 🤖
 
 `[PATCHES] learnPreview` (beide Starter; *Mod-Optionen → Spielhilfen und Inventar → Komfort*). Unter jeder Dialogwahl, die Lernpunkte kostet,

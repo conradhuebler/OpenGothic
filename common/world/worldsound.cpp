@@ -236,7 +236,7 @@ void WorldSound::load(Serialize& fin) {
   nextSoundUpdate = 0;
   }
 
-void WorldSound::addSound(const zenkit::VSound &vob) {
+size_t WorldSound::addSound(const zenkit::VSound &vob) {
   WSound s;
   s.vobName   = vob.vob_name;
   s.loop      = vob.mode==zenkit::SoundMode::LOOP;
@@ -284,6 +284,20 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
   if(Fires::soundRole(s.eff0)!=Fires::NoFire)
     owner.fires().addSound(worldEff.size(), s.pos);
   worldEff.emplace_back(std::move(s));
+  return worldEff.size()-1;
+  }
+
+void WorldSound::moveSound(size_t id, const Tempest::Vec3& pos) {
+  std::lock_guard guard(sync);
+  if(id>=worldEff.size())
+    return;
+  auto& s = worldEff[id];
+  s.pos = pos;
+  // the running effect follows with the next tick, its way through the walls from here
+  if(s.current.val!=nullptr) {
+    s.current.val->pos    = pos;
+    s.current.val->inRoom = -1;
+    }
   }
 
 void WorldSound::setFireLevel(size_t id, float level) {

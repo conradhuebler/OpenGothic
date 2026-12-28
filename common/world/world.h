@@ -265,7 +265,9 @@ class World final {
     void                 addInteractive(Interactive* inter);
     void                 addStartPoint (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
     void                 addFreePoint  (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
-    void                 addSound      (const zenkit::VirtualObject& vob);
+    /// id of a sound vob for moveSound, size_t(-1) for a music zone
+    size_t               addSound      (const zenkit::VirtualObject& vob);
+    void                 moveSound     (size_t id, const Tempest::Vec3& pos);
     void                 addSound      (WorldSound::SoundType type, std::string_view s, const Tempest::Vec3& pos, float range, bool freeSlot,
                                         float volumeMul = 1.f);
     Sound                addSound      (WorldSound::SoundType type, const Tempest::Sound& s, const Tempest::Vec3& pos, float range, bool freeSlot,

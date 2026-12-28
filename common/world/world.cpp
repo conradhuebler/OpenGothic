@@ -1349,9 +1349,9 @@ void World::addFreePoint(const Tempest::Vec3& pos, const Tempest::Vec3& dir, std
   wmatrix->addFreePoint(pos,dir,name);
   }
 
-void World::addSound(const zenkit::VirtualObject& vob) {
+size_t World::addSound(const zenkit::VirtualObject& vob) {
   if(vob.type==zenkit::VirtualObjectType::zCVobSound || vob.type==zenkit::VirtualObjectType::zCVobSoundDaytime) {
-    wsound.addSound(reinterpret_cast<const zenkit::VSound&>(vob));
+    return wsound.addSound(reinterpret_cast<const zenkit::VSound&>(vob));
     }
   else if(vob.type==zenkit::VirtualObjectType::oCZoneMusic) {
     wsound.addZone(reinterpret_cast<const zenkit::VZoneMusic&>(vob));
@@ -1359,6 +1359,11 @@ void World::addSound(const zenkit::VirtualObject& vob) {
   else if(vob.type==zenkit::VirtualObjectType::oCZoneMusicDefault) {
     wsound.setDefaultZone(reinterpret_cast<const zenkit::VZoneMusicDefault&>(vob));
     }
+  return size_t(-1);
+  }
+
+void World::moveSound(size_t id, const Tempest::Vec3& pos) {
+  wsound.moveSound(id,pos);
   }
 
 

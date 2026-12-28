@@ -28,6 +28,24 @@
 
 using namespace Tempest;
 
+namespace {
+// A sound follows the vob it hangs on: Velaya gets rid of the flies of a corpse by sinking
+// a mover with the sound under the floor, out of earshot
+class SoundVob final : public Vob {
+  public:
+    SoundVob(Vob* parent, World& world, const zenkit::VirtualObject& vob, Flags flags)
+      : Vob(parent,world,vob,flags), id(world.addSound(vob)) {
+      }
+
+  private:
+    void moveEvent() override {
+      world.moveSound(id,position());
+      }
+
+    size_t id;
+  };
+}
+
 Vob::Vob(World& owner)
   : world(owner) {
   }
@@ -264,6 +282,7 @@ std::unique_ptr<Vob> Vob::load(Vob* parent, World& world, const zenkit::VirtualO
 
     case zenkit::VirtualObjectType::zCVobSound:
     case zenkit::VirtualObjectType::zCVobSoundDaytime:
+      return std::unique_ptr<Vob>(new SoundVob(parent,world,vob,flags));
     case zenkit::VirtualObjectType::oCZoneMusic:
     case zenkit::VirtualObjectType::oCZoneMusicDefault: {
       world.addSound(vob);
