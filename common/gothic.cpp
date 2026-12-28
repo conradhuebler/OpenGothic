@@ -327,6 +327,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "meleeReach",      30);
   // An enemy that cannot step back does not dodge the hero's blows by trying to
   defaults->set("PATCHES", "dodgeByDistance",  1);
+  // walking backwards with a sword or axe in the hand parries
+  defaults->set("PATCHES", "backParry",        1);
   defaults->set("PATCHES", "aimSpread",       100);
   // How far the world and its objects are drawn, percent of the game's own settings
   defaults->set("PATCHES", "drawDistance",    300);

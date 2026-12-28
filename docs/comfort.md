@@ -934,3 +934,14 @@ Gespräch beginnen. Nimmt das Skript das Gespräch an, werden Satz, Ton und Unte
 Angesprochenen geplaudert hat, redet seinen eigenen Satz weiter.
 
 **Nicht getestet**, nur gebaut.
+
+## Rückwärtsgehen pariert (`backParry`, an) 🤖
+
+Mit Ein- oder Zweihandwaffe werden Hiebe von vorn pariert, solange der Held zurückweicht, und nicht nur im kurzen
+Fenster der Parade. Das gilt dadurch auch für die ganze Dauer einer getippten Parade. Wölfe und andere Gegner ohne
+Waffe lassen sich wie bisher nicht parieren. *Mod-Optionen → Nahkampf*. **Nicht im Spiel getestet.**
+
+## Schlossknacken: aktuelle Stelle
+
+Die Hilfe (`pickLockHelper`) setzt eckige Klammern um die Drehung, die das Schloss gerade erwartet; unbekannte stehen
+als `?`. **Nicht im Spiel getestet.**

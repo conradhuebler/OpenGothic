@@ -2819,9 +2819,14 @@ void Npc::takeDamage(Npc &other, const Bullet* b) {
   // also dodges while the blade is in the body, as in an animal wedged against a tree. A parry window stays
   const bool  byDistance = Gothic::settingsGetI("PATCHES","dodgeByDistance")!=0;
   const bool  isJumpb    = pose.isJumpBack(owner.tickCount(),byDistance) && fghAlgo.isInJumpBackAngle(*this,other);
+  // [PATCHES] backParry: the hero who steps back with a blade or axe parries all the way, not only in the window of
+  // the parade. The steps back of the fight are of the parade's body state
+  const auto  ws      = weaponState();
+  const bool  backing = isPlayer() && (ws==WeaponState::W1H || ws==WeaponState::W2H) && bodyStateMasked()==BS_PARADE &&
+                        Gothic::settingsGetI("PATCHES","backParry")!=0;
   const bool  isBlock = (!other.isMonster() || other.inventory().activeWeapon()!=nullptr) &&
                          fghAlgo.isInFocusAngle(*this,other) &&
-                         pose.isDefence(owner.tickCount());
+                         (pose.isDefence(owner.tickCount()) || backing);
 
   lastHit = &other;
   if(!isPlayer())

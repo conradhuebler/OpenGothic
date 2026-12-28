@@ -169,6 +169,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
       {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further than in the game.", steps(0,80,10), " cm"},
       {"dodgeByDistance", P, Kind::Switch, "Dodge by distance",  "A blow dodges only by getting out of reach."},
+      {"backParry",      P, Kind::Switch, "Backing off parries", "With a sword or axe, blows are parried while the hero steps back."},
       {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies, which changes the balance."},
       under("splash", {"splashEnemies",  P, Kind::Range, "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)}),
       under("splash", {"splashDistance", P, Kind::Range, "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"}),

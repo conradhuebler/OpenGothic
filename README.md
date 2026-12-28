@@ -88,6 +88,8 @@ Much of it is checked in test runs only, not in long play.
   human; what is still missing: [docs/mods/archolos2.md](docs/mods/archolos2.md), [docs/mods/ahssun.md](docs/mods/ahssun.md), German).
 - **In-game options** (*Mod-Optionen*, grouped by topic, the same topics in both mod starters): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
+- **Backing off parries** and followers walk straight after the hero (AI-written, not seen in the game,
+  [docs/comfort.md](docs/comfort.md#rückwärtsgehen-pariert-backparry-an-)).
 - **Dialogue choices blink shut** after each pick, so a pick without a spoken answer is seen, and the lockpicking
   help stands on a dark box (AI-written, not seen in the game, [docs/comfort.md](docs/comfort.md#sichtbare-wahl-im-gespräch)).
 - **Light settings in one place:** the page *Licht, Feuer und Nacht → Licht und Dunkelheit* holds night, moon, indirect light and the length of

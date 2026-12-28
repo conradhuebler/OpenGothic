@@ -323,6 +323,8 @@ const Entry entries[] = {
   {"The hero's blows reach this much further than in the game.", "So viel weiter als im Spiel reichen die Hiebe des Helden.", nullptr, nullptr},
   {"Dodge by distance", "Nur Abstand schützt", nullptr, nullptr},
   {"A blow dodges only by getting out of reach.", "Wer in Reichweite bleibt, wird trotz Rückwärtssprung getroffen.", nullptr, nullptr},
+  {"Backing off parries", "Rückwärts pariert", nullptr, nullptr},
+  {"With a sword or axe, blows are parried while the hero steps back.", "Mit Schwert oder Axt werden Hiebe pariert, während der Held zurückweicht.", nullptr, nullptr},
   {"Sweeping blows", "Rundumhiebe", nullptr, nullptr},
   {"Blows hit several enemies, which changes the balance.", "Hiebe treffen mehrere Gegner, was die Balance ändert.", nullptr, nullptr},
   {"Extra enemies", "Weitere Gegner", nullptr, nullptr},
