@@ -365,6 +365,8 @@ class Npc final {
     bool      isEnemy(const Npc& other) const;
     bool      isDead() const;
     bool      isAtDeadPoint() const;
+    // kept out of the story at the dead point, waiting for his part or written off: no torch and no fire is for him
+    bool       isParked() const;
     bool      isLie() const;
     bool      isUnconscious() const;
     bool      isDown() const;
