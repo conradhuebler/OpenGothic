@@ -1141,30 +1141,129 @@ const VisualFx* Npc::mageLightFx() const {
   return Gothic::inst().loadVisualFx("spellFX_Light");
   }
 
-void Npc::tickMageLight(const std::function<bool()>& lit) {
-  const auto ws    = weaponState();
-  const bool melee = ws==WeaponState::Fist || ws==WeaponState::W1H || ws==WeaponState::W2H;
-  const bool own   = isPlayer() || owner.isControlling(*this);
+std::string_view Npc::mageLightAnim() const {
+  auto& script = owner.script();
+  auto* spell  = guild()==GIL_PAL && owner.version().game==2 ? script.findSymbol("SPL_PALLIGHT") : nullptr;
+  if(spell==nullptr)
+    spell = script.findSymbol("SPL_LIGHT");
+  if(spell==nullptr || spell->type()!=zenkit::DaedalusDataType::INT)
+    return "";
+  return script.spellAnimLetters(spell->get_int());
+  }
+
+// in the dark, not for who shoots or throws spells (his light would only show him), nor who sneaks
+bool Npc::mageLightAllowed() {
+  const auto ws = weaponState();
+  return ws!=WeaponState::Bow && ws!=WeaponState::CBow && ws!=WeaponState::Mage &&
+         !isPlayer() && !owner.isControlling(*this) && !isDown() && !isParked() &&
+         !bool(walkMode() & WalkBit::WM_Sneak) && bodyStateMasked()!=BS_SNEAK &&
+         owner.isLampNight() && portalName().empty() && mageLightFx()!=nullptr;
+  }
+
+void Npc::tickMageLight() {
+  const bool own = isPlayer() || owner.isControlling(*this);
   if(own && visual.hasMageHandLight())
     visual.setMageHandLight(owner,*this,nullptr);
-  if(!visual.hasMageFightLight() && (!melee || own))
+  if(!visual.hasMageFightLight() && !mageCastTried)
     return;
-  const VisualFx* vfx = own ? nullptr : mageLightFx();
-  // not who shoots or throws spells, his light would only show him; nor who sneaks
-  const bool allowed = vfx!=nullptr && (melee || ws==WeaponState::NoWeapon) && !isDown() && !isParked() &&
-                       !bool(walkMode() & WalkBit::WM_Sneak) && bodyStateMasked()!=BS_SNEAK &&
-                       owner.isLampNight() && portalName().empty();
-  const uint64_t now = owner.tickCount();
-  if(allowed && melee && isAttack()) {
+  const uint64_t now    = owner.tickCount();
+  const bool     attack = isAttack();
+  if(attack)
+    mageFightSeen = now;
+  // the next fight may have its light again
+  if(!attack && now>=mageFightSeen+10000)
+    mageCastTried = false;
+  if(!visual.hasMageFightLight())
+    return;
+  if(attack)
     mageLightUntil = now+10000;
-    if(!visual.hasMageFightLight() && now>=mageLightCheck) {
-      mageLightCheck = now+1000;
-      if(!lit())
-        visual.setMageFightLight(owner,*this,vfx);
+  if(now>=mageLightUntil || !mageLightAllowed())
+    visual.setMageFightLight(owner,*this,nullptr);
+  }
+
+// Asked where a fighter would draw his blade or raise his fists: true while he casts first
+bool Npc::mageCastFirst() {
+  if(mageCast!=MageCast::None)
+    return true;
+  if(mageCastTried || visual.hasMageFightLight() || weaponState()!=WeaponState::NoWeapon)
+    return false;
+  if(mageLightFx()==nullptr || !isAttack() || !mageLightAllowed() || isSwim() || isDive() || isInAir() || interactive()!=nullptr)
+    return false;
+  // no light close to a burning lamp, as with the night torches
+  const float lit = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchLightDistance"),0,100))*100.f;
+  if(lit>0 && owner.view()!=nullptr) {
+    std::vector<LightGroup::Near> lamps;
+    owner.view()->lights().lightsNear(position(), lit, lamps);
+    for(auto& l:lamps)
+      if(l.lit && !l.carried)
+        return false;
+    }
+  const auto letters = mageLightAnim();
+  if(letters.empty() || (!visual.hasAnim(string_frm("T_MAGRUN_2_",letters,"SHOOT")) &&
+                         !visual.hasAnim(string_frm("S_",letters,"SHOOT"))))
+    return false;
+  mageCast        = MageCast::Draw;
+  mageCastAnim    = false;
+  mageCastTried   = true;
+  mageFightSeen   = owner.tickCount();
+  mageCastTimeout = mageFightSeen+8000;
+  visual.stopWalkAnim(*this);
+  return true;
+  }
+
+bool Npc::tickMageCast(uint64_t dt) {
+  if(mageCast==MageCast::None)
+    return false;
+  const uint64_t now = owner.tickCount();
+  // never leave the fighter waiting: whatever goes wrong, he draws his weapon without the light
+  if(now>=mageCastTimeout || !mageLightAllowed() || !isAttack()) {
+    endMageCast();
+    return false;
+    }
+  if(mageCastAnim && now>=mageCastStep) {
+    mageCastAnim = false;
+    if(mageCast==MageCast::Draw) {
+      mageCast = MageCast::Cast;
+      }
+    else if(mageCast==MageCast::Cast) {
+      visual.setMageHandLight (owner,*this,nullptr);
+      visual.setMageFightLight(owner,*this,mageLightFx());
+      mageLightUntil = now+10000;
+      mageCast       = MageCast::PutAway;
+      }
+    else {
+      mageCast = MageCast::None;
+      return false;
       }
     }
-  else if(visual.hasMageFightLight() && (!allowed || now>=mageLightUntil)) {
-    visual.setMageFightLight(owner,*this,nullptr);
+  if(!mageCastAnim) {
+    const Animation::Sequence* sq = nullptr;
+    if(mageCast==MageCast::Cast)
+      sq = visual.startAnimSpell(*this,mageLightAnim(),false); else
+      sq = visual.startAnimSpellStance(*this,mageCast==MageCast::Draw);
+    if(sq!=nullptr) {
+      mageCastAnim = true;
+      mageCastStep = now+uint64_t(std::max(sq->totalTime(),0.f));
+      // the glow of the spell held ready
+      if(mageCast==MageCast::Cast)
+        visual.setMageHandLight(owner,*this,mageLightFx());
+      }
+    }
+  if(currentTarget!=nullptr)
+    implTurnTo(*currentTarget,AnimationSolver::TurnType::None,dt);
+  mvAlgo.tick(dt,MoveAlgo::WaitMove);
+  return true;
+  }
+
+// broken off: a hit, the fight over, too long
+void Npc::endMageCast() {
+  if(mageCast==MageCast::None)
+    return;
+  mageCast = MageCast::None;
+  visual.setMageHandLight(owner,*this,nullptr);
+  if(!isDown()) {
+    visual.interrupt();
+    setAnim(Anim::Idle);
     }
   }
 
@@ -2961,6 +3060,8 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
     owner.addWeaponHitEffect(other,b,*this);
 
   if(hitResult.hasHit) {
+    // [PATCHES] mageLight: a hit spoils the cast, no second try in this fight
+    endMageCast();
     auto state = bodyStateMasked();
     if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE)) {
       //NONE/RUN requires for monsters like waran
@@ -3264,7 +3365,10 @@ void Npc::tickAnimationTags() {
     world().sendImmediatePerc(*this,*this,*this,PERC_ASSESSQUIETSOUND);
   if(ev.def_opt_frame>0)
     commitDamage();
-  implSetFightMode(ev);
+  // [PATCHES] mageLight: who casts the light makes the movements of drawing a spell without having one drawn; drawSpell
+  // sets weapon 7, which is saved, so this holds after loading too
+  if(!(ev.weaponCh==zenkit::MdsFightMode::MAGIC && !isPlayer() && hnpc->weapon!=7 && mageLightFx()!=nullptr))
+    implSetFightMode(ev);
   tickTimedEvt(ev);
   }
 
@@ -3369,6 +3473,9 @@ void Npc::tick(uint64_t dt) {
   nextAiAction(aiQueueOverlay,dt);
 
   if(tickCast(dt) || owner.isControlling(*this))
+    return;
+
+  if(tickMageCast(dt))
     return;
 
   if(waitTime>=owner.tickCount() || aniWaitTime>=owner.tickCount() || outWaitTime>owner.tickCount()) {
@@ -3871,6 +3978,11 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       break;
     case AI_DrawWeapon:
       if(canSwitchWeapon()) {
+        // or the bow would be drawn in place of the blade which waits for the cast
+        if(mageCastFirst()) {
+          queue.pushFront(std::move(act));
+          break;
+          }
         if(!drawWeaponMelee() &&
            !drawWeaponBow())
           queue.pushFront(std::move(act));
@@ -5117,6 +5229,9 @@ bool Npc::drawWeaponFist() {
     return false;
     }
 
+  if(mageCastFirst())
+    return false;
+
   if(isMonster()) {
     if(!visual.startAnim(*this,WeaponState::Fist))
       visual.setToFightMode(WeaponState::Fist);
@@ -5142,6 +5257,9 @@ bool Npc::drawWeaponMelee() {
     closeWeapon(false);
     return false;
     }
+
+  if(mageCastFirst())
+    return false;
 
   if(!setInteraction(nullptr,true))
     return false;

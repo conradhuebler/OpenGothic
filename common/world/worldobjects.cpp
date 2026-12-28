@@ -560,23 +560,12 @@ void WorldObjects::tickDrawCheck() {
       npc->logDrawTrouble();
   }
 
-// [PATCHES] mageLight: every tick, a fight starts at any moment; near lamps as for the night torches
+// [PATCHES] mageLight: the lights cast for fights
 void WorldObjects::tickMageLights(const Npc& pl) {
-  const float lit   = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchLightDistance"),0,100))*100.f;
   const float exact = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchShadowRadius"),0,100))*100.f;
-  std::vector<LightGroup::Near> lamps;
   for(auto& i:npcArr) {
     Npc& npc = *i;
-    npc.tickMageLight([&]() {
-      if(lit<=0 || owner.view()==nullptr)
-        return false;
-      lamps.clear();
-      owner.view()->lights().lightsNear(npc.position(), lit, lamps);
-      for(auto& l:lamps)
-        if(l.lit && !l.carried)
-          return true;
-      return false;
-      });
+    npc.tickMageLight();
     // night torches get this in tickNightTorches
     if(npc.hasMageFightLight())
       npc.setTorchShadowless(npc.qDistTo(pl.position()) >= exact*exact);
@@ -615,7 +604,7 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     Npc& npc = *i;
     if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
       continue;
-    if(owner.modApi().holdsTorch(npc))
+    if(owner.modApi().holdsTorch(npc) || npc.isCastingMageLight())
       continue;
     const auto bs    = npc.bodyStateMasked();
     const bool free  = npc.weaponState()==WeaponState::NoWeapon && npc.interactive()==nullptr &&

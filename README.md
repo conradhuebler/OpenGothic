@@ -149,8 +149,8 @@ Much of it is checked in test runs only, not in long play.
   [docs/weather-water.md](docs/weather-water.md#sun-rays-)).
 - **Light of spells in the hand:** a drawn spell that glows lights the surroundings in its color, less than a torch
   (`spellGlow`, on; AI-written, not tested in the game).
-- **Light of mages and paladins:** at night they hold the Light spell instead of a torch and cast it for a fight in the
-  dark, to be seen only (`mageLight`, on; AI-written, not tested in the game).
+- **Light of mages and paladins:** at night they hold the Light spell instead of a torch and cast it, gesture and all,
+  before a melee in the dark, to be seen only (`mageLight`, on; AI-written, not tested in the game).
 - **Heat haze and wind on flames:** hot air wavers over camp fires, torches, candles, lava and the flames of spells;
   outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
   scripted runs on frame pairs, not tested by a person;

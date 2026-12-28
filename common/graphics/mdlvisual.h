@@ -128,6 +128,8 @@ class MdlVisual final {
     bool                           startAnim      (Npc& npc, WeaponState st);
     const Animation::Sequence*     startAnimItem  (Npc& npc, std::string_view scheme, int state);
     const Animation::Sequence*     startAnimSpell (Npc& npc, std::string_view scheme, bool invest);
+    // the animation that draws a spell or puts it away, the fight mode left to the events
+    const Animation::Sequence*     startAnimSpellStance(Npc& npc, bool draw);
     bool                           startAnimDialog(Npc& npc);
     void                           startMMAnim    (Npc& npc, std::string_view anim, std::string_view node);
     void                           holdBodyMMAnim (std::string_view anim) { view.holdMMAnim(anim); }

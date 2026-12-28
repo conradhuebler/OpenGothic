@@ -379,7 +379,7 @@ const Entry entries[] = {
    "Ein gezogener, leuchtender Zauber wirft etwas Licht, weniger als eine Fackel.", nullptr, nullptr},
   {"Torches at night", "Fackeln bei Nacht", nullptr, nullptr},
   {"Light of mages and paladins", "Licht der Magier und Paladine", nullptr, nullptr},
-  {"They hold the Light spell instead of a torch and cast it for a fight in the dark.",
+  {"They hold the Light spell instead of a torch and cast it before a fight in the dark.",
    "Sie halten den Lichtzauber statt der Fackel und wirken ihn vor einem Kampf im Dunkeln.", nullptr, nullptr},
   {"People out of doors carry a torch at night.", "Wer draußen ist, trägt nachts eine Fackel.", nullptr, nullptr},
   {"No torch near lights", "Nicht am Licht", nullptr, nullptr},
