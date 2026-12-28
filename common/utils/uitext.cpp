@@ -468,6 +468,8 @@ const Entry entries[] = {
   {"Lean while moving", "In Kurven legen", nullptr, nullptr},
   {"Characters lean into turns, when setting off and when braking.", "Figuren legen sich in Kurven, beim Anlaufen und beim Bremsen.", nullptr, nullptr},
   {"Eye contact", "Blickkontakt", nullptr, nullptr},
+  {"Weapons in a talk", "Waffe im Gespräch", nullptr, nullptr},
+  {"While lines are spoken, weapons and spells can be drawn and put away; not while the answers are shown.", "Während geredet wird, lassen sich Waffen und Zauber ziehen und wegstecken; nicht während die Antworten zur Wahl stehen.", nullptr, nullptr},
   {"In a talk heads and shoulders turn to the other one.", "Im Gespräch wenden sich Kopf und Schultern dem Gegenüber zu.", nullptr, nullptr},
   {"Roll past edges", "An Kanten abrollen", nullptr, nullptr},
   {"The hero slides along walls and around corners instead of sticking.", "Der Held gleitet an Wänden und um Ecken, statt hängenzubleiben.", nullptr, nullptr},

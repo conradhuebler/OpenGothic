@@ -1147,6 +1147,9 @@ bool MdlVisual::startAnimDialog(Npc &npc) {
     return true;
   if(npc.bodyStateMasked()!=BS_STAND)
     return true;
+  // [PATCHES] drawInTalk: a gesture would break off the drawing of the weapon, which is not in the hand yet
+  if(npc.isPlayer() && npc.handle().weapon!=0)
+    return true;
 
   const uint16_t count = Gothic::inst().version().dialogGestureCount();
   const int      id    = std::rand()%count + 1;
@@ -1175,7 +1178,7 @@ void MdlVisual::startFaceAnim(Npc& npc, std::string_view anim, float intensity, 
   head.view.startMMAnim(anim,intensity,duration);
   }
 
-void MdlVisual::stopDlgAnim(Npc& npc) {
+void MdlVisual::stopDlgAnim(Npc& npc, bool face) {
   const uint16_t count = Gothic::inst().version().dialogGestureCount();
   for(uint16_t i=0; i<count; i++){
     char buf[32]={};
@@ -1183,7 +1186,7 @@ void MdlVisual::stopDlgAnim(Npc& npc) {
     skInst->stopAnim(buf);
     }
 
-  if(npc.processPolicy()<=NpcProcessPolicy::AiNormal) {
+  if(face && npc.processPolicy()<=NpcProcessPolicy::AiNormal) {
     // avoid PCI traffic on distant npc's
     startFaceAnim(npc,"VISEME",1,0);
     }

@@ -962,3 +962,21 @@ Waffe lassen sich wie bisher nicht parieren. *Mod-Optionen → Nahkampf*. **Nich
 
 Die Hilfe (`pickLockHelper`) setzt eckige Klammern um die Drehung, die das Schloss gerade erwartet; unbekannte stehen
 als `?`. **Nicht im Spiel getestet.**
+
+## Waffe und Zauber im Gespräch (`drawInTalk`, an) 🤖
+
+*Mod-Optionen → Held und Leute → Leute* oder `[PATCHES] drawInTalk` (beide Starter). **Während geredet wird**, ziehen
+und stecken die Waffentaste (zuletzt benutzte Waffe bzw. Zauber), 1 (Nahkampf), 2 (Fernkampf), 3 bis 0 (Zauber) und
+belegte Schnellplätze mit Waffe oder Zauber; das Gespräch läuft weiter. Mit Umschalt tun die Zahlen dasselbe.
+**Solange die Antworten zur Wahl stehen**, zieht keine dieser Tasten: Zahlen wählen nur die Antwort. Die Angriffstaste
+schlägt, schießt und zaubert im Gespräch nicht. Ein Schnellplatz mit Trank oder Essen tut im Gespräch nichts. Gesperrt
+ist das Ziehen auch, wenn der Held verwandelt ist, etwas benutzt (Bank, Kochstelle), in einem Skriptzustand steckt
+oder in seiner Warteschlange mehr als Reden, Schauen und Drehen wartet. Nach dem Gespräch bleibt in der Hand, was
+gezogen war. Gamepad: die Zieh-Tasten wirken im Gespräch noch nicht.
+
+Skripte von Gothic 2 (kompilierte `GOTHIC.DAT` gelesen): Der Gesprächspartner in `ZS_Talk` hat keine Wahrnehmungen
+und reagiert während des Gesprächs nicht; er steckt beim Gesprächsbeginn nur seine eigene Waffe weg. Danach, und bei
+Umstehenden auch währenddessen, gilt `B_AssessDrawWeapon`: wen die Waffe stört, der fordert zum Wegstecken auf
+(`ZS_ReactToWeapon`). Skripte von Mods wurden nicht geprüft.
+
+**Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.

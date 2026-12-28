@@ -798,6 +798,10 @@ void Npc::stopDlgAnim() {
   visual.stopDlgAnim(*this);
   }
 
+void Npc::stopDlgGestures() {
+  visual.stopDlgAnim(*this,false);
+  }
+
 void Npc::clearSpeed() {
   mvAlgo.clearSpeed();
   }

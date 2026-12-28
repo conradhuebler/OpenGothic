@@ -1206,7 +1206,8 @@ static void swapShifts(KeyEvent& e) {
 bool MainWindow::useNumberSlot(int slot) {
   auto* pl = Gothic::inst().player();
   if(pl==nullptr || Gothic::inst().isPause() || Gothic::inst().checkLoading()!=Gothic::LoadState::Idle ||
-     rootMenu.isActive() || video.isActive() || chapter.isActive() || document.isActive() || dialogs.isActive() ||
+     rootMenu.isActive() || video.isActive() || chapter.isActive() || document.isActive() ||
+     (dialogs.isActive() && !(player.drawsInTalk() && dialogs.isTalking())) ||
      inventory.isActive() || overview.isActive() || console.isActive() || sceneLocksUi())
     return false;
   Item* it = NumberSlots::resolve(*pl,slot);
@@ -1222,6 +1223,12 @@ bool MainWindow::useNumberSlot(int slot) {
   const auto   flags  = ItmFlags(it->mainFlag());
   const bool   weapon = (flags & (ITM_CAT_NF|ITM_CAT_FF))!=0;
   const bool   spell  = it->isSpellOrRune();
+  if(dialogs.isActive()) {
+    // [PATCHES] drawInTalk: in a talk only weapons and spells, the key of a potion or of food does nothing
+    if((!weapon && !spell) || !player.canDrawInTalk(*pl) || !pl->isAiQueueTalkOnly())
+      return true;
+    pl->stopDlgGestures();
+    }
   if(spell) {
     // drawn as the game draws it, from a spell slot
     if(!it->isEquipped())

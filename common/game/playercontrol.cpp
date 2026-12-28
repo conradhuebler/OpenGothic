@@ -114,6 +114,17 @@ void PlayerControl::onKeyPressed(KeyCodec::Action a, Tempest::KeyEvent::KeyType 
       }
     }
 
+  // [PATCHES] drawInTalk: in a dialog weapons and spells are drawn and put away, nothing else is done with them
+  if(pl!=nullptr && drawsInTalk()) {
+    const bool draw = a==Action::Sheath || a==Action::Weapon || a==Action::WeaponMele || a==Action::WeaponBow ||
+                      (a>=Action::WeaponMage3 && a<=Action::WeaponMage10);
+    if(draw && (!dlg.isTalking() || !canDrawInTalk(*pl)))
+      return;
+    // no blow, no shot and no spell; nor does the attack key ready a weapon here
+    if(a==Action::ActionGeneric || (ws!=WeaponState::NoWeapon && (a==Action::Parade || a==Action::ActionLeft || a==Action::ActionRight)))
+      return;
+    }
+
   if(pl!=nullptr) {
     if(a==Action::Sheath) {
       if(ws!=WeaponState::NoWeapon)
@@ -1391,6 +1402,96 @@ void PlayerControl::logStuckHero(Npc& pl) {
     Tempest::Log::i("Stuck check: hero at ",at.x," ",at.y," ",at.z," can walk away");
   }
 
+bool PlayerControl::drawsInTalk() const {
+  return dlg.isActive() && Gothic::settingsGetI("PATCHES","drawInTalk")!=0;
+  }
+
+bool PlayerControl::canDrawInTalk(Npc& pl) const {
+  auto& w      = pl.world();
+  auto  camera = Gothic::inst().camera();
+  if(w.isCutsceneLock() || w.script().dmaCutsceneMenuBlocked() || (camera!=nullptr && camera->isCutscene()))
+    return false;
+  return !pl.isDown() && !pl.isInAir() && !pl.isSwim() && !pl.isDive() && pl.interactive()==nullptr &&
+         !pl.isTransformed() && !pl.isMonster() && !w.isControlled(pl) && pl.isInState(ScriptFn());
+  }
+
+// true if the tick of the hero ends here
+bool PlayerControl::tickWeaponSwitch(Npc& pl) {
+  // Selecting the weapon already in hand must not start a sheathe/draw cycle.
+  if(auto active=pl.activeWeapon(); active!=nullptr && active->clsId()==pendingEquipment)
+    pendingEquipment=size_t(-1);
+  if(pendingEquipment!=size_t(-1)) {
+    if(pl.weaponState()!=WeaponState::NoWeapon) {
+      pl.closeWeapon(false);
+      return true;
+      }
+    const auto id=pendingEquipment;
+    pendingEquipment=size_t(-1);
+    auto item=pl.getItem(id);
+    if(item!=nullptr && item->checkCond(pl)) {
+      if((item->mainFlag()&(ITM_CAT_NF|ITM_CAT_FF))!=0) {
+        if(pl.currentMeleeWeapon()!=item && pl.currentRangedWeapon()!=item)
+          pl.useItem(id,Item::NSLOT,false);
+        if(pl.currentMeleeWeapon()==item) wctrl[WeaponMele]=true;
+        if(pl.currentRangedWeapon()==item) wctrl[WeaponBow]=true;
+        }
+      else if(item->isSpellOrRune()) {
+        // Quick slots may select a scroll/rune that has no numbered spell slot yet.
+        if(!item->isEquipped()) {
+          uint8_t slot=3;
+          for(uint8_t i=0;i<8;++i)
+            if(pl.inventory().currentSpell(i)==nullptr) { slot=uint8_t(3+i); break; }
+          pl.useItem(id,slot,false);
+          }
+        for(uint8_t i=0;i<8;++i)
+          if(pl.inventory().currentSpell(i)==item) wctrl[Weapon3+i]=true;
+        }
+      }
+    }
+  if(wctrl[WeaponClose]) {
+    wctrl[WeaponClose] = !(pl.closeWeapon(false) || pl.isMonster());
+    return true;
+    }
+  if(wctrl[WeaponMele]) {
+    bool ret=false;
+    if(pl.currentMeleeWeapon()!=nullptr)
+      ret = pl.drawWeaponMelee(); else
+      ret = pl.drawWeaponFist();
+    wctrl[WeaponMele] = !ret;
+    wctrlLast         = WeaponMele;
+    if(!wctrl[WeaponMele])
+      return true;
+    }
+  if(wctrl[WeaponBow]) {
+    if(pl.currentRangedWeapon()!=nullptr) {
+      wctrl[WeaponBow] = !pl.drawWeaponBow();
+      wctrlLast        = WeaponBow;
+      } else {
+      wctrl[WeaponBow] = false;
+      }
+    if(!wctrl[WeaponBow])
+      return true;
+    }
+  for(uint8_t i=0;i<8;++i) {
+    if(wctrl[Weapon3+i]){
+      if(pl.inventory().currentSpell(i)!=nullptr){
+        bool ret = pl.drawMage(uint8_t(3+i));
+        wctrl[Weapon3+i] = !ret;
+        wctrlLast = static_cast<WeaponAction>(Weapon3+i);
+        if(ret) {
+          if(auto spl = pl.inventory().currentSpell(i)) {
+            Gothic::inst().onPrint(spl->description());
+            }
+          }
+        } else {
+        wctrl[Weapon3+i] = false;
+        return true;
+        }
+      }
+    }
+  return false;
+  }
+
 void PlayerControl::implMove(uint64_t dt) {
   auto  w         = Gothic::inst().world();
   Npc&  pl        = *w->player();
@@ -1428,6 +1529,21 @@ void PlayerControl::implMove(uint64_t dt) {
 
   collectAttack(pl);
 
+  // [PATCHES] drawInTalk: the queue of the hero holds the lines of the talk, the switch does not wait for its end
+  const bool inTalk = drawsInTalk();
+  if(inTalk) {
+    attackBuffer.clear();
+    const bool wanted = pendingEquipment!=size_t(-1) ||
+                        std::any_of(std::begin(wctrl),std::end(wctrl),[](bool pending){ return pending; });
+    if(wanted && dlg.isTalking() && canDrawInTalk(pl) && pl.isAiQueueTalkOnly()) {
+      runAngleDest = 0;
+      pl.stopDlgGestures();
+      if(pl.canSwitchWeapon())
+        tickWeaponSwitch(pl);
+      return;
+      }
+    }
+
   if(!pl.isAiQueueEmpty()) {
     runAngleDest = 0;
     return;
@@ -1439,80 +1555,9 @@ void PlayerControl::implMove(uint64_t dt) {
     return;
     }
 
-  if(pl.canSwitchWeapon()) {
-    // Selecting the weapon already in hand must not start a sheathe/draw cycle.
-    if(auto active=pl.activeWeapon(); active!=nullptr && active->clsId()==pendingEquipment)
-      pendingEquipment=size_t(-1);
-    if(pendingEquipment!=size_t(-1)) {
-      if(pl.weaponState()!=WeaponState::NoWeapon) {
-        pl.closeWeapon(false);
-        return;
-        }
-      const auto id=pendingEquipment;
-      pendingEquipment=size_t(-1);
-      auto item=pl.getItem(id);
-      if(item!=nullptr && item->checkCond(pl)) {
-        if((item->mainFlag()&(ITM_CAT_NF|ITM_CAT_FF))!=0) {
-          if(pl.currentMeleeWeapon()!=item && pl.currentRangedWeapon()!=item)
-            pl.useItem(id,Item::NSLOT,false);
-          if(pl.currentMeleeWeapon()==item) wctrl[WeaponMele]=true;
-          if(pl.currentRangedWeapon()==item) wctrl[WeaponBow]=true;
-          }
-        else if(item->isSpellOrRune()) {
-          // Quick slots may select a scroll/rune that has no numbered spell slot yet.
-          if(!item->isEquipped()) {
-            uint8_t slot=3;
-            for(uint8_t i=0;i<8;++i)
-              if(pl.inventory().currentSpell(i)==nullptr) { slot=uint8_t(3+i); break; }
-            pl.useItem(id,slot,false);
-            }
-          for(uint8_t i=0;i<8;++i)
-            if(pl.inventory().currentSpell(i)==item) wctrl[Weapon3+i]=true;
-          }
-        }
-      }
-    if(wctrl[WeaponClose]) {
-      wctrl[WeaponClose] = !(pl.closeWeapon(false) || pl.isMonster());
-      return;
-      }
-    if(wctrl[WeaponMele]) {
-      bool ret=false;
-      if(pl.currentMeleeWeapon()!=nullptr)
-        ret = pl.drawWeaponMelee(); else
-        ret = pl.drawWeaponFist();
-      wctrl[WeaponMele] = !ret;
-      wctrlLast         = WeaponMele;
-      if(!wctrl[WeaponMele])
-        return;
-      }
-    if(wctrl[WeaponBow]) {
-      if(pl.currentRangedWeapon()!=nullptr) {
-        wctrl[WeaponBow] = !pl.drawWeaponBow();
-        wctrlLast        = WeaponBow;
-        } else {
-        wctrl[WeaponBow] = false;
-        }
-      if(!wctrl[WeaponBow])
-        return;
-      }
-    for(uint8_t i=0;i<8;++i) {
-      if(wctrl[Weapon3+i]){
-        if(pl.inventory().currentSpell(i)!=nullptr){
-          bool ret = pl.drawMage(uint8_t(3+i));
-          wctrl[Weapon3+i] = !ret;
-          wctrlLast = static_cast<WeaponAction>(Weapon3+i);
-          if(ret) {
-            if(auto spl = pl.inventory().currentSpell(i)) {
-              Gothic::inst().onPrint(spl->description());
-              }
-            }
-          } else {
-          wctrl[Weapon3+i] = false;
-          return;
-          }
-        }
-      }
-    }
+  // in a talk with [PATCHES] drawInTalk only as above: not while the choices are shown
+  if(!inTalk && pl.canSwitchWeapon() && tickWeaponSwitch(pl))
+    return;
 
   if((!pl.isInState(ScriptFn()) && !controlled) || dlg.isActive()) {
     runAngleDest = 0;

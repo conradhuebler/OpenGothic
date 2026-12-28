@@ -406,6 +406,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "followDirect",    1);
   defaults->set("PATCHES", "moveLean",        1);
   defaults->set("PATCHES", "lookAtPeople",    1);
+  // Weapons and spells are drawn and put away while the lines of a dialog are spoken, not while the choices are shown
+  defaults->set("PATCHES", "drawInTalk",      1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   // NPCs and monsters see less far into the dark, percent of the full effect; 0 as in the game
   defaults->set("PATCHES", "darkSight",        0);

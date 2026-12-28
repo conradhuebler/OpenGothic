@@ -125,7 +125,7 @@ class MdlVisual final {
     void                           startMMAnim    (Npc& npc, std::string_view anim, std::string_view node);
     void                           holdBodyMMAnim (std::string_view anim) { view.holdMMAnim(anim); }
     void                           startFaceAnim  (Npc& npc, std::string_view anim, float intensity, uint64_t duration);
-    void                           stopDlgAnim    (Npc& npc);
+    void                           stopDlgAnim    (Npc& npc, bool face=true);
     void                           stopAnim       (Npc& npc, std::string_view anim);
     bool                           stopItemStateAnim(Npc &npc);
     void                           stopWalkAnim   (Npc &npc);
