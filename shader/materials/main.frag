@@ -161,7 +161,12 @@ vec3 diffuseLight(float a) {
 
   // Twice the ambient stands in for the light of the sky by day. By night that made webs and other thin things glow
   // next to the ground, which has it once and follows the night brightness of the player
-  return lcolor + (ambient + ambient*(1.0 - scene.isNight))*scene.ambientScale;
+  vec3  light3  = lcolor + (ambient + ambient*(1.0 - scene.isNight))*scene.ambientScale;
+
+  // [PATCHES] darkCaves: neither sky nor sun reach underground, and this pass has no roof over each place to ask, so
+  // the eye decides as for the haze. Without it webs shone in a black cave
+  const float keep = 1.0 - scene.caveDark;
+  return light3*keep + ambientLeast(vec3(1), norm, 1.0)*(1.0-keep);
   }
 
 vec4 dbgLambert() {

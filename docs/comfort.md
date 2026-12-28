@@ -845,3 +845,9 @@ Nicht im Spiel geprüft.
 ## Rahmen hinter der Schlösserknack-Hilfe
 
 Die Pfeilzeile der Hilfe (`[PATCHES] pickLockHelper`) liegt auf einem dunklen Kasten. Nicht im Spiel geprüft.
+
+## Spinnweben leuchten nicht mehr in dunklen Höhlen
+
+Durchscheinende Flächen bekamen das Licht von Himmel und Sonne auch unter Fels und leuchteten in schwarzen Höhlen.
+Jetzt nimmt „Dunkle Höhlen“ ihnen dieses Licht, gemessen am Standort der Kamera. Grenze: Von der Höhle aus gesehen
+werden auch solche Flächen am Ausgang dunkler. Nicht im Spiel geprüft.
