@@ -2204,6 +2204,51 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
   callCallback(vm, functionSymbol);
   }
 
+bool GameScript::itemUseStaysHere(const Item& itm) {
+  // a document, a video, a chapter; somebody or something appears; the hero talks, walks or goes elsewhere
+  static const std::string_view leaving[] = {
+    "DOC_CREATE","DOC_CREATEMAP","DOC_SHOW","PLAYVIDEO","PLAYVIDEOEX","INTRODUCECHAPTER",
+    "WLD_INSERTNPC","WLD_INSERTITEM","WLD_SPAWNNPCRANGE","WLD_SENDTRIGGER",
+    "AI_OUTPUT","AI_STARTSTATE","AI_TELEPORT","AI_PLAYCUTSCENE","AI_USEMOB","AI_GOTOWP","AI_GOTONPC",
+    "AI_STOPPROCESSINFOS","NPC_EXCHANGEROUTINE",
+    };
+  const auto fn    = itm.handle().on_state[0];
+  auto*      start = fn!=0 ? vm.find_symbol_by_index(uint32_t(fn)) : nullptr;
+  if(start==nullptr)
+    return false;
+
+  // walk the code of the function and of all it calls
+  std::vector<uint32_t> todo = {start->address()};
+  std::set<uint32_t>    seen = {start->address()};
+  while(!todo.empty()) {
+    uint32_t pc   = todo.back();
+    uint32_t last = pc; // the furthest jump ahead: a return before it is not the end
+    todo.pop_back();
+    for(size_t n=0; ; ++n) {
+      if(n>20000 || pc>=vm.size())
+        return false;
+      const auto ins = vm.instruction_at(pc);
+      if(ins.op==zenkit::DaedalusOpcode::BE) {
+        auto* sym = vm.find_symbol_by_index(ins.symbol);
+        if(sym!=nullptr && std::find(std::begin(leaving),std::end(leaving),sym->name())!=std::end(leaving))
+          return false;
+        }
+      else if(ins.op==zenkit::DaedalusOpcode::BL) {
+        if(seen.insert(ins.address).second)
+          todo.push_back(ins.address);
+        }
+      else if(ins.op==zenkit::DaedalusOpcode::B || ins.op==zenkit::DaedalusOpcode::BZ) {
+        last = std::max(last,ins.address);
+        }
+      else if(ins.op==zenkit::DaedalusOpcode::RSR && pc>=last) {
+        break;
+        }
+      pc += ins.size;
+      }
+    }
+  return true;
+  }
+
 bool GameScript::itemUsePreview(Npc& npc, Item& itm, std::array<int,4>& after) {
   const auto fn = itm.handle().on_state[0];
   auto*      s  = fn!=0 ? vm.find_symbol_by_index(uint32_t(fn)) : nullptr;

@@ -1031,9 +1031,18 @@ bool Inventory::isConsumable(const Item& it) {
   return (ItmFlags(itData.main_flag)&(ITM_CAT_FOOD|ITM_CAT_POTION))!=0 && (ItmFlags(itData.flags)&ITM_TORCH)==0 && !itData.scheme_name.empty();
   }
 
+bool Inventory::isOpenable(const Item& it) {
+  auto& itData = it.handle();
+  const auto notOpened = ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_ARMOR|ITM_CAT_RUNE|ITM_CAT_FOOD|ITM_CAT_POTION;
+  const auto worn      = ITM_SHIELD|ITM_RING|ITM_AMULET|ITM_BELT|ITM_TORCH;
+  // MAPSEALED is the animation of the game for breaking a seal
+  return (ItmFlags(itData.main_flag)&notOpened)==0 && (ItmFlags(itData.flags)&worn)==0 &&
+         itData.on_state[0]!=0 && sameSlot(itData.scheme_name,"MAPSEALED");
+  }
+
 bool Inventory::consume(size_t cls, Npc &owner) {
   Item* it=findByClass(cls);
-  if(it==nullptr || !isConsumable(*it))
+  if(it==nullptr || (!isConsumable(*it) && !isOpenable(*it)))
     return false;
   bool destroys = false;
   if(!owner.mdlVisual().itemUseAnim(it->handle().scheme_name,destroys))

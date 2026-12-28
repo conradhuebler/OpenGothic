@@ -202,6 +202,9 @@ void OverviewMenu::tick() {
     }
   if(!paused && now-refreshed>1000)
     refresh();
+  // while the world stands still nothing else asks for a new frame, and the doll would stay at the start of what it does
+  if(paused && dollShown)
+    update();
   }
 
 void OverviewMenu::showSlotBar(Npc* pl) {
@@ -1157,6 +1160,7 @@ void OverviewMenu::paint(Painter& p, bool front) {
 
   if(!front) {
     hits.clear();
+    dollShown = false;
     p.setBrush(Color(0.f,0.f,0.f,0.55f));
     p.drawRect(0,0,w(),h());
 
@@ -1199,6 +1203,7 @@ void OverviewMenu::paint(Painter& p, bool front) {
       p.setBrush(Color(0.f,0.f,0.f,0.35f));
       p.drawRect(stage.x,stage.y,stage.w,stage.h);
       renderer.drawDoll(stage.x,stage.y,stage.w,stage.h,*player,dollAngle,paused);
+      dollShown = true;
       hits.push_back({stage,tab,Hit::Doll,0});
       const int gap = int(10*scale);
       paintList(p,tab,side ? Rect(stage.x+stage.w+gap,area.y,area.w-stage.w-gap,area.h)
@@ -1377,8 +1382,8 @@ auto OverviewMenu::usePreview() -> const std::array<int,4>* {
   return preview.known ? &preview.after : nullptr;
   }
 
-// like InventoryMenu: what is put on is put on at once. Food and potions are taken with the screen open (the doll of the
-// character view does it while the world stands still); everything else is used with the screen closed
+// like InventoryMenu: what is put on is put on at once. Food, potions and things to open are used with the screen open (the
+// doll of the character view does it while the world stands still); everything else is used with the screen closed
 void OverviewMenu::useItem(uint8_t slotHint) {
   const auto grid = cells();
   if(itemSel>=grid.size() || !canUseItems())
@@ -1390,7 +1395,8 @@ void OverviewMenu::useItem(uint8_t slotHint) {
   Feedback::play(Feedback::Effect::Confirm);
   Npc& pl = *player;
   const bool consumable = !equip && Inventory::isConsumable(*it);
-  if(consumable && paused) {
+  const bool opened = !equip && !consumable && Inventory::isOpenable(*it) && pl.world().script().itemUseStaysHere(*it);
+  if((consumable || opened) && paused) {
     const std::string scheme   = std::string(it->handle().scheme_name);
     const std::string visual   = it->handle().visual;
     const int32_t     material = it->handle().material;
@@ -1404,7 +1410,8 @@ void OverviewMenu::useItem(uint8_t slotHint) {
     pl.stopAnim("");
     pl.closeWeapon(false);
     }
-  if(!equip && !consumable)
+  // a thing to open that could not be opened here goes the old way
+  if(!equip && !consumable && !(opened && !paused))
     close();
   if(on && slotHint==Item::NSLOT)
     pl.unequipItem(cls); else

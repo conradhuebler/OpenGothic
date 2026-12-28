@@ -143,6 +143,7 @@ class OverviewMenu : public Tempest::Widget {
     Npc*              barPlayer = nullptr;
     bool              active = false;
     bool              paused = false;
+    bool              dollShown = false;    // on the last painted frame
     uint64_t          refreshed = 0;
 
     Tab               focus  = T_Inventory;
