@@ -130,9 +130,10 @@ QString Starter::patchFolder(const Config& cfg, const QString& key) {
     if(key==QLatin1String(i.key))
       for(auto& number:i.numbers)
         for(auto& spine:cfg.spine) {
-          const auto folder = QDir(spine).filePath(number);
-          if(!Files::child(folder,{"Data"}).isEmpty())
-            return folder;
+          // Spine keeps a patch in mods/<id> or in mods/mods/<id>
+          for(const auto& folder:{QDir(spine).filePath(number), QDir(spine).filePath("mods/"+number)})
+            if(!Files::child(folder,{"Data"}).isEmpty())
+              return folder;
           }
   return "";
   }

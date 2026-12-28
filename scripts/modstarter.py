@@ -499,7 +499,8 @@ def patch_folders(cfg, mod):
     found = []
     for switch, numbers in PATCH_FILES.items():
         if mod.forced.get(switch.lower(), str(int(bool(cfg["patches"].get(switch))))) != "0":
-            folders = (Path(spine) / number for number in numbers for spine in cfg["spine"])
+            # Spine keeps a patch in mods/<id> or in mods/mods/<id>
+            folders = (Path(spine) / sub / number for number in numbers for spine in cfg["spine"] for sub in ("", "mods"))
             found += [next((f for f in folders if child(f, "Data")), None)]
     return [f for f in found if f]
 
