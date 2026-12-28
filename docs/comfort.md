@@ -609,7 +609,10 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Spielhilfen und Inventar �
   Angebote (Händler, Lehrer) zählen nur, wenn sie die Quest abschließen oder die Gegenstände abnehmen. Der Dialog, der die
   Quest vergibt, zählt nicht. Was der Interpreter nicht verfolgen kann, ergibt nichts.
 - *nur Erwähntes*: Der Name des Gegenstands (Mehrzahlendungen und Umlaute egal) steht in einem Eintrag dieser Quest oder
-  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“.
+  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“. „Mana Elixier“ zählt auch
+  als „Manaelixiere“, ein Name aus mehreren Wörtern auch, wenn alle längeren davon in einer Zeile stehen.
+- 🤖 Eine Funktion, die viele Quests auf einmal abschließt (Velaya: `B_CloseTopics_Velaya`), zählt für keine davon als
+  Gespräch über die Quest. Vorher galten die Zeilen fast aller gehörten Dialoge für fast jede Quest.
 - Mit „oder“ verbundene Gegenstände sind Alternativen; mehrere Zeilen sind verschiedene Abgaben.
 - Grenzen: nur Gegenstände, nicht Gegner oder Gespräche; nur was Dialoge verlangen, nicht Truhen, Mobs oder Auslöser.
   Ein Eintrag, den eine andere Quest nebenbei bei einer Quest hinterlässt, kann deren Gegenstände dort mit anzeigen
@@ -661,9 +664,13 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   weiß.
 - **Quest markieren:** im Logbuch eine laufende Quest mit Enter, Leertaste oder Klick auf das Kästchen markieren.
   Im Inventar sind ihre Gegenstände dann umrandet: **gold** mit Anzahl (z. B. 1/2), wenn die Dialog-Skripte sie
-  verlangen; **blau mit „?“**, wenn nur ihr Name in den Einträgen steht (vermutet). Was fehlt, steht darunter, und
+  verlangen. Was fehlt, steht darunter, und
   Rezepte, die es herstellen, sind mit „Quest“ gekennzeichnet. Die Angaben sind wie bei `questNeeds` aus den Skripten
   abgeleitet und können unvollständig sein. Markierungen stehen im Spielstand.
+- 🤖 **Vermutungen** (`[PATCHES] questGuess`, aus, nur in der `Gothic.ini`): mit `questGuess=1` wird zusätzlich **blau
+  mit „?“** markiert, was nur dem Namen nach in Einträgen oder gehörten Zeilen vorkommt, und nur bei Quests, zu denen
+  die Skripte nichts verlangen. Aus, weil das auch nach strengerem Wortvergleich meist falsch lag (in einem
+  Velaya-Spielstand etwa Zutaten, die längst abgegeben waren, „Wasser“, „Licht“, „Pech“).
 
 - **Stand:** in skriptgesteuerten Läufen mit Gothic II und Velaya bei 3440x1384 und (nur Oberfläche) 1920x1080
   angesehen: Felder, Filter, Ablegen einer Waffe, Benutzen eines Tranks, Rezepte, Stationsschritte Herd, Pfanne und
