@@ -187,6 +187,7 @@ void Renderer::setupSettings() {
   settings.farView            = farViews[std::clamp(Gothic::settingsGetI("PATCHES","farView"),0,5)];
   settings.distantLands       = Gothic::settingsGetI("PATCHES","distantLands")!=0; // the other worlds
   settings.distantDetail      = std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1);
+  settings.distantBarrier     = Gothic::settingsGetI("PATCHES","distantLandsBarrier")!=0;
   settings.distantHaze        = float(std::clamp(Gothic::settingsGetI("PATCHES","distantLandsHaze"),0,200))*0.01f;
   const float bump = Gothic::settingsGetF("ENGINE","bumpMapping");
   settings.bumpMapping        = std::isfinite(bump) ? std::clamp(bump, 0.f, 4.f) : 0.f;
@@ -2854,7 +2855,7 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
   if(land==nullptr || !(settings.farView>0.f || settings.openSea) || camera.isInWater() || sky.quality==PathTrace ||
      !Resources::device().properties().hasSamplerFormat(zBufferFormat))
     return;
-  if(!land->ready(settings.distantLands ? settings.distantDetail : -1))
+  if(!land->ready(settings.distantLands ? settings.distantDetail : -1, settings.distantBarrier))
     return;
   const size_t ownEnd = land->ownIndices();
   const size_t end    = land->indices().size();

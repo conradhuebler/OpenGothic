@@ -234,9 +234,12 @@ const std::vector<Page>& ModOptions::pages() {
       {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
       {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
       {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_FARLANDS", 1, "Distant lands", "What is seen beyond the draw distance, and the neighbouring lands.", {
       {"distantLands",    P, Kind::Switch, "Distant lands",     "Khorinis, the Valley of Mines and Jharkendar see each other afar."},
       {"farView",         P, Kind::Choice, "Far view",          "How far land beyond the draw distance and the neighbouring lands are shown, in outlines.", {0,1,2,3,4,5}, "", "Off|1 km|2 km|4 km|8 km|All"},
       under("distantLands", {"walkAcross", P, Kind::Switch, "Walk across", "Walking off your own land into a neighbour land you have been to loads it where you stand."}),
+      under("distantLands", {"distantLandsBarrier", P, Kind::Switch, "Near lands as a barrier", "Where a neighbouring land lies close (L'Hiver), it stands there itself behind a cliff, and a wall nobody sees keeps one out."}),
       under("distantLands", {"distantLandsDetail", P, Kind::Choice, "Detail of distant lands", "High draws their land finer and with trees, low coarser and bare.", {0,1}, "", "Low|High"}),
       under("farView", {"distantLandsHaze", P, Kind::Range, "Haze over distant lands", "How soon land is lost in the haze; near land stays clear, more leaves outlines.", steps(0,200,10), " %"}),
       }},

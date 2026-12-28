@@ -512,6 +512,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "farView",           5);
   // 1: the neighbours with their own meshes, objects and textures; 0: a height field of 5 m
   defaults->set("PATCHES", "distantLandsDetail", 1);
+  defaults->set("PATCHES", "distantLandsBarrier", 0);
   defaults->set("PATCHES", "distantLandsHaze", 100);
   // walk across the border into a neighbour land; off until it has been seen in the game (docs/crossing.md)
   defaults->set("PATCHES", "walkAcross",       0);

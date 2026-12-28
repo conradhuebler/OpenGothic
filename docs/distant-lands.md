@@ -114,11 +114,68 @@ zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dor
 - **Dadurch liegt wieder Wasser zwischen den Ländern**, überall wo Wege oder Land der eigenen Welt nah sind: ein Ring
   von 100 bis 250 m. Die Vorgabe „kein Wasser dazwischen“ gilt nur noch für die Lage der Länder, nicht für das, was
   man aus der Nähe sieht. Der Spieler hat entschieden, dass der Abstand vorgeht.
-- **Nicht gebaut: nahes Nachbarland als Sperre.** Der Spieler möchte nahes Nachbarland stattdessen ordentlich sehen
-  und nicht betreten können. Das braucht das echte Netz des Nachbarn in der Nähe, eine geschlossene Schnittkante und
-  Kollision; es ist offen.
+- **Nahes Nachbarland als Sperre** ersetzt diesen Abstand, wenn es eingeschaltet ist: siehe den nächsten Abschnitt.
 - Kein Wegpunkt einer der drei Welten liegt unter einer Kulisse.
 - Aufgefüllt wurde nichts.
+
+### Nahes Nachbarland als Sperre
+
+Status: 🤖 KI-geschrieben. ⚙️ Die Wand ist ohne Spiel gegen alle Wege geprüft (`tests/barrier`). Im Spiel von der KI in
+geskripteten Läufen angesehen (L'Hiver, alle drei Welten geladen; Bilder nur aus Khorinis beurteilt). Dabei treffen
+Strahlen und Kugeln, wie das Spiel sie wirft, die Wand an jeder geprüften Stelle von beiden Seiten (`OG_BARRIER_TEST`:
+618 von 618 in Khorinis, 290 von 290 im Minental, 126 von 126 in Jharkendar). Mit der Spielfigur dagegen geschwommen
+ist niemand.
+**Von keinem Menschen getestet.**
+
+`[PATCHES] distantLandsBarrier` (0, aus; Menü *Mod-Optionen → Wasser* unter „Ferne Lande“, beide Starter). Wunsch des
+Spielers: nahes Nachbarland soll man ordentlich sehen, aber nicht betreten können. Es wirkt nur, wo Länder ineinander
+liegen (`Bay::keepOff`, also bei L'Hiver), und nur zusammen mit `distantLands`, `farView` und einem offenen Meer.
+
+**Was man sieht.** Im Umkreis von 300 m hinter seinem Fuß steht das Nachbarland selbst da: seine echten Dreiecke mit
+ihren Materialien und seine Bäume, gezeichnet wie ein Objekt der Welt (Licht, Schatten, Dunst). Dahinter
+übernimmt die Kulisse; beide überdecken sich 30 m.
+
+- **Zum Spieler hin endet es in einer Felsklippe**, die aus dem Meer steigt (Neigung im Mittel 1,6, also 58 Grad, mit
+  Buckeln bis 11 m). Über der Klippe ist das Land abgeschnitten. Die Klippe trägt den häufigsten Fels des Nachbarn.
+- **Darunter liegt ein geschlossener Körper** (Höhenfeld, ein Punkt je 2,5 m, knapp unter der Oberfläche). Wo dem
+  Nachbarn Flächen fehlen, weil er sie nie von außen gezeigt hat (die Rückseiten seiner Randberge), sieht man diesen
+  Körper, an Steilstellen als Fels. Einseitige Schalen in der Luft gibt es dadurch nicht.
+- **Nicht gezeigt** wie bei der Kulisse: Lager, Gebäude und alle Objekte außer Bäumen; ebenso Höhlen und Unterseiten
+  von Überhängen (alles, was mehr als 3 m unter dem tiefsten Land im Umkreis von 7,5 m liegt). Seen und Flüsse des
+  Nachbarn bleiben, sein Meer nicht.
+
+**Wo man anhält.** Vor dem Land steht im Wasser eine unsichtbare Wand, 6 m vor der Uferlinie der Klippe, von 60 m
+unter dem Meer bis 30 m über dem höchsten Punkt. Das Land selbst hat keine Kollision: Man kommt nicht hinauf und kann
+nirgends hängen bleiben. Die Wand ist ein statischer Körper wie der eines Objekts; nichts davon steht im Spielstand.
+
+**Abstände** (`BarrierMesh`): Der Fuß der Klippe hält 40 m von allen Wegen (Wegpunkte und alle 5 m ihrer
+Verbindungen) und 30 m von allem Land der Welt, auch von Inseln und Ufern ohne Wege. Wasser zwischen zwei Stücken der
+Welt, das schmaler als 300 m ist (Küste und vorgelagerte Insel, Buchten), bleibt ganz frei. Vor dem Hafen von Khorinis
+bleibt die offene See wie bisher; die beiden anderen Kreise von L'Hiver entfallen, solange die Sperre an ist.
+
+Geprüft ohne Spiel (`tests/barrier`, alle drei Welten von L'Hiver; schlägt fehl, wenn die Wand näher als 30 m an
+einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt oder sie eine Lücke hat):
+
+| Welt | Sperrland | nächster Weg zur Wand | nächstes eigenes Land zur Wand | Wege oder Land hinter der Wand |
+|---|---|---|---|---|
+| Khorinis | 49 ha (Minental im Süden, Jharkendar im Nordosten) | 79 m | 30 m | keine |
+| Minental | 28 ha (Khorinis im Nordosten) | 81 m | 31 m | keine |
+| Jharkendar | 13 ha (Khorinis im Süden) | 60 m | 29 m | keine |
+
+- **Folge für das Bild:** Zwischen der Welt und dem Nachbarn liegt weiter Wasser, jetzt ein Streifen von 40 bis etwa
+  100 m statt 100 bis 250 m. Wo das eigene Land unbegehbarer Fels ist, liegt der Streifen trotzdem dazwischen.
+- **Grenzen:** Die Wand steht nur vor dem Sperrland. Wer es weiträumig umschwimmt, kommt wie bisher ohne Halt in die
+  Kulisse dahinter. Pfeile und Zauber enden an der Wand, die Kamera auch. NPCs kennen dort keine Wege.
+- **Kosten:** in Khorinis 88 000 Dreiecke des Nachbarn, 155 000 des Körpers und 1 700 Bäume; das Bauen verlängert das
+  Laden um etwa eine Sekunde (einmal gemessen: 1,6 s statt 0,3 bis 1 s für die fernen Lande). Bildrate nicht gemessen.
+- **Die Klippe sieht aus der Nähe noch gemacht aus:** eine gleichmäßig steile Felswand, deren Textur von oben
+  aufgelegt und bis zum Doppelten gestreckt ist; ihre Kacheln sind zu erkennen. Deshalb ist der Schalter aus.
+- **Nicht beurteilt:** die Bilder aus dem Minental (dort lag das Sperrland als dunkle Fläche im Dunst) und aus
+  Jharkendar (Kamera stand in einer Gruft). Umschalten im laufenden Spiel ist gebaut, aber nicht ausprobiert.
+- **Zweites Landschaftsnetz geht nicht:** Der Renderer zeichnet alle Landschaft aus den Puffern eines einzigen
+  Netzes; ein zweites zeigte Stücke der Welt mit den Texturen des Nachbarn (rotes und weißes Meer). Das Sperrland ist
+  darum ein statisches Objekt.
+- Mit dem Übergang in die Nachbarwelt (anderer Zweig) hat das nichts zu tun: Die Sperre kennt nur Bild und Wand.
 
 ### Anderen Winkel probieren
 
@@ -156,6 +213,12 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 - **Kosten** (RTX 5070 Ti, außerhalb des Spiels gemessen): hoch etwa 0,2 bis 0,3 ms je Bild, niedrig etwa 0,1 bis
   0,2 ms. 0,7 bis 1,4 Mio. Dreiecke in hoch. Texturspeicher nicht gemessen.
 - **Prüfung:** `BackdropMesh::hanging` zählt offene Kanten in der Luft; in allen sechs Welten und beiden Stufen 0.
+- **Kein Kamm an fernen Felswänden** (vom Spieler von Velaya aus Richtung Jharkendar gesehen: Zähne an der Wasserlinie
+  und senkrechte Streifen). Ursache: Die Textur eines Dreiecks ist die seiner ersten Ecke, an einer Wand trug jedes
+  zweite Dreieck die Textur des Fußes. Jetzt ist die erste Ecke immer die höchste. Die Normalen an Steilstellen werden
+  über 7 Punkte genommen und die Randwände nach ihren Nachbarn gemittelt, damit die Treppe des Höhenfelds nicht in
+  Streifen beleuchtet wird; Felswände bekommen Schichten und Rinnen. Von der KI im Spiel von Velaya aus angesehen
+  (andere Stelle der Küste als auf dem Foto des Spielers, dessen Spielstand lag schon woanders), kein Kamm mehr.
 
 **Hafen von Khorinis:** Südlich der Kais bleibt im Umkreis von 220 m offene See: Dort stand der Westkamm des Minentals
 unglaubwürdig nah. Die ferneren Berge sind vom Hafen aus zu sehen (außerhalb des Spiels gerendert).

@@ -11,7 +11,8 @@
 // makes on the player's own machine. Active only with the environment variable OG_PHOTO=<scene file>,
 // pictures go to OG_PHOTO_OUT. See docs/mod-api.md.
 //
-// One command per line, places are "<way point> <right> <up> <forward>" in cm as the way point faces:
+// One command per line, places are "<way point> <right> <up> <forward>" in cm as the way point faces, or
+// "@ <x> <y> <z>" in cm of the level:
 //   time <hour> <minute>            weather <-1..5>
 //   hero <place>                    the hero, out of the picture; he can not die
 //   view <name> <place> <place>     camera and what it looks at; several views give variants

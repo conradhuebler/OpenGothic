@@ -92,6 +92,7 @@ class WorldView {
     // [PATCHES] distantLands, null without neighbouring lands
     void      setBackdrop(std::unique_ptr<Backdrop> b) { distant = std::move(b); }
     Backdrop* backdrop() const { return distant.get(); }
+
     // The waves the scene shows at a point of the sea, nothing without a sea there
     void setWaterFalls(const Tempest::Vec3& camera) { sGlobal.setWaterFalls(falls.get(), camera); }
     CoastMap::Wave waterWave(const Tempest::Vec3& pos) const;

@@ -1,4 +1,5 @@
 #include "backdropmesh.h"
+#include "barriermesh.h"
 
 #include <zenkit/World.hh>
 
@@ -12,9 +13,7 @@
 
 namespace {
 
-// Built is land of the level, but never shown from afar: from there only the shape of a land is to be seen, no camps,
-// buildings, ornaments or what else its people and stories hold
-enum class Kind : uint8_t { Land, Water, Foliage, Built, Hidden };
+using Kind = BackdropMesh::Kind;
 
 // The level mesh also holds things that are no land: portals of rooms, occluders and leaves painted on flat faces
 Kind kindOf(const zenkit::Material& m) {
@@ -149,6 +148,31 @@ float seaLevelOf(const zenkit::Mesh& mesh) {
 
 }
 
+BackdropMesh::Kind BackdropMesh::kindOf(const zenkit::Material& m) {
+  return ::kindOf(m);
+  }
+
+bool BackdropMesh::isTree(const std::string& name) {
+  bool tree = false;
+  for(auto key:{"TREE","PINE","_FIR","TANNE","BAUM","OAK","BIRCH","PALM"})
+    tree = tree || name.find(key)!=std::string::npos;
+  for(auto key:{"HOUSE","HUT","PLANK","LADDER","BRIDGE","STUMP","TRUNK","ROOT"})
+    tree = tree && name.find(key)==std::string::npos;
+  return tree;
+  }
+
+float BackdropMesh::Clearance::at(float x, float z) const {
+  const float fx = x/cell-float(x0), fz = z/cell-float(z0);
+  const int   ix = int(std::floor(fx)), iz = int(std::floor(fz));
+  if(ix<0 || iz<0 || ix+1>=w || iz+1>=h)
+    return 1e9f;
+  const float  u  = fx-float(ix), v = fz-float(iz);
+  const size_t at = size_t(ix+iz*w);
+  const float  a  = dist[at]           + (dist[at+1]          -dist[at]          )*u;
+  const float  b  = dist[at+size_t(w)] + (dist[at+size_t(w)+1]-dist[at+size_t(w)])*u;
+  return a + (b-a)*v;
+  }
+
 void BackdropMesh::Place::apply(float p[3]) const {
   const float a = yaw*3.14159265f/180.f;
   const float c = std::cos(a), s = std::sin(a);
@@ -198,7 +222,7 @@ struct Known final {
 constexpr BackdropMesh::Bay Harbour = {{{-14000, -56000, 22000}}};
 // L'Hiver: also the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
 // runs, and the foot of the cliffs between the two
-constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}, 25000};
+constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}, 25000, 1};
 // and in all its lands the neighbours keep 250 m off the ways: the lands are laid into each other
 constexpr BackdropMesh::Bay KeptOffLHiver = {{}, 25000};
 
@@ -687,7 +711,18 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
 
   // how far each point is from the nearest way point of the level, in cm; kept off them, the neighbours end
   std::vector<float> walk;
-  if(own.bay.keepOff>0.f && !own.walked.empty()) {
+  const float        keepOff = own.near!=nullptr ? 1.f : own.bay.keepOff;
+  if(own.near!=nullptr) {
+    // near land stands there as a barrier: the stand-in begins behind it, at its full height
+    walk.resize(field.size());
+    for(int z=0; z<h; ++z)
+      for(int x=0; x<w; ++x) {
+        walk[size_t(x+z*w)] = own.near->at(float(x+x0)*Cell, float(z+z0)*Cell)<own.nearEnd ? 0.f : 1e9f;
+        if(walk[size_t(x+z*w)]<keepOff)
+          field[size_t(x+z*w)].y = -1e9f;
+        }
+    }
+  else if(own.bay.keepOff>0.f && !own.walked.empty()) {
     walk.assign(field.size(),1e9f);
     for(size_t i=0; i+1<own.walked.size(); i+=2) {
       const int x = int(std::lround(own.walked[i]/Cell))-x0, z = int(std::lround(own.walked[i+1]/Cell))-z0;
@@ -717,7 +752,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
           }
       }
     for(size_t i=0; i<field.size(); ++i)
-      if(walk[i]<own.bay.keepOff)
+      if(walk[i]<keepOff)
         field[i].y = -1e9f;
     }
 
@@ -805,7 +840,7 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     // kept off the ways: sea up to that distance, then a shore that rises gently, whatever stood there
     for(size_t i=0; i<walk.size(); ++i)
       if(ownY[i]<=-1e8f)
-        limit[i] = std::min(limit[i], walk[i]<own.bay.keepOff ? shore : sea-100.f+KeepOffSlope*(walk[i]-own.bay.keepOff));
+        limit[i] = std::min(limit[i], walk[i]<keepOff ? shore : sea-100.f+KeepOffSlope*(walk[i]-keepOff));
     const float side = Slope*Cell, corner = side*1.41421f;
     auto from = [&](int x, int z, int dx, int dz, float step) {
       if(x+dx<0 || z+dz<0 || x+dx>=w || z+dz>=h)
@@ -924,7 +959,17 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     v.pos[0] = float(x+x0)*Cell;
     v.pos[1] = pt.y-sink;
     v.pos[2] = float(z+z0)*Cell;
-    v.normal = packNormal(height(x-1,z,pt.y)-height(x+1,z,pt.y), 2.f*Cell, height(x,z-1,pt.y)-height(x,z+1,pt.y));
+    // A rock face in a field of points is a stair, whose steps face east and north in turn and would be lit in
+    // stripes: where it is steep the slope is taken over 7 points, which is the face and not its steps
+    {
+      float       gx = height(x-1,z,pt.y)-height(x+1,z,pt.y), gz = height(x,z-1,pt.y)-height(x,z+1,pt.y);
+      const float t  = std::clamp((std::hypot(gx,gz)/(2.f*Cell)-0.6f)/0.6f, 0.f, 1.f);
+      if(t>0.f) {
+        gx += ((height(x-3,z,pt.y)-height(x+3,z,pt.y))/3.f - gx)*t;
+        gz += ((height(x,z-3,pt.y)-height(x,z+3,pt.y))/3.f - gz)*t;
+        }
+      v.normal = packNormal(gx, 2.f*Cell, gz);
+    }
     v.color  = pt.color | 0xFF000000u;
     if(pt.tex!=NoTexture)
       v.tex = pt.tex | Triplanar;
@@ -960,7 +1005,18 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     };
 
   const size_t firstIndex = out.indices.size();
+  // The texture of a triangle is that of its first corner: the highest one, so a rock face has the look of the land
+  // above it throughout. Taken as they come, every other triangle of a face had the look of its foot: a comb of teeth
   auto face = [&](uint32_t a, uint32_t b, uint32_t c) {
+    const float ya = out.vertices[a].pos[1], yb = out.vertices[b].pos[1], yc = out.vertices[c].pos[1];
+    if(yb>ya && yb>=yc) {
+      const uint32_t t = a;
+      a = b; b = c; c = t;
+      }
+    else if(yc>ya && yc>yb) {
+      const uint32_t t = c;
+      c = b; b = a; a = t;
+      }
     out.indices.push_back(a);
     out.indices.push_back(b);
     out.indices.push_back(c);
@@ -995,32 +1051,55 @@ void BackdropMesh::finish(Data& out, Field& f, const Footprint& own, float sink)
     for(int k=0; k<3; ++k)
       edges[key(out.indices[i+size_t(k)], out.indices[i+size_t((k+1)%3)])]++;
   // Walls with vertices of their own: lit as walls facing out. With the normal of the ground above they would be lit
-  // as if they lay open to the sky, and stand bright in the land
+  // as if they lay open to the sky, and stand bright in the land. The rim of a field is a stair: each corner faces
+  // the mean of the two pieces of wall that meet in it, else the wall is lit in stripes
+  struct Wall final {
+    uint32_t a = 0, b = 0;
+    float    nx = 0, nz = 0;
+    };
+  std::vector<Wall>                           walls;
+  std::unordered_map<uint32_t,std::array<float,2>> facing;
   for(size_t i=firstIndex; i<lastIndex; i+=3)
     for(int k=0; k<3; ++k) {
       const uint32_t a = out.indices[i+size_t(k)], b = out.indices[i+size_t((k+1)%3)];
       if(edges[key(a,b)]!=1 || std::max(out.vertices[a].pos[1], out.vertices[b].pos[1])<sea+10.f)
         continue;
       const uint32_t third = out.indices[i+size_t((k+2)%3)];
-      Vertex va = out.vertices[a], vb = out.vertices[b];
+      const Vertex&  va = out.vertices[a];
+      const Vertex&  vb = out.vertices[b];
       float  nx = vb.pos[2]-va.pos[2], nz = va.pos[0]-vb.pos[0];
       if(nx*(out.vertices[third].pos[0]-va.pos[0]) + nz*(out.vertices[third].pos[2]-va.pos[2])>0) {
         nx = -nx;
         nz = -nz;
         }
-      for(auto* v:{&va,&vb}) {
-        v->normal = packNormal(nx,0.2f*std::hypot(nx,nz),nz);
-        v->color  = (v->color&0x00FFFFFFu) | 0x80000000u;
+      const float l = std::max(1e-3f,std::hypot(nx,nz));
+      walls.push_back({a,b,nx/l,nz/l});
+      for(uint32_t v:{a,b}) {
+        auto& f = facing[v];
+        f[0] += nx/l;
+        f[1] += nz/l;
         }
-      const uint32_t first = uint32_t(out.vertices.size());
-      out.vertices.push_back(va);
-      out.vertices.push_back(vb);
-      va.pos[1] = vb.pos[1] = sea-400.f;
-      out.vertices.push_back(vb);
-      out.vertices.push_back(va);
-      face(first,first+1,first+2);
-      face(first,first+2,first+3);
       }
+  for(auto& w:walls) {
+    Vertex va = out.vertices[w.a], vb = out.vertices[w.b];
+    for(auto* v:{&va,&vb}) {
+      const auto& f  = facing[v==&va ? w.a : w.b];
+      float       nx = f[0], nz = f[1];
+      if(std::hypot(nx,nz)<0.2f) {
+        nx = w.nx;
+        nz = w.nz;
+        }
+      v->normal = packNormal(nx,0.2f*std::hypot(nx,nz),nz);
+      v->color  = (v->color&0x00FFFFFFu) | 0x80000000u;
+      }
+    const uint32_t first = uint32_t(out.vertices.size());
+    out.vertices.push_back(va);
+    out.vertices.push_back(vb);
+    va.pos[1] = vb.pos[1] = sea-400.f;
+    out.vertices.push_back(vb);
+    out.vertices.push_back(va);
+    out.indices.insert(out.indices.end(), {first,first+1,first+2, first,first+2,first+3});
+    }
   }
 
 namespace {
@@ -1110,12 +1189,7 @@ static void addTrees(BackdropMesh::Data& out, const zenkit::World& w, const Back
     std::string name = vob->visual->name;
     for(auto& c:name)
       c = char(std::toupper(uint8_t(c)));
-    bool tree = false;
-    for(auto key:{"TREE","PINE","_FIR","TANNE","BAUM","OAK","BIRCH","PALM"})
-      tree = tree || name.find(key)!=std::string::npos;
-    for(auto key:{"HOUSE","HUT","PLANK","LADDER","BRIDGE","STUMP","TRUNK","ROOT"})
-      tree = tree && name.find(key)==std::string::npos;
-    if(!tree)
+    if(!BackdropMesh::isTree(name))
       continue;
     if(auto at = name.rfind('.'); at!=std::string::npos)
       name.resize(at);
@@ -1202,7 +1276,7 @@ size_t BackdropMesh::hanging(const Data& data, size_t first, size_t last, float 
 
 std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& level, const std::vector<Neighbour>& list,
                                                const Footprint& own, int detail, const OpenFile& open,
-                                               const ColorOf& colorOf) {
+                                               const ColorOf& colorOf, BarrierMesh* near) {
   std::vector<std::string> errors;
   // the level itself beyond its draw distance: the outer shape of its land, so no cave mouth or hidden place shows
   {
@@ -1224,6 +1298,10 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
   Footprint        cut  = detail>0 ? fine : own;
   cut.bay    = own.bay;
   cut.walked = own.walked;
+  if(near!=nullptr) {
+    cut.near    = near->clearance();
+    cut.nearEnd = BarrierMesh::Reach-BarrierMesh::Overlap;
+    }
   Field            field;
   field.cell = cut.cell;
   struct Level {
@@ -1239,6 +1317,8 @@ std::vector<std::string> BackdropMesh::compose(Data& out, const zenkit::Mesh& le
       auto w = std::make_unique<zenkit::World>();
       w->load(read.get(), zenkit::GameVersion::GOTHIC_2);
       add(out, field, w->world_mesh, i.place, own.seaLevel, colorOf);
+      if(near!=nullptr)
+        near->add(w->world_mesh, i.place, &w->world_vobs);
       field.kept    = field.kept || i.keeps;
       w->world_mesh = zenkit::Mesh();
       if(detail>0)

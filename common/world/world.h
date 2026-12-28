@@ -300,6 +300,7 @@ class World final {
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
+    void                 applyNearLand();
     const zenkit::IFocus& searchPolicy(const Npc& pl, TargetCollect& collAlgo, TargetType& collType, WorldObjects::SearchFlg& opt, bool unarmed = false) const;
     float                npcFocusRange(const Npc& pl, float range, bool unarmed = false) const;
     float                meleeFocusRangeScale=1.f;
@@ -328,6 +329,11 @@ class World final {
 
     std::unique_ptr<DynamicWorld>         wdynamic;
     std::unique_ptr<WorldView>            wview;
+    std::unique_ptr<PhysicMeshShape>      barrierShape; // [PATCHES] distantLandsBarrier
+    DynamicWorld::Item                    barrierWall;
+    std::unique_ptr<ProtoMesh>            barrierProto;
+    MeshObjects::Mesh                     barrierLand;
+    std::vector<MeshObjects::Mesh>        barrierTrees;
     std::shared_ptr<const RoofMap>        roof;
     std::shared_ptr<SkyVisJob>            skyLight;
     std::shared_ptr<const MeadowMap>      meadow;

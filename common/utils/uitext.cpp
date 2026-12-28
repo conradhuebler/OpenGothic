@@ -427,6 +427,7 @@ const Entry entries[] = {
   {"How fast clouds gather and storms come and go.", "Wie schnell Wolken aufziehen und Gewitter kommen und gehen.", nullptr, nullptr},
   {"Water", "Wasser", nullptr, nullptr},
   {"Waves, foam and ripples.", "Wellen, Schaum und Kräuselung.", nullptr, nullptr},
+  {"What is seen beyond the draw distance, and the neighbouring lands.", "Was hinter der Sichtweite zu sehen ist, und die Nachbarlande.", nullptr, nullptr},
   {"Sky", "Himmel", nullptr, nullptr},
   {"Haze, fog and sun.", "Dunst, Nebel und Sonne.", nullptr, nullptr},
   {"Clouds", "Wolken", nullptr, nullptr},
