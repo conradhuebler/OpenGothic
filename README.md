@@ -82,9 +82,9 @@ Much of it is checked in test runs only, not in long play.
 - **Gaps of Archolos 2.0 and Legend of Ahssûn** found in their scripts: quest states, the gambling games, effects and
   knock-outs, item values, video subtitles, putting things down (AI-written, loaded once by the AI, not played by a
   human; what is still missing: [docs/mods/archolos2.md](docs/mods/archolos2.md), [docs/mods/ahssun.md](docs/mods/ahssun.md), German).
-- **In-game options** (*Mod-Optionen*): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
+- **In-game options** (*Mod-Optionen*, grouped by topic, the same topics in both mod starters): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
-- **Light settings in one place:** the page *Licht und Dunkelheit* holds night, moon, indirect light and the length of
+- **Light settings in one place:** the page *Licht, Feuer und Nacht → Licht und Dunkelheit* holds night, moon, indirect light and the length of
   day and dusk; the log names settings of `Gothic.ini` that are no longer read (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md)).
 - **Computed sky light** (`[PATCHES] skyLight`, off by default): how far daylight reaches into caves and houses is

@@ -142,28 +142,112 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
-# How the window arranges the switches and numbers, like the pages of the game menu
+# The window has the topics of the game menu as tabs, their pages as headings, in the same order and with the same names
 GROUPS = {
-    "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog", "logColor", "questNeeds", "learnPreview"],
-    "Sammelbildschirm": ["allView", "allViewPause", "questReady", "numberSlots"],
-    "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
-                           "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
-    "Komfort": ["autosave", "speedFreak", "pickLockHelper", "generatedMap", "pathShortcuts", "skipUnseenWalk", "fireDamage", "darkSight"],
-    "Bewegung": ["sprint", "sprintStrength", "smoothCollision", "waveSwim", "smoothAnims", "footIk",
-                             "moveLean", "lookAtPeople"],
-    "Kampf und Zielen": ["freeAimAll", "noFriendlyFire", "attackBuffer", "holdToShoot", "splash"],
-    "Bild": ["bloom", "dof", "dofGameplay", "sharpen", "smoothTextures"],
-    "Licht und Dunkelheit": ["moonPhases"],
-    "Feuer": ["realFire"],
-    "Fenster und Relief": ["realWindows", "realWindowsMode", "innerWindows", "bumpMapping", "normalMaps", "rimBackFaces",
-                           "rimSlopes"],
-    "Wasser": ["waterCoast", "seaStrength", "waterFoam", "waterRipples", "openSea"],
-    "Ferne Lande": ["distantLands", "distantLandsBarrier", "farView", "distantLandsDetail", "distantLandsHaze"],
-    "Himmel": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden"],
-    "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend", "windAllTrees"],
-    "Wind und Nässe": ["wetness", "hailLayer", "footprints", "weatherSteps"],
-    "Wetter": ["weather"],
+    "Spielhilfen und Inventar": {
+        "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog",
+                    "logColor", "questNeeds"],
+        "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
+                               "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
+        "Sammelbildschirm": ["allView", "allViewPause", "questReady", "numberSlots"],
+        "Komfort": ["autosave", "autosaveMinutes", "autosaveSlots", "autosaveEvents", "speedFreak",
+                    "speedFreakMultiplier", "pickLockHelper", "generatedMap", "learnPreview"],
+    },
+    "Held und Leute": {
+        "Bewegung": ["sprint", "sprintLeftShift", "sprintStrength", "smoothCollision", "diveByLook", "smoothAnims",
+                     "footIk", "moveLean"],
+        "Nahkampf": ["noFriendlyFire", "attackBuffer", "meleeReach", "dodgeByDistance", "splash", "splashEnemies",
+                     "splashDistance"],
+        "Bogen und Armbrust": ["freeAimAll", "aimSpread", "holdToShoot"],
+        "Leute": ["lookAtPeople", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight"],
+    },
+    "Licht, Feuer und Nacht": {
+        "Licht und Dunkelheit": ["nightBrightness", "minBrightness", "darkCaves", "skyLight", "moonPhases",
+                                 "moonLight", "dayLength", "duskLength"],
+        "Feuer": ["realFire", "flameLightSmall", "flameLightLarge", "campfiresRest", "lampsAtNight", "lampReach",
+                  "fireRadius", "fireDamage", "heatHaze"],
+        "Fackeln bei Nacht": ["torchInFight", "npcTorches", "npcTorchDawn", "npcTorchDusk", "npcTorchShadowRadius",
+                              "npcTorchLightDistance"],
+    },
+    "Himmel und Wetter": {
+        "Dunst und Sonne": ["hazeStrength", "fogStrength", "groundFog", "sunRays", "sunRayStep"],
+        "Wolken": ["cloudsFromSky", "clouds3d", "cloudShadowExact", "cloudsCoarse", "cloudsSkipHidden", "cloudSoft",
+                   "fleeceClouds", "lowClouds"],
+        "Wetterhäufigkeit": ["weatherPace", "weather", "weatherOvercast", "weatherRain", "weatherStorm",
+                             "weatherGale", "weatherApril", "weatherFog"],
+    },
+    "Wasser und Wind": {
+        "Wasser": ["waterCoast", "waveSwim", "seaStrength", "waterFoam", "waterRipples", "openSea"],
+        "Wind und Nässe": ["windStrength", "windAllTrees", "wetness", "wetnessStrength", "hailLayer", "footprints",
+                           "weatherSteps", "steam"],
+    },
+    "Landschaft": {
+        "Ferne Lande": ["distantLands", "distantLandsBarrier", "distantLandsDetail", "farView", "distantLandsHaze"],
+        "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend"],
+        "Fenster und Fels": ["realWindows", "realWindowsMode", "innerWindows", "stainedGlass", "bumpMapping",
+                             "normalMaps", "normalMapStrength", "rimBackFaces", "rimSlopes"],
+    },
+    "Bild und Leistung": {
+        "Bild und Leistung": ["drawDistance", "bloom", "bloomStrength", "dof", "dofGameplay", "dofStrength",
+                              "sharpen", "sharpenStrength", "smoothTextures"],
+    },
 }
+
+# The names of the options, as in the game menu and the Qt starter
+TITLES = {
+    "interfaceSize": "Oberflächengröße", "xpBar": "Erfahrungsleiste", "stats": "Werte anzeigen", "compass": "Kompass",
+    "itemLocator": "Gegenstände finden", "itemLocatorLoot": "Auch Beute", "orderedLog": "Questlog sortieren",
+    "logColor": "Farbe für Neues", "questNeeds": "Quest-Gegenstände", "quickLoot": "Quickloot",
+    "quickLootItems": "Auch lose Sachen", "quickLootNoTheft": "Fremdes lassen", "quickLootMouse": "Rechte Maustaste",
+    "advInventory": "Inventar-Reiter", "inventoryScale": "Inventargröße", "invMaxColumns": "Inventarspalten",
+    "itemPreview": "Großes Bild", "itemPreviewSize": "Größe des Bildes", "allView": "Alles auf einem",
+    "allViewPause": "Spiel wartet", "questReady": "Meldung: beisammen", "numberSlots": "Schnellplätze",
+    "autosave": "Autom. speichern", "autosaveMinutes": "Zeitabstand", "autosaveSlots": "Spielstände",
+    "autosaveEvents": "Auch nach Quests", "speedFreak": "Zeitraffer", "speedFreakMultiplier": "Tempo",
+    "pickLockHelper": "Schlossknack-Hilfe", "generatedMap": "Gezeichnete Karten", "learnPreview": "Lehrer-Vorschau",
+    "sprint": "Sprinten", "sprintLeftShift": "Mit links Umschalt", "sprintStrength": "Nötige Stärke",
+    "smoothCollision": "An Kanten abrollen", "diveByLook": "Tauchen durch Blick", "smoothAnims": "Weiche Animationen",
+    "footIk": "Füße auf dem Boden", "moveLean": "In Kurven legen", "noFriendlyFire": "Freunde schonen",
+    "attackBuffer": "Schläge merken", "meleeReach": "Zusätzliche Hiebweite",
+    "dodgeByDistance": "Nur Abstand schützt", "splash": "Rundumhiebe", "splashEnemies": "Weitere Gegner",
+    "splashDistance": "Hieb-Reichweite", "freeAimAll": "Freies Zielen", "aimSpread": "Streuung",
+    "holdToShoot": "Dauerschuss", "lookAtPeople": "Blickkontakt", "pathShortcuts": "Ecken abkürzen",
+    "skipUnseenWalk": "Wege vorspulen", "npcPeaceRadius": "Friedensradius",
+    "darkSight": "Verstecken im Dunkeln", "nightBrightness": "Nachthelligkeit", "minBrightness": "Mindesthelligkeit",
+    "darkCaves": "Dunkle Höhlen", "skyLight": "Berechnetes Himmelslicht", "moonPhases": "Mondphasen",
+    "moonLight": "Mondlicht", "dayLength": "Tageslänge", "duskLength": "Dauer der Dämmerung",
+    "realFire": "Echtes Feuer", "flameLightSmall": "Kerzen und Lampen", "flameLightLarge": "Fackeln und Feuer",
+    "campfiresRest": "Lagerfeuer ruhen tags", "lampsAtNight": "Laternen bei Nacht",
+    "lampReach": "Reichweite Lampen", "fireRadius": "Feuer nur bei Leuten",
+    "fireDamage": "Feuer brennt", "heatHaze": "Hitzeflimmern", "torchInFight": "Fackel im Kampf",
+    "npcTorches": "Fackeln bei Nacht", "npcTorchDawn": "Aus vor Aufgang",
+    "npcTorchDusk": "An nach Untergang", "npcTorchShadowRadius": "Fackelschatten",
+    "npcTorchLightDistance": "Nicht am Licht", "hazeStrength": "Dunst in der Ferne",
+    "fogStrength": "Nebeldichte", "groundFog": "Bodennebel", "sunRays": "Sonnenstrahlen",
+    "sunRayStep": "Strahlenschritt", "cloudsFromSky": "Spielwolken", "clouds3d": "3D-Wolken",
+    "cloudShadowExact": "Genaue Schatten", "cloudsCoarse": "Grobe Schritte",
+    "cloudsSkipHidden": "Verdeckte sparen", "cloudSoft": "Weiche Wolken", "fleeceClouds": "Schäfchenwolken",
+    "lowClouds": "Tiefe Wolken", "weatherPace": "Wettertempo", "weather": "Zufälliges Wetter",
+    "weatherOvercast": "Bedeckte Tage", "weatherRain": "Regentage", "weatherStorm": "Gewittertage",
+    "weatherGale": "Sturmtage", "weatherApril": "Apriltage", "weatherFog": "Nebeltage", "waterCoast": "Küstenwellen",
+    "waveSwim": "Wellen tragen", "seaStrength": "Seegang", "waterFoam": "Schaum", "waterRipples": "Kräuselwellen",
+    "openSea": "Offenes Meer", "windStrength": "Windstärke", "windAllTrees": "Alle Bäume im Sturm",
+    "wetness": "Nasses Land", "wetnessStrength": "Stärke der Nässe", "hailLayer": "Liegender Graupel",
+    "footprints": "Spuren im Graupel", "weatherSteps": "Schritte bei Wetter", "steam": "Dampfendes Land",
+    "distantLands": "Ferne Lande", "distantLandsBarrier": "Nachbar als Sperre",
+    "distantLandsDetail": "Ferne Lande: Details", "farView": "Fernsicht", "distantLandsHaze": "Ferne Lande: Dunst",
+    "grassDensity": "Gras", "flowerDensity": "Blumen", "grassDistance": "Sichtweite des Grases",
+    "grassThinning": "Ausdünnung fern", "grassBend": "Gras weicht aus", "realWindows": "Echte Fenster",
+    "realWindowsMode": "Fensterart", "innerWindows": "Fenster auch innen", "stainedGlass": "Buntglas",
+    "bumpMapping": "Relief auf Texturen", "normalMaps": "Normalmaps", "normalMapStrength": "Relieftiefe",
+    "rimBackFaces": "Fels von hinten", "rimSlopes": "Ergänzte Hänge", "drawDistance": "Sichtweite",
+    "bloom": "Leuchten (Bloom)", "bloomStrength": "Leuchtstärke", "dof": "Tiefenschärfe",
+    "dofGameplay": "Auch beim Spielen", "dofStrength": "Unschärfe", "sharpen": "Nachschärfen",
+    "sharpenStrength": "Schärfe", "smoothTextures": "Texturen glätten",
+}
+
+# Shares of the days, together 100 % at most
+WEATHER_SHARES = ("weatherOvercast", "weatherRain", "weatherStorm", "weatherFog", "weatherGale", "weatherApril")
 
 # Quality presets as in the mod options of the game, see docs/performance.md: low, medium, high
 PRESETS = {
@@ -646,6 +730,7 @@ def window(cfg):
     layout.addWidget(held)
     tabs = QtWidgets.QTabWidget()
     boxes = {}
+    values = {}  # switches that are kept with the numbers
     numbers = {}
 
     def show_preset():
@@ -655,6 +740,7 @@ def window(cfg):
         save_config(cfg)
         show_preset()
 
+    # range, step and unit of the numbers; a text here explains the values
     spins = {"sprintStrength": ("Stärke zum Rennen:", 0, 500, 1, ""),
              "darkSight": ("Verstecken im Dunkeln (0: wie im Spiel):", 0, 100, 25, " %"),
              "grassDensity": ("Gras und Brennnesseln (0: aus):", 0, 200, 25, " %"),
@@ -671,7 +757,54 @@ def window(cfg):
              "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, ""),
              "farView": ("Fernsicht (0 aus, 1 bis 4: 1/2/4/8 km, 5 alles):", 0, 5, 1, ""),
              "distantLandsDetail": ("Ferne Lande, Details (0 niedrig, 1 hoch):", 0, 1, 1, ""),
-             "distantLandsHaze": ("Ferne Lande, Dunst:", 0, 200, 10, " %")}
+             "distantLandsHaze": ("Ferne Lande, Dunst:", 0, 200, 10, " %"),
+             "autosaveMinutes": ("", 1, 60, 1, " min"),
+             "autosaveSlots": ("", 1, 10, 1, ""),
+             "speedFreakMultiplier": ("", 2, 10, 1, "-fach"),
+             "meleeReach": ("", 0, 80, 10, " cm"),
+             "splashEnemies": ("", 1, 10, 1, ""),
+             "splashDistance": ("", 100, 600, 50, " cm"),
+             "aimSpread": ("", 0, 300, 10, " %"),
+             "npcPeaceRadius": ("", 0, 50, 1, " m"),
+             "nightBrightness": ("", 0, 200, 10, " %"),
+             "minBrightness": ("", 0, 100, 5, " %"),
+             "darkCaves": ("", 0, 100, 5, " %"),
+             "moonLight": ("", 0, 200, 10, " %"),
+             "dayLength": ("", 8, 16, 1, " h"),
+             "duskLength": ("", 100, 300, 25, " %"),
+             "flameLightSmall": ("", 0, 300, 10, " %"),
+             "flameLightLarge": ("", 0, 300, 10, " %"),
+             "lampReach": ("", 50, 200, 10, " %"),
+             "fireRadius": ("", 0, 100, 1, " m"),
+             "heatHaze": ("", 0, 200, 10, " %"),
+             "npcTorchDawn": ("", 0, 180, 1, " min"),
+             "npcTorchDusk": ("", 0, 120, 1, " min"),
+             "npcTorchShadowRadius": ("", 0, 60, 1, " m"),
+             "npcTorchLightDistance": ("", 0, 30, 1, " m"),
+             "hazeStrength": ("", 0, 200, 10, " %"),
+             "fogStrength": ("", 0, 200, 10, " %"),
+             "groundFog": ("", 0, 200, 10, " %"),
+             "sunRays": ("", 0, 300, 25, " %"),
+             "sunRayStep": ("", 1, 20, 1, ""),
+             "cloudSoft": ("", 0, 100, 10, " %"),
+             "fleeceClouds": ("", 0, 100, 10, " %"),
+             "lowClouds": ("", 0, 200, 10, " %"),
+             "weatherPace": ("", 10, 200, 10, " %"),
+             "weatherOvercast": ("", 0, 100, 5, " %"),
+             "weatherRain": ("", 0, 100, 5, " %"),
+             "weatherStorm": ("", 0, 100, 5, " %"),
+             "weatherGale": ("", 0, 100, 5, " %"),
+             "weatherApril": ("", 0, 100, 5, " %"),
+             "weatherFog": ("", 0, 100, 5, " %"),
+             "windStrength": ("", 0, 200, 10, " %"),
+             "wetnessStrength": ("", 0, 200, 10, " %"),
+             "steam": ("", 0, 200, 10, " %"),
+             "stainedGlass": ("", 0, 200, 10, " %"),
+             "normalMapStrength": ("", 0, 200, 10, " %"),
+             "drawDistance": ("", 100, 600, 50, " %"),
+             "bloomStrength": ("", 0, 100, 5, " %"),
+             "dofStrength": ("", 0, 100, 5, " %"),
+             "sharpenStrength": ("", 0, 100, 5, " %")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):
@@ -689,11 +822,29 @@ def window(cfg):
     colour.clicked.connect(pick_colour)
 
     def add_switch(column, name):
-        box = QtWidgets.QCheckBox(PATCHES[name])
+        box = QtWidgets.QCheckBox(TITLES[name])
+        box.setToolTip(PATCHES[name])
         box.setChecked(bool(cfg["patches"].get(name)))
         box.toggled.connect(lambda on, name=name: (cfg["patches"].update({name: on}), save()))
         column.addWidget(box)
         boxes[name] = box
+
+    def add_value_switch(column, name):
+        box = QtWidgets.QCheckBox(TITLES[name])
+        box.setChecked(bool(cfg["values"].get(name, VALUES[name])))
+        box.toggled.connect(lambda on, name=name: (cfg["values"].update({name: int(on)}), save()))
+        column.addWidget(box)
+        values[name] = box
+
+    def set_number(box, name, value):
+        # the kinds of weather share the days
+        if name in WEATHER_SHARES:
+            rest = 100 - sum(int(cfg["values"].get(other, VALUES[other])) for other in WEATHER_SHARES if other != name)
+            if value > max(0, rest):
+                box.setValue(max(0, rest))
+                return
+        cfg["values"].update({name: value})
+        save()
 
     def add_number(column, name):
         text, low, high, step, unit = spins[name]
@@ -702,24 +853,30 @@ def window(cfg):
         box.setSingleStep(step)
         box.setSuffix(unit)
         box.setValue(int(cfg["values"].get(name, VALUES[name])))
-        box.valueChanged.connect(lambda value, name=name: (cfg["values"].update({name: value}), save()))
+        box.valueChanged.connect(lambda value, box=box, name=name: set_number(box, name, value))
+        box.setToolTip(text.rstrip(":"))
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel(text))
+        row.addWidget(QtWidgets.QLabel(TITLES[name] + ":"))
         row.addWidget(box)
         row.addStretch()
         column.addLayout(row)
         numbers[box] = name
 
-    for title, names in GROUPS.items():
+    for title, pages in GROUPS.items():
         page = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(page)
-        for name in names:
-            if name in PATCHES:
-                add_switch(column, name)
-            elif name in spins:
-                add_number(column, name)
-            elif name == "logColor":
-                column.addWidget(colour, alignment=QtCore.Qt.AlignLeft)
+        for heading, names in pages.items():
+            if len(pages) > 1:
+                column.addWidget(QtWidgets.QLabel(f"<b>{heading}</b>"))
+            for name in names:
+                if name in PATCHES:
+                    add_switch(column, name)
+                elif name in spins:
+                    add_number(column, name)
+                elif name == "logColor":
+                    column.addWidget(colour, alignment=QtCore.Qt.AlignLeft)
+                else:
+                    add_value_switch(column, name)
         column.addStretch()
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
@@ -769,13 +926,15 @@ def window(cfg):
             save()
 
     def show_settings():
-        for widget in [*boxes.values(), *numbers]:
+        for widget in [*boxes.values(), *values.values(), *numbers]:
             widget.blockSignals(True)
         for name, box in boxes.items():
             box.setChecked(bool(cfg["patches"].get(name)))
+        for name, box in values.items():
+            box.setChecked(bool(cfg["values"][name]))
         for widget, name in numbers.items():
             widget.setValue(int(cfg["values"][name]))
-        for widget in [*boxes.values(), *numbers]:
+        for widget in [*boxes.values(), *values.values(), *numbers]:
             widget.blockSignals(False)
         show_colour(cfg["values"]["logColor"])
         show_light()

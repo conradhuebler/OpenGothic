@@ -6,29 +6,38 @@ Alle Schalter stehen unter *Einstellungen → Mod-Optionen* und in beiden Modsta
 
 ## Seiten im Menü
 
-Die Übersicht zeigt zwei Spalten. Was nur mit einem anderen Schalter wirkt, steht eingerückt darunter und ist grau,
-solange dieser aus ist.
+Oben steht die Qualitätsstufe, darunter führen sieben Themen zu ihren Seiten; *Bild und Leistung* hat nur eine und
+öffnet sie gleich. Eine Seite hat höchstens neun Einträge. Was nur mit einem anderen Schalter wirkt, steht eingerückt
+darunter und ist grau, solange dieser aus ist.
 
-| Spalte | Seite | Inhalt |
+| Thema | Seite | Inhalt |
 |---|---|---|
-| Spielen | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
-| Spielen | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
-| Spielen | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe, Hechtsprung, gezeichnete Karten |
-| Spielen | *Bewegung* | Sprinten, Abrollen, Tauchen, Schwimmen, Animationen |
-| Spielen | *Kampf und Zielen* | freies Zielen, Freunde schonen, Hiebweite, Rundumhiebe |
-| Spielen | *Feuer* | echtes Feuer, Helligkeit der Flammen, Feuer nur bei Leuten, Hitzeflimmern |
-| Spielen | *Fackeln bei Nacht* | wer nachts eine Fackel trägt, wann, mit Schatten bis wie weit |
-| Bild und Welt | *Bild* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen |
-| Bild und Welt | *Licht und Dunkelheit* | Nachthelligkeit, Mindesthelligkeit, dunkle Höhlen, Mond, indirektes Licht, Tageslänge, Dämmerung |
-| Bild und Welt | *Fenster und Relief* | echte Fenster, Buntglas, Relief, Normalmaps |
-| Bild und Welt | *Wasser* | Küstenwellen, Seegang, Schaum, Kräuselwellen |
-| Bild und Welt | *Himmel* | Wolken (mit *Verdeckte Wolken sparen*), Dunst, Nebel, Sonnenstrahlen |
-| Bild und Welt | *Wiesen und Pflanzen* | erzeugtes Gras und Blumen, ihre Sichtweite, Gras weicht aus, Bäume im Sturm |
-| Bild und Welt | *Wind und Nässe* | Wind, nasses Land, Graupel |
-| Bild und Welt | *Wetterhäufigkeit* | Wettertempo, Zufallswetter und Anteile |
-| Bild und Welt | *Wetter jetzt* | ein Wetter sofort starten (nur im Spielmenü) |
+| *Spielhilfen und Inventar* | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
+| | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
+| | *Sammelbildschirm* | alles auf einem Bildschirm, Meldung „beisammen“, Schnellplätze |
+| | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe, gezeichnete Karten, Lehrer-Vorschau |
+| *Held und Leute* | *Bewegung* | Sprinten, Abrollen, Tauchen, Hechtsprung, Animationen |
+| | *Nahkampf* | Freunde schonen, Schläge merken, Hiebweite, Ausweichen, Rundumhiebe |
+| | *Bogen und Armbrust* | freies Zielen, Streuung, Dauerschuss |
+| | *Leute* | Blickkontakt, Wege abkürzen, Friedensradius, Verstecken im Dunkeln |
+| *Licht, Feuer und Nacht* | *Licht und Dunkelheit* | Nacht- und Mindesthelligkeit, dunkle Höhlen, Mond, indirektes Licht, Tageslänge, Dämmerung |
+| | *Feuer* | echtes Feuer, Helligkeit und Reichweite, Feuer brennt, Hitzeflimmern |
+| | *Fackeln bei Nacht* | wer nachts eine Fackel trägt, wann, mit Schatten bis wie weit |
+| *Himmel und Wetter* | *Dunst und Sonne* | Dunst, Nebel, Bodennebel, Sonnenstrahlen |
+| | *Wolken* | Spielwolken, 3D-Wolken, Schäfchen- und tiefe Wolken |
+| | *Wetterhäufigkeit* | Wettertempo, Zufallswetter und Anteile |
+| | *Wetter jetzt* | ein Wetter sofort starten (nur im Spielmenü) |
+| *Wasser und Wind* | *Wasser* | Küstenwellen, „Wellen tragen“, Seegang, Schaum, Kräuselwellen, offenes Meer |
+| | *Wind und Nässe* | Wind, Bäume im Sturm, nasses Land, Graupel, Dampf |
+| *Landschaft* | *Ferne Lande* | Ferne Lande, Hinüberlaufen (nur im Spielmenü), Fernsicht, Dunst |
+| | *Wiesen und Pflanzen* | erzeugtes Gras und Blumen, ihre Sichtweite, Gras weicht aus |
+| | *Fenster und Fels* | echte Fenster, Buntglas, Relief, Normalmaps, Fels von hinten |
+| *Bild und Leistung* | | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen, Texturen glätten |
 
-- Der Qt-Modstarter fasst dieselben Gruppen auf fünf Seiten zusammen, der Python-Starter auf je einen Reiter.
+- Beide Modstarter haben dieselben Themen als Seiten (Qt) oder Reiter (Python), mit denselben Seiten darin als
+  Überschriften, in gleicher Reihenfolge. Nur im Spielmenü stehen Hechtsprung, Hinüberlaufen, „Wetter jetzt“ und das
+  indirekte Licht (in den Startern je Mod gewählt).
+- 🤖 Die Aufteilung nach Themen ist vom 28.12.2026. Kein Schlüssel der `Gothic.ini` wurde umbenannt.
 - 🤖 Seit dem 26.12.2026 steht alles, was ohne Lampe hell oder dunkel macht, auf *Licht und Dunkelheit*: dazu kamen
   „Indirektes Licht“ (vorher *Bild*), „Tageslänge“ und „Dauer der Dämmerung“ (vorher *Himmel*). Die Fackeln der Leute
   haben die eigene Seite *Fackeln bei Nacht*. Kein Schlüssel der `Gothic.ini` wurde umbenannt, kein Wert geändert.
@@ -43,8 +52,7 @@ solange dieser aus ist.
   `rainNow`), mit dem Nachfolger. Die Einträge bleiben in der Datei stehen.
 - 🤖 „RT shadows“ im Grafikmenü wirkt nur mit Schattenkarten. Mit den Software-Raytracing-Schatten, die eine Karte mit
   Raytracing von sich aus bekommt, tut der Schalter nichts; der Hilfetext sagt das jetzt.
-- Die neue Aufteilung baut und die Tests des Starters laufen. **Im Spiel nicht gesehen, nicht getestet.**
-- 🤖 Bildschirmfotos aller Seiten in 3440x1440 und 1920x1080 von der KI geprüft. Von Menschen nicht geprüft.
+- Von Menschen nicht geprüft.
 
 ## Qualitätsstufen
 
@@ -81,7 +89,7 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 - **Sichtweite** (`drawDistance`, 300 %): Welt und Objekte werden weiter gezeichnet als im Spiel eingestellt. Nicht
   im Spiel geprüft, Bildrate nicht gemessen.
 - **Finden:** `V` halten markiert lose Gegenstände, optional Truhen und Leichen mit Beute.
-- **Oberflächengröße** (`interfaceSize`, 70 bis 250 %, Seite *Anzeige*): vergrößert Fenster und Text gemeinsam, also
+- **Oberflächengröße** (`interfaceSize`, 70 bis 250 %, Seite *Spielhilfen und Inventar → Anzeige*): vergrößert Fenster und Text gemeinsam, also
   Menüs, Logbuch, Statusseite, Inventar, Dialoge, Briefe und Bücher, Kapitelbild, Meldungen und Anzeigen im Bild. Kein
   Fenster wächst über den Bildschirm hinaus; auf kleinen Bildschirmen endet das Wachstum daher früher.
 - **Feinabstimmung:** Die Inventargröße und die drei Regler unter *Spiel* (Untertitel, Dialoge, Logbuch) wirken
@@ -116,7 +124,7 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
 
 Bogen und Armbrust in jedem Gothic-II-Spiel, auch ohne die Mod Gothic Free Aim (GFA). Schalter unter *Mod-Optionen →
-Kampf und Zielen*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für sie gilt dieser Schalter nicht.
+Held und Leute → Bogen und Armbrust*, wirkt sofort. Mods mit eigenem GFA behalten dessen Einstellungen; für sie gilt dieser Schalter nicht.
 
 - **Bedienung, Gothic-1-Tasten** (`useGothic1Controls=1`): Aktionstaste halten (Strg oder linke Maustaste), dann
   **Vorwärts** (W) zum Schießen.
@@ -210,7 +218,7 @@ Fall die Streuformel aus GFA.
 Status: baut; **nicht getestet**.
 
 ## Feuer nur bei Leuten (`fireRadius`, aus)
-Seite *Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
+Seite *Licht, Feuer und Nacht → Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
 
 - **Was dazugehört:** Flammen und Rauch, das Licht, der Schein an Fackeln und das Knistern von Lagerfeuern, Herden,
   Fackeln, Lampen und Kerzen der Welt. Teile am selben Ort gelten als ein Feuer und gehen gemeinsam an und aus.
@@ -316,7 +324,7 @@ bekommt eines. **Von keinem Menschen gesehen.**
 
 ## Ecken abkürzen (`pathShortcuts`, aus) 🤖
 
-Seite *Bewegung*. Figuren, die auf dem Wegnetz laufen, lassen den nächsten Wegpunkt aus, wenn der gerade Weg zum
+Seite *Held und Leute → Leute*. Figuren, die auf dem Wegnetz laufen, lassen den nächsten Wegpunkt aus, wenn der gerade Weg zum
 übernächsten frei ist. Vorher wird dieser Weg in Schritten von 30 cm gegen die Kollisionsgeometrie durchgespielt:
 
 - Boden unter jedem Schritt (auch links und rechts vom Körper), keine Stufe über 40 cm, nichts Rutschsteiles.
@@ -361,7 +369,7 @@ Figur noch das Ziel sieht, spätestens nach 20 s. Ausgenommen sind Begleiter, K�
 
 ## Ungesehene Wege abkürzen (`skipUnseenWalk`, aus) 🤖
 
-Seite *Bewegung*. Läuft eine Figur im Tagesablauf oder auf Befehl eines Skripts einen längeren Weg und kann der Spieler
+Seite *Held und Leute → Leute*. Läuft eine Figur im Tagesablauf oder auf Befehl eines Skripts einen längeren Weg und kann der Spieler
 sie nicht sehen, wird sie auf diesem Weg vorgerückt, so weit er ungesehen bleibt. Ankommen sieht man sie zu Fuß. Gedacht
 für Szenen, die auf jemanden warten, etwa Rukhar in Velayas Quest „Der Spanner am Wasserfall“.
 
@@ -387,7 +395,7 @@ die Gehzeit erwarten.
 
 ## Echtes Feuer (`realFire`, aus) 🤖
 
-Seite *Feuer* im Spielmenü, beide Modstarter; `[PATCHES] realFire` in `Gothic.ini`.
+Seite *Licht, Feuer und Nacht → Feuer* im Spielmenü, beide Modstarter; `[PATCHES] realFire` in `Gothic.ini`.
 
 | Wert | Bild |
 |---|---|
@@ -493,7 +501,7 @@ ging sonst mit jedem Arbeitsschritt. **Nicht getestet.**
 ## Friedensradius (`npcPeaceRadius`, 10 m) 🤖
 
 Menschen greifen Tiere nicht mehr an, die weiter weg sind als der Radius und weder sie noch einen anderen Menschen
-angreifen; Begleiter des Helden sind ausgenommen. Seite *Leute* (dort auch: Blicke, Wege abkürzen). 0 wie im Spiel.
+angreifen; Begleiter des Helden sind ausgenommen. Seite *Held und Leute → Leute* (dort auch: Blicke, Wege abkürzen). 0 wie im Spiel.
 **Nicht getestet.**
 
 Das gilt jetzt für jeden Gebrauchsgegenstand in der Hand, auch den Besen (ein Priester predigte damit; vom Nutzer
@@ -531,7 +539,7 @@ Feuer und Rauch: am 26.12. vom Nutzer im Spiel gesehen („viel besser“).
 ## Tauchen per Taste
 
 Beim Schwimmen taucht man mit C oder der Sprungtaste. Der steile Blick nach unten taucht nur noch, wenn
-`[PATCHES] diveByLook=1` („Tauchen durch Blick“, Bewegung) gesetzt ist. **Nicht getestet.**
+`[PATCHES] diveByLook=1` („Tauchen durch Blick“, *Held und Leute → Bewegung*) gesetzt ist. **Nicht getestet.**
 
 Nachtrag: `lampsAtNight` gilt auch für feste Fackeln im Freien; unter Dach und Fels brennen sie weiter. **Nicht getestet.**
 
@@ -591,7 +599,7 @@ Am 26.12. vom Nutzer im Spiel gesehen (Angriffstasten): „es kämpft sich besse
 ## Quest-Gegenstände im Logbuch (`questNeeds`, aus) 🤖
 
 Öffnet man eine laufende Quest, steht unter den Einträgen, was noch zu bringen ist, zum Beispiel „Noch zu besorgen:
-Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwähntes*, *alles*.
+Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Spielhilfen und Inventar → Anzeige*): aus, *nur Erwähntes*, *alles*.
 
 - Die Angaben kommen aus den kompilierten Skripten, für jeden Mod. Die Bedingungs- und Antwortfunktionen der Dialoge
   werden von einem eigenen Interpreter durchlaufen, der nichts schreibt und keine Aktion ausführt
@@ -611,7 +619,7 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Anzeige*): aus, *nur Erwäh
 
 ## Sammelbildschirm (`allView`, aus) 🤖
 
-*Mod-Optionen → Sammelbildschirm* oder `[PATCHES] allView=1`. Die Tasten für Inventar (Tab), Charakter (B) und Logbuch (L) öffnen dann statt
+*Mod-Optionen → Spielhilfen und Inventar → Sammelbildschirm* oder `[PATCHES] allView=1`. Die Tasten für Inventar (Tab), Charakter (B) und Logbuch (L) öffnen dann statt
 deren Fenstern einen gemeinsamen Bildschirm mit vier Feldern: Inventar, Logbuch, Charakter, Handwerk. Bei breitem Bild
 stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben wechselt. Aus: alles wie vorher.
 
@@ -654,7 +662,7 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 
 ## Schnellplätze (`numberSlots`, aus) 🤖
 
-*Mod-Optionen → Sammelbildschirm* oder `[PATCHES] numberSlots=1`. Gegenstände liegen auf den Tasten 1 bis 0: im
+*Mod-Optionen → Spielhilfen und Inventar → Sammelbildschirm* oder `[PATCHES] numberSlots=1`. Gegenstände liegen auf den Tasten 1 bis 0: im
 Sammelbildschirm (Feld Inventar) die Zahl drücken, im klassischen Inventar **Umschalt** und Zahl; dieselbe Zahl noch
 einmal nimmt ihn herunter. Im Spiel erscheinen die belegten Plätze klein unten in der Mitte.
 
@@ -693,7 +701,7 @@ Die Grenze für beides ist jetzt 50 m wie `SPAWN_REMOVERANGE` in Gothics `System
 
 ## Gezeichnete Karten (`generatedMap`, aus) 🤖
 
-*Mod-Optionen → Komfort → Maps → Drawn* oder `[PATCHES] generatedMap=1`. Beim Öffnen einer Welt- oder Stadtkarte zeigt
+*Mod-Optionen → Spielhilfen und Inventar → Komfort → Karten → Gezeichnet* oder `[PATCHES] generatedMap=1`. Beim Öffnen einer Welt- oder Stadtkarte zeigt
 das Spiel statt des gemalten Bildes eine Karte, die es aus der geladenen Welt selbst zeichnet: Pergament, Küstenlinien
 mit Uferlinien im Wasser, Hügelschraffen und Bergzeichen, Baumzeichen, Dächer als Grundrisse, Wege, Windrose. Alle
 Zeichen sind berechnet, es werden keine fremden Bilder verwendet.
@@ -726,7 +734,7 @@ angesehen, dazu zwei benachbarte Kacheln auf ihre Naht. Conrad hat die erste Fas
 
 KI-erstellt, die Rechnung mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
 
-*Mod-Optionen → Menschen* (im Modstarter bei „Figuren“ oder „Komfort“): Stärke in Prozent, 0 wie im Spiel. Mods können
+*Mod-Optionen → Held und Leute → Leute*: Stärke in Prozent, 0 wie im Spiel. Mods können
 den Wert festlegen, siehe [mod-force.md](mod-force.md), etwa `OG_Force("darkSight",100);` für einen Nachtangriff.
 
 Wie hell es dort ist, wo jemand steht, rechnet `World::lightAt` (`common/world/lightestimate.cpp`), von 0 (dunkel)
@@ -759,7 +767,7 @@ Das Licht einer Figur wird höchstens alle 0,3 s neu bestimmt.
 
 KI-erstellt, die Regeln mit einem Offline-Test geprüft, im Spiel noch nie gesehen und von keinem Menschen getestet.
 
-*Mod-Optionen → Menschen*. Mods können den Schalter festlegen, siehe [mod-force.md](mod-force.md)
+*Mod-Optionen → Licht, Feuer und Nacht → Feuer*. Mods können den Schalter festlegen, siehe [mod-force.md](mod-force.md)
 (`fireDamage=1` unter `[OPENGOTHIC_FORCE]`).
 
 Wer in Flammen steht oder hindurchläuft, verliert alle 0,5 s bis zu 10 Lebenspunkte, abzüglich seines Feuerschutzes
@@ -784,7 +792,7 @@ Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
 
 ## Dauerschuss mit Bogen und Armbrust
 
-`[PATCHES] holdToShoot` (an, beide Starter, kein Eintrag im Spielmenü: die Seite „Kampf“ ist voll). Klassische
+`[PATCHES] holdToShoot` (an; *Mod-Optionen → Held und Leute → Bogen und Armbrust*, beide Starter). Klassische
 Steuerung: mit der Maus (Aktionstaste) zielen, Pfeil-hoch bzw. W gehalten schießt Pfeil um Pfeil. Freies Zielen mit
 der Gothic-2-Maussteuerung: Parieren gehalten und Aktion gehalten schießt weiter. Noch von keinem Menschen erprobt.
 
@@ -799,7 +807,7 @@ NEWWORLD gerechnet, im Spiel noch nicht gehört.
 
 ## Vorschau beim Lehrer (`learnPreview`, an) 🤖
 
-`[PATCHES] learnPreview` (beide Starter, Mod-Optionen „Figuren“). Unter jeder Dialogwahl, die Lernpunkte kostet,
+`[PATCHES] learnPreview` (beide Starter; *Mod-Optionen → Spielhilfen und Inventar → Komfort*). Unter jeder Dialogwahl, die Lernpunkte kostet,
 steht eine zweite Zeile: alter und neuer Wert, Kosten in Lernpunkten (und Gold) und was übrig bleibt, oder dass es
 nicht reicht. Nach dem Lernen erscheint oben eine Zeile mit neuem Wert und übrigen Lernpunkten.
 

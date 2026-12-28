@@ -12,7 +12,7 @@ gespeichert. Das Spiel liest beim Zeichnen nur noch nach. Der Wert ersetzt zwei 
 - die Regel von „Dunkle Höhlen“ (`darkCaves`): Dachkarte, 17 Strahlen von der Kamera, Raumnamen;
 - das überall gleiche „Licht von überall“ in geschlossenen Räumen, wenn das indirekte Licht aus ist.
 
-Schalter: *Mod-Optionen → Licht und Dunkelheit → Berechnetes Himmelslicht*, `[PATCHES] skyLight` (0 oder 1, Standard 0).
+Schalter: *Mod-Optionen → Licht, Feuer und Nacht → Licht und Dunkelheit → Berechnetes Himmelslicht*, `[PATCHES] skyLight` (0 oder 1, Standard 0).
 Mit 0 bleibt alles, wie es war.
 
 ## Die Physik

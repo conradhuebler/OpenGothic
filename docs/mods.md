@@ -114,7 +114,7 @@ vorher, Lagerfeuer stärker und reichen weiter, Fackeln und Laternen etwa wie vo
   Helligkeit. Hat eine Flamme zusätzlich ein eigenes bewegtes Licht, bleibt das eingerechnete aus.
 - Mit Software-Strahlenschatten haben die Schatten von Punktlichtern weiche Ränder (`shader/rtsm/rtsm_omni_blur.comp`),
   und ein Teil jedes Lichts kommt ohne Schatten an, als Ersatz für das Streulicht vom Boden.
-- Regler unter *Mod-Optionen → Feuer*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
+- Regler unter *Mod-Optionen → Licht, Feuer und Nacht → Feuer*: „Kerzen und Lampen“ (`flameLightSmall`, auch die eingerechneten Lichter), „Fackeln und
   Feuer“ (`flameLightLarge`), je 0 bis 300 %, und „Mindesthelligkeit“ (`minBrightness`, Standard 0): Licht, das jede
   Fläche mindestens bekommt (Seite *Licht und Dunkelheit*), damit Nächte und Keller spielbar bleiben. Alle drei wirken sofort.
 
@@ -133,7 +133,7 @@ Schatten scheint schwach durch dünne Wände.
 
 ### Dunkle Höhlen und Licht durch Wände
 
-`[PATCHES] darkCaves` (*Mod-Optionen → Licht und Dunkelheit*, „Dunkle Höhlen“, 0 bis 100 %, Standard 0) nimmt unter der Erde das Licht
+`[PATCHES] darkCaves` (*Mod-Optionen → Licht, Feuer und Nacht → Licht und Dunkelheit*, „Dunkle Höhlen“, 0 bis 100 %, Standard 0) nimmt unter der Erde das Licht
 von allen Seiten weg. Es stammt vom Himmel: Das indirekte Licht weiß nichts vom Fels über einer Höhle. Lampen, Feuer
 und Fackeln bleiben. Als Höhle gilt ein Ort, an dem der Himmel fast rundum verstellt ist; benannte Räume zählen nur,
 wenn ihr Name nach Höhle, Mine oder Gruft klingt, Häuser bleiben also unverändert. Am Eingang läuft das Tageslicht über

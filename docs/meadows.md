@@ -3,7 +3,7 @@
 Die Engine setzt dichtes Gras mit Blumen auf grünen Boden. Die Grasbüschel der Welt bleiben. Alles ist aus, bis man es
 einschaltet. Von der KI in skriptgesteuerten Spielläufen geprüft, **von keinem Menschen getestet**.
 
-## Einstellungen (`[PATCHES]`, Menü *Mod-Optionen → Wiesen und Pflanzen*, beide Starter)
+## Einstellungen (`[PATCHES]`, Menü *Mod-Optionen → Landschaft → Wiesen und Pflanzen*, beide Starter)
 
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|

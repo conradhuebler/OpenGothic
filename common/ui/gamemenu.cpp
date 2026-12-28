@@ -718,18 +718,34 @@ void GameMenu::initModPage() {
     return item;
     };
 
-  const auto* page=ModOptions::find(section);
-  add("OPENGOTHIC_MODOPTIONS_HEADLINE",UiText::tr(page!=nullptr ? page->title : "Mod options"),"",
+  const auto* page =ModOptions::find(section);
+  const auto* group=ModOptions::findGroup(section);
+  const char* title=page!=nullptr ? page->title : (group!=nullptr ? group->title : "Mod options");
+  add("OPENGOTHIC_MODOPTIONS_HEADLINE",UiText::tr(title),"",
       0,850,8192,500,Flag::CENTERED).handle->fontname=titleFont;
 
   constexpr int top=1650, bottom=6700;
-  if(page==nullptr) {
-    // two columns, the game on the left, its looks on the right
+  // a line that leads to another page
+  auto link=[&](const char* target, const char* label, const char* help, int y, int step) {
+    auto& item=add(std::string(target)+"_ENTRY",UiText::tr(label),UiText::tr(help),0,y,8192,step,Flag::SELECTABLE|Flag::CENTERED);
+    item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
+    item.handle->on_sel_action_s[0]=target;
+    };
+  if(group!=nullptr) {
+    int y=top+350;
+    for(auto& p:ModOptions::pages())
+      if(&ModOptions::groups()[size_t(p.group)]==group) {
+        link(p.menu,p.title,p.help,y,600);
+        y+=600;
+        }
+    }
+  else if(page==nullptr) {
+    // the quality preset on top, the topics below it
     auto&      opt  = ModOptions::quality();
     const auto hint = ModOptions::help(opt);
-    add("OPENGOTHIC_MODOPTION_quality_LABEL",UiText::tr(opt.title),hint,1500,1400,3000,500,
+    add("OPENGOTHIC_MODOPTION_quality_LABEL",UiText::tr(opt.title),hint,1500,1550,3000,500,
         Flag::SELECTABLE|Flag::EFFECTS).row=&opt;
-    auto& preset=add("OPENGOTHIC_MODOPTION_quality","",hint,4700,1520,2500,350,Flag(0));
+    auto& preset=add("OPENGOTHIC_MODOPTION_quality","",hint,4700,1670,2500,350,Flag(0));
     preset.handle->fontname=valueFont;
     preset.handle->type    =zenkit::MenuItemType::CHOICEBOX;
     preset.handle->on_chg_set_option_section="PATCHES";
@@ -738,24 +754,19 @@ void GameMenu::initModPage() {
     preset.row   =&opt;
     updateItem(preset);
 
-    static const char* headings[] = {"Playing","Picture and world"};
-    for(int column=0; column<2; ++column) {
-      const int x=column*4096;
-      add("OPENGOTHIC_MODOPTIONS_COLUMN",UiText::tr(headings[column]),"",x,2100,4096,500,Flag::CENTERED).handle->fontname=valueFont;
-      // a long column moves closer together, above the way back
-      int count=0;
+    int y=2500;
+    for(int i=0; i<int(ModOptions::groups().size()); ++i) {
+      auto&              g     = ModOptions::groups()[size_t(i)];
+      const ModOptions::Page* only = nullptr;
+      int                count = 0;
       for(auto& p:ModOptions::pages())
-        count+=(p.column==column) ? 1 : 0;
-      const int step=std::min(500,4200/std::max(1,count));
-      int y=2600;
-      for(auto& p:ModOptions::pages()) {
-        if(p.column!=column)
-          continue;
-        auto& item=add(std::string(p.menu)+"_ENTRY",UiText::tr(p.title),UiText::tr(p.help),x,y,4096,step,Flag::SELECTABLE|Flag::CENTERED);
-        item.handle->on_sel_action  [0]=int(zenkit::MenuItemSelectAction::START_MENU);
-        item.handle->on_sel_action_s[0]=p.menu;
-        y+=step;
-        }
+        if(p.group==i) {
+          only = &p;
+          ++count;
+          }
+      // a topic with a single page leads there at once
+      link(count==1 ? only->menu : g.menu,g.title,g.help,y,550);
+      y+=550;
       }
     }
   else {

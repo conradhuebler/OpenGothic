@@ -9,7 +9,7 @@ Bildschirmpunkte. Ist die Textur stark vergrößert, ist diese Neigung von einem
 dann. Ohne Relief ist dieselbe Stelle nur unscharf.
 
 ## Einstellung
-**Texturen glätten** (`[PATCHES] smoothTextures`, an), in den Mod-Optionen unter *Bild*. Sie wirkt nur, wo eine Textur
+**Texturen glätten** (`[PATCHES] smoothTextures`, an), in den Mod-Optionen unter *Bild und Leistung*. Sie wirkt nur, wo eine Textur
 vergrößert wird (ein Texturpunkt ist größer als ein Bildschirmpunkt):
 
 - **Relief:** die Neigung kommt aus den beiden Nachbar-Texturpunkten und ändert sich ohne Sprung. Ganz aus der Nähe ist

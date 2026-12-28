@@ -89,6 +89,19 @@ const Option& ModOptions::quality() {
   return ret;
   }
 
+const std::vector<Group>& ModOptions::groups() {
+  static const std::vector<Group> ret = {
+    {"OPENGOTHIC_MODOPTIONS_G_HELP", "Helps and inventory", "Displays, inventory, combined screen and comfort."},
+    {"OPENGOTHIC_MODOPTIONS_G_HERO", "Hero and people", "Movement, combat and how people behave."},
+    {"OPENGOTHIC_MODOPTIONS_G_LIGHT", "Light, fire and night", "Darkness, moon, flames and torches."},
+    {"OPENGOTHIC_MODOPTIONS_G_WEATHER", "Sky and weather", "Sun, clouds and weather."},
+    {"OPENGOTHIC_MODOPTIONS_G_WATER", "Water and wind", "Waves, wind and wet land."},
+    {"OPENGOTHIC_MODOPTIONS_G_LAND", "Landscape", "Distant lands, meadows, windows and rock."},
+    {"OPENGOTHIC_MODOPTIONS_G_PICTURE", "Picture and performance", "Draw distance, bloom, blur and sharpness."},
+    };
+  return ret;
+  }
+
 const std::vector<Page>& ModOptions::pages() {
   static const char* P = "PATCHES";
   static const char* E = "ENGINE";
@@ -108,12 +121,6 @@ const std::vector<Page>& ModOptions::pages() {
       {"questNeeds",  P, Kind::Choice, "Quest items",         "The journal says what a quest still wants you to bring.", {0,1,2}, "",
        "Off|Mentioned only|All"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_OVERVIEW", 0, "Combined screen", "Inventory, journal, character and crafting on one screen.", {
-      {"allView",         P, Kind::Switch, "One screen for all",  "The keys for inventory, character and journal open one screen with all of them and crafting."},
-      under("allView", {"allViewPause", P, Kind::Switch, "Game waits", "The game stands still while the combined screen is open."}),
-      {"questReady",      P, Kind::Switch, "Say when gathered", "A message once all items a running quest needs are in the inventory."},
-      {"numberSlots",     P, Kind::Switch, "Items on number keys", "Put items on 1 to 0 (Shift and a number in the inventory). A used slot takes over its key."},
-      }},
     {"OPENGOTHIC_MODOPTIONS_INVENTORY", 0, "Inventory and loot", "Quick loot, inventory and item pictures.", {
       {"quickLoot",      P, Kind::Switch, "Quick loot",         "G takes everything from the body or open chest in focus."},
       under("quickLoot",      {"quickLootItems",   P, Kind::Switch, "Loose items too", "G also picks up what lies around, and owners notice a theft."}),
@@ -125,7 +132,13 @@ const std::vector<Page>& ModOptions::pages() {
       {"itemPreview",    P, Kind::Switch, "Large item picture", "The selected item turns large in front of the world."},
       under("itemPreview", {"itemPreviewSize", P, Kind::Range, "Size of the picture", "Share of the height of the screen the picture takes.", steps(20,90,5), " %"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, lockpicking, diving and maps.", {
+    {"OPENGOTHIC_MODOPTIONS_OVERVIEW", 0, "Combined screen", "Inventory, journal, character and crafting on one screen.", {
+      {"allView",         P, Kind::Switch, "One screen for all",  "The keys for inventory, character and journal open one screen with all of them and crafting."},
+      under("allView", {"allViewPause", P, Kind::Switch, "Game waits", "The game stands still while the combined screen is open."}),
+      {"questReady",      P, Kind::Switch, "Say when gathered", "A message once all items a running quest needs are in the inventory."},
+      {"numberSlots",     P, Kind::Switch, "Items on number keys", "Put items on 1 to 0 (Shift and a number in the inventory). A used slot takes over its key."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, locks, maps and teachers.", {
       {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, but never during fights and dialogs."},
       under("autosave", {"autosaveMinutes", P, Kind::Range,  "Minutes between",   "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"}),
       under("autosave", {"autosaveSlots",   P, Kind::Range,  "Autosave slots",    "So many autosaves are kept before the oldest one is overwritten.", steps(1,10,1)}),
@@ -133,35 +146,22 @@ const std::vector<Page>& ModOptions::pages() {
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Shows the turns of the lock that were right so far."},
-      {"headerDive",     P, Kind::Switch, "Head first dive",    "A jump into deep water goes head first, without acrobatics."},
       {"generatedMap",   P, Kind::Choice, "Maps",               "Drawn: maps of the world and town are made from the level itself.", {0,1}, "",
        "Original|Drawn"},
+      {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 0, "Movement", "Sprinting, swimming and how people move.", {
+    {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 1, "Movement", "Sprinting, diving and smooth movement.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},
       under("sprint", {"sprintLeftShift", P, Kind::Switch, "Sprint on left shift", "Sprinting on the left shift key, walking on the right one."}),
       under("sprint", {"sprintStrength", P, Kind::Range, "Strength to sprint", "The hero needs this much strength to sprint.", steps(0,200,10)}),
       {"smoothCollision",P, Kind::Switch, "Roll past edges",    "The hero slides along walls and around corners instead of sticking."},
       {"diveByLook",     P, Kind::Switch, "Dive by looking down", "Off: the hero dives with C or the jump key only."},
-      under("waterCoast", {"waveSwim", E, Kind::Switch, "Waves carry you", "Waves push a swimmer along; with them he is faster. Needs coastal waves (page Water)."}),
+      {"headerDive",     P, Kind::Switch, "Head first dive",    "A jump into deep water goes head first, without acrobatics."},
       {"smoothAnims",    P, Kind::Switch, "Smooth animations",  "Animations blend into each other instead of jumping."},
       {"footIk",         P, Kind::Switch, "Feet on the ground", "Feet stand on stairs and slopes instead of floating or sinking."},
       {"moveLean",       P, Kind::Switch, "Lean while moving",  "Characters lean into turns, when setting off and when braking."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_PEOPLE", 0, "People", "How the people of the world behave.", {
-      {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
-      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
-      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
-      {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
-                          {0,5,8,10,15,20,30,50}, " m"},
-      {"fireDamage",      P, Kind::Switch, "Fire burns",         "Flames hurt the hero, and others while they fight; armor against fire protects."},
-      {"darkSight",       P, Kind::Range,  "Hiding in the dark", "Enemies and witnesses see less far into the dark; 0 as in the game.",
-                          {0,25,50,75,100}, " %"},
-      {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},
-      }},
-    {"OPENGOTHIC_MODOPTIONS_COMBAT", 0, "Combat and aiming", "Bow, crossbow, sword and axe.", {
-      {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
-      under("freeAimAll", {"aimSpread", P, Kind::Range, "Aim scatter", "Size of the circle arrows may hit around the crosshair, smaller with talent.", steps(0,300,10), " %"}),
+    {"OPENGOTHIC_MODOPTIONS_COMBAT", 1, "Melee combat", "Sword and axe.", {
       {"noFriendlyFire", P, Kind::Switch, "Spare friends",      "A first blow does not hurt friends; a second one at the same friend counts."},
       {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
       {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further than in the game.", steps(0,80,10), " cm"},
@@ -170,31 +170,22 @@ const std::vector<Page>& ModOptions::pages() {
       under("splash", {"splashEnemies",  P, Kind::Range, "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)}),
       under("splash", {"splashDistance", P, Kind::Range, "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_FIRE", 0, "Fire", "Flames, their light and the hot air above them.", {
-      {"realFire",        P, Kind::Choice, "Real fire",         "Flames of torches, camp fires and candles are computed in place of the pictures.", {0,1,2}, "",
-       "Original|Volume|Volume and flow"},
-      {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
-      {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
-      {"campfiresRest",   P, Kind::Switch, "Camp fires rest by day", "Camp fires without a kettle or spit only glow and smoke until sunset."},
-      {"lampsAtNight",    P, Kind::Switch, "Lanterns at night", "Lamps, lanterns and torches out of doors are lit from sunset to sunrise."},
-      {"lampReach",      P, Kind::Range,  "Reach of candles and lamps", "How far candles, oil lamps and lanterns light; farther costs some speed.", steps(50,200,10), " %"},
-      {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
-                          {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
-      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air over flames, lava and sun-baked desert ground; 0 for none.", steps(0,200,10), " %"},
+    {"OPENGOTHIC_MODOPTIONS_AIMING", 1, "Bow and crossbow", "Aiming and shooting.", {
+      {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
+      under("freeAimAll", {"aimSpread", P, Kind::Range, "Aim scatter", "Size of the circle arrows may hit around the crosshair, smaller with talent.", steps(0,300,10), " %"}),
+      {"holdToShoot",    P, Kind::Switch, "Keep shooting",      "While aiming, holding the forward key shoots one arrow after another."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_PICTURE", 1, "Picture", "Draw distance, bloom, blur and sharpness.", {
-      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,600,50), " %"},
-      {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
-      under("bloom", {"bloomStrength", P, Kind::Range, "Bloom strength", "How strongly bright surfaces glow.", percent, " %"}),
-      {"dof",             P, Kind::Switch, "Depth of field",    "Blurs the background in dialogs and cutscenes."},
-      under("dof", {"dofGameplay", P, Kind::Switch, "Also while playing", "Blurs the distance while playing too."}),
-      under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
-      {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
-      under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
-      {"smoothTextures",  P, Kind::Switch, "Smooth textures",   "Walls and ground seen from very close show no blocks, but a fine grain."},
+    {"OPENGOTHIC_MODOPTIONS_PEOPLE", 1, "People", "How the people of the world behave.", {
+      {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
+      {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
+      {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
+      {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
+                          {0,5,8,10,15,20,30,50}, " m"},
+      {"darkSight",       P, Kind::Range,  "Hiding in the dark", "Enemies and witnesses see less far into the dark; 0 as in the game.",
+                          {0,25,50,75,100}, " %"},
       }},
     // everything that says how light or dark the world is without a lamp; the lamps are on the page of the fires
-    {"OPENGOTHIC_MODOPTIONS_LIGHT", 1, "Light and darkness", "Nights, moonlight, indirect light and the length of the day.", {
+    {"OPENGOTHIC_MODOPTIONS_LIGHT", 2, "Light and darkness", "Nights, moonlight, indirect light and the length of the day.", {
       {"nightBrightness", P, Kind::Range,  "Night brightness",  "Light at night; 200 % is half of what the game has, less makes darker nights.", steps(0,200,10), " %"},
       {"minBrightness",   P, Kind::Range,  "Minimum brightness","Nights and cellars never get darker than this; 0 leaves them as they are.", percent, " %"},
       {"darkCaves",       P, Kind::Range,  "Dark caves",        "Underground the light from all around goes, lamps and fires stay; 0 leaves it as it is.", percent, " %"},
@@ -207,43 +198,37 @@ const std::vector<Page>& ModOptions::pages() {
       {"dayLength",       P, Kind::Range,  "Day length",        "Hours from sunrise to sunset.", steps(8,16,1), " h"},
       {"duskLength",      P, Kind::Range,  "Length of dusk and dawn", "How long the sky takes to get dark and light; 100 % is the game.", steps(100,300,25), " %"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_TORCHES", 0, "Torches at night", "Who carries a torch at night, and when.", {
-      {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
+    {"OPENGOTHIC_MODOPTIONS_FIRE", 2, "Fire", "Flames, their light and the hot air above them.", {
+      {"realFire",        P, Kind::Choice, "Real fire",         "Flames of torches, camp fires and candles are computed in place of the pictures.", {0,1,2}, "",
+       "Original|Volume|Volume and flow"},
+      {"flameLightSmall", P, Kind::Range,  "Candles and lamps", "How brightly candles, oil lamps and lanterns shine.", steps(0,300,10), " %"},
+      {"flameLightLarge", P, Kind::Range,  "Torches and fires", "How brightly torches, camp fires and hearths shine.", steps(0,300,10), " %"},
+      {"campfiresRest",   P, Kind::Switch, "Camp fires rest by day", "Camp fires without a kettle or spit only glow and smoke until sunset."},
+      {"lampsAtNight",    P, Kind::Switch, "Lanterns at night", "Lamps, lanterns and torches out of doors are lit from sunset to sunrise."},
+      {"lampReach",      P, Kind::Range,  "Lamp reach", "How far candles, oil lamps and lanterns light; farther costs some speed.", steps(50,200,10), " %"},
+      {"fireRadius",      P, Kind::Range,  "Fires only near people", "Fires burn only with somebody this close; 0 means they always burn.",
+                          {0,5,10,15,20,25,30,40,50,60,80,100}, " m"},
+      {"fireDamage",      P, Kind::Switch, "Fire burns",         "Flames hurt the hero, and others while they fight; armor against fire protects."},
+      {"heatHaze",        P, Kind::Range,  "Heat haze",         "Hot air over flames, lava and sun-baked desert ground; 0 for none.", steps(0,200,10), " %"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_TORCHES", 2, "Torches at night", "Who carries a torch at night, and when.", {
       {"torchInFight",    P, Kind::Switch, "Torch in a fight", "With a one-handed weapon the hero keeps the torch in the left hand."},
-      under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Torches out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
-      under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Torches lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),
+      {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
+      under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
+      under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),
       under("npcTorches", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",
                                {0,5,10,15,20,30,40,60}, " m"}),
       under("npcTorches", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
                                {0,4,6,8,10,15,20,30}, " m"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_SURFACES", 1, "Windows and relief", "Windows, church glass, relief and gaps in the rock.", {
-      {"rimBackFaces",    P, Kind::Switch, "Rock from behind",  "Thin rock shows rock from behind, not sky. Takes effect when a save is loaded."},
-      {"rimSlopes",       P, Kind::Switch, "Added slopes",      "Slopes below open edges of far mountains. Takes effect when a save is loaded."},
-      {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
-      under("realWindows", {"realWindowsMode", P, Kind::Choice, "Kind of window", "Takes effect when a save is loaded.", {0,1}, "", "Computed|Hole with pane"}),
-      under("realWindows", {"innerWindows", P, Kind::Switch, "Windows inside too", "Rooms get a window where only the facade has one. Needs ray tracing."}),
-      {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow and throw their colors into the room; 0 for none.", steps(0,200,10), " %"},
-      {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
-      {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},
-      under("normalMaps", {"normalMapStrength", P, Kind::Range, "Normal map strength", "How deep the normal maps look.", steps(0,200,10), " %"}),
+    {"OPENGOTHIC_MODOPTIONS_SKY", 3, "Haze and sun", "Haze, fog and sun rays.", {
+      {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
+      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
+      {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
+      {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
+      under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_WATER", 1, "Water", "Waves, foam and ripples.", {
-      {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
-      {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,300,10), " %"},
-      {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
-      {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
-      {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
-      }},
-    {"OPENGOTHIC_MODOPTIONS_FARLANDS", 1, "Distant lands", "What is seen beyond the draw distance, and the neighbouring lands.", {
-      {"distantLands",    P, Kind::Switch, "Distant lands",     "Khorinis, the Valley of Mines and Jharkendar see each other afar."},
-      {"farView",         P, Kind::Choice, "Far view",          "How far land beyond the draw distance and the neighbouring lands are shown, in outlines.", {0,1,2,3,4,5}, "", "Off|1 km|2 km|4 km|8 km|All"},
-      under("distantLands", {"walkAcross", P, Kind::Switch, "Walk across", "Walking off your own land into a neighbour land you have been to loads it where you stand."}),
-      under("distantLands", {"distantLandsBarrier", P, Kind::Switch, "Near lands as a barrier", "Where a neighbouring land lies close (L'Hiver), it stands there itself behind a cliff, and a wall nobody sees keeps one out."}),
-      under("distantLands", {"distantLandsDetail", P, Kind::Choice, "Detail of distant lands", "High draws their land finer and with trees, low coarser and bare.", {0,1}, "", "Low|High"}),
-      under("farView", {"distantLandsHaze", P, Kind::Range, "Haze over distant lands", "How soon land is lost in the haze; near land stays clear, more leaves outlines.", steps(0,200,10), " %"}),
-      }},
-    {"OPENGOTHIC_MODOPTIONS_CLOUDS", 1, "Clouds", "What the clouds look like.", {
+    {"OPENGOTHIC_MODOPTIONS_CLOUDS", 3, "Clouds", "What the clouds look like.", {
       {"cloudsFromSky",   P, Kind::Switch, "Clouds from the game", "Clouds take their shape from the sky pictures of the game."},
       {"clouds3d",        P, Kind::Switch, "3D clouds",         "Clouds with height and depth, at the cost of speed."},
       under("clouds3d", {"cloudShadowExact", P, Kind::Switch, "Exact cloud shadows", "The shadows of 3D clouds fall where the clouds you see stand; costs some speed."}),
@@ -253,31 +238,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"fleeceClouds",    P, Kind::Range,  "Fleecy clouds",     "A high sheet of many small clouds on some days; 0 for none.", steps(0,100,10), " %"},
       {"lowClouds",       P, Kind::Range,  "Low clouds",        "Clouds over the valleys and along the horizon; 0 for none.", steps(0,200,10), " %"},
       }},
-    {"OPENGOTHIC_MODOPTIONS_SKY", 1, "Sky", "Haze, fog and sun.", {
-      {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},
-      {"fogStrength",     P, Kind::Range,  "Fog density",       "Thickness of fog and of the mist in rain; 0 for none.", steps(0,200,10), " %"},
-      {"groundFog",       P, Kind::Range,  "Ground fog",        "Fog in the hollows in the morning and after rain; 0 for none.", steps(0,200,10), " %"},
-      {"sunRays",         P, Kind::Range,  "Sun rays",          "Rays of light through trees, doors and gaps; 0 for none.", steps(0,300,25), " %"},
-      under("sunRays", {"sunRayStep", P, Kind::Range, "Sun ray steps", "Fine tuning: a smaller value moves the rays more smoothly.", steps(1,20,1)}),
-      }},
-    {"OPENGOTHIC_MODOPTIONS_PLANTS", 1, "Meadows and plants", "Grass and flowers on the meadows, and how plants move.", {
-      {"grassDensity",    P, Kind::Range,  "Grass",             "Dense grass and nettles on the meadows, made by the engine; 0 for none.", steps(0,200,25), " %"},
-      {"flowerDensity",   P, Kind::Range,  "Flowers",           "Daisies, poppies, cornflowers, buttercups, bellflowers, clover, yarrow, dandelions and more on the meadows; 0 for none.", steps(0,200,25), " %"},
-      {"grassDistance",   P, Kind::Range,  "Grass view distance", "How far this grass and the flowers are drawn; farther costs some speed.", steps(20,100,10), " m"},
-      {"grassThinning",   P, Kind::Range,  "Thinning far away", "Fewer plants far off, drawn wider for it: more is faster. 100 % is the usual, 0 none.", steps(0,300,25), " %"},
-      {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
-      {"windAllTrees",    P, Kind::Switch, "All trees sway",    "In a gale all trees and bushes move, not only some."},
-      }},
-    {"OPENGOTHIC_MODOPTIONS_WIND", 1, "Wind and wetness", "Wind and wet land.", {
-      {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},
-      {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
-      under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
-      {"hailLayer",       P, Kind::Switch, "Lying hail",        "Graupel stays as a thin white layer until it melts."},
-      under("hailLayer", {"footprints", P, Kind::Switch, "Prints in the hail", "Characters and animals leave their footprints in lying graupel."}),
-      {"weatherSteps",    P, Kind::Switch, "Weather underfoot",   "Steps crunch on graupel and snow and splash in puddles and mud."},
-      {"steam",           P, Kind::Range,  "Steaming land",     "Wet land steams in warm sunshine after noon; 0 for none.", steps(0,200,10), " %"},
-      }},
-    {"OPENGOTHIC_MODOPTIONS_WEATHER", 1, "Weather chances", "How often which weather comes.", {
+    {"OPENGOTHIC_MODOPTIONS_WEATHER", 3, "Weather chances", "How often which weather comes.", {
       {"weatherPace",     P, Kind::Range,  "Weather pace",      "How fast clouds gather and storms come and go.", steps(10,200,10), " %"},
       {"weather",         P, Kind::Switch, "Random weather",    "Every day brings its own weather, drawn from the shares below."},
       under("weather", {"weatherOvercast", P, Kind::Range, "Overcast days", "Share of cloudy days; all six together are 100 % at most.", percent, " %"}),
@@ -287,13 +248,68 @@ const std::vector<Page>& ModOptions::pages() {
       under("weather", {"weatherApril",    P, Kind::Range, "April days",    "Share of days with showers and sunshine; all six together are 100 % at most.", percent, " %"}),
       under("weather", {"weatherFog",      P, Kind::Range, "Foggy days",    "Share of days with morning fog; all six together are 100 % at most.", percent, " %"}),
       }},
-    {"OPENGOTHIC_MODOPTIONS_WEATHERNOW", 1, "Weather now", "Start a kind of weather at once.", {
+    {"OPENGOTHIC_MODOPTIONS_WEATHERNOW", 3, "Weather now", "Start a kind of weather at once.", {
       {"weatherNowOvercast", P, Kind::Switch, "Overcast",      "Clouds come up within a minute and stay until switched off."},
       {"weatherNowRain",     P, Kind::Switch, "Rain",          "Rain comes up within a minute, though not indoors."},
       {"weatherNowStorm",    P, Kind::Switch, "Thunderstorm",  "A thunderstorm comes up within a minute."},
       {"weatherNowGale",     P, Kind::Switch, "Gale",          "A storm of wind comes up within a minute."},
       {"weatherNowApril",    P, Kind::Switch, "April weather", "Showers and sunshine start within a minute."},
       {"weatherNowFog",      P, Kind::Switch, "Fog",           "Fog comes up within a minute, also together with other weather."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WATER", 4, "Water", "Waves, foam and ripples.", {
+      {"waterCoast",      E, Kind::Switch, "Coastal waves",     "The waves of the sea run to the shore and break there."},
+      under("waterCoast", {"waveSwim", E, Kind::Switch, "Waves carry you", "Waves push a swimmer along; with them he is faster. Needs coastal waves."}),
+      {"seaStrength",     P, Kind::Range,  "Rough sea",         "How much weather and swell raise the waves of the sea.", steps(0,300,10), " %"},
+      {"waterFoam",       E, Kind::Switch, "Foam",              "Foam at the shore and on high waves."},
+      {"waterRipples",    E, Kind::Switch, "Ripples",           "Small ripples on the water."},
+      {"openSea",         P, Kind::Switch, "Open sea",          "Past the edge of an island world the sea goes on to the horizon."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_WIND", 4, "Wind and wetness", "Wind and wet land.", {
+      {"windStrength",    P, Kind::Range,  "Wind strength",     "How hard the wind blows; 0 for a calm.", steps(0,200,10), " %"},
+      {"windAllTrees",    P, Kind::Switch, "All trees sway",    "In a gale all trees and bushes move, not only some."},
+      {"wetness",         P, Kind::Switch, "Wet land",          "Rain leaves the land dark and glossy, with puddles."},
+      under("wetness", {"wetnessStrength", P, Kind::Range, "Wetness strength", "How dark and glossy wet land gets and how large the puddles grow.", steps(0,200,10), " %"}),
+      {"hailLayer",       P, Kind::Switch, "Lying hail",        "Graupel stays as a thin white layer until it melts."},
+      under("hailLayer", {"footprints", P, Kind::Switch, "Prints in the hail", "Characters and animals leave their footprints in lying graupel."}),
+      {"weatherSteps",    P, Kind::Switch, "Weather underfoot",   "Steps crunch on graupel and snow and splash in puddles and mud."},
+      {"steam",           P, Kind::Range,  "Steaming land",     "Wet land steams in warm sunshine after noon; 0 for none.", steps(0,200,10), " %"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_FARLANDS", 5, "Distant lands", "What is seen beyond the draw distance, and the neighbouring lands.", {
+      {"distantLands",    P, Kind::Switch, "Distant lands",     "Khorinis, the Valley of Mines and Jharkendar see each other afar."},
+      under("distantLands", {"walkAcross", P, Kind::Switch, "Walk across", "Walking off your own land into a neighbour land you have been to loads it where you stand."}),
+      under("distantLands", {"distantLandsBarrier", P, Kind::Switch, "Near land as a wall", "Where a neighbouring land lies close (L'Hiver), it stands there itself behind a cliff, and a wall nobody sees keeps one out."}),
+      under("distantLands", {"distantLandsDetail", P, Kind::Choice, "Detail of distant lands", "High draws their land finer and with trees, low coarser and bare.", {0,1}, "", "Low|High"}),
+      {"farView",         P, Kind::Choice, "Far view",          "How far land beyond the draw distance and the neighbouring lands are shown, in outlines.", {0,1,2,3,4,5}, "", "Off|1 km|2 km|4 km|8 km|All"},
+      under("farView", {"distantLandsHaze", P, Kind::Range, "Haze over distant lands", "How soon land is lost in the haze; near land stays clear, more leaves outlines.", steps(0,200,10), " %"}),
+      }},
+    {"OPENGOTHIC_MODOPTIONS_PLANTS", 5, "Meadows and plants", "Grass and flowers on the meadows.", {
+      {"grassDensity",    P, Kind::Range,  "Grass",             "Dense grass and nettles on the meadows, made by the engine; 0 for none.", steps(0,200,25), " %"},
+      {"flowerDensity",   P, Kind::Range,  "Flowers",           "Daisies, poppies, cornflowers, buttercups, bellflowers, clover, yarrow, dandelions and more on the meadows; 0 for none.", steps(0,200,25), " %"},
+      {"grassDistance",   P, Kind::Range,  "Grass view distance", "How far this grass and the flowers are drawn; farther costs some speed.", steps(20,100,10), " m"},
+      {"grassThinning",   P, Kind::Range,  "Thinning far away", "Fewer plants far off, drawn wider for it: more is faster. 100 % is the usual, 0 none.", steps(0,300,25), " %"},
+      {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_SURFACES", 5, "Windows and rock", "Windows, church glass, relief and gaps in the rock.", {
+      {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
+      under("realWindows", {"realWindowsMode", P, Kind::Choice, "Kind of window", "Takes effect when a save is loaded.", {0,1}, "", "Computed|Hole with pane"}),
+      under("realWindows", {"innerWindows", P, Kind::Switch, "Windows inside too", "Rooms get a window where only the facade has one. Needs ray tracing."}),
+      {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow and throw their colors into the room; 0 for none.", steps(0,200,10), " %"},
+      {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
+      {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},
+      under("normalMaps", {"normalMapStrength", P, Kind::Range, "Normal map strength", "How deep the normal maps look.", steps(0,200,10), " %"}),
+      {"rimBackFaces",    P, Kind::Switch, "Rock from behind",  "Thin rock shows rock from behind, not sky. Takes effect when a save is loaded."},
+      {"rimSlopes",       P, Kind::Switch, "Added slopes",      "Slopes below open edges of far mountains. Takes effect when a save is loaded."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_PICTURE", 6, "Picture and performance", "Draw distance, bloom, blur and sharpness.", {
+      {"drawDistance",    P, Kind::Range,  "Draw distance",     "How far the world is drawn, compared with the game's own limit.", steps(100,600,50), " %"},
+      {"bloom",           P, Kind::Switch, "Bloom",             "Bright surfaces glow."},
+      under("bloom", {"bloomStrength", P, Kind::Range, "Bloom strength", "How strongly bright surfaces glow.", percent, " %"}),
+      {"dof",             P, Kind::Switch, "Depth of field",    "Blurs the background in dialogs and cutscenes."},
+      under("dof", {"dofGameplay", P, Kind::Switch, "Also while playing", "Blurs the distance while playing too."}),
+      under("dof", {"dofStrength", P, Kind::Range,  "Blur strength",      "How strong the blur is.", percent, " %"}),
+      {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
+      under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
+      {"smoothTextures",  P, Kind::Switch, "Smooth textures",   "Walls and ground seen from very close show no blocks, but a fine grain."},
       }},
     };
   return ret;
@@ -327,6 +343,13 @@ int ModOptions::depth(const Page& page, const Option& opt) {
   return 0;
   }
 
+const Group* ModOptions::findGroup(std::string_view menu) {
+  for(auto& g:groups())
+    if(g.menu==menu)
+      return &g;
+  return nullptr;
+  }
+
 const Page* ModOptions::find(std::string_view menu) {
   for(auto& p:pages())
     if(p.menu==menu)
@@ -335,7 +358,7 @@ const Page* ModOptions::find(std::string_view menu) {
   }
 
 bool ModOptions::isMenu(std::string_view menu) {
-  return menu==MenuName || find(menu)!=nullptr;
+  return menu==MenuName || findGroup(menu)!=nullptr || find(menu)!=nullptr;
   }
 
 // The methods of indirect light the menu does not offer. One of them that is set stays listed until another is

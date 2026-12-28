@@ -6,7 +6,7 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
 - **Tageswetter** (`weather=1`): aus der Tagesnummer gezogen (klar, bedeckt, Regen, Gewitter, Sturm, Nebel, Aprilwetter), Anteile
   einstellbar. Je Tag ein Zeitfenster von 2 bis 7 Spielstunden (Gewitter: 45 bis 75 Minuten); außerhalb davon
   und an klaren Tagen ziehen lockere Wolken, ganz wolkenlos ist nur etwa jeder zehnte Tag. Spielstände brauchen dafür nichts.
-- **Jetzt starten:** je Wetterart unter *Mod-Optionen → Wetter jetzt*, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
+- **Jetzt starten:** je Wetterart unter *Mod-Optionen → Himmel und Wetter → Wetter jetzt*, Nebel zusätzlich zu jeder anderen. Konsole: `zstartrain` (nur Regen).
 - **Wolken:** flache, ziehende Decke (`shader/sky/cloud_deck.glsl`) mit Wolkenschatten. Mit `cloudsFromSky=1`
   (Standard) geben Himmelsbilder des Spiels der Decke Ränder und Struktur (`SKYRAINCLOUDS`, sonst die Tageswolken;
   zur Laufzeit aus den Spieldaten, nichts wird mitgeliefert), mit `0` sind es die berechneten Wolken.
@@ -85,7 +85,7 @@ Below 100 % the setting works with its cube (50 % is an eighth of the full haze)
 
 ## Aprilwetter 🤖
 
-`[PATCHES] weatherApril` (Anteil der Tage in Prozent, Standard 10) unter *Mod-Optionen → Wetterhäufigkeit*, sofort starten
+`[PATCHES] weatherApril` (Anteil der Tage in Prozent, Standard 10) unter *Mod-Optionen → Himmel und Wetter → Wetterhäufigkeit*, sofort starten
 unter *Wetter jetzt* (`weatherNowApril`).
 
 - **Ablauf:** lockere Haufenwolken mit wanderndem Schatten, dazu etwa alle vier Minuten Spielzeit eine dunkle
@@ -123,7 +123,7 @@ Pfadtracing-Modus.
 
 ## Liegender Graupel 🤖
 
-`[PATCHES] hailLayer` (an; Menü *Mod-Optionen* unter Grafik bei *Nasses Land*, Starter). Graupel aus einem
+`[PATCHES] hailLayer` (an; Menü *Mod-Optionen → Wasser und Wind → Wind und Nässe*, Starter). Graupel aus einem
 Aprilschauer bleibt als dünne weiße Schicht liegen.
 
 - **Wo:** auf allem unter freiem Himmel, das nach oben zeigt: Boden, Dächer, Stände, Pflanzen. Zuerst fleckig, dicker
@@ -161,7 +161,7 @@ Aprilschauer bleibt als dünne weiße Schicht liegen.
 
 ## Gras weicht aus 🤖
 
-`[PATCHES] grassBend` (an; Menü *Mod-Optionen → Wiesen und Pflanzen*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
+`[PATCHES] grassBend` (an; Menü *Mod-Optionen → Landschaft → Wiesen und Pflanzen*, Starter): Gras, Farne, kleine Pflanzen und Büsche biegen sich vor dem
 Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen sie zurück.
 
 - Seit der Wiesen-Arbeit ist der Umkreis kleiner: 55 cm statt 120 cm, die Spitze gibt höchstens 45 cm statt 95 cm nach.
@@ -178,7 +178,7 @@ Helden und vor bis zu elf nahen Figuren zur Seite, und hinter Gehenden schwingen
 
 ## Tiefe Wolken und Bodennebel 🤖
 
-`[PATCHES] lowClouds` und `groundFog` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen → Himmel*, Starter). Beides
+`[PATCHES] lowClouds` und `groundFog` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen → Himmel und Wetter → Wolken* und *Dunst und Sonne*, Starter). Beides
 hängt nicht am Schalter für das Zufallswetter.
 
 - **Bodennebel** liegt flach über dem Land und dicker in weiten Senken, auch über dem Wasser. Er kommt morgens (um den
@@ -197,7 +197,7 @@ hängt nicht am Schalter für das Zufallswetter.
 
 ## Dampfendes Land 🤖
 
-`[PATCHES] steam` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen → Wind und Nässe*, Starter). Nasses Land
+`[PATCHES] steam` (Prozent, 0 bis 200, Standard 100, 0 aus; Menü *Mod-Optionen → Wasser und Wind → Wind und Nässe*, Starter). Nasses Land
 dampft in warmer Sonne: dünne Schwaden steigen ein bis zwei Meter von Boden, Pfützen und Dächern auf und treiben mit
 dem Wind.
 
@@ -252,7 +252,7 @@ State: builds; **not tested** in the game.
 
 ## Day length
 
-`[PATCHES] dayLength` (menu *Mod-Optionen → Licht und Dunkelheit*, starter) sets the hours of sunshine, 8 to 16, the same before and after
+`[PATCHES] dayLength` (menu *Mod-Optionen → Licht, Feuer und Nacht → Licht und Dunkelheit*, starter) sets the hours of sunshine, 8 to 16, the same before and after
 13:00; default 14 (6:00 to 20:00). Before, the sun rose at 4:45 and set at 21:33. Routines of the characters and the
 change between day and night music keep their own hours. State: seen by the user in play with the default of 14 hours (better than before); other lengths **not tested**.
 
@@ -264,7 +264,7 @@ phases on, a risen moon is seen pale by day. State: the soft sunrise seen by the
 ## Moonlight 🤖
 
 With moon phases on, the moon is a light of its own at night, with shadows (`[PATCHES] moonLight`, menu
-*Mod-Optionen → Licht und Dunkelheit*, starter; percent, 0 to 200, default 100).
+*Mod-Optionen → Licht, Feuer und Nacht → Licht und Dunkelheit*, starter; percent, 0 to 200, default 100).
 
 - It comes in after the sun has set and its direct light is gone, and fades in while the sun sinks further; the
   direction of the shadows changes while both give no light. Pale and a little blue, scaled by the lit share of the
@@ -282,7 +282,7 @@ frame time not measured.
 ## Sun rays 🤖
 
 Rays of light in the air: through tree crowns, doorways, cave mouths and rock gaps, strongest with a low sun and
-looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *Mod-Optionen → Himmel*, starter; percent, 0 to
+looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *Mod-Optionen → Himmel und Wetter → Dunst und Sonne*, starter; percent, 0 to
 300, default 100, 0 for none). Needs `Radial Fog` in the game's settings, which is on by default.
 
 - **What was there, and why it showed nothing:** the screen-space sun rays and the fog that takes shadows both ran
@@ -321,7 +321,7 @@ looking towards it, by night faintly from the moon (`[PATCHES] sunRays`, menu *M
 ## Heat haze and wind on flames 🤖
 
 Hot air rises over fires and what lies behind it wavers; outdoors the wind of the weather bends flames, smoke, sparks
-and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
+and the hot air (`[PATCHES] heatHaze`, menu *Mod-Optionen → Licht, Feuer und Nacht → Feuer*, starter; percent, 0 to 200, default 100, 0 for no haze).
 The wind on flames has no switch of its own: it follows the weather (`weather`, `windStrength`).
 
 - **Where:** over the flames of particle effects (camp fires, hearths, forges, torches, coal, and the flames of
@@ -532,7 +532,7 @@ The lit side of the moon is turned towards the sun as seen on screen, so a thin 
 
 ## Offenes Meer 🤖
 
-`[PATCHES] openSea` (an; Menü *Mod-Optionen → Wasser*, Starter): Wo das Meer mit der Welt aufhört statt an einem
+`[PATCHES] openSea` (an; Menü *Mod-Optionen → Wasser und Wind → Wasser*, Starter): Wo das Meer mit der Welt aufhört statt an einem
 Ufer, geht es bis zum Horizont weiter. Vorher stand dort eine harte Kante, dahinter der graue Boden des Himmelsmodells.
 
 - **Welche Welten:** die mit mindestens 10 ha Meer auf einer Höhe, dessen Wasser auf mindestens 500 m Länge ins Nichts
@@ -693,12 +693,12 @@ Teil von `waterCoast` und `waterFoam`, kein eigener Schalter. Stand: baut; von d
 
 ## Schäfchenwolken regelbar, ab Werk aus 🤖
 
-`[PATCHES] fleeceClouds` (0 bis 100 %, Voreinstellung 0), Seite *Himmel*. Die hohe Schicht kleiner Tupfen wirkte auf
+`[PATCHES] fleeceClouds` (0 bis 100 %, Voreinstellung 0), Seite *Himmel und Wetter → Wolken*. Die hohe Schicht kleiner Tupfen wirkte auf
 den Nutzer fremd für Gothic. **Nicht getestet.**
 
 ## Weiche 3D-Wolken 🤖
 
-`[PATCHES] cloudSoft` (0 bis 100 %, Voreinstellung 50, vom Nutzer nach Vergleichsbildern gewählt), Seite *Himmel*, wirkt nur mit `clouds3d=1`: weichere Ränder,
+`[PATCHES] cloudSoft` (0 bis 100 %, Voreinstellung 50, vom Nutzer nach Vergleichsbildern gewählt), Seite *Himmel und Wetter → Wolken*, wirkt nur mit `clouds3d=1`: weichere Ränder,
 weniger reines Weiß, mehr von der Himmelsfarbe, ferne Wolken gehen früher im Dunst auf
 (`shader/sky/clouds_march.frag`). Die flache Decke und die Wolkenschatten bleiben unverändert. **Nicht getestet.**
 
@@ -721,7 +721,7 @@ Funken und Glut treiben nur noch mit einem Viertel dessen, was der Wind den Flam
 
 ## Spuren im Graupel 🤖
 
-`[PATCHES] footprints` (an; Menü *Mod-Optionen → Wind und Nässe*, Starter). Menschen und Tiere, die durch liegenden
+`[PATCHES] footprints` (an; Menü *Mod-Optionen → Wasser und Wind → Wind und Nässe*, Starter). Menschen und Tiere, die durch liegenden
 Graupel gehen, hinterlassen Spuren: Der Grund kommt durch, ist dunkler als sonst (am stärksten unter der Kante auf der
 Sonnenseite), darum ein schmaler Saum aus hochgedrückten Körnern. Stiefel bei Menschen, Orks und Skeletten, Pfoten mit
 Zehen bei allem anderen, Größe nach der Höhe des Beckens.
@@ -786,7 +786,7 @@ Beide Skalen (Mondlicht und Nachthelligkeit) sind ein zweites Mal halbiert: 200 
 
 ## Längere Dämmerung, keine Sonne im Wasser vor ihrem Aufgang 🤖
 
-`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Licht und Dunkelheit*: Dämmerung und Morgengrauen dauern so viel
+`[PATCHES] duskLength` (100 bis 300 %, Voreinstellung 200), Seite *Licht, Feuer und Nacht → Licht und Dunkelheit*: Dämmerung und Morgengrauen dauern so viel
 länger. Und das Wasser spiegelt die Sonne nur noch, solange sie über dem Horizont steht (orange Flecken vor dem
 Aufgang, vom Nutzer gesehen). **Nicht getestet.**
 
@@ -823,7 +823,7 @@ bleibt vom Weiß ein Drittel). Das Mondlicht selbst ist unverändert. **Nicht ge
 
 ## Schritte bei Wetter 🤖
 
-`[PATCHES] weatherSteps` (an; *Mod-Optionen → Wind und Nässe*, beide Starter). Held und Figuren klingen bei Schritt,
+`[PATCHES] weatherSteps` (an; *Mod-Optionen → Wasser und Wind → Wind und Nässe*, beide Starter). Held und Figuren klingen bei Schritt,
 Lauf, Drehen, Schleichen und beim Aufkommen nach Sprung oder Sturz nach dem, was das Wetter hinterlassen hat. Weder das
 Spiel noch Velaya haben Klänge für Schnee oder Matsch, es werden nur vorhandene benutzt:
 

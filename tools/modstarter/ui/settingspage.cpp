@@ -27,9 +27,8 @@ OptionRow::OptionRow(Store& store, const Option& opt)
   :store(store), opt(opt) {
   auto row  = new QHBoxLayout(this);
   auto text = new QVBoxLayout();
-  // options that belong to a switch stand below it, but the one of this is on another page
-  const bool below = opt.parent!=nullptr && qstrcmp(opt.key,"waveSwim")!=0;
-  row->setContentsMargins(below ? 36 : 14,9,14,9);
+  // options that belong to a switch stand below it
+  row->setContentsMargins(opt.parent!=nullptr ? 36 : 14,9,14,9);
   row->setSpacing(20);
   text->setSpacing(1);
   title = new QLabel(Options::text(opt.title));
@@ -68,7 +67,7 @@ void OptionRow::sync() {
       if(QLatin1String(i.key)==QLatin1String(opt.key) && Starter::patchFolder(store.config(),opt.key).isEmpty())
         text = QObject::tr("Dafür fehlen Dateien: den Patch Nr. %1 in Spine installieren.").arg(i.numbers.join(QObject::tr(" oder ")));
   // the row above says it already
-  note->setVisible(!text.isEmpty() && (reason.isEmpty() || qstrcmp(opt.key,"waveSwim")==0));
+  note->setVisible(!text.isEmpty() && reason.isEmpty());
   note->setText(text);
   }
 

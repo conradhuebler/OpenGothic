@@ -2,7 +2,7 @@
 
 Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt. Im laufenden Spiel noch nicht angesehen.
 
-`[PATCHES] distantLands` (an; Menü *Mod-Optionen → Wasser*, beide Starter): Khorinis, das Minental und Jharkendar sind
+`[PATCHES] distantLands` (an; Menü *Mod-Optionen → Landschaft → Ferne Lande*, beide Starter): Khorinis, das Minental und Jharkendar sind
 voneinander aus als Kulisse in der Ferne zu sehen, ohne Kollision, nicht begehbar. Das gilt für das Grundspiel und für
 die `MOD*`-Welten von Odyssee.
 
@@ -127,7 +127,7 @@ Strahlen und Kugeln, wie das Spiel sie wirft, die Wand an jeder geprüften Stell
 ist niemand.
 **Von keinem Menschen getestet.**
 
-`[PATCHES] distantLandsBarrier` (0, aus; Menü *Mod-Optionen → Wasser* unter „Ferne Lande“, beide Starter). Wunsch des
+`[PATCHES] distantLandsBarrier` (0, aus; Menü *Mod-Optionen → Landschaft → Ferne Lande*, beide Starter). Wunsch des
 Spielers: nahes Nachbarland soll man ordentlich sehen, aber nicht betreten können. Es wirkt nur, wo Länder ineinander
 liegen (`Bay::keepOff`, also bei L'Hiver), und nur zusammen mit `distantLands`, `farView` und einem offenen Meer.
 
