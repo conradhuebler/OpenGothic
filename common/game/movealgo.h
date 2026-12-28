@@ -104,7 +104,10 @@ class MoveAlgo final {
     bool    headerTilt(float& pitch, float& pivot) const;
     bool    canCutCorner(const WayPoint& via, const WayPoint& to) const;
     /// Walks a straight line in thought (see pathshortcut.cpp)
-    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end) const;
+    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end,
+                     bool people = true) const;
+    /// May a follower walk straight from where he stands to `to` ([PATCHES] followDirect)
+    bool    canFollowTo(const Tempest::Vec3& to) const;
 
   private:
     enum Roll : uint8_t {

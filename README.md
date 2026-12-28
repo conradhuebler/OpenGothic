@@ -212,6 +212,8 @@ Much of it is checked in test runs only, not in long play.
 - **Ways of characters:** the way net now gives the shortest way. Optional: cut corners where the straight walk is free
   (`pathShortcuts`, off) and move characters ahead on long ways that nobody sees (`skipUnseenWalk`, off); scripted runs
   only, not tested by a person ([docs/comfort.md](docs/comfort.md#ecken-abk%C3%BCrzen-pathshortcuts-aus-)).
+  Whoever follows you walks straight, or in your steps, where that is free (`followDirect`, on; not tested in the game,
+  [docs/comfort.md](docs/comfort.md#folgen-ohne-umwege-followdirect-an-)).
   A character sent to another one takes the way net where the straight walk cannot work, and stuck ones are moved on
   (not tested). As in Gothic, a character far from the hero is found at the destination of its daily routine
   (always on, not tested).

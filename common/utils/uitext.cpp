@@ -294,6 +294,8 @@ const Entry entries[] = {
   {"So many times faster than normal.",
    "So viel Mal schneller als normal.", nullptr, nullptr},
   {"Movement", "Bewegung", nullptr, nullptr},
+  {"Followers go direct", "Folgen ohne Umwege", nullptr, nullptr},
+  {"Whoever follows you walks straight or in your steps where that is free.", "Wer dir folgt, läuft gerade oder auf deiner Spur, wenn der Weg frei ist.", nullptr, nullptr},
   {"Cut corners", "Ecken abkürzen", nullptr, nullptr},
   {"People skip a corner of their way if the straight walk is free.", "Leute laufen gerade, wo der Weg frei ist, statt jede Ecke mitzunehmen.", nullptr, nullptr},
   {"Skip unseen walks", "Wege vorspulen", nullptr, nullptr},

@@ -60,6 +60,8 @@ void Npc::GoTo::load(Serialize& fin) {
   }
 
 Vec3 Npc::GoTo::target() const {
+  if(hasCrumb)
+    return crumb;
   if(via!=nullptr)
     return via->position();
   if(npc!=nullptr)
@@ -87,10 +89,12 @@ void Npc::GoTo::clear() {
   npc  = nullptr;
   wp   = nullptr;
   via  = nullptr;
+  hasCrumb = false;
   flag = Npc::GT_No;
   }
 
 void Npc::GoTo::set(Npc* to, Npc::GoToHint hnt) {
+  hasCrumb = false;
   npc  = to;
   wp   = nullptr;
   via  = nullptr;
@@ -98,6 +102,7 @@ void Npc::GoTo::set(Npc* to, Npc::GoToHint hnt) {
   }
 
 void Npc::GoTo::set(const WayPoint* to, GoToHint hnt) {
+  hasCrumb = false;
   npc  = nullptr;
   wp   = to;
   via  = nullptr;
@@ -105,16 +110,19 @@ void Npc::GoTo::set(const WayPoint* to, GoToHint hnt) {
   }
 
 void Npc::GoTo::set(const Item* to) {
+  hasCrumb = false;
   pos  = to->position();
   flag = Npc::GT_Item;
   }
 
 void Npc::GoTo::set(const Vec3& to) {
+  hasCrumb = false;
   pos  = to;
   flag = GT_Point;
   }
 
 void Npc::GoTo::setFlee() {
+  hasCrumb = false;
   flag = GT_Flee;
   }
 
@@ -2022,11 +2030,51 @@ bool Npc::implCarryUnseen(const Vec3& to) {
   return true;
   }
 
+/// [PATCHES] followDirect: somebody who walks after the hero (or in a FOLLOW state after anybody) walks straight if the way
+/// is free, else to the newest point of the hero's trail that he can reach straight. True if that is where he walks now;
+/// false leaves it to the way net
+bool Npc::implFollowDirect() {
+  const Npc&     tg  = *go2.npc;
+  const uint64_t now = owner.tickCount();
+  // he did not get on: the test was wrong here, the way net has a turn
+  if(npcWay.direct && npcWay.still>=1500) {
+    npcWay.direct  = false;
+    npcWay.blocked = now+4000;
+    }
+  const Vec3 at = position();
+  const bool reached = npcWay.direct && npcWay.onTrail && Vec2(npcWay.crumb.x-at.x,npcWay.crumb.z-at.z).length()<60.f;
+  if(now>=npcWay.look || reached) {
+    npcWay.look    = now+300;
+    npcWay.direct  = false;
+    npcWay.onTrail = false;
+    const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+    const bool   follows = !isPlayer() && (tg.isPlayer() || hnpc->aivar[AIV_PARTYMEMBER]!=0 ||
+                                           std::string_view(aiState.hint).find("FOLLOW")!=std::string_view::npos);
+    if(follows && now>=npcWay.blocked && Gothic::settingsGetI("PATCHES","followDirect")!=0) {
+      if(mvAlgo.canFollowTo(tg.position())) {
+        npcWay.direct = true;
+        }
+      else if(tg.followTrail.pick(&owner, at, [this](const Vec3& p){ return mvAlgo.canFollowTo(p); }, npcWay.crumb)) {
+        npcWay.direct  = true;
+        npcWay.onTrail = true;
+        }
+      }
+    }
+  go2.hasCrumb = npcWay.direct && npcWay.onTrail;
+  go2.crumb    = npcWay.crumb;
+  if(!npcWay.direct)
+    return false;
+  wayPath.clear();
+  npcWay.worse = 0;
+  return true;
+  }
+
 /// AI_GotoNpc walks straight to the character. Where that cannot work (another floor, a wall, a snag) the walk goes over
 /// the way net to a way point next to him, and straight again from where he can be reached. Without this two characters
 /// of a scene can wait for each other for ever, one a floor above the other (Boltan and Canthar in Velaya)
 void Npc::implWayToNpc(uint64_t dt) {
-  go2.via = nullptr;
+  go2.via      = nullptr;
+  go2.hasCrumb = false;
   if(isInAir() || isSwim() || isDive() || isDown() || interactive()!=nullptr)
     return;
   const Npc&     tg   = *go2.npc;
@@ -2053,6 +2101,9 @@ void Npc::implWayToNpc(uint64_t dt) {
     } else {
     npcWay.worse += dt;
     }
+
+  if(implFollowDirect())
+    return;
 
   while(auto next = wayPath.first()) {
     if(!MoveAlgo::isClose(*this,*next))
@@ -3243,6 +3294,9 @@ void Npc::tick(uint64_t dt) {
         }
       }
     }
+
+  if(isPlayer() && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr)
+    followTrail.add(&owner,position());
 
   nextAiAction(aiQueueOverlay,dt);
 

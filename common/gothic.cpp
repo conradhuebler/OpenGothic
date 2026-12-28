@@ -401,6 +401,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "pathShortcuts",   0);
   // a character on a long way that nobody sees is moved ahead on it
   defaults->set("PATCHES", "skipUnseenWalk",  0);
+  defaults->set("PATCHES", "followDirect",    1);
   defaults->set("PATCHES", "moveLean",        1);
   defaults->set("PATCHES", "lookAtPeople",    1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none

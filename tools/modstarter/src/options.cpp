@@ -84,6 +84,7 @@ const QVector<Default>& Options::patches() {
     {"pathShortcuts",  false},
     {"skipUnseenWalk", false},
     {"lookAtPeople",   true },
+    {"followDirect",   true },
     {"cloudShadowExact",true },
     {"cloudsCoarse",   false},
     {"cloudsSkipHidden",false},
@@ -283,6 +284,7 @@ const QVector<Page>& Options::pages() {
       {T("Leute"), {
         {"muteSmalltalk",  Kind::Switch, T("Kein Geplauder"), T("Das Gemurmel der Leute untereinander ist still (braucht den Spine-Patch Small Talk STFU).")},
         {"lookAtPeople",   Kind::Switch, T("Blickkontakt"), T("Im Gespräch wenden sich Kopf und Schultern dem Gegenüber zu.")},
+        {"followDirect",   Kind::Switch, T("Folgen ohne Umwege"), T("Wer dir folgt, läuft gerade oder auf deiner Spur, wenn der Weg frei ist.")},
         {"pathShortcuts",  Kind::Switch, T("Ecken abkürzen"), T("Figuren lassen eine Ecke ihres Weges aus, wenn der gerade Weg dorthin frei ist.")},
         {"skipUnseenWalk", Kind::Switch, T("Wege vorspulen"), T("Wen man nicht sieht, der wird auf seinem Weg ein Stück vorgerückt.")},
         {"npcPeaceRadius",  Kind::Range,  T("Friedensradius"), T("Leute lassen fernere Tiere in Ruhe, die niemanden angreifen; 0 wie im Spiel."), nullptr, {0,5,8,10,15,20,30,50}, T(" m")},
