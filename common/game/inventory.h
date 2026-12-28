@@ -75,6 +75,9 @@ class Inventory final {
     Item*  addItem(size_t cls, size_t count, World &owner);
     void   delItem(size_t cls, size_t count, Npc &owner);
     bool   use    (size_t cls, Npc &owner, uint8_t slotHint, bool force);
+    // food and potions: the effect and the loss of the item at once, with no animation in the world (which may stand still)
+    bool   consume(size_t cls, Npc &owner);
+    static bool isConsumable(const Item& it);
     bool   equip  (size_t cls, Npc &owner, bool force);
     bool   unequip(size_t cls, Npc &owner);
     void   unequip(Item*  cls, Npc &owner);

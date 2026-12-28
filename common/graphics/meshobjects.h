@@ -69,6 +69,8 @@ class MeshObjects final {
 
         Bounds bounds() const;
         const ProtoMesh* protoMesh() const { return proto; }
+        // bone a fixed node hangs on; size_t(-1) if it follows the object itself
+        size_t boneOf(size_t node) const;
 
         const PfxEmitterMesh* toMeshEmitter() const;
 

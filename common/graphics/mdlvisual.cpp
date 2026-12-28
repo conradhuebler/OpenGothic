@@ -1,6 +1,8 @@
 #include <algorithm>
 #include "mdlvisual.h"
 
+#include "utils/string_frm.h"
+
 #include "graphics/mesh/skeleton.h"
 #include "game/serialize.h"
 #include "world/objects/npc.h"
@@ -72,13 +74,30 @@ void MdlVisual::setYTranslationEnable(bool e) {
     skInst->setFlags(Pose::NoTranslation);
   }
 
-void MdlVisual::dollParts(std::vector<const MeshObjects::Mesh*>& out) const {
-  out.push_back(&view);
-  for(auto i:{&head,&helmet,&sword,&bow,&shield,&ammunition})
-    out.push_back(&i->view);
+void MdlVisual::dollParts(std::vector<std::pair<const MeshObjects::Mesh*,size_t>>& out) const {
+  out.emplace_back(&view,size_t(-1));
+  for(auto i:{&head,&helmet,&sword,&bow,&shield,&ammunition,&stateItm})
+    out.emplace_back(&i->view,i->boneId);
   for(auto* list:{&item,&decor,&attach})
     for(auto& i:*list)
-      out.push_back(&i.view);
+      out.emplace_back(&i.view,i.boneId);
+  }
+
+bool MdlVisual::itemUseAnim(std::string_view scheme, bool& destroys) const {
+  destroys = false;
+  string_frm in("T_",scheme,"_STAND_2_S0");
+  auto first = solver.solveFrm(in);
+  if(first==nullptr)
+    return false;
+  string_frm out("T_",scheme,"_S0_2_STAND");
+  for(auto sq:{first,solver.solveFrm(out)}) {
+    if(sq==nullptr)
+      continue;
+    for(auto& e:sq->data->events)
+      if(e.type==zenkit::MdsEventType::ITEM_DESTROY)
+        destroys = true;
+    }
+  return true;
   }
 
 void MdlVisual::setVisualBody(World& owner, MeshObjects::Mesh&& body) {

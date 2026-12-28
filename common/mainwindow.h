@@ -11,6 +11,7 @@
 #include "game/gamescript.h"
 #include "resources.h"
 
+#include <array>
 #include <Tempest/Window>
 #include <Tempest/CommandBuffer>
 #include <Tempest/Fence>
@@ -93,6 +94,7 @@ class MainWindow : public Tempest::Window {
     uint64_t memoryTrimAt = 0;
     void paintXpBar(Tempest::Painter& p, const Npc& pl);
     void paintPatches(Tempest::Painter& p, World& world, Npc& pl, const Focus& focus);
+    void paintOverviewBars(Tempest::Painter& p, Npc& pl, const std::array<int,4>* after);
     void paintBarValues(Tempest::Painter& p, const Npc& pl, bool health, bool mana, bool centered);
     void drawBar(Tempest::Painter& p, const Tempest::Texture2d *bar, int x, int y, float v, Tempest::AlignFlag flg);
     void drawDmaOverlay(Tempest::Painter& p);

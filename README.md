@@ -160,7 +160,8 @@ Much of it is checked in test runs only, not in long play.
   mod (`questNeeds`, off, or only what was mentioned, or all; AI-written, checked offline against scripts, not tested by a
   person, [docs/comfort.md](docs/comfort.md#quest-gegenst%C3%A4nde-im-logbuch-questneeds-aus-)).
 - **One screen for inventory, journal, character and crafting** (`allView`, off): the keys for inventory, character and journal open it, in the textures
-  and fonts of the game; crafting is read from the scripts and only shown (AI-written, checked with scripted runs, not
+  and fonts of the game; crafting is read from the scripts and only shown; food and potions are taken with the screen open,
+  the character view does it, and health and mana bars show what they would restore (AI-written, checked with scripted runs, not
   by a person, [docs/comfort.md](docs/comfort.md#sammelbildschirm-allview-aus-)).
 - **Number keys, quest marks, gathered notice:** items on 1 to 0 (`numberSlots`, off; a filled slot takes over its
   key), quests marked in the combined screen point out their items, and a message once all items of a quest are there
