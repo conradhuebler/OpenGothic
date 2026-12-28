@@ -85,6 +85,7 @@ class GameSession final {
       bool          atPos    = false; // walked across: `wp` is the fallback
       Tempest::Vec3 pos;
       float         rotation = 0;
+      bool          swim     = false; // swam across: `pos` is on the water
       };
 
     struct HeroStorage {

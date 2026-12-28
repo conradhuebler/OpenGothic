@@ -400,6 +400,7 @@ void GameSession::tick(uint64_t dt) {
     chWorld.atPos    = true;
     chWorld.pos      = across.pos;
     chWorld.rotation = across.rotation;
+    chWorld.swim     = across.swim;
     }
   // std::this_thread::sleep_for(std::chrono::milliseconds(60));
 
@@ -494,13 +495,13 @@ auto GameSession::implChangeWorld(std::unique_ptr<GameSession>&& game,
     chWorld.atPos = false;
     if(auto pl = wrld->player()) {
       auto pos = chWorld.pos;
-      if(Crossing::settle(*wrld,wayPoint,pos)) {
+      if(chWorld.swim ? Crossing::settleSwim(*wrld,pos) : Crossing::settle(*wrld,wayPoint,pos)) {
         pl->setPosition(pos);
         pl->setDirection(chWorld.rotation);
         pl->updateTransform();
-        Log::i("crossing: arrived at ",int(pos.x)," ",int(pos.y)," ",int(pos.z)," by ",wayPoint);
+        Log::i("crossing: arrived at ",int(pos.x)," ",int(pos.y)," ",int(pos.z),chWorld.swim ? " in the water, shore by " : " by ",wayPoint);
         } else {
-        Log::i("crossing: no ground where the hero came from, set at way point ",wayPoint);
+        Log::i("crossing: no ",chWorld.swim ? "water" : "ground"," where the hero came from, set at way point ",wayPoint);
         }
       }
     }

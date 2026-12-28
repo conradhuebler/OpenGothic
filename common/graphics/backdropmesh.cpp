@@ -220,9 +220,11 @@ struct Known final {
 
 // the water off the quays of Khorinis, south of the harbour
 constexpr BackdropMesh::Bay Harbour = {{{-14000, -56000, 22000}}};
-// L'Hiver: also the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
-// runs, and the foot of the cliffs between the two
-constexpr BackdropMesh::Bay HarbourLHiver = {{{-14000, -56000, 22000}, {20000, -64000, 24000}, {4000, -37000, 16000}}, 25000, 1};
+// L'Hiver: the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
+// runs, and the foot of the cliffs between that and the harbour. Not the water off the quays: there lies the coast the
+// mod gave the Valley in its northwest, 350 m south of them, and one swims over to it (docs/crossing.md). With near
+// land as a barrier none of them stays
+constexpr BackdropMesh::Bay SeaLHiver = {{{20000, -64000, 24000}, {4000, -37000, 16000}}, 25000, 0};
 // and in all its lands the neighbours keep 250 m off the ways: the lands are laid into each other
 constexpr BackdropMesh::Bay KeptOffLHiver = {{}, 25000};
 
@@ -237,7 +239,7 @@ constexpr BackdropMesh::Bay KeptOffLHiver = {{}, 25000};
 // these rows. Heights from the seas (-667, -4028, -2151). Told by ground that only L'Hiver has; these rows come first.
 constexpr Known known[] = {
   {"OLDWORLD",      2, {{ 42650, 3361, -74610}, 29}, {{-30103, 34428}, {  6930, 42036}}, KeptOffLHiver, {-30103, -2321, 34428}, true},
-  {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, HarbourLHiver, { 29059,   116,-57681}, true},
+  {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, SeaLHiver,     { 29059,   116,-57681}, true},
   {"ADDONWORLD",    2, {{ 91419, 1484,  95058},  0}, {{-28121, 23623}, {  4703, -2188}}, KeptOffLHiver, {-28121, -1543, 23623}, true},
   {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
   {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},

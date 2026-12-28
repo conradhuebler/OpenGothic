@@ -95,16 +95,22 @@ zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dor
 
 | Gesehen von | Regel | Ausgeblendet |
 |---|---|---|
-| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land, in drei Kreisen offener See und im Abstand zu ihren Wegen. | Minental: 48 ha von 102 ha (47 %), Jharkendar 2 ha |
+| Khorinis | Khorinis ist die Welt selbst und bleibt ganz. Das Minental endet an ihrem Land, in zwei Kreisen offener See und im Abstand zu ihren Wegen. | Minental: 48 ha von 102 ha (47 %, Stand mit drei Kreisen; ohne den Kreis vor den Kais nicht neu gezählt), Jharkendar 2 ha |
 | Minental | Das Minental ist die Welt selbst und bleibt ganz. Khorinis endet an ihrem Land und im Abstand zu ihren Wegen. | Khorinis: 30 ha von 103 ha (29 %), Jharkendar 0,1 ha |
 | Jharkendar | Jharkendar bleibt ganz. Zwischen den beiden Nachbarn behält das Minental den Boden, weil es das geschlossenere Land ist (98 % in einem Stück; Khorinis 95 %, mit Inseln und Landzunge). | Khorinis: 22 ha (die Landzunge und die Ecke vor Jharkendars Wegen), Minental nichts |
 
 - Die Welt, in der man steht, kann nicht verlieren: Sie ist das begehbare Level. Deshalb sieht man von Khorinis aus
   die Landzunge und vom Minental aus dessen Norden an derselben Stelle. Das widerspricht sich und ist so gewollt.
-- **Drei Kreise offener See vor Khorinis** (`HarbourLHiver`, in cm von Khorinis, x, z, Radius): vor den Kais
-  (-14000, -56000, 22000) wie im Grundspiel; um die Landzunge mit ihrem Meer und ihren Inseln (20000, -64000, 24000),
-  wo der Küstenweg auf Meereshöhe läuft; am Fuß der Klippen dazwischen (4000, -37000, 16000). Ohne die beiden neuen
-  stünde das Minental auf dem Wasser, das L'Hiver dort gebaut hat, und über elf Wegpunkten, die meisten am Küstenweg.
+- **Zwei Kreise offener See vor Khorinis** (`SeaLHiver`, in cm von Khorinis, x, z, Radius): um die Landzunge mit
+  ihrem Meer und ihren Inseln (20000, -64000, 24000), wo der Küstenweg auf Meereshöhe läuft; am Fuß der Klippen
+  zwischen ihr und dem Hafen (4000, -37000, 16000). Ohne sie stünde das Minental auf dem Wasser, das L'Hiver dort
+  gebaut hat, und über elf Wegpunkten, die meisten am Küstenweg.
+- **Der Kreis vor den Kais ist entfallen** (28.12.2026, vom Spieler entschieden; vorher 220 m um (-14000, -56000) wie
+  im Grundspiel). Er blendete die ganze Nordwestküste des Minentals mit ihren Inseln aus, die bei dieser Platzierung
+  350 m südlich der Kais liegt und zu der man hinüberschwimmt ([crossing.md](crossing.md), „Schwimmweg“). Der Spieler
+  stand dort im offenen Meer und vermisste die Küste (Spielstand „hier muesste etwas das miniental mit der kueste
+  sein“). Vom Hafen aus sieht man jetzt hinter der Landspitze mit dem Turm die Küste des Minentals. Im Spiel von der KI
+  nur aus dem Wasser südlich des Hafens angesehen (ein Bild, Sperre an), nicht von den Kais.
 - **Abstand zum begehbaren Gebiet** (`Bay::keepOff`, nur L'Hiver): Kein Nachbar steht näher als 250 m an einem
   Wegpunkt der Welt, in der man steht, und näher als 100 m an ihrem Land (Inseln und Ufer haben keine Wegpunkte).
   Dahinter steigt die Kulisse mit einer Neigung von 0,45 (24 Grad) aus dem Meer, ohne Wand. Anlass: Im Spiel stand
@@ -152,15 +158,15 @@ nirgends hängen bleiben. Die Wand ist ein statischer Körper wie der eines Obje
 Verbindungen) und 30 m von Land der Welt, auch von Inseln und Ufern ohne Wege, **soweit dieses Land näher als 100 m an
 einem Weg liegt**; bis 150 m läuft der Abstand auf null aus (`FarWays`, `FarFade`). Weiter draußen ist das Land der Welt
 die Rückseite ihrer Randberge, und das Sperrland schließt daran an. Wasser zwischen zwei Stücken der
-Welt, das schmaler als 300 m ist (Küste und vorgelagerte Insel, Buchten), bleibt ganz frei. Vor dem Hafen von Khorinis
-bleibt die offene See wie bisher; die beiden anderen Kreise von L'Hiver entfallen, solange die Sperre an ist.
+Welt, das schmaler als 300 m ist (Küste und vorgelagerte Insel, Buchten), bleibt ganz frei. Die Kreise
+offener See von L'Hiver entfallen, solange die Sperre an ist.
 
 Geprüft ohne Spiel (`tests/barrier`, alle drei Welten von L'Hiver; schlägt fehl, wenn die Wand näher als 30 m an
 einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt oder sie eine Lücke hat):
 
 | Welt | Sperrland | nächster Weg zur Wand | nächstes eigenes Land in Wegnähe (bis 70 m) zur Wand | Wege oder Land hinter der Wand |
 |---|---|---|---|---|
-| Khorinis | Minental im Süden, Jharkendar im Nordosten | 48 m | 30 m | keine |
+| Khorinis | Minental im Süden und Südwesten, Jharkendar im Nordosten | 39 m | 30 m | keine |
 | Minental | Khorinis im Nordosten | 63 m | 29 m | keine |
 | Jharkendar | Khorinis im Süden | 60 m | 29 m | keine |
 
