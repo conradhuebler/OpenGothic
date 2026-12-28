@@ -362,3 +362,16 @@ ray query path. No picture yet shows a wall that stops the light in this build. 
 
 Fernes Licht endet an Wänden: Eine Stelle an einer Hauswand, die vorher unerklärlich hell war, ist jetzt angemessen
 dunkel (vom Nutzer im Spiel gesehen, 25.12.2026). Andere Stellen und die Kosten sind damit nicht geprüft.
+
+## Dark discs on floor and walls at night 🤖
+
+Large soft-edged dark circles around lamps (seen by the user in the barracks of Velaya). Cause, with software ray traced
+shadows only: the part of a light without a shadow (`FillLight`) traced its ray against the level only where it was
+brighter than half a step of 8 bits (`minOpacity`). Below that it was added without a ray, through walls, and the night
+exposure made it visible: black inside the radius where the wall was tested, faint light outside of it. It now traces a
+ray wherever there is any of it. Places lit only by that leaked light are now black, as with ray traced point lights
+(`-rtsm 0`).
+
+Compared on an RTX 5070 Ti at 3440x1384 at two places of one saved game, before and after. `RTSM-rendering-omni` in the
+frame timings: 1.6 to 1.8 ms before, 1.4 to 1.9 ms after, two runs each; no difference beyond the scatter. State:
+**not tested** by a person.
