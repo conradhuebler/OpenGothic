@@ -212,6 +212,30 @@ Much of it is checked in test runs only, not in long play.
 
 All of this is AI-written; much of it has not been confirmed in play.
 
+## Gallery: mods and graphics on PC (`mods` branch)
+
+Taken on Linux with Gothic II: Night of the Raven and the mods named below; some come from scripted test runs by the AI.
+Not all of the features shown are tested in play, and several are options that are off by default (see the lists above).
+Game and mod content belongs to its owners.
+
+| | |
+|---|---|
+| ![Velaya: the coast, open sea to the horizon](docs/screenshots/01-velaya-coast-arch.jpg)<br>Velaya: the coast, open sea to the horizon | ![Velaya: swell and surf](docs/screenshots/02-velaya-surf.jpg)<br>Velaya: swell and surf |
+| ![Velaya: ship at the pier, sun on the water](docs/screenshots/03-velaya-pier-ship.jpg)<br>Velaya: ship at the pier, sun on the water | ![Velaya: bay on a clear day](docs/screenshots/04-velaya-bay.jpg)<br>Velaya: bay on a clear day |
+| ![Velaya: pines above the sea](docs/screenshots/05-velaya-coast-pines.jpg)<br>Velaya: pines above the sea | ![Gothic II: clear water in Khorinis harbour](docs/screenshots/06-gothic2-clear-water.jpg)<br>Gothic II: clear water in Khorinis harbour |
+| ![Gothic II: waterfall and pond](docs/screenshots/07-gothic2-pond-waterfall.jpg)<br>Gothic II: waterfall and pond | ![Velaya: waterfalls under a cloudy sky](docs/screenshots/08-velaya-waterfalls-clouds.jpg)<br>Velaya: waterfalls under a cloudy sky |
+| ![Gothic II: sun glitter on the sea, rain falling far off](docs/screenshots/09-gothic2-sea-glitter.jpg)<br>Gothic II: sun glitter on the sea, rain falling far off | ![Gothic II: rain at sea, wreck and whitened rock](docs/screenshots/10-gothic2-rain-wreck.jpg)<br>Gothic II: rain at sea, wreck and whitened rock |
+| ![Gothic II: low clouds drifting over the land](docs/screenshots/11-gothic2-low-clouds.jpg)<br>Gothic II: low clouds drifting over the land | ![Gothic II: graupel of an April shower on the square](docs/screenshots/12-gothic2-graupel.jpg)<br>Gothic II: graupel of an April shower on the square |
+| ![Velaya: rainbow by the tavern](docs/screenshots/13-velaya-rainbow.jpg)<br>Velaya: rainbow by the tavern | ![Velaya: evening sun through the forest](docs/screenshots/14-velaya-evening-sun.jpg)<br>Velaya: evening sun through the forest |
+| ![Velaya: the harbour at dusk](docs/screenshots/15-velaya-dusk-harbour.jpg)<br>Velaya: the harbour at dusk | ![Velaya: town square at night](docs/screenshots/16-velaya-night-street.jpg)<br>Velaya: town square at night |
+| ![Velaya: torch and camp fire at night](docs/screenshots/17-velaya-campfire-torch.jpg)<br>Velaya: torch and camp fire at night | ![Velaya: inside the tavern](docs/screenshots/18-velaya-tavern.jpg)<br>Velaya: inside the tavern |
+| ![Velaya: fire bowl on the lighthouse](docs/screenshots/19-velaya-lighthouse-brazier.jpg)<br>Velaya: fire bowl on the lighthouse | ![Velaya: view from the lighthouse](docs/screenshots/20-velaya-lighthouse-view.jpg)<br>Velaya: view from the lighthouse |
+| ![Velaya: meadow with grass and flowers](docs/screenshots/21-velaya-meadow-path.jpg)<br>Velaya: meadow with grass and flowers | ![Gothic II: camp with a camp fire](docs/screenshots/22-gothic2-camp.jpg)<br>Gothic II: camp with a camp fire |
+| ![LoA: inside the walls of a village](docs/screenshots/23-loa-village.jpg)<br>LoA: inside the walls of a village | ![Odyssee: desert](docs/screenshots/24-odyssee-desert.jpg)<br>Odyssee: desert |
+| ![Odyssee: stained church windows throwing colour onto the floor](docs/screenshots/25-odyssee-stained-glass.jpg)<br>Odyssee: stained church windows throwing colour onto the floor | ![Gothic II: the monastery church](docs/screenshots/26-gothic2-monastery-windows.jpg)<br>Gothic II: the monastery church |
+| ![Gothic II: lit windows with rooms behind them at night](docs/screenshots/27-gothic2-lit-windows.jpg)<br>Gothic II: lit windows with rooms behind them at night | ![Velaya: inventory, journal, character and crafting on one screen](docs/screenshots/28-velaya-combined-screen.jpg)<br>Velaya: inventory, journal, character and crafting on one screen |
+| ![Velaya: map drawn from the level (the generated image itself, not a screenshot)](docs/screenshots/29-velaya-generated-map.jpg)<br>Velaya: map drawn from the level (the generated image itself, not a screenshot) | ![Velaya: the coast seen with a free camera](docs/screenshots/30-velaya-coast-aerial.jpg)<br>Velaya: the coast seen with a free camera |
+
 ## Android features
 
 - **One app for three games:** Gothic, Gothic II: Gold Edition and Archolos side by side, each with its own saves and settings.
