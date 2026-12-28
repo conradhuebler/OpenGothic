@@ -6,6 +6,7 @@
 
 #include "config.h"
 #include "mods.h"
+#include "options.h"
 
 // What happens around a start of the game, as in scripts/modstarter.py
 namespace Starter {
@@ -23,6 +24,9 @@ namespace Starter {
   Launch      prepare(Config& cfg, const Mod& mod, const QStringList& extra);
   // Take over what was changed in the game since the last start, the latest change wins
   bool        adoptSettings(Config& cfg);
+
+  // What is in effect for a mod of a setting of the game
+  QString     originalValue(const Config& cfg, const Mod& mod, const Options::Original& opt);
 
   // The folder of the Spine patch with the files of a switch, empty if none is installed
   QString     patchFolder(const Config& cfg, const QString& key);

@@ -426,6 +426,96 @@ const QVector<Page>& Options::pages() {
   return ret;
   }
 
+const QVector<OriginalGroup>& Options::originals() {
+  static const QVector<OriginalGroup> ret = {
+    {T("Spiel"), {
+      {"GAME", "subTitles", T("Untertitel"),
+       Form::Switch, "1", false,
+       T("Gesprochenes als Text einblenden.")},
+      {"GAME", "subTitlesPlayer", T("Untertitel des Helden"),
+       Form::Switch, "1", false,
+       T("Auch was der Held sagt.")},
+      {"GAME", "animatedWindows", T("Animierte Fenster"),
+       Form::Switch, "1", false,
+       T("Gesprächsfenster fahren ein und aus.")},
+      {"GAME", "highlightMeleeFocus", T("Kampf-Fokus"),
+       Form::Choice, "0", false,
+       T("Rahmen um den anvisierten Gegner."), {{"0", T("kein")}, {"1", T("Quadrat")}}},
+      {"GAME", "useGothic1Controls", T("Gothic-1-Steuerung"),
+       Form::Switch, "0", true,
+       T("Alte Steuerung im Kampf.")},
+      {"GAME", "camLookaroundInverse", T("Umschau umkehren"),
+       Form::Switch, "0", false,
+       T("Kamera senkrecht umgekehrt.")},
+      {"GAME", "enableMouse", T("Maus"),
+       Form::Switch, "1", true,
+       T("Maussteuerung.")},
+      {"GAME", "mouseSensitivity", T("Maus Empfindlichk."),
+       Form::Percent, "0.5", false,
+       T("Wie weit die Maus dreht.")},
+      {"GAME", "useQuickSaveKeys", T("Tasten zum Schnellspeichern"),
+       Form::Switch, "1", true,
+       T("Schnellspeichern und Schnellladen.")},
+      {"GAME", "usePotionKeys", T("Tasten für Tränke"),
+       Form::Switch, "1", false,
+       T("Heiltrank und Manatrank auf eigener Taste.")},
+      }},
+    {T("Grafik"), {
+      {"ENGINE", "zWindEnabled", T("Objekt Wind"),
+       Form::Switch, "0", false,
+       T("Bäume und Büsche bewegen sich im Wind.")},
+      {"ENGINE", "zEnvMappingEnabled", T("Glanzeffekte"),
+       Form::Switch, "1", false,
+       T("Spiegelungen auf Wasser und Nässe.")},
+      {"RENDERER_D3D", "zFogRadial", T("Radialnebel"),
+       Form::Switch, "1", false,
+       T("Nebel mit Schatten und Sonnenstrahlen.")},
+      }},
+    {T("Video"), {
+      {"INTERNAL", "vidResIndex", T("Auflösung"),
+       Form::Choice, "0", true,
+       T("Auflösung, in der die Welt berechnet wird."), {{"0", T("100 %")}, {"1", T("75 %")}, {"2", T("50 %")}}},
+      {"ENGINE", "zMaxFPS", T("Bildrate begrenzen"),
+       Form::Number, "0", false,
+       T("0: keine Grenze. FPS_Limit in der SystemPack.ini geht vor."), {}, 240, T(" FPS")},
+      {"VIDEO", "zVidBrightness", T("Helligkeit"),
+       Form::Percent, "0.5", false,
+       T("50 % ist unverändert.")},
+      {"VIDEO", "zVidContrast", T("Kontrast"),
+       Form::Percent, "0.5", false,
+       T("50 % ist unverändert.")},
+      {"VIDEO", "zVidGamma", T("Gamma"),
+       Form::Percent, "0.5", false,
+       T("50 % ist unverändert.")},
+      {"GAME", "scaleVideos", T("Videos"),
+       Form::Choice, "1", false,
+       T("Filme des Spiels abspielen."), {{"1", T("an")}, {"-1", T("aus")}}},
+      }},
+    {T("Audio"), {
+      {"SOUND", "soundEnabled", T("Soundeffekte und Sprache"),
+       Form::Switch, "1", false,
+       ""},
+      {"SOUND", "soundVolume", T("Sound-Lautst."),
+       Form::Percent, "0.5", false,
+       T("Soundeffekte und Sprachausgabe.")},
+      {"SOUND", "musicEnabled", T("Musik"),
+       Form::Switch, "1", false,
+       T("Hintergrundmusik.")},
+      {"SOUND", "musicVolume", T("Musik-Lautst."),
+       Form::Percent, "0.5", false,
+       ""},
+      {"INTERNAL", "soundProviderIndex", T("Soundprovider"),
+       Form::Choice, "1", true,
+       T("Womit die Musik gespielt wird."), {{"0", T("OpenGothic")}, {"1", T("GothicKit")}}},
+      }},
+    };
+  return ret;
+  }
+
+QString Options::id(const Original& opt) {
+  return QString("%1.%2").arg(QLatin1String(opt.section),QLatin1String(opt.key));
+  }
+
 bool Options::isPatch(const QString& key) {
   for(auto& i:patches())
     if(key==QLatin1String(i.key))

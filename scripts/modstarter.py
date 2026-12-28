@@ -15,6 +15,9 @@
   modstarter.py graphics <key> override on|off
                                      also replace what the mod has made of its own
 
+The "Gothic" tab holds the settings of the game itself. The starter only writes those that are pinned there
+("festlegen"), all others are left to the Gothic.ini and the menu in the game.
+
 The comfort patches (experience bar, sprint, quick loot, ordered quest log, stats on screen) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
 the working folder. What is changed in the game (options menu, "Mod-Optionen") is taken over from there,
@@ -278,6 +281,83 @@ LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: 
 # The probe grid is the method that is kept up. Another one a mod already has stays listed for it, nobody is switched
 LIGHT_OFFERED = (None, 0, 3)
 LIGHT_DEFAULTS = {}
+
+# Settings of the game itself, as far as OpenGothic reads them: (section, key, title, choices, default, own, help).
+# choices: None for an on/off switch, pairs of value and name, "percent" for 0 to 1, or a range with a unit.
+# own: the engine writes its default into the Gothic.ini of the working folder, the one of the game does not count.
+# Nothing of them is written unless it has been set here
+ORIGINAL = {
+    "Spiel": [
+        ("GAME", "subTitles", "Untertitel", None, "1", False, "Gesprochenes als Text einblenden."),
+        ("GAME", "subTitlesPlayer", "Untertitel des Helden", None, "1", False, "Auch was der Held sagt."),
+        ("GAME", "animatedWindows", "Animierte Fenster", None, "1", False, "Gesprächsfenster fahren ein und aus."),
+        ("GAME", "highlightMeleeFocus", "Kampf-Fokus", [("0", "kein"), ("1", "Quadrat")], "0", False,
+         "Rahmen um den anvisierten Gegner."),
+        ("GAME", "useGothic1Controls", "Gothic-1-Steuerung", None, "0", True, "Alte Steuerung im Kampf."),
+        ("GAME", "camLookaroundInverse", "Umschau umkehren", None, "0", False, "Kamera senkrecht umgekehrt."),
+        ("GAME", "enableMouse", "Maus", None, "1", True, "Maussteuerung."),
+        ("GAME", "mouseSensitivity", "Maus Empfindlichk.", "percent", "0.5", False, "Wie weit die Maus dreht."),
+        ("GAME", "useQuickSaveKeys", "Tasten zum Schnellspeichern", None, "1", True, "Schnellspeichern und Schnellladen."),
+        ("GAME", "usePotionKeys", "Tasten für Tränke", None, "1", False, "Heiltrank und Manatrank auf eigener Taste."),
+    ],
+    "Grafik": [
+        ("ENGINE", "zWindEnabled", "Objekt Wind", None, "0", False, "Bäume und Büsche bewegen sich im Wind."),
+        ("ENGINE", "zEnvMappingEnabled", "Glanzeffekte", None, "1", False, "Spiegelungen auf Wasser und Nässe."),
+        ("RENDERER_D3D", "zFogRadial", "Radialnebel", None, "1", False, "Nebel mit Schatten und Sonnenstrahlen."),
+    ],
+    "Video": [
+        ("INTERNAL", "vidResIndex", "Auflösung", [("0", "100 %"), ("1", "75 %"), ("2", "50 %")], "0", True,
+         "Auflösung, in der die Welt berechnet wird."),
+        ("ENGINE", "zMaxFPS", "Bildrate begrenzen", (0, 240, " FPS"), "0", False,
+         "0: keine Grenze. FPS_Limit in der SystemPack.ini geht vor."),
+        ("VIDEO", "zVidBrightness", "Helligkeit", "percent", "0.5", False, "50 % ist unverändert."),
+        ("VIDEO", "zVidContrast", "Kontrast", "percent", "0.5", False, "50 % ist unverändert."),
+        ("VIDEO", "zVidGamma", "Gamma", "percent", "0.5", False, "50 % ist unverändert."),
+        ("GAME", "scaleVideos", "Videos", [("1", "an"), ("-1", "aus")], "1", False, "Filme des Spiels abspielen."),
+    ],
+    "Audio": [
+        ("SOUND", "soundEnabled", "Soundeffekte und Sprache", None, "1", False, ""),
+        ("SOUND", "soundVolume", "Sound-Lautst.", "percent", "0.5", False, "Soundeffekte und Sprachausgabe."),
+        ("SOUND", "musicEnabled", "Musik", None, "1", False, "Hintergrundmusik."),
+        ("SOUND", "musicVolume", "Musik-Lautst.", "percent", "0.5", False, ""),
+        ("INTERNAL", "soundProviderIndex", "Soundprovider", [("0", "OpenGothic"), ("1", "GothicKit")], "1", True,
+         "Womit die Musik gespielt wird."),
+    ],
+}
+
+
+def original_value(cfg, mod, option):
+    """What is in effect for a mod, and whether the starter holds it there."""
+    section, key, _, _, default, own, _ = option
+    pinned = cfg.get("gothic", {}).get(f"{section}.{key}")
+    if pinned is not None:
+        return pinned, True
+    if mod:
+        system = child(mod.game, "system", "Gothic.ini")
+        for path in [Path(cfg["workdir"]) / mod.key / "Gothic.ini", None if own else system]:
+            ini = read_ini(path) if path and path.is_file() else None
+            text = ini.get(section, key, fallback=None) if ini else None
+            text = text.split(";")[0].strip() if text else ""
+            if text:
+                return text, False
+    return default, False
+
+
+def pin(cfg, name, value):
+    """Hold a setting of the game at a value for every start, None lets it go."""
+    pins = cfg.setdefault("gothic", {})
+    if value is None:
+        pins.pop(name, None)
+    else:
+        pins[name] = value
+    if not pins:
+        del cfg["gothic"]
+
+
+def pinned_settings(cfg):
+    pins = cfg.get("gothic", {})
+    return {(s, k): pins[f"{s}.{k}"] for group in ORIGINAL.values() for s, k, *_ in group if f"{s}.{k}" in pins}
+
 
 # What the starter wrote into the Gothic.ini of a working folder: whatever differs later was changed in the game
 WRITTEN = "modstarter-written.json"
@@ -554,9 +634,11 @@ def ini_settings(cfg, mod):
             | {("ENGINE", "giMethod"): -1 if light is None else light})
 
 
-def write_settings(work, settings):
-    for section in sorted({section for section, _ in settings}, reverse=True):
-        write_section(work / "Gothic.ini", section, {k: v for (s, k), v in settings.items() if s == section})
+def write_settings(work, settings, pinned):
+    """pinned: settings of the game, they are not taken over from it, so they are not noted as written."""
+    both = settings | pinned
+    for section in sorted({section for section, _ in both}, reverse=True):
+        write_section(work / "Gothic.ini", section, {k: v for (s, k), v in both.items() if s == section})
     (work / WRITTEN).write_text(json.dumps({f"{s}.{k}": v for (s, k), v in settings.items()}, indent=2) + "\n")
 
 
@@ -665,7 +747,7 @@ def start(cfg, mod, extra=()):
     work.mkdir(parents=True, exist_ok=True)
     backup_saves(work)
     adopt_settings(cfg)
-    write_settings(work, ini_settings(cfg, mod))
+    write_settings(work, ini_settings(cfg, mod), pinned_settings(cfg))
     args = [str(binary), "-g", str(mod.game)]
     if gfxpack.prepare(work / "gfxpack", mod, find_mods(cfg), graphics_of(cfg, mod)):
         args += ["-overlay", str(work / "gfxpack")]
@@ -892,6 +974,93 @@ def window(cfg):
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)
         tabs.addTab(scroll, title)
+    original = QtWidgets.QWidget()
+    column = QtWidgets.QVBoxLayout(original)
+    note = QtWidgets.QLabel()
+    note.setWordWrap(True)
+    column.addWidget(note)
+    originals = []  # option, box that holds it, control
+
+    def show_originals():
+        mod = selected()
+        note.setText("Einstellungen des Spiels selbst, angezeigt für " + (mod.title if mod else "keine Mod") +
+                     ". Nur was mit „festlegen“ angehakt ist, schreibt der Starter vor jedem Start (für alle Mods); "
+                     "alles andere bleibt, wie es die Gothic.ini und das Menü im Spiel sagen.")
+        for option, hold, control in originals:
+            value, pinned = original_value(cfg, mod, option)
+            found = number(value)
+            choices = option[3]
+            hold.blockSignals(True)
+            control.blockSignals(True)
+            hold.setChecked(pinned)
+            if choices is None:
+                control.setChecked(bool(found))
+            elif choices == "percent":
+                control.setValue(round(min(max(found or 0, 0), 1) * 100))
+            elif isinstance(choices, tuple):
+                control.setValue(int(found or 0))
+            else:
+                index = control.findData(str(found))
+                if index < 0:
+                    control.addItem(str(found), str(found))
+                    index = control.count() - 1
+                control.setCurrentIndex(index)
+            hold.blockSignals(False)
+            control.blockSignals(False)
+
+    def set_original(name, value):
+        pin(cfg, name, value)
+        save_config(cfg)
+        show_originals()
+
+    def add_original(option):
+        section, key, title, choices, _, _, help_text = option
+        name = f"{section}.{key}"
+        row = QtWidgets.QHBoxLayout()
+        hold = QtWidgets.QCheckBox("festlegen")
+        row.addWidget(hold)
+        label = QtWidgets.QLabel(title + ":")
+        row.addWidget(label)
+        if choices is None:
+            control = QtWidgets.QCheckBox()
+            control.toggled.connect(lambda on: set_original(name, str(int(on))))
+        elif choices == "percent" or isinstance(choices, tuple):
+            control = QtWidgets.QSpinBox()
+            if choices == "percent":
+                control.setRange(0, 100)
+                control.setSingleStep(5)
+                control.setSuffix(" %")
+                control.valueChanged.connect(lambda value: set_original(name, f"{value / 100:.2f}"))
+            else:
+                control.setRange(choices[0], choices[1])
+                control.setSuffix(choices[2])
+                control.valueChanged.connect(lambda value: set_original(name, str(value)))
+        else:
+            control = QtWidgets.QComboBox()
+            for value, text in choices:
+                control.addItem(text, value)
+            control.activated.connect(lambda index, box=control: set_original(name, box.itemData(index)))
+
+        def toggled(on):
+            set_original(name, original_value(cfg, selected(), option)[0] if on else None)
+
+        hold.toggled.connect(toggled)
+        for widget in (label, control):
+            widget.setToolTip(help_text)
+        row.addWidget(control)
+        row.addStretch()
+        column.addLayout(row)
+        originals.append((option, hold, control))
+
+    for heading, options in ORIGINAL.items():
+        column.addWidget(QtWidgets.QLabel(f"<b>{heading}</b>"))
+        for option in options:
+            add_original(option)
+    column.addStretch()
+    scroll = QtWidgets.QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setWidget(original)
+    tabs.addTab(scroll, "Gothic")
     layout.addWidget(tabs)
     buttons = QtWidgets.QHBoxLayout()
     layout.addLayout(buttons)
@@ -949,6 +1118,7 @@ def window(cfg):
         show_colour(cfg["values"]["logColor"])
         show_light()
         show_preset()
+        show_originals()
 
     def sync(*_):
         """Show what was changed in the game meanwhile."""
@@ -967,6 +1137,7 @@ def window(cfg):
     show_preset()
     app.applicationStateChanged.connect(sync)
     table.currentItemChanged.connect(show_light)
+    table.currentItemChanged.connect(lambda *_: show_originals())
     light.activated.connect(set_light)
 
     def play():
@@ -1069,6 +1240,7 @@ def window(cfg):
     button("Starten", play)
     table.itemDoubleClicked.connect(lambda *_: play())
     refresh()
+    show_originals()
     win.show()
     return app.exec()
 

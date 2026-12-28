@@ -14,6 +14,7 @@
 
 #include "dialogs.h"
 #include "folderspage.h"
+#include "gothicpage.h"
 #include "modspage.h"
 #include "settingspage.h"
 #include "widgets.h"
@@ -56,6 +57,7 @@ MainWindow::MainWindow() {
     addPage(i.icon,Options::text(i.title),page);
     connect(page,&SettingsPage::showMods,this,[this]() { showPage(0); });
     }
+  addPage("original","Gothic",new GothicPage(store));
   addPage("folder",tr("Ordner & Engine"),folders);
   updateIcons();
 

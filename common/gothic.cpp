@@ -1634,7 +1634,12 @@ static std::vector<float> parsePercentChoices(std::string_view text) {
   }
 
 float Gothic::settingsLandscapeDistance() {
+#if defined(__ANDROID__)
   const int sight = std::clamp(settingsGetI("PERFORMANCE","sightValue"),0,14);
+#else
+  // The menu has no entry for it any more, [PATCHES] drawDistance sets the range: the most the original offered
+  const int sight = 14;
+#endif
   return 25000.f*(float(sight)+1.f)*0.2f*settingsDistanceFactor();
   }
 
@@ -1646,6 +1651,10 @@ float Gothic::settingsDistanceFactor() {
   }
 
 float Gothic::settingsObjectDistanceScale() {
+#if !defined(__ANDROID__)
+  // as sightValue above: what the original menu offered at most
+  return 3.f;
+#else
   if(!instance->iniFile->has("ENGINE","zVobFarClipZScale") &&
      !instance->baseIniFile->has("ENGINE","zVobFarClipZScale")) {
     return 1.f;
@@ -1658,6 +1667,7 @@ float Gothic::settingsObjectDistanceScale() {
     return std::clamp(value,0.2f,10.f);
   const auto index = size_t(std::clamp(value,0.f,float(choices.size()-1)));
   return std::clamp(choices[index],0.2f,10.f);
+#endif
   }
 
 void Gothic::setObjectDistanceScale(float scale) {

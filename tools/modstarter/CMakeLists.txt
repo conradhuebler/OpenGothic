@@ -24,6 +24,7 @@ qt_add_library(modstarter STATIC
   src/starter.cpp        src/starter.h
   ui/dialogs.cpp         ui/dialogs.h
   ui/folderspage.cpp     ui/folderspage.h
+  ui/gothicpage.cpp      ui/gothicpage.h
   ui/mainwindow.cpp      ui/mainwindow.h
   ui/modspage.cpp        ui/modspage.h
   ui/settingspage.cpp    ui/settingspage.h

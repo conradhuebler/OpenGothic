@@ -25,6 +25,8 @@ struct Setting {
   QString    section;
   QString    key;
   QJsonValue value;
+  // a setting of the game: not taken over from it, so not noted as written
+  bool       pinned = false;
   };
 
 static QString tr(const char* text) {
@@ -38,6 +40,10 @@ static QVector<Setting> settings(const Config& cfg, const Mod& mod) {
   for(auto& i:cfg.valueKeys())
     ret.push_back({Options::section(i),i,cfg.value(i)});
   ret.push_back({"ENGINE","giMethod",cfg.light(mod.key)});
+  for(auto& group:Options::originals())
+    for(auto& i:group.options)
+      if(const auto value = cfg.pinned(Options::id(i)); !value.isEmpty())
+        ret.push_back({i.section,i.key,value,true});
   return ret;
   }
 
@@ -51,17 +57,19 @@ static QByteArray writtenJson(const QJsonObject& written) {
   }
 
 static bool writeSettings(const QString& work, const QVector<Setting>& settings) {
-  for(auto section:{"PATCHES","GAME","ENGINE"}) {
+  // backwards sorted, as the Python starter goes through them
+  for(auto section:{"VIDEO","SOUND","RENDERER_D3D","PATCHES","INTERNAL","GAME","ENGINE"}) {
     Files::Values values;
     for(auto& i:settings)
       if(i.section==QLatin1String(section))
         values.push_back({i.key,Files::toText(i.value)});
-    if(!Files::writeSection(work+"/Gothic.ini",section,values))
+    if(!values.isEmpty() && !Files::writeSection(work+"/Gothic.ini",section,values))
       return false;
     }
   QJsonObject written;
   for(auto& i:settings)
-    written[i.section+"."+i.key] = i.value;
+    if(!i.pinned)
+      written[i.section+"."+i.key] = i.value;
   return Files::writeFile(work+"/"+Written,writtenJson(written));
   }
 
@@ -123,6 +131,20 @@ bool Starter::adoptSettings(Config& cfg) {
 
 QString Starter::workFolder(const Config& cfg, const Mod& mod) {
   return QDir(cfg.workdir).filePath(mod.key);
+  }
+
+QString Starter::originalValue(const Config& cfg, const Mod& mod, const Options::Original& opt) {
+  if(const auto value = cfg.pinned(Options::id(opt)); !value.isEmpty())
+    return value;
+  const auto system = opt.own ? QString() : Files::child(mod.game,{"system","Gothic.ini"});
+  for(auto& path:{workFolder(cfg,mod)+"/Gothic.ini", system}) {
+    if(path.isEmpty())
+      continue;
+    const auto value = Files::Ini::read(path).value(opt.section,opt.key).section(';',0,0).trimmed();
+    if(!value.isEmpty())
+      return value;
+    }
+  return opt.fallback;
   }
 
 QString Starter::patchFolder(const Config& cfg, const QString& key) {
