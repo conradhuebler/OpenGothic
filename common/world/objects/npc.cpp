@@ -5472,6 +5472,14 @@ bool Npc::isAtDeadPoint() const {
   return qDistTo(owner.deadPoint().position())<300.f*300.f;
   }
 
+bool Npc::isParked() const {
+  if(isAtDeadPoint())
+    return true;
+  // several of them push each other away from the point; a routine that keeps one there tells it too
+  return !isPlayer() && owner.hasDeadPoint() && currentTaPoint()==&owner.deadPoint() &&
+         qDistTo(owner.deadPoint().position())<1000.f*1000.f;
+  }
+
 bool Npc::isLie() const {
   return bodyStateMasked()==BS_LIE;
   }

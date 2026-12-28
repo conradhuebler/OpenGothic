@@ -845,3 +845,17 @@ Nicht im Spiel geprüft.
 ## Rahmen hinter der Schlösserknack-Hilfe
 
 Die Pfeilzeile der Hilfe (`[PATCHES] pickLockHelper`) liegt auf einem dunklen Kasten. Nicht im Spiel geprüft.
+
+## Weggeparkte Leute, Fackeln in Höhlen, Lagerfeuer mit Sitzendem 🤖
+
+Am Totpunkt der Welt (`TOT`, dort warten oder verschwinden Figuren der Geschichte) trägt niemand eine Nachtfackel,
+und niemand dort hält ein Feuer oder eine Lampe am Brennen. In Velaya liegt `TOT` hinter dem Fels der Höhle unter dem
+Sonnenkreis.
+
+Wer mehr als 8 m über oder unter einem Feuer steht und Fels dazwischen hat, zählt für dieses Feuer nicht. In Velaya
+brannten die Höhlenfackeln dort wegen eines Ork-Spähers oben im Sonnenkreis.
+
+Ein Lagerfeuer ohne Kessel und Spieß ruht am Tag (`campfiresRest`) nicht, solange jemand näher als 4 m daran sitzt
+(Grimbalds Feuer in Velaya).
+
+**Nicht getestet.**
