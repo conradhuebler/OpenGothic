@@ -35,6 +35,11 @@ class Config {
     int        light(const QString& mod) const;
     void       setLight(const QString& mod, int method);
 
+    // A setting of the game held at a value for every start, "SECTION.key"; empty: left to the Gothic.ini
+    QString    pinned(const QString& id) const;
+    // An empty value lets the setting go
+    void       pin(const QString& id, const QString& value);
+
     // Graphics of other mods in one: {"from": {key: [categories]}, "override": bool}
     QJsonObject graphics(const QString& mod) const;
     void        chooseGraphics(const QString& mod, const QString& source, const QStringList& categories);

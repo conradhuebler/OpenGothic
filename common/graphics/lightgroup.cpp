@@ -279,6 +279,16 @@ LightGroup::Light LightGroup::add(std::string_view preset) {
   return add(findPreset(preset));
   }
 
+Vec3 LightGroup::presetColor(std::string_view preset) const {
+  auto& p = findPreset(preset);
+  if(p.is_static || p.color_animation_list.empty())
+    return Vec3(p.color.r, p.color.g, p.color.b)/255.f;
+  Vec3 sum;
+  for(auto& c:p.color_animation_list)
+    sum += Vec3(c.r, c.g, c.b);
+  return sum/(255.f*float(p.color_animation_list.size()));
+  }
+
 void LightGroup::hotLights(const Vec3& camera, float maxDist, std::vector<Hot>& out) const {
   std::lock_guard<std::mutex> guard(sync);
   for(size_t i:animatedLights) {

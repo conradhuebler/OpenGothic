@@ -38,6 +38,8 @@ class ObjVisual {
 
     const Animation::Sequence* startAnimAndGet(std::string_view name, uint64_t tickCount, bool force = false);
     bool hasAnim(std::string_view name) const;
+    /// a morph mesh (.MMS) of the level: the animation runs once and its last frame stays
+    void holdMorph(std::string_view anim) { if(type==M_Mdl) mdl.view.holdBodyMMAnim(anim); }
 
     bool updateAnimation(Npc* npc, Interactive* mobsi, World& world, uint64_t dt, bool force);
     void setPoseInterval(uint64_t ms);

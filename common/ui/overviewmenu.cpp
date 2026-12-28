@@ -33,6 +33,9 @@ using namespace Tempest;
 
 namespace {
 
+// how long the left button is held to eat or drink
+constexpr uint64_t holdTime = 600;
+
 // [PATCHES] logColor=RRGGBB, as the journal of the game colors quests with new entries
 Color newEntryColor() {
   const auto hex = Gothic::settingsGetS("PATCHES","logColor");
@@ -106,6 +109,8 @@ OverviewMenu::OverviewMenu(const KeyCodec& key)
   selU = Resources::loadTexture("INV_SLOT_EQUIPPED.TGA");
   back = Resources::loadTexture("INV_BACK.TGA");
   menu = Resources::loadTexture("MENU_INGAME.TGA");
+  barB = Resources::loadTexture("BAR_BACK.TGA");
+  barF = Resources::loadTexture("BAR_MISC.TGA");
 
   setFocusPolicy(NoFocus);
   setCursorShape(CursorShape::Hidden);
@@ -128,11 +133,18 @@ void OverviewMenu::open(Npc& pl, Tab tab) {
   itemSel    = 0;
   itemScroll = 0;
   scrollDelta = 0;
+  if(!wasActive)
+    if(auto* w = Gothic::inst().world())
+      w->script().syncModJournal();
   if(!wasActive && Gothic::settingsGetI("PATCHES","allViewPause")!=0) {
     Gothic::inst().pushPause();
     paused = true;
     }
   preview = Preview();
+  splits.clear();
+  hold    = Press();
+  putDown = Press();
+  notice.clear();
   findStations();
   refresh();
 #if !defined(__MOBILE_PLATFORM__)
@@ -147,6 +159,9 @@ void OverviewMenu::close() {
     return;
   active = false;
   hits.clear();
+  splits.clear();
+  hold    = Press();
+  putDown = Press();
   renderer.reset(true);
   if(paused) {
     Gothic::inst().popPause();
@@ -164,8 +179,32 @@ void OverviewMenu::tick() {
     close();
     return;
     }
-  if(!paused && Application::tickCount()-refreshed>1000)
+  const uint64_t now = Application::tickCount();
+  if(hold.cls!=size_t(-1)) {
+    const auto list = cells();
+    if(hold.cell>=list.size() || list[hold.cell].it->clsId()!=hold.cls) {
+      hold = Press();
+      }
+    else if(now-hold.since>=holdTime) {
+      itemSel = hold.cell;
+      actCls  = hold.cls;
+      actPart = list[hold.cell].part;
+      hold    = Press();
+      useItem(Item::NSLOT);
+      actCls  = size_t(-1);
+      }
+    update();
+    }
+  if(noticeUntil!=0 && now>noticeUntil) {
+    noticeUntil = 0;
+    notice.clear();
+    update();
+    }
+  if(!paused && now-refreshed>1000)
     refresh();
+  // while the world stands still nothing else asks for a new frame, and the doll would stay at the start of what it does
+  if(paused && dollShown)
+    update();
   }
 
 void OverviewMenu::showSlotBar(Npc* pl) {
@@ -233,7 +272,7 @@ void OverviewMenu::refresh() {
   refreshQuests();
   refreshCharacter();
   refreshCrafting();
-  const size_t n = inventoryCount();
+  const size_t n = cells().size();
   itemSel = n==0 ? 0 : std::min(itemSel,n-1);
   update();
   }
@@ -242,18 +281,44 @@ auto OverviewMenu::categoryMask() const -> uint32_t {
   return categories[category%categoryCount].mask;
   }
 
-auto OverviewMenu::itemAt(size_t at) const -> Inventory::Iterator {
-  auto it = player->inventory().iterator(Inventory::T_Inventory,categoryMask());
-  for(size_t i=0; i<at && it.isValid(); ++i)
-    ++it;
-  return it;
-  }
-
-auto OverviewMenu::inventoryCount() const -> size_t {
-  size_t n = 0;
-  for(auto it=player->inventory().iterator(Inventory::T_Inventory,categoryMask()); it.isValid(); ++it)
-    ++n;
-  return n;
+auto OverviewMenu::cells() const -> std::vector<Cell> {
+  std::vector<Cell> ret;
+  if(player==nullptr)
+    return ret;
+  for(auto it=player->inventory().iterator(Inventory::T_Inventory,categoryMask()); it.isValid(); ++it) {
+    const size_t cls   = it->clsId();
+    const size_t total = it.count();
+    auto         split = splits.find(cls);
+    if(split==splits.end() || it.isEquipped()) {
+      ret.push_back({it,total,0});
+      continue;
+      }
+    // the stack has changed: what is new joins the first part, what is gone leaves the part it was taken from
+    auto&  parts = split->second;
+    size_t sum   = 0;
+    for(auto n:parts)
+      sum += n;
+    if(sum<total)
+      parts[0] += total-sum;
+    for(size_t gone = sum>total ? sum-total : 0; gone>0 && !parts.empty();) {
+      const size_t at = (actCls==cls && actPart<parts.size() && parts[actPart]>0) ? actPart : parts.size()-1;
+      const size_t n  = std::min(gone,parts[at]);
+      parts[at] -= n;
+      gone      -= n;
+      if(parts[at]==0 && at+1==parts.size())
+        parts.pop_back();
+      else if(parts[at]==0)
+        parts.erase(parts.begin()+ptrdiff_t(at));
+      }
+    if(parts.size()<2) {
+      splits.erase(split);
+      ret.push_back({it,total,0});
+      continue;
+      }
+    for(size_t i=0; i<parts.size(); ++i)
+      ret.push_back({it,parts[i],i});
+    }
+  return ret;
   }
 
 void OverviewMenu::refreshWanted() {
@@ -618,7 +683,7 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
   std::vector<Row> ret;
   const auto& list = lists[tab];
   if(tab==T_Inventory) {
-    auto  it     = itemAt(itemSel);
+    const auto grid = cells();
     auto& script = player->world().script();
     auto  missing = [&]() {
       bool head = false;
@@ -643,12 +708,12 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
                          std::string(UiText::tr("instead of: "))+NumberSlots::replaced(*player,i),"",Style::Normal,-1});
           }
       };
-    if(!it.isValid()) {
+    if(itemSel>=grid.size()) {
       missing();
       keys();
       return ret;
       }
-    auto& item = *it;
+    auto& item = *grid[itemSel].it;
     ret.push_back({std::string(item.description()),"","",Style::Head,-1});
     for(size_t i=0; i<Item::MAX_UI_ROWS; ++i) {
       const auto    txt = item.uiText(i);
@@ -955,7 +1020,8 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
     area.h -= key+int(8*scale);
   gridRows = std::max(1,(area.h-detailH-int(8*scale))/cell);
 
-  const size_t count = inventoryCount();
+  const auto   grid  = cells();
+  const size_t count = grid.size();
   itemSel = count==0 ? 0 : std::min(itemSel,count-1);
   const int row = int(itemSel)/columns;
   if(row<itemScroll)
@@ -965,10 +1031,7 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
   itemScroll = std::max(0,itemScroll);
 
   const int gx = area.x+(area.w-columns*cell)/2;
-  auto it = player->inventory().iterator(Inventory::T_Inventory,categoryMask());
-  size_t id = 0;
-  for(; it.isValid() && id<size_t(itemScroll*columns); ++it)
-    ++id;
+  size_t id = std::min(count,size_t(itemScroll*columns));
   for(int y=0; y<gridRows; ++y) {
     for(int x=0; x<columns; ++x) {
       const Rect r(gx+x*cell,area.y+y*cell,cell,cell);
@@ -976,8 +1039,9 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
         p.setBrush(*slot);
         p.drawRect(r.x,r.y,r.w,r.h, 0,0,slot->w(),slot->h());
         }
-      if(!it.isValid())
+      if(id>=count)
         continue;
+      const auto& it = grid[id].it;
       if(!front) {
         if(id==itemSel && selT!=nullptr) {
           p.setBrush(*selT);
@@ -1003,8 +1067,8 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
         hits.push_back({r,T_Inventory,Hit::Cell,int(id)});
         }
       else {
-        if(it.count()>1) {
-          string_frm n(int(it.count()));
+        if(grid[id].count>1) {
+          string_frm n(int(grid[id].count));
           fnt.drawText(p,r.x+r.w-fnt.textSize(n).w-int(4*scale),r.y+r.h-int(4*scale),n);
           }
         if(auto w = wanted.find(uint32_t(it->clsId())); w!=wanted.end()) {
@@ -1019,10 +1083,11 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
           red.drawText(p,r.x+int(4*scale),r.y+r.h/2,n);
           }
         }
-      ++it;
       ++id;
       }
     }
+  if(front)
+    paintCellMenu(p);
   int dy = area.y+gridRows*cell+int(8*scale);
   if(slots) {
     for(int i=0; i<NumberSlots::count; ++i)
@@ -1033,6 +1098,45 @@ void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
     return;
   dy += int(4*scale);
   paintDetail(p,T_Inventory,Rect(area.x,dy,area.w,a.y+a.h-dy),detailRows(T_Inventory));
+  }
+
+// over the cell: the bar of a held left button, or the number of pieces to put down
+void OverviewMenu::paintCellMenu(Painter& p) {
+  if(hold.cls!=size_t(-1)) {
+    const Rect& c = hold.rect;
+    const int   h = std::max(6,int(9*scale));
+    const Rect  r(c.x+2,c.y+c.h-h-2,c.w-4,h);
+    const float v = std::min(1.f,float(Application::tickCount()-hold.since)/float(holdTime));
+    if(barB!=nullptr) {
+      p.setBrush(*barB);
+      p.drawRect(r.x,r.y,r.w,r.h, 0,0,barB->w(),barB->h());
+      } else {
+      p.setBrush(Color(0.f,0.f,0.f,0.8f));
+      p.drawRect(r.x,r.y,r.w,r.h);
+      }
+    const int in = std::max(1,h/5);
+    const int w  = int(float(r.w-2*in)*v);
+    if(barF!=nullptr) {
+      p.setBrush(*barF);
+      p.drawRect(r.x+in,r.y+in,w,r.h-2*in, 0,0,int(float(barF->w())*v),barF->h());
+      } else {
+      p.setBrush(Color(0.94f,0.77f,0.45f,1.f));
+      p.drawRect(r.x+in,r.y+in,w,r.h-2*in);
+      }
+    }
+  if(putDown.cls!=size_t(-1) && putDown.most>1) {
+    auto&      fnt = Resources::font(scale);
+    string_frm n(int(putDown.count)," / ",int(putDown.most));
+    const int  w = std::max(putDown.rect.w,fnt.textSize(n).w+int(8*scale));
+    const Rect r(putDown.rect.x+(putDown.rect.w-w)/2,putDown.rect.y+putDown.rect.h-fnt.pixelSize()-int(8*scale),
+                 w,fnt.pixelSize()+int(8*scale));
+    p.setBrush(Color(0.f,0.f,0.f,0.9f));
+    p.drawRect(r.x,r.y,r.w,r.h);
+    p.setBrush(Color(0.94f,0.77f,0.45f,0.95f));
+    p.drawRect(r.x,r.y,r.w,std::max(1,int(scale)));
+    p.drawRect(r.x,r.y+r.h-std::max(1,int(scale)),r.w,std::max(1,int(scale)));
+    fnt.tinted(color(Style::Head)).drawText(p,r.x+(r.w-fnt.textSize(n).w)/2,r.y+fnt.pixelSize()+int(2*scale),n);
+    }
   }
 
 void OverviewMenu::paint(Painter& p, bool front) {
@@ -1056,6 +1160,7 @@ void OverviewMenu::paint(Painter& p, bool front) {
 
   if(!front) {
     hits.clear();
+    dollShown = false;
     p.setBrush(Color(0.f,0.f,0.f,0.55f));
     p.drawRect(0,0,w(),h());
 
@@ -1098,6 +1203,7 @@ void OverviewMenu::paint(Painter& p, bool front) {
       p.setBrush(Color(0.f,0.f,0.f,0.35f));
       p.drawRect(stage.x,stage.y,stage.w,stage.h);
       renderer.drawDoll(stage.x,stage.y,stage.w,stage.h,*player,dollAngle,paused);
+      dollShown = true;
       hits.push_back({stage,tab,Hit::Doll,0});
       const int gap = int(10*scale);
       paintList(p,tab,side ? Rect(stage.x+stage.w+gap,area.y,area.w-stage.w-gap,area.h)
@@ -1125,8 +1231,13 @@ void OverviewMenu::paint(Painter& p, bool front) {
 
   if(!front) {
     auto&      small = Resources::font(scale*0.9f);
-    const auto hint  = UiText::tr("Left/Right: panel   Q/E: filter or turn   Up/Down: select   Enter: use or mark   PgUp/PgDn: read   Esc: close");
-    small.tinted(color(Style::Dim)).drawText(p,left,bottom-int(2*scale),hint);
+    auto       hint  = UiText::tr("Left/Right: panel   Q/E: filter or turn   Up/Down: select   Enter: use or mark   PgUp/PgDn: read   Esc: close");
+    if(focus==T_Inventory)
+      hint = UiText::tr("Hold: eat or drink   Click twice: put on   Right: take off or put down (wheel: how many)   X: split   Del: put down   Esc: close");
+    if(!notice.empty())
+      small.tinted(color(Style::Bad)).drawText(p,left,bottom-int(2*scale),notice);
+    else
+      small.tinted(color(Style::Dim)).drawText(p,left,bottom-int(2*scale),hint);
     }
   }
 
@@ -1193,6 +1304,8 @@ void OverviewMenu::setSub(Tab t, int delta, bool absolute) {
     default:
       return;
     }
+  hold    = Press();
+  putDown = Press();
   Feedback::play(Feedback::Effect::Navigate);
   update();
   }
@@ -1220,7 +1333,7 @@ void OverviewMenu::moveList(List& l, int delta) {
 
 void OverviewMenu::move(int dx, int dy) {
   if(focus==T_Inventory) {
-    const int count = int(inventoryCount());
+    const int count = int(cells().size());
     const int col   = columns>0 ? int(itemSel)%columns : 0;
     if(dx<0 && col==0)
       return;
@@ -1253,9 +1366,10 @@ bool OverviewMenu::canUseItems() const {
 auto OverviewMenu::usePreview() -> const std::array<int,4>* {
   if(focus!=T_Inventory)
     return nullptr;
-  auto it = itemAt(itemSel);
-  if(!it.isValid() || !Inventory::isConsumable(*it))
+  const auto grid = cells();
+  if(itemSel>=grid.size() || !Inventory::isConsumable(*grid[itemSel].it))
     return nullptr;
+  const auto& it = grid[itemSel].it;
   Npc& pl = *player;
   const std::array<int,4> now = {pl.attribute(ATR_HITPOINTS),pl.attribute(ATR_HITPOINTSMAX),
                                  pl.attribute(ATR_MANA),     pl.attribute(ATR_MANAMAX)};
@@ -1268,19 +1382,21 @@ auto OverviewMenu::usePreview() -> const std::array<int,4>* {
   return preview.known ? &preview.after : nullptr;
   }
 
-// like InventoryMenu: what is put on is put on at once. Food and potions are taken with the screen open (the doll of the
-// character view does it while the world stands still); everything else is used with the screen closed
+// like InventoryMenu: what is put on is put on at once. Food, potions and things to open are used with the screen open (the
+// doll of the character view does it while the world stands still); everything else is used with the screen closed
 void OverviewMenu::useItem(uint8_t slotHint) {
-  auto it = itemAt(itemSel);
-  if(!it.isValid() || !canUseItems())
+  const auto grid = cells();
+  if(itemSel>=grid.size() || !canUseItems())
     return;
+  const auto&  it    = grid[itemSel].it;
   const size_t cls   = it->clsId();
   const bool   equip = isEquipment(*it) || it->isSpellOrRune();
   const bool   on    = it.isEquipped();
   Feedback::play(Feedback::Effect::Confirm);
   Npc& pl = *player;
   const bool consumable = !equip && Inventory::isConsumable(*it);
-  if(consumable && paused) {
+  const bool opened = !equip && !consumable && Inventory::isOpenable(*it) && pl.world().script().itemUseStaysHere(*it);
+  if((consumable || opened) && paused) {
     const std::string scheme   = std::string(it->handle().scheme_name);
     const std::string visual   = it->handle().visual;
     const int32_t     material = it->handle().material;
@@ -1294,13 +1410,94 @@ void OverviewMenu::useItem(uint8_t slotHint) {
     pl.stopAnim("");
     pl.closeWeapon(false);
     }
-  if(!equip && !consumable)
+  // a thing to open that could not be opened here goes the old way
+  if(!equip && !consumable && !(opened && !paused))
     close();
   if(on && slotHint==Item::NSLOT)
     pl.unequipItem(cls); else
     pl.useItem(cls,slotHint,false);
   if(active)
     refresh();
+  }
+
+void OverviewMenu::say(std::string_view text) {
+  notice      = std::string(UiText::tr(text));
+  noticeUntil = Application::tickCount()+2500;
+  update();
+  }
+
+void OverviewMenu::takeOff(size_t cell) {
+  const auto grid = cells();
+  if(cell>=grid.size() || !grid[cell].it.isEquipped())
+    return;
+  if(!canUseItems()) {
+    say("Not possible right now");
+    return;
+    }
+  const Item&  item = *grid[cell].it;
+  const size_t cls  = item.clsId();
+  Npc& pl = *player;
+  if(pl.weaponState()!=WeaponState::NoWeapon) {
+    pl.stopAnim("");
+    pl.closeWeapon(false);
+    }
+  Feedback::play(Feedback::Effect::Confirm);
+  pl.unequipItem(cls);
+  refresh();
+  }
+
+// one item of the game at the feet of the hero, as the inventory of the game does it; quest items stay with him
+void OverviewMenu::dropItems(size_t cell, size_t count) {
+  const auto grid = cells();
+  if(cell>=grid.size() || grid[cell].it.isEquipped() || count==0)
+    return;
+  const Item& item = *grid[cell].it;
+  if(item.isMission()) {
+    say("A quest item: it stays with you");
+    return;
+    }
+  if(!canUseItems()) {
+    say("Not possible right now");
+    return;
+    }
+  const size_t cls = item.clsId();
+  Npc& pl = *player;
+  if(pl.weaponState()!=WeaponState::NoWeapon) {
+    pl.stopAnim("");
+    pl.closeWeapon(false);
+    }
+  const size_t before = pl.itemCount(cls);
+  actCls  = cls;
+  actPart = grid[cell].part;
+  pl.dropItem(cls,std::min(count,grid[cell].count));
+  if(pl.itemCount(cls)==before)
+    say("Not possible right now"); else
+    Feedback::play(Feedback::Effect::Confirm);
+  refresh();
+  actCls = size_t(-1);
+  }
+
+// a stack in two halves, or all its parts together again
+void OverviewMenu::toggleSplit(size_t cell) {
+  const auto grid = cells();
+  if(cell>=grid.size() || grid[cell].it.isEquipped())
+    return;
+  const size_t cls = grid[cell].it->clsId();
+  if(splits.erase(cls)==0) {
+    const size_t n = grid[cell].count;
+    if(n<2)
+      return;
+    splits[cls] = {n-n/2,n/2};
+    }
+  // stay on the first cell of the stack
+  const auto next = cells();
+  for(size_t i=0; i<next.size(); ++i)
+    if(next[i].it->clsId()==cls && !next[i].it.isEquipped()) {
+      itemSel = i;
+      break;
+      }
+  Feedback::play(Feedback::Effect::Confirm);
+  refresh();
   }
 
 void OverviewMenu::activate() {
@@ -1327,7 +1524,17 @@ void OverviewMenu::keyDownEvent(KeyEvent& e) {
       setFocus(tab);
     return;
     }
-  if(e.key==KeyEvent::K_Tab)
+  if(focus==T_Inventory && e.key==KeyEvent::K_Delete) {
+    const auto grid = cells();
+    if(itemSel<grid.size()) {
+      if(grid[itemSel].it.isEquipped())
+        takeOff(itemSel); else
+        dropItems(itemSel,(e.modifier & Event::M_Shift) ? grid[itemSel].count : 1);
+      }
+    }
+  else if(focus==T_Inventory && e.key==KeyEvent::K_X)
+    toggleSplit(itemSel);
+  else if(e.key==KeyEvent::K_Tab)
     setFocus(Tab((int(focus)+((e.modifier & Event::M_Shift) ? int(T_Count)-1 : 1))%int(T_Count)));
   else if(e.key==KeyEvent::K_Q || e.key==KeyEvent::K_E) {
     const int dir = e.key==KeyEvent::K_E ? 1 : -1;
@@ -1352,16 +1559,16 @@ void OverviewMenu::keyDownEvent(KeyEvent& e) {
   else if(act==KeyCodec::ActionGeneric || e.key==KeyEvent::K_Return)
     activate();
   else if(focus==T_Inventory && NumberSlots::enabled() && NumberSlots::slotOf(e.key)>=0) {
-    auto it = itemAt(itemSel);
-    if(it.isValid()) {
-      NumberSlots::toggle(*player,NumberSlots::slotOf(e.key),*it);
+    const auto grid = cells();
+    if(itemSel<grid.size()) {
+      NumberSlots::toggle(*player,NumberSlots::slotOf(e.key),*grid[itemSel].it);
       lists[T_Inventory].detailScroll = 0;
       Feedback::play(Feedback::Effect::Confirm);
       }
     }
   else if(focus==T_Inventory && ((KeyEvent::K_3<=e.key && e.key<=KeyEvent::K_9) || e.key==KeyEvent::K_0)) {
-    auto it = itemAt(itemSel);
-    if(it.isValid() && it->isSpellOrRune())
+    const auto grid = cells();
+    if(itemSel<grid.size() && grid[itemSel].it->isSpellOrRune())
       useItem(e.key==KeyEvent::K_0 ? 10 : uint8_t(e.key-KeyEvent::K_0));
     }
   update();
@@ -1375,12 +1582,39 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
     e.ignore();
     return;
     }
-  if(e.button==MouseEvent::ButtonRight) {
-    close();
+  if(e.button==MouseEvent::ButtonRight || e.button==MouseEvent::ButtonMid) {
+    hold = Press();
+    const Hit* at = nullptr;
+    for(size_t i=hits.size(); i>0 && at==nullptr; --i)
+      if(hits[i-1].rect.contains(e.pos()))
+        at = &hits[i-1];
+    if(at!=nullptr && at->tab==T_Inventory && at->kind==Hit::Cell) {
+      const size_t cell = size_t(at->id);
+      const Rect   rect = at->rect;
+      const auto   grid = cells();
+      setFocus(T_Inventory);
+      if(cell<grid.size()) {
+        itemSel = cell;
+        lists[T_Inventory].detailScroll = 0;
+        if(e.button==MouseEvent::ButtonMid)
+          toggleSplit(cell);
+        else if(grid[cell].it.isEquipped())
+          takeOff(cell);
+        else {
+          // put down when the button is let go; the wheel says how many
+          putDown = {size_t(grid[cell].it->clsId()),cell,1,grid[cell].count,0,rect};
+          }
+        }
+      }
+    else if(e.button==MouseEvent::ButtonRight && (at==nullptr || at->tab!=T_Inventory)) {
+      close();
+      }
+    update();
     return;
     }
   if(e.button!=MouseEvent::ButtonLeft)
     return;
+  putDown = Press();
   // later hits lie above earlier ones
   for(size_t i=hits.size(); i>0; --i) {
     const Hit h = hits[i-1];
@@ -1404,12 +1638,24 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
       case Hit::Doll:
         dragX = e.pos().x;
         break;
-      case Hit::Cell:
-        if(itemSel==size_t(h.id))
-          useItem(Item::NSLOT); else
-          itemSel = size_t(h.id);
+      case Hit::Cell: {
+        // food and potions are taken by holding the button, the rest is put on by a second click
+        const bool again = itemSel==size_t(h.id);
+        const auto grid  = cells();
+        itemSel = size_t(h.id);
         lists[T_Inventory].detailScroll = 0;
+        if(size_t(h.id)>=grid.size())
+          break;
+        const Item& item = *grid[size_t(h.id)].it;
+        if(Inventory::isConsumable(item) && !isEquipment(item) && !item.isSpellOrRune()) {
+          hold = {size_t(item.clsId()),size_t(h.id),1,1,Application::tickCount(),h.rect};
+          Feedback::play(Feedback::Effect::Navigate);
+          }
+        else if(again) {
+          useItem(Item::NSLOT);
+          }
         break;
+        }
       default:
         break;
       }
@@ -1419,15 +1665,32 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
   }
 
 void OverviewMenu::mouseDragEvent(MouseEvent& e) {
-  if(!active || dragX<0)
+  if(!active)
+    return;
+  // moved off the cell: let go of it
+  if(hold.cls!=size_t(-1) && !hold.rect.contains(e.pos())) {
+    hold = Press();
+    update();
+    }
+  if(dragX<0)
     return;
   dollAngle += float(e.pos().x-dragX)*0.5f;
   dragX      = e.pos().x;
   update();
   }
 
-void OverviewMenu::mouseUpEvent(MouseEvent&) {
+void OverviewMenu::mouseUpEvent(MouseEvent& e) {
   dragX = -1;
+  if(e.button==MouseEvent::ButtonLeft)
+    hold = Press();
+  if(e.button==MouseEvent::ButtonRight && putDown.cls!=size_t(-1)) {
+    const Press p = putDown;
+    putDown = Press();
+    const auto grid = cells();
+    if(active && p.rect.contains(e.pos()) && p.cell<grid.size() && grid[p.cell].it->clsId()==p.cls)
+      dropItems(p.cell,p.count);
+    }
+  update();
   }
 
 void OverviewMenu::mouseMoveEvent(MouseEvent& e) {
@@ -1446,6 +1709,12 @@ void OverviewMenu::mouseWheelEvent(MouseEvent& e) {
   scrollDelta %= 120;
   if(steps==0)
     return;
+  if(putDown.cls!=size_t(-1)) {
+    putDown.count = size_t(std::clamp(int(putDown.count)+steps,1,int(putDown.most)));
+    update();
+    return;
+    }
+  hold = Press();
   for(size_t i=hits.size(); i>0; --i) {
     const Hit h = hits[i-1];
     if(!h.rect.contains(e.pos()) || h.kind==Hit::Chip || h.kind==Hit::Title)
@@ -1456,7 +1725,7 @@ void OverviewMenu::mouseWheelEvent(MouseEvent& e) {
     else if(h.tab==T_Inventory) {
       for(int r=0; r<std::abs(steps); ++r) {
         const int next = int(itemSel)+(steps>0 ? -columns : columns);
-        if(next>=0 && next<int(inventoryCount()))
+        if(next>=0 && next<int(cells().size()))
           itemSel = size_t(next);
         }
       }

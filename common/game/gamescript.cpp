@@ -281,9 +281,18 @@ bool GameScript::dmaIsUnlootable(Npc& npc) {
   return dma!=nullptr && dma->isUnlootable(npc);
   }
 
+bool GameScript::dmaArrowBlocked(Npc& shooter, Npc& target) {
+  return dma!=nullptr && dma->eventArrowBlocked(shooter,target);
+  }
+
 void GameScript::dmaItemDropped(Npc& npc, Item& item) {
   if(dma!=nullptr)
     dma->eventItemDropped(npc,item);
+  }
+
+void GameScript::syncModJournal() {
+  if(dma!=nullptr)
+    dma->syncModJournal(quests);
   }
 
 void GameScript::dmaItemInfo(const Item& item) {
@@ -1074,27 +1083,11 @@ auto GameScript::questItems(const QuestLog::Quest& quest, const std::vector<uint
   std::vector<QuestItem> ret;
   if(quest.section!=QuestLog::Mission || quest.status!=QuestLog::Status::Running)
     return ret;
-  const bool all = Gothic::settingsGetI("PATCHES","questNeeds")>=int(QuestNeeds::Mode::All);
+  const bool all   = Gothic::settingsGetI("PATCHES","questNeeds")>=int(QuestNeeds::Mode::All);
+  const bool guess = Gothic::settingsGetI("PATCHES","questGuess")!=0;
   withQuestNeeds([&](QuestNeeds& needs, QuestNeeds::Host& host, uint32_t hero) {
-    const auto list = needs.needs(quest.name,hero,host); // links the topic, before heard()
-    const auto said = needs.heard(quest.name,quest.entry,hero,host);
-    auto find = [&](uint32_t item) {
-      return std::find_if(ret.begin(),ret.end(),[&](const QuestItem& i){ return i.item==item; });
-      };
-    for(auto& need:list)
-      for(auto& option:need.options)
-        for(auto& i:option) {
-          // as in the journal: nothing nobody has spoken of, unless all is to be told
-          if(!all && !QuestNeeds::namedIn(said,host.itemName(i.item)))
-            continue;
-          auto at = find(i.item);
-          if(at==ret.end())
-            ret.push_back({i.item,i.count,false}); else
-            at->count = std::max(at->count,i.count);
-          }
-    for(auto item:carried)
-      if(find(item)==ret.end() && QuestNeeds::namedIn(said,host.itemName(item)))
-        ret.push_back({item,0,true});
+    for(auto& m:needs.marks(quest.name,quest.entry,hero,host,all,guess,carried))
+      ret.push_back({m.item,m.count,m.guessed});
     });
   return ret;
   }
@@ -2049,6 +2042,13 @@ void GameScript::printCannotCastError(Npc &npc, int32_t plM, int32_t itM) {
   vm.call_function<void>(id, npc.isPlayer(), itM, plM);
   }
 
+int32_t GameScript::chapter() {
+  auto* sym = vm.find_symbol_by_name("KAPITEL");
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::INT)
+    return 0;
+  return sym->get_int();
+  }
+
 void GameScript::printCannotBuyError(Npc &npc) {
   auto id = vm.find_symbol_by_name("player_trade_not_enough_gold");
   if(id==nullptr)
@@ -2209,6 +2209,51 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
     return;
     }
   callCallback(vm, functionSymbol);
+  }
+
+bool GameScript::itemUseStaysHere(const Item& itm) {
+  // a document, a video, a chapter; somebody or something appears; the hero talks, walks or goes elsewhere
+  static const std::string_view leaving[] = {
+    "DOC_CREATE","DOC_CREATEMAP","DOC_SHOW","PLAYVIDEO","PLAYVIDEOEX","INTRODUCECHAPTER",
+    "WLD_INSERTNPC","WLD_INSERTITEM","WLD_SPAWNNPCRANGE","WLD_SENDTRIGGER",
+    "AI_OUTPUT","AI_STARTSTATE","AI_TELEPORT","AI_PLAYCUTSCENE","AI_USEMOB","AI_GOTOWP","AI_GOTONPC",
+    "AI_STOPPROCESSINFOS","NPC_EXCHANGEROUTINE",
+    };
+  const auto fn    = itm.handle().on_state[0];
+  auto*      start = fn!=0 ? vm.find_symbol_by_index(uint32_t(fn)) : nullptr;
+  if(start==nullptr)
+    return false;
+
+  // walk the code of the function and of all it calls
+  std::vector<uint32_t> todo = {start->address()};
+  std::set<uint32_t>    seen = {start->address()};
+  while(!todo.empty()) {
+    uint32_t pc   = todo.back();
+    uint32_t last = pc; // the furthest jump ahead: a return before it is not the end
+    todo.pop_back();
+    for(size_t n=0; ; ++n) {
+      if(n>20000 || pc>=vm.size())
+        return false;
+      const auto ins = vm.instruction_at(pc);
+      if(ins.op==zenkit::DaedalusOpcode::BE) {
+        auto* sym = vm.find_symbol_by_index(ins.symbol);
+        if(sym!=nullptr && std::find(std::begin(leaving),std::end(leaving),sym->name())!=std::end(leaving))
+          return false;
+        }
+      else if(ins.op==zenkit::DaedalusOpcode::BL) {
+        if(seen.insert(ins.address).second)
+          todo.push_back(ins.address);
+        }
+      else if(ins.op==zenkit::DaedalusOpcode::B || ins.op==zenkit::DaedalusOpcode::BZ) {
+        last = std::max(last,ins.address);
+        }
+      else if(ins.op==zenkit::DaedalusOpcode::RSR && pc>=last) {
+        break;
+        }
+      pc += ins.size;
+      }
+    }
+  return true;
   }
 
 bool GameScript::itemUsePreview(Npc& npc, Item& itm, std::array<int,4>& after) {
@@ -2468,6 +2513,12 @@ std::string_view GameScript::spellCastAnim(Npc&, Item &it) {
   return spellFxAniLetters->get_string(uint16_t(it.spellId()));
   }
 
+std::string_view GameScript::spellAnimLetters(int32_t splId) const {
+  if(spellFxAniLetters==nullptr || splId<0 || size_t(splId)>=spellFxAniLetters->count())
+    return "";
+  return spellFxAniLetters->get_string(uint16_t(splId));
+  }
+
 bool GameScript::aiOutput(Npc &npc, std::string_view outputname, bool overlay) {
   if(outputname.empty())
     return true;
@@ -2492,7 +2543,7 @@ bool GameScript::aiOutput(Npc &npc, std::string_view outputname, bool overlay) {
     svmBarrier = tickCount()+duration;
   npc.setAiOutputBarrier(duration, overlay);
   npc.startFaceAnim("VISEME", 1, duration);
-  world().addDlgSound(*sound, pos, WorldSound::talkRange);
+  npc.setOutputSound(world().addDlgSound(*sound, pos, WorldSound::talkRange));
   return true;
   }
 

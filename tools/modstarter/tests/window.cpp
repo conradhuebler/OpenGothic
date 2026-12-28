@@ -9,6 +9,7 @@
 #include <QTest>
 
 #include "src/files.h"
+#include "ui/gothicpage.h"
 #include "ui/mainwindow.h"
 #include "ui/settingspage.h"
 #include "ui/store.h"
@@ -24,6 +25,7 @@ class WindowTest : public QObject {
     void weatherStaysWithinHundred();
     void qualityPreset();
     void gameEndsWithError();
+    void gameSettingsOnlyWhenPinned();
     void engineMissing();
     void backupComesBack();
     void brokenConfigIsKept();
@@ -153,6 +155,36 @@ void WindowTest::gameEndsWithError() {
   QByteArray log;
   QVERIFY(Files::readFile(path("work/gothic-ii/console.log"),log));
   QCOMPARE(log,"no vulkan\n");
+  }
+
+void WindowTest::gameSettingsOnlyWhenPinned() {
+  write("Gothic II/System/Gothic.ini","[GAME]\nsubTitles=0\nenableMouse=0\n[SOUND]\nmusicVolume=0.8\n");
+  Store      store;
+  GothicPage view(store);
+  auto       titles = view.findChild<QAbstractButton*>("pin:GAME.subTitles");
+  QVERIFY(titles!=nullptr && !titles->isChecked());
+
+  const auto value = [&](const char* tip) { return row<QAbstractButton>(view,tip); };
+  QVERIFY(!value("[GAME] subTitles")->isChecked());
+  // the engine writes its own default here, the Gothic.ini of the game does not count
+  QVERIFY(value("[GAME] enableMouse")->isChecked());
+  QCOMPARE(row<QSlider>(view,"[SOUND] musicVolume")->value(),80);
+
+  store.start(store.mods().front());
+  QTRY_VERIFY(!store.isRunning());
+  const auto ini = [&]() { return Files::Ini::read(path("work/gothic-ii/Gothic.ini")); };
+  QVERIFY(!ini().has("GAME","subTitles") && !ini().has("SOUND","musicVolume"));
+
+  // setting a value pins it
+  value("[GAME] subTitles")->click();
+  QVERIFY(titles->isChecked());
+  QCOMPARE(config()["gothic"].toObject()["GAME.subTitles"].toString(),"1");
+  store.start(store.mods().front());
+  QTRY_VERIFY(!store.isRunning());
+  QCOMPARE(ini().value("GAME","subTitles"),"1");
+
+  titles->click();
+  QVERIFY(!config().contains("gothic"));
   }
 
 void WindowTest::engineMissing() {

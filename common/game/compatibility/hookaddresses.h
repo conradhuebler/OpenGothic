@@ -41,6 +41,8 @@ namespace HookAdr {
   constexpr uint32_t DoDropVob              = 0x744DD0; // oCNpc::DoDropVob: ecx = oCNpc*, [esp+4] = the item
   constexpr uint32_t InventoryOpen          = 0x762250; // oCNpc::OpenInventory: the hook of CoM closes it again in a fistfight
   // CoM 2.0 runs C_Item.magic of an item, which writes its texts and values anew (perks), see eventItemMagic
+  // CoM: no arrow hits a protected character, nor a companion shot by the player
+  constexpr uint32_t ArrowCollision         = 0x6A1A0A; // oCAIArrow: [esp+24] = hit chance, [esp+28] = target, ebp = oCAIArrow with the shooter at +92
   constexpr uint32_t ItemInitByScript       = 0x711D8F; // oCItem::InitByScript
   constexpr uint32_t OpenDeadNpc            = 0x762996; // oCNpc::OpenDeadNPC: CoM 2.0 keeps some bodies closed
   constexpr uint32_t ItemInfoDraw           = 0x706E40; // oCItemContainer::DrawItemInfo: [esp+4] = oCItem*

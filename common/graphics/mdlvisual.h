@@ -2,6 +2,7 @@
 
 #include <Tempest/Matrix4x4>
 
+#include "graphics/itemglow.h"
 #include "graphics/mesh/animationsolver.h"
 #include "graphics/mesh/posedisplay.h"
 #include "game/constants.h"
@@ -61,6 +62,8 @@ class MdlVisual final {
     void                           setShield     (MeshObjects::Mesh&& shield);
     void                           setHelmet     (MeshObjects::Mesh&& helmet);
     void                           setAmmoItem   (MeshObjects::Mesh&& ammo, std::string_view bone);
+    // flame and light of the ammunition just set; shown while the bow or crossbow is drawn
+    void                           setAmmoGlow   (World& owner, const zenkit::IItem& item);
     void                           setSlotItem   (MeshObjects::Mesh&& itm,  std::string_view bone);
     void                           setStateItem  (MeshObjects::Mesh&& itm,  std::string_view bone);
     void                           clearSlotItem (std::string_view bone);
@@ -73,6 +76,13 @@ class MdlVisual final {
     void                           setMagicWeapon(Effect&& spell, World& owner);
     void                           setMagicWeaponKey(World& owner, SpellFxKey key, int32_t keyLvl=0);
 
+    // [PATCHES] mageLight: the Light spell of a mage or paladin, only to be seen: held in the hand as a drawn spell
+    // (in place of the night torch), or cast, floating above (for a fight). Neither is a spell to the game, nor saved
+    void                           setMageHandLight (World& owner, Npc& npc, const VisualFx* vfx);
+    void                           setMageFightLight(World& owner, Npc& npc, const VisualFx* vfx);
+    bool                           hasMageHandLight () const { return mageHand .handle()!=nullptr; }
+    bool                           hasMageFightLight() const { return mageFight.handle()!=nullptr; }
+    void                           setMageLightShadowless(bool s);
     void                           startEffect (World& owner, Effect&& pfx, int32_t slot, bool noSlot);
     void                           stopEffect  (const VisualFx& vfx);
     void                           stopEffect  (int32_t slot);
@@ -121,10 +131,13 @@ class MdlVisual final {
     bool                           startAnim      (Npc& npc, WeaponState st);
     const Animation::Sequence*     startAnimItem  (Npc& npc, std::string_view scheme, int state);
     const Animation::Sequence*     startAnimSpell (Npc& npc, std::string_view scheme, bool invest);
+    // the animation that draws a spell or puts it away, the fight mode left to the events
+    const Animation::Sequence*     startAnimSpellStance(Npc& npc, bool draw);
     bool                           startAnimDialog(Npc& npc);
     void                           startMMAnim    (Npc& npc, std::string_view anim, std::string_view node);
+    void                           holdBodyMMAnim (std::string_view anim) { view.holdMMAnim(anim); }
     void                           startFaceAnim  (Npc& npc, std::string_view anim, float intensity, uint64_t duration);
-    void                           stopDlgAnim    (Npc& npc);
+    void                           stopDlgAnim    (Npc& npc, bool face=true);
     void                           stopAnim       (Npc& npc, std::string_view anim);
     bool                           stopItemStateAnim(Npc &npc);
     void                           stopWalkAnim   (Npc &npc);
@@ -178,6 +191,7 @@ class MdlVisual final {
     void bind(Attach<View>& slot, std::string_view bone);
     template<class View>
     void syncAttaches(Attach<View>& mesh);
+    void syncAmmoGlow();
 
     template<class View>
     void rebindAttaches(Attach<View>& mesh, const Skeleton& to);
@@ -189,6 +203,7 @@ class MdlVisual final {
 
     MeshAttach                     head, helmet, sword, bow, shield;
     MeshAttach                     ammunition, stateItm;
+    ItemGlow                       ammoGlow;
     std::vector<MeshAttach>        item;
     std::vector<MeshAttach>        decor;   // visuals that scripts of mods hang on the model (quivers), not dropped by a hit
     std::vector<MeshAttach>        attach;
@@ -197,6 +212,7 @@ class MdlVisual final {
     PfxSlot                        pfx;
 
     TorchSlot                      torch;
+    Effect                         mageHand, mageFight;
 
     std::string                    hnpcVisualName;
     bool                           hnpcFlagGhost = false;

@@ -27,6 +27,8 @@ Bullet::Bullet(World& owner, const Item& itm, const Vec3& pos)
     } else {
     material = uint8_t(itm.handle().material);
     setView(owner.addView(itm.handle()));
+    glow.setup(owner,itm.handle(),view);
+    glow.setActive(true);
     }
 
   setPosition(pos);
@@ -125,6 +127,7 @@ bool Bullet::onEffectCollide(Npc& other) {
 
 void Bullet::onStop() {
   flg = Flg(flg|Stopped);
+  glow.setActive(false);
   updateMatrix();
   }
 
@@ -152,7 +155,8 @@ bool Bullet::onCollide(Npc& npc) {
 
   if(ow!=nullptr) {
     // no damage between ally npc's, only emit pfx effect
-    const bool friendlyFire = wrld->script().isFriendlyFire(*ow, npc);
+    const bool friendlyFire = wrld->script().isFriendlyFire(*ow, npc) ||
+                              (!isSpell() && wrld->script().dmaArrowBlocked(*ow, npc));
     if(!friendlyFire) {
       if(isSpell())
         npc.takeDamage(*ow,this,vfx.handle(),spellId()); else
@@ -172,6 +176,7 @@ void Bullet::updateMatrix() {
     return;
   auto mat = obj->matrix();
   view.setObjMatrix(mat);
+  glow.setObjMatrix(mat);
   // HACK: lighting bolt spell
   mat.rotateOY(90);
   vfx.setObjMatrix(mat);

@@ -2,6 +2,8 @@
 #include "graphics/worldview.h"
 #include "graphics/dynamic/frustrum.h"
 #include "npc.h"
+
+#include "game/barter.h"
 #include "utils/feedback.h"
 
 #include <Tempest/Matrix4x4>
@@ -60,6 +62,8 @@ void Npc::GoTo::load(Serialize& fin) {
   }
 
 Vec3 Npc::GoTo::target() const {
+  if(hasCrumb)
+    return crumb;
   if(via!=nullptr)
     return via->position();
   if(npc!=nullptr)
@@ -87,10 +91,12 @@ void Npc::GoTo::clear() {
   npc  = nullptr;
   wp   = nullptr;
   via  = nullptr;
+  hasCrumb = false;
   flag = Npc::GT_No;
   }
 
 void Npc::GoTo::set(Npc* to, Npc::GoToHint hnt) {
+  hasCrumb = false;
   npc  = to;
   wp   = nullptr;
   via  = nullptr;
@@ -98,6 +104,7 @@ void Npc::GoTo::set(Npc* to, Npc::GoToHint hnt) {
   }
 
 void Npc::GoTo::set(const WayPoint* to, GoToHint hnt) {
+  hasCrumb = false;
   npc  = nullptr;
   wp   = to;
   via  = nullptr;
@@ -105,16 +112,19 @@ void Npc::GoTo::set(const WayPoint* to, GoToHint hnt) {
   }
 
 void Npc::GoTo::set(const Item* to) {
+  hasCrumb = false;
   pos  = to->position();
   flag = Npc::GT_Item;
   }
 
 void Npc::GoTo::set(const Vec3& to) {
+  hasCrumb = false;
   pos  = to;
   flag = GT_Point;
   }
 
 void Npc::GoTo::setFlee() {
+  hasCrumb = false;
   flag = GT_Flee;
   }
 
@@ -310,6 +320,11 @@ void Npc::save(Serialize &fout, size_t id, std::string_view directory) {
     for(auto& i:props)
       fout.write(i.slot,i.visual);
     }
+  // an entry of its own: older saves have none, older builds skip it
+  if(purse.isOpen()) {
+    fout.setEntry("worlds/",fout.worldName(),directory,id,"/compat-trader-purse");
+    fout.write(uint8_t(1),uint64_t(purse.cash),purse.chapter);
+    }
   if(auto* light = owner.script().findSymbol("SPL_LIGHT"); light!=nullptr && light->type()==zenkit::DaedalusDataType::INT) {
     const uint64_t remaining = visual.spellRemainingTime(light->get_int(),owner.tickCount());
     if(remaining>0) {
@@ -447,6 +462,17 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
         fin.read(slot,mesh);
         setProp(slot,mesh);
         }
+      }
+    }
+
+  purse = TraderPurse();
+  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/compat-trader-purse")) {
+    uint8_t version = 0;
+    fin.read(version);
+    if(version==1) {
+      uint64_t cash = 0;
+      fin.read(cash,purse.chapter);
+      purse.cash = int64_t(cash);
       }
     }
 
@@ -790,6 +816,10 @@ void Npc::stopDlgAnim() {
   visual.stopDlgAnim(*this);
   }
 
+void Npc::stopDlgGestures() {
+  visual.stopDlgAnim(*this,false);
+  }
+
 void Npc::clearSpeed() {
   mvAlgo.clearSpeed();
   }
@@ -1109,10 +1139,161 @@ void Npc::setHeld(bool h) {
   wayPath.clear();
   }
 
+// [PATCHES] mageLight: the Light spell of the game for who has one of the magic guilds or is a paladin
+const VisualFx* Npc::mageLightFx() const {
+  if(Gothic::settingsGetI("PATCHES","mageLight")==0 || (uint32_t(hnpc->flags) & 4u)!=0)
+    return nullptr;
+  const bool     g2  = owner.version().game==2;
+  const uint32_t gil = guild();
+  const bool     pal = g2 && gil==GIL_PAL;
+  const bool     mage = g2 ? (gil==GIL_KDF || gil==GIL_KDW || gil==GIL_DMT)
+                           : (gil==GIL_G1_KDF || gil==GIL_G1_KDW || gil==GIL_G1_DMB);
+  if(!pal && !mage)
+    return nullptr;
+  if(pal) {
+    if(auto* vfx = Gothic::inst().loadVisualFx("spellFX_PalLight"))
+      return vfx;
+    }
+  return Gothic::inst().loadVisualFx("spellFX_Light");
+  }
+
+std::string_view Npc::mageLightAnim() const {
+  auto& script = owner.script();
+  auto* spell  = guild()==GIL_PAL && owner.version().game==2 ? script.findSymbol("SPL_PALLIGHT") : nullptr;
+  if(spell==nullptr)
+    spell = script.findSymbol("SPL_LIGHT");
+  if(spell==nullptr || spell->type()!=zenkit::DaedalusDataType::INT)
+    return "";
+  return script.spellAnimLetters(spell->get_int());
+  }
+
+// in the dark, not for who shoots or throws spells (his light would only show him), nor who sneaks
+bool Npc::mageLightAllowed() {
+  const auto ws = weaponState();
+  return ws!=WeaponState::Bow && ws!=WeaponState::CBow && ws!=WeaponState::Mage &&
+         !isPlayer() && !owner.isControlling(*this) && !isDown() && !isParked() &&
+         !bool(walkMode() & WalkBit::WM_Sneak) && bodyStateMasked()!=BS_SNEAK &&
+         owner.isLampNight() && portalName().empty() && mageLightFx()!=nullptr;
+  }
+
+void Npc::tickMageLight() {
+  const bool own = isPlayer() || owner.isControlling(*this);
+  if(own && visual.hasMageHandLight())
+    visual.setMageHandLight(owner,*this,nullptr);
+  if(!visual.hasMageFightLight() && !mageCastTried)
+    return;
+  const uint64_t now    = owner.tickCount();
+  const bool     attack = isAttack();
+  if(attack)
+    mageFightSeen = now;
+  // the next fight may have its light again
+  if(!attack && now>=mageFightSeen+10000)
+    mageCastTried = false;
+  if(!visual.hasMageFightLight())
+    return;
+  if(attack)
+    mageLightUntil = now+10000;
+  if(now>=mageLightUntil || !mageLightAllowed())
+    visual.setMageFightLight(owner,*this,nullptr);
+  }
+
+// Asked where a fighter would draw his blade or raise his fists: true while he casts first
+bool Npc::mageCastFirst() {
+  if(mageCast!=MageCast::None)
+    return true;
+  if(mageCastTried || visual.hasMageFightLight() || weaponState()!=WeaponState::NoWeapon)
+    return false;
+  if(mageLightFx()==nullptr || !isAttack() || !mageLightAllowed() || isSwim() || isDive() || isInAir() || interactive()!=nullptr)
+    return false;
+  // no light close to a burning lamp, as with the night torches
+  const float lit = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchLightDistance"),0,100))*100.f;
+  if(lit>0 && owner.view()!=nullptr) {
+    std::vector<LightGroup::Near> lamps;
+    owner.view()->lights().lightsNear(position(), lit, lamps);
+    for(auto& l:lamps)
+      if(l.lit && !l.carried)
+        return false;
+    }
+  const auto letters = mageLightAnim();
+  if(letters.empty() || (!visual.hasAnim(string_frm("T_MAGRUN_2_",letters,"SHOOT")) &&
+                         !visual.hasAnim(string_frm("S_",letters,"SHOOT"))))
+    return false;
+  mageCast        = MageCast::Draw;
+  mageCastAnim    = false;
+  mageCastTried   = true;
+  mageFightSeen   = owner.tickCount();
+  mageCastTimeout = mageFightSeen+8000;
+  visual.stopWalkAnim(*this);
+  return true;
+  }
+
+bool Npc::tickMageCast(uint64_t dt) {
+  if(mageCast==MageCast::None)
+    return false;
+  const uint64_t now = owner.tickCount();
+  // never leave the fighter waiting: whatever goes wrong, he draws his weapon without the light
+  if(now>=mageCastTimeout || !mageLightAllowed() || !isAttack()) {
+    endMageCast();
+    return false;
+    }
+  if(mageCastAnim && now>=mageCastStep) {
+    mageCastAnim = false;
+    if(mageCast==MageCast::Draw) {
+      mageCast = MageCast::Cast;
+      }
+    else if(mageCast==MageCast::Cast) {
+      visual.setMageHandLight (owner,*this,nullptr);
+      visual.setMageFightLight(owner,*this,mageLightFx());
+      mageLightUntil = now+10000;
+      mageCast       = MageCast::PutAway;
+      }
+    else {
+      mageCast = MageCast::None;
+      return false;
+      }
+    }
+  if(!mageCastAnim) {
+    const Animation::Sequence* sq = nullptr;
+    if(mageCast==MageCast::Cast)
+      sq = visual.startAnimSpell(*this,mageLightAnim(),false); else
+      sq = visual.startAnimSpellStance(*this,mageCast==MageCast::Draw);
+    if(sq!=nullptr) {
+      mageCastAnim = true;
+      mageCastStep = now+uint64_t(std::max(sq->totalTime(),0.f));
+      // the glow of the spell held ready
+      if(mageCast==MageCast::Cast)
+        visual.setMageHandLight(owner,*this,mageLightFx());
+      }
+    }
+  if(currentTarget!=nullptr)
+    implTurnTo(*currentTarget,AnimationSolver::TurnType::None,dt);
+  mvAlgo.tick(dt,MoveAlgo::WaitMove);
+  return true;
+  }
+
+// broken off: a hit, the fight over, too long
+void Npc::endMageCast() {
+  if(mageCast==MageCast::None)
+    return;
+  mageCast = MageCast::None;
+  visual.setMageHandLight(owner,*this,nullptr);
+  if(!isDown()) {
+    visual.interrupt();
+    setAnim(Anim::Idle);
+    }
+  }
+
 void Npc::setNightTorch(bool use) {
+  if(visual.hasMageHandLight() && (!use || Gothic::settingsGetI("PATCHES","mageLight")==0))
+    visual.setMageHandLight(owner,*this,nullptr);
   if(use) {
-    if(isUsingTorch())
+    if(isUsingTorch() || visual.hasMageHandLight())
       return;
+    if(auto* vfx = mageLightFx()) {
+      visual.setMageHandLight(owner,*this,vfx);
+      if(visual.hasMageHandLight())
+        return;
+      }
     setTorch(true);
     nightTorch = isUsingTorch();
     }
@@ -1122,6 +1303,7 @@ void Npc::setNightTorch(bool use) {
   }
 
 bool Npc::toggleTorch() {
+  visual.setMageHandLight(owner,*this,nullptr);
   if(isUsingNightTorch())
     setTorch(false); // the one of the pack takes its place
   nightTorch = false;
@@ -1138,6 +1320,8 @@ bool Npc::toggleTorch() {
 
 void Npc::setTorch(bool use) {
   nightTorch = false;
+  if(use)
+    visual.setMageHandLight(owner,*this,nullptr);
   if(isUsingTorch()==use)
     return;
 
@@ -1284,6 +1468,10 @@ void Npc::setStateItem(MeshObjects::Mesh&& itm, std::string_view slot) {
 
 void Npc::setAmmoItem(MeshObjects::Mesh&& itm, std::string_view slot) {
   visual.setAmmoItem(std::move(itm),slot);
+  }
+
+void Npc::setAmmoGlow(const zenkit::IItem& item) {
+  visual.setAmmoGlow(owner,item);
   }
 
 void Npc::clearSlotItem(std::string_view slot) {
@@ -2022,11 +2210,51 @@ bool Npc::implCarryUnseen(const Vec3& to) {
   return true;
   }
 
+/// [PATCHES] followDirect: somebody who walks after the hero (or in a FOLLOW state after anybody) walks straight if the way
+/// is free, else to the newest point of the hero's trail that he can reach straight. True if that is where he walks now;
+/// false leaves it to the way net
+bool Npc::implFollowDirect() {
+  const Npc&     tg  = *go2.npc;
+  const uint64_t now = owner.tickCount();
+  // he did not get on: the test was wrong here, the way net has a turn
+  if(npcWay.direct && npcWay.still>=1500) {
+    npcWay.direct  = false;
+    npcWay.blocked = now+4000;
+    }
+  const Vec3 at = position();
+  const bool reached = npcWay.direct && npcWay.onTrail && Vec2(npcWay.crumb.x-at.x,npcWay.crumb.z-at.z).length()<60.f;
+  if(now>=npcWay.look || reached) {
+    npcWay.look    = now+300;
+    npcWay.direct  = false;
+    npcWay.onTrail = false;
+    const size_t AIV_PARTYMEMBER = (owner.version().game==2) ? 15 : 36;
+    const bool   follows = !isPlayer() && (tg.isPlayer() || hnpc->aivar[AIV_PARTYMEMBER]!=0 ||
+                                           std::string_view(aiState.hint).find("FOLLOW")!=std::string_view::npos);
+    if(follows && now>=npcWay.blocked && Gothic::settingsGetI("PATCHES","followDirect")!=0) {
+      if(mvAlgo.canFollowTo(tg.position())) {
+        npcWay.direct = true;
+        }
+      else if(tg.followTrail.pick(&owner, at, [this](const Vec3& p){ return mvAlgo.canFollowTo(p); }, npcWay.crumb)) {
+        npcWay.direct  = true;
+        npcWay.onTrail = true;
+        }
+      }
+    }
+  go2.hasCrumb = npcWay.direct && npcWay.onTrail;
+  go2.crumb    = npcWay.crumb;
+  if(!npcWay.direct)
+    return false;
+  wayPath.clear();
+  npcWay.worse = 0;
+  return true;
+  }
+
 /// AI_GotoNpc walks straight to the character. Where that cannot work (another floor, a wall, a snag) the walk goes over
 /// the way net to a way point next to him, and straight again from where he can be reached. Without this two characters
 /// of a scene can wait for each other for ever, one a floor above the other (Boltan and Canthar in Velaya)
 void Npc::implWayToNpc(uint64_t dt) {
-  go2.via = nullptr;
+  go2.via      = nullptr;
+  go2.hasCrumb = false;
   if(isInAir() || isSwim() || isDive() || isDown() || interactive()!=nullptr)
     return;
   const Npc&     tg   = *go2.npc;
@@ -2053,6 +2281,9 @@ void Npc::implWayToNpc(uint64_t dt) {
     } else {
     npcWay.worse += dt;
     }
+
+  if(implFollowDirect())
+    return;
 
   while(auto next = wayPath.first()) {
     if(!MoveAlgo::isClose(*this,*next))
@@ -2634,6 +2865,8 @@ void Npc::implSetFightMode(const Animation::EvCount& ev) {
                          Gothic::settingsGetI("PATCHES","torchInFight")!=0;
   if(!keepTorch)
     dropTorch();
+  if(ev.weaponCh!=zenkit::MdsFightMode::NONE && visual.hasMageHandLight())
+    visual.setMageHandLight(owner,*this,nullptr);
   visual.stopDlgAnim(*this);
   updateWeaponSkeleton();
   }
@@ -2768,9 +3001,14 @@ void Npc::takeDamage(Npc &other, const Bullet* b) {
   // also dodges while the blade is in the body, as in an animal wedged against a tree. A parry window stays
   const bool  byDistance = Gothic::settingsGetI("PATCHES","dodgeByDistance")!=0;
   const bool  isJumpb    = pose.isJumpBack(owner.tickCount(),byDistance) && fghAlgo.isInJumpBackAngle(*this,other);
+  // [PATCHES] backParry: the hero who steps back with a blade or axe parries all the way, not only in the window of
+  // the parade. The steps back of the fight are of the parade's body state
+  const auto  ws      = weaponState();
+  const bool  backing = isPlayer() && (ws==WeaponState::W1H || ws==WeaponState::W2H) && bodyStateMasked()==BS_PARADE &&
+                        Gothic::settingsGetI("PATCHES","backParry")!=0;
   const bool  isBlock = (!other.isMonster() || other.inventory().activeWeapon()!=nullptr) &&
                          fghAlgo.isInFocusAngle(*this,other) &&
-                         pose.isDefence(owner.tickCount());
+                         (pose.isDefence(owner.tickCount()) || backing);
 
   lastHit = &other;
   if(!isPlayer())
@@ -2842,6 +3080,8 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
     owner.addWeaponHitEffect(other,b,*this);
 
   if(hitResult.hasHit) {
+    // [PATCHES] mageLight: a hit spoils the cast, no second try in this fight
+    endMageCast();
     auto state = bodyStateMasked();
     if(interactive()==nullptr && ((state&BS_FLAG_INTERRUPTABLE)!=BS_NONE || state==BS_RUN || state==BS_NONE)) {
       //NONE/RUN requires for monsters like waran
@@ -3145,7 +3385,10 @@ void Npc::tickAnimationTags() {
     world().sendImmediatePerc(*this,*this,*this,PERC_ASSESSQUIETSOUND);
   if(ev.def_opt_frame>0)
     commitDamage();
-  implSetFightMode(ev);
+  // [PATCHES] mageLight: who casts the light makes the movements of drawing a spell without having one drawn; drawSpell
+  // sets weapon 7, which is saved, so this holds after loading too
+  if(!(ev.weaponCh==zenkit::MdsFightMode::MAGIC && !isPlayer() && hnpc->weapon!=7 && mageLightFx()!=nullptr))
+    implSetFightMode(ev);
   tickTimedEvt(ev);
   }
 
@@ -3244,9 +3487,15 @@ void Npc::tick(uint64_t dt) {
       }
     }
 
+  if(isPlayer() && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr)
+    followTrail.add(&owner,position());
+
   nextAiAction(aiQueueOverlay,dt);
 
   if(tickCast(dt) || owner.isControlling(*this))
+    return;
+
+  if(tickMageCast(dt))
     return;
 
   if(waitTime>=owner.tickCount() || aniWaitTime>=owner.tickCount() || outWaitTime>owner.tickCount()) {
@@ -3749,6 +3998,11 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       break;
     case AI_DrawWeapon:
       if(canSwitchWeapon()) {
+        // or the bow would be drawn in place of the blade which waits for the cast
+        if(mageCastFirst()) {
+          queue.pushFront(std::move(act));
+          break;
+          }
         if(!drawWeaponMelee() &&
            !drawWeaponBow())
           queue.pushFront(std::move(act));
@@ -4670,6 +4924,45 @@ void Npc::buyItem(size_t id, Npc &from, size_t count) {
     invent.addItem(owner.script().goldId()->index(),size_t(-price)*count,owner);
   }
 
+void Npc::openPurse() {
+  purse.visit(owner.script().chapter(),invent.waresValue());
+  }
+
+bool Npc::barter(Npc& trader, const Barter& offer, bool limited) {
+  // coins of the trader the hero asks for are not there to pay change with
+  const auto till = limited ? std::max<int64_t>(0,trader.purseValue()-int64_t(offer.currency(Barter::Take)))
+                            : Barter::NoLimit;
+  const auto r    = offer.result(till);
+  const auto gold = owner.script().goldId()->index();
+  if(!r.ok() || offer.empty())
+    return false;
+
+  for(auto& i:offer.lines(Barter::Give))
+    if(!i.currency)
+      Inventory::transfer(trader.invent,invent,this,i.cls,i.count,owner);
+  // currency the hero pays is gone, as with every purchase, or goes into the trader's till
+  if(r.pay>0) {
+    invent.delItem(gold,r.pay,*this);
+    if(limited)
+      trader.purse.receive(int64_t(r.pay));
+    }
+
+  for(auto& i:offer.lines(Barter::Take)) {
+    Inventory::transfer(invent,trader.invent,nullptr,i.cls,i.count,owner);
+    notifyItemTaken(invent.getItem(i.cls));
+    }
+  // and the trader's change comes as with every sale, or out of his till and then out of his coins
+  if(r.change>0) {
+    if(limited) {
+      const int64_t coins = trader.purse.pay(r.change);
+      if(coins>0)
+        trader.invent.delItem(gold,size_t(coins),trader);
+      }
+    invent.addItem(gold,size_t(r.change),owner);
+    }
+  return true;
+  }
+
 void Npc::dropItem(size_t id, size_t count) {
   if(id==size_t(-1))
     return;
@@ -4972,6 +5265,9 @@ bool Npc::drawWeaponFist() {
     return false;
     }
 
+  if(mageCastFirst())
+    return false;
+
   if(isMonster()) {
     if(!visual.startAnim(*this,WeaponState::Fist))
       visual.setToFightMode(WeaponState::Fist);
@@ -4997,6 +5293,9 @@ bool Npc::drawWeaponMelee() {
     closeWeapon(false);
     return false;
     }
+
+  if(mageCastFirst())
+    return false;
 
   if(!setInteraction(nullptr,true))
     return false;
@@ -5222,6 +5521,11 @@ Npc::BeginCastResult Npc::beginCastSpell() {
       return BeginCastResult::BC_Invest;
       }
     case SPL_SENDCAST: {
+      // A spell that is cast at once, but has no throw straight out of the stance in the animation set (fire ball
+      // gesture: fire storm), goes through its cast animation; tickCast throws when that one lets go
+      const auto ani = owner.script().spellCastAnim(*this,*active);
+      if(!visual.hasAnim(string_frm("T_MAGRUN_2_",ani,"SHOOT")) && visual.hasAnim(string_frm("T_MAGRUN_2_",ani,"CAST")))
+        visual.startAnimSpell(*this,ani,true);
       castLevel = CS_Cast_0;
       return BeginCastResult::BC_Cast;
       }
@@ -5472,6 +5776,14 @@ bool Npc::isAtDeadPoint() const {
   return qDistTo(owner.deadPoint().position())<300.f*300.f;
   }
 
+bool Npc::isParked() const {
+  if(isAtDeadPoint())
+    return true;
+  // several of them push each other away from the point; a routine that keeps one there tells it too
+  return !isPlayer() && owner.hasDeadPoint() && currentTaPoint()==&owner.deadPoint() &&
+         qDistTo(owner.deadPoint().position())<1000.f*1000.f;
+  }
+
 bool Npc::isLie() const {
   return bodyStateMasked()==BS_LIE;
   }
@@ -5525,8 +5837,23 @@ void Npc::setPerceptionDisable(PercType t) {
 void Npc::startDialog(Npc& pl) {
   if(pl.isDown() || pl.isInAir() || isPlayer() || isAtDeadPoint())
     return;
-  if(perceptionProcess(pl,nullptr,0,PERC_ASSESSTALK))
-    setOther(&pl);
+  if(!perceptionProcess(pl,nullptr,0,PERC_ASSESSTALK))
+    return;
+  setOther(&pl);
+  // The script has taken the talk: it starts now, not after the line he preaches or says to another. B_AssessTalk drops
+  // the queue itself, but not the line already running, and the queue waits for that. A refusal is left as it is
+  if(aiQueue.hasStartState(owner.script().talkState()))
+    breakOffSpeech();
+  }
+
+void Npc::breakOffSpeech() {
+  waitTime = 0;
+  if(owner.tickCount()>=aiOutputBarrier)
+    return;
+  outputSound.stop();
+  visual.stopDlgAnim(*this);
+  aiOutputBarrier = 0;
+  outWaitTime     = 0;
   }
 
 bool Npc::perceptionProcess(Npc &pl) {
@@ -5865,6 +6192,41 @@ Npc::JumpStatus Npc::tryJump() {
   return ret;
   }
 
+// The face below a ledge may lean back (the rock above the ship of Velaya): at climbMove the probe hits this face,
+// which nobody can stand on, while the flat top is just a bit further. Only a face which rises without a break up to a
+// walkable top counts, only a steep one (a bank which leans back further is a slope, not a wall), and only for a top
+// that is too high to step up without the hands
+bool Npc::ledgeBeyondFace(const Vec3& pos0, const Vec3& fwd, float probeY, float minY, float& len, float& height) {
+  static const float step = 5, maxReach = 2.f*MoveAlgo::climbMove, tread = 15;
+  static const float wall = 0.5f; // y of the normal, 60 degrees
+  auto& dyn  = *owner.physic();
+  auto  top  = [&](float d) { return dyn.landRay(Vec3(pos0.x+fwd.x*d, probeY, pos0.z+fwd.z*d)); };
+
+  DynamicWorld::CollisionTest out;
+  float prev = height;
+  if(std::fabs(top(MoveAlgo::climbMove).surfaceNormal.y)>=wall)
+    return false;
+  for(float d=MoveAlgo::climbMove+step; d<=maxReach; d+=step) {
+    const auto l = top(d);
+    if(!l.hasCol || l.v.y<prev)
+      return false;
+    prev = l.v.y;
+    if(mvAlgo.testSlide(l.v,out)) {
+      if(std::fabs(l.surfaceNormal.y)>=wall)
+        return false;
+      continue;
+      }
+    // not only a bump in the face
+    const auto next = top(d+tread);
+    if(l.v.y<minY || !next.hasCol || next.v.y<l.v.y-step || mvAlgo.testSlide(next.v,out))
+      return false;
+    len    = d+step;
+    height = top(len).v.y;
+    return true;
+    }
+  return false;
+  }
+
 Npc::JumpStatus Npc::implTryJump(const Vec3& pos0, bool& overhang) {
   float len = MoveAlgo::climbMove;
   float rot = rotationRad();
@@ -5895,6 +6257,15 @@ Npc::JumpStatus Npc::implTryJump(const Vec3& pos0, bool& overhang) {
 
   auto  lnd   = owner.physic()->landRay(pos0 + dp + Vec3(0, jumpUp + jumpLow, 0));
   float jumpY = lnd.v.y;
+  // in the jump up the hero rises past the face, and what was too high for a step comes within its reach
+  if(isPlayer() && lnd.hasCol && (jumpY>y || mvAlgo.isJumpUp())) {
+    DynamicWorld::CollisionTest out;
+    if(mvAlgo.testSlide(Vec3(pos0.x+dp.x,jumpY,pos0.z+dp.z),out) &&
+       ledgeBeyondFace(pos0, Vec3(c,0,s), pos0.y+jumpUp+jumpLow, mvAlgo.isJumpUp() ? y : y+jumpLow, len, jumpY)) {
+      dp        = Vec3(c,0,s)*len;
+      ret.reach = len - MoveAlgo::climbMove;
+      }
+    }
   auto  pos1  = Vec3(pos0.x,jumpY,pos0.z);
   auto  pos2  = pos1 + dp;
 
@@ -6270,7 +6641,8 @@ float Npc::lightExposure() const {
   const uint64_t now = owner.tickCount();
   if(exposureAt==0 || now>=exposureAt+300 || now<exposureAt) {
     exposureAt = now+1;
-    exposure   = isUsingTorch() ? 1.f : owner.lightAt(centerPosition()+Tempest::Vec3(0,30,0));
+    // who carries a light is seen by it
+    exposure   = isUsingTorch() || visual.hasMageHandLight() || visual.hasMageFightLight() ? 1.f : owner.lightAt(centerPosition()+Tempest::Vec3(0,30,0));
     }
   return exposure;
   }

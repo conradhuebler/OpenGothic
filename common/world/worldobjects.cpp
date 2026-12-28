@@ -376,6 +376,7 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
   if(pl==nullptr)
     return;
   tickNightTorches(*pl);
+  tickMageLights(*pl);
   tickDrawCheck();
 
   for(auto& ptr:npcNear) {
@@ -559,6 +560,18 @@ void WorldObjects::tickDrawCheck() {
       npc->logDrawTrouble();
   }
 
+// [PATCHES] mageLight: the lights cast for fights
+void WorldObjects::tickMageLights(const Npc& pl) {
+  const float exact = float(std::clamp(Gothic::settingsGetI("PATCHES","npcTorchShadowRadius"),0,100))*100.f;
+  for(auto& i:npcArr) {
+    Npc& npc = *i;
+    npc.tickMageLight();
+    // night torches get this in tickNightTorches
+    if(npc.hasMageFightLight())
+      npc.setTorchShadowless(npc.qDistTo(pl.position()) >= exact*exact);
+    }
+  }
+
 // [PATCHES] npcTorches: people out of doors carry a torch at night;
 // within npcTorchShadowRadius its light casts shadows
 void WorldObjects::tickNightTorches(const Npc& pl) {
@@ -591,7 +604,7 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     Npc& npc = *i;
     if(npc.isPlayer() || (!npc.isUsingNightTorch() && (radius<=0 || !night)))
       continue;
-    if(owner.modApi().holdsTorch(npc))
+    if(owner.modApi().holdsTorch(npc) || npc.isCastingMageLight())
       continue;
     const auto bs    = npc.bodyStateMasked();
     const bool free  = npc.weaponState()==WeaponState::NoWeapon && npc.interactive()==nullptr &&
@@ -604,7 +617,7 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
     // the torch is put out a little farther than it is lit, so that it does not come and go at the edge
     const float r    = npc.isUsingNightTorch() ? radius*1.2f : radius;
     // ghosts carry no torches
-    bool        want = night && free && idle && npc.isHuman() && (uint32_t(npc.handle().flags) & 4u)==0 && !npc.isDown() && npc.portalName().empty() &&
+    bool        want = night && free && idle && npc.isHuman() && (uint32_t(npc.handle().flags) & 4u)==0 && !npc.isDown() && !npc.isParked() && npc.portalName().empty() &&
                        npc.qDistTo(pl.position()) < r*r;
     if(want && std::find(barred.begin(),barred.end(),size_t(npc.handle().symbol_index()))!=barred.end())
       want = false;

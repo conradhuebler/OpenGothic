@@ -32,7 +32,7 @@ class InventoryRenderer {
     // The character with what he wears and carries, turned by "angle" degrees. "own": he moves by the clock of the
     // screen (the world stands still), else as he does in the world
     void drawDoll(int x, int y, int w, int h, Npc& npc, float angle, bool own);
-    // the doll eats or drinks the item (only with "own")
+    // the doll eats, drinks or opens the item (only with "own")
     void dollUse(Npc& npc, std::string_view scheme, std::string_view visual, int32_t material);
 
   private:

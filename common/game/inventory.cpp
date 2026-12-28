@@ -108,8 +108,8 @@ void Inventory::Iterator::skipHidden() {
     auto       equal = [](char a, char b) { return std::tolower(uint8_t(a))==b; };
     return std::search(full.begin(),full.end(),name.begin(),name.end(),equal)==full.end();
     };
-  if(type==T_Trade) {
-    while(at<it.size() && (it[at]->isEquipped() || it[at]->isGold() || other()))
+  if(type==T_Trade || type==T_Barter) {
+    while(at<it.size() && (it[at]->isEquipped() || (type==T_Trade && it[at]->isGold()) || other()))
       ++at;
     }
   if(type==T_Ransack) {
@@ -118,7 +118,7 @@ void Inventory::Iterator::skipHidden() {
       ++at;
       }
     }
-    if(type!=T_Trade && type!=T_Ransack) {
+    if(type!=T_Trade && type!=T_Ransack && type!=T_Barter) {
     while(at<it.size() && other())
       ++at;
     }
@@ -261,6 +261,14 @@ size_t Inventory::goldCount() const {
     if(i->isGold())
       return i->count();
   return 0;
+  }
+
+int64_t Inventory::waresValue() const {
+  int64_t ret = 0;
+  for(auto& i:items)
+    if(!i->isGold() && i->count()>i->equipCount())
+      ret += int64_t(i->cost())*int64_t(i->count()-i->equipCount());
+  return ret;
   }
 
 size_t Inventory::itemCount(const size_t cls) const {
@@ -531,6 +539,7 @@ void Inventory::updateView(Npc& owner) {
   if(ammotSlot.item!=nullptr) {
     auto  vbody  = world.addView(ammotSlot.item->handle());
     owner.setAmmoItem(std::move(vbody),ammotSlot.slot);
+    owner.setAmmoGlow(ammotSlot.item->handle());
     }
   if(stateSlot.item!=nullptr) {
     auto  vitm   = world.addView(stateSlot.item->handle());
@@ -867,6 +876,7 @@ void Inventory::putAmmunition(Npc& owner, size_t cls, std::string_view slot) {
   auto& itData = it->handle();
   auto  vitm   = owner.world().addView(itData);
   owner.setAmmoItem(std::move(vitm),slot);
+  owner.setAmmoGlow(itData);
   }
 
 void Inventory::implPutState(Npc& owner, size_t cls, std::string_view slot) {
@@ -1031,9 +1041,18 @@ bool Inventory::isConsumable(const Item& it) {
   return (ItmFlags(itData.main_flag)&(ITM_CAT_FOOD|ITM_CAT_POTION))!=0 && (ItmFlags(itData.flags)&ITM_TORCH)==0 && !itData.scheme_name.empty();
   }
 
+bool Inventory::isOpenable(const Item& it) {
+  auto& itData = it.handle();
+  const auto notOpened = ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_ARMOR|ITM_CAT_RUNE|ITM_CAT_FOOD|ITM_CAT_POTION;
+  const auto worn      = ITM_SHIELD|ITM_RING|ITM_AMULET|ITM_BELT|ITM_TORCH;
+  // MAPSEALED is the animation of the game for breaking a seal
+  return (ItmFlags(itData.main_flag)&notOpened)==0 && (ItmFlags(itData.flags)&worn)==0 &&
+         itData.on_state[0]!=0 && sameSlot(itData.scheme_name,"MAPSEALED");
+  }
+
 bool Inventory::consume(size_t cls, Npc &owner) {
   Item* it=findByClass(cls);
-  if(it==nullptr || !isConsumable(*it))
+  if(it==nullptr || (!isConsumable(*it) && !isOpenable(*it)))
     return false;
   bool destroys = false;
   if(!owner.mdlVisual().itemUseAnim(it->handle().scheme_name,destroys))

@@ -252,7 +252,7 @@ class World final {
     bool                 canSeeSoundSource(const Tempest::Vec3& pos) const;
     bool                 isInPfxRange(const Tempest::Vec3& pos) const;
 
-    void                 addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range);
+    Sound                addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range);
 
     void                 addWeaponHitEffect(Npc& src, const Bullet* srcArrow, Npc& reciver);
     void                 addWeaponBlkEffect(ItemMaterial src, ItemMaterial reciver, const Tempest::Matrix4x4& pos);
@@ -265,7 +265,11 @@ class World final {
     void                 addInteractive(Interactive* inter);
     void                 addStartPoint (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
     void                 addFreePoint  (const Tempest::Vec3& pos, const Tempest::Vec3& dir, std::string_view name);
-    void                 addSound      (const zenkit::VirtualObject& vob);
+    /// id of a sound vob for moveSound, size_t(-1) for a music zone
+    size_t               addSound      (const zenkit::VirtualObject& vob);
+    void                 moveSound     (size_t id, const Tempest::Vec3& pos);
+    int                  soundSwitch   (size_t id);
+    void                 setSoundSwitch(size_t id, bool on);
     void                 addSound      (WorldSound::SoundType type, std::string_view s, const Tempest::Vec3& pos, float range, bool freeSlot,
                                         float volumeMul = 1.f);
     Sound                addSound      (WorldSound::SoundType type, const Tempest::Sound& s, const Tempest::Vec3& pos, float range, bool freeSlot,
@@ -280,6 +284,8 @@ class World final {
     void                 unregisterVob(std::string_view name, Vob* vob);
     size_t               setVobVisual (std::string_view name, bool show, bool collide);
     // as above, with all that hangs at the vob
+    /// plays an animation of the morph meshes of that name once, its last frame stays
+    size_t               holdVobMorph    (std::string_view name, std::string_view anim);
     size_t               setVobTreeVisual(std::string_view name, bool show, bool collide);
 
     /// What the scripts of a mod have done to this world (OG_ functions)

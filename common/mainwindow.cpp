@@ -35,6 +35,7 @@
 
 #include "commandline.h"
 #include "gothic.h"
+#include "utils/uitext.h"
 #include "game/numberslots.h"
 #include "world/objects/item.h"
 #include "game/definitions/musicdefinitions.h"
@@ -272,6 +273,7 @@ void MainWindow::setupUi() {
   Gothic::inst().isNpcInDialogFn = std::bind(&DialogMenu::isNpcInDialog, &dialogs, std::placeholders::_1);
 
   Gothic::inst().onPrintScreen .bind(&dialogs,&DialogMenu::printScreen);
+  Gothic::inst().onPrintFramed .bind(&dialogs,&DialogMenu::printScreenFramed);
   Gothic::inst().onPrint       .bind(&dialogs,&DialogMenu::print);
 
   Gothic::inst().onIntroChapter.bind(&chapter, &ChapterScreen::show);
@@ -1204,9 +1206,11 @@ static void swapShifts(KeyEvent& e) {
 bool MainWindow::useNumberSlot(int slot) {
   auto* pl = Gothic::inst().player();
   if(pl==nullptr || Gothic::inst().isPause() || Gothic::inst().checkLoading()!=Gothic::LoadState::Idle ||
-     rootMenu.isActive() || video.isActive() || chapter.isActive() || document.isActive() || dialogs.isActive() ||
+     rootMenu.isActive() || video.isActive() || chapter.isActive() || document.isActive() ||
+     (dialogs.isActive() && !(player.drawsInTalk() && dialogs.isTalking())) ||
      inventory.isActive() || overview.isActive() || console.isActive() || sceneLocksUi())
     return false;
+  player.cancelWalkTo();
   Item* it = NumberSlots::resolve(*pl,slot);
   if(it==nullptr)
     return false;
@@ -1220,6 +1224,12 @@ bool MainWindow::useNumberSlot(int slot) {
   const auto   flags  = ItmFlags(it->mainFlag());
   const bool   weapon = (flags & (ITM_CAT_NF|ITM_CAT_FF))!=0;
   const bool   spell  = it->isSpellOrRune();
+  if(dialogs.isActive()) {
+    // [PATCHES] drawInTalk: in a talk only weapons and spells, the key of a potion or of food does nothing
+    if((!weapon && !spell) || !player.canDrawInTalk(*pl) || !pl->isAiQueueTalkOnly())
+      return true;
+    pl->stopDlgGestures();
+    }
   if(spell) {
     // drawn as the game draws it, from a spell slot
     if(!it->isEquipped())
@@ -1232,11 +1242,16 @@ bool MainWindow::useNumberSlot(int slot) {
     slotAction = (flags & ITM_CAT_NF) ? KeyCodec::WeaponMele : KeyCodec::WeaponBow;
     }
   else {
+    // one press does it all, as the keys of the game do: what is in the hand is put away at once, not over a second
+    // press, and a weapon that had to be put on first is drawn
     if(pl->weaponState()!=WeaponState::NoWeapon) {
       pl->stopAnim("");
-      pl->closeWeapon(false);
+      pl->closeWeapon(true);
       }
     pl->useItem(cls);
+    auto* ready = pl->getItem(cls);
+    if(weapon && ready!=nullptr && ready->isEquipped())
+      slotAction = (flags & ITM_CAT_NF) ? KeyCodec::WeaponMele : KeyCodec::WeaponBow;
     }
   if(slotAction!=KeyCodec::Idle)
     player.onKeyPressed(slotAction,Event::K_NoKey,KeyCodec::Mapping::Primary);
@@ -2131,6 +2146,9 @@ uint64_t MainWindow::tick() {
     return 0;
     }
 
+  // the combined screen holds the game and still has a button to watch
+  overview.tick();
+
   if(Gothic::inst().isPause()) {
     flushReleases();
     return 0;
@@ -2155,7 +2173,6 @@ uint64_t MainWindow::tick() {
   dialogs.tick(dt);
   document.tick(dt);
   inventory.tick(dt);
-  overview.tick();
   Gothic::inst().tick(dt);
   if(dialogs.isActive() || document.isActive())
     overview.close();
@@ -2411,11 +2428,13 @@ void MainWindow::saveGame(std::string_view slot, std::string_view name) {
     }
   if(auto w = Gothic::inst().world(); w!=nullptr && w->currentCs()!=nullptr) {
     Log::i("No save: a camera scene runs");
+    Gothic::inst().onPrint(UiText::tr("Saving is not possible right now."));
     return;
     }
-  if(auto w = Gothic::inst().world(); w!=nullptr && w->script().dmaSaveDisabled()) {
-    // CoM does not let the player save in its scenes
+  if(Gothic::inst().modForbidsSaving()) {
+    // CoM does not let the player save in its scenes and in some of its fights
     Log::i("The scripts of the mod do not allow saving now (ENABLESAVEGAME)");
+    Gothic::inst().onPrint(UiText::tr("Saving is not possible right now."));
     return;
     }
 
@@ -2750,6 +2769,13 @@ void MainWindow::render(){
       PaintEvent p(numOverlay,atlas,this->w(),this->h());
       inventory.paintNumOverlay(p);
       overview.paintNumOverlay(p);
+      // what the game reports (+5 mana and the like) is drawn under the windows: said again on top of the inventory
+      if((inventory.isActive() || overview.isActive()) && Gothic::inst().world()!=nullptr) {
+        Painter painter(p);
+        painter.setBrush(Color(1.0));
+        drawMsg(painter);
+        dialogs.paintScreenTexts(painter);
+        }
 #if defined(__ANDROID__)
       paintControllerOverlay(p,showFps ? fpsMargin+fpsFont.pixelSize() : 0);
       const Point fpsOrigin = {overlaySafeArea.x, overlaySafeArea.y};

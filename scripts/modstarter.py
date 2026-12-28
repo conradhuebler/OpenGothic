@@ -15,6 +15,9 @@
   modstarter.py graphics <key> override on|off
                                      also replace what the mod has made of its own
 
+The "Gothic" tab holds the settings of the game itself. The starter only writes those that are pinned there
+("festlegen"), all others are left to the Gothic.ini and the menu in the game.
+
 The comfort patches (experience bar, sprint, quick loot, ordered quest log, stats on screen) are
 rebuilt in the engine; the starter writes their switches into the Gothic.ini of
 the working folder. What is changed in the game (options menu, "Mod-Optionen") is taken over from there,
@@ -60,6 +63,7 @@ PATCHES = {
     "compass": "Kompass oben rechts",
     "muteSmalltalk": "Kein Geplauder: das Gemurmel der Leute untereinander ist still (Spine-Patch 214)",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
+    "saveLock": "Speicherverbot der Mods: kein Speichern in Szenen und Kämpfen, in denen der Mod es verbietet",
     "smoothCollision": "An Wänden und Kanten abrollen statt hängenbleiben",
     "freeAimAll": "Freies Zielen mit Bogen und Armbrust (Schulterkamera, Fadenkreuz)",
     "moonPhases": "Mond nimmt zu und ab",
@@ -68,9 +72,13 @@ PATCHES = {
     "generatedMap": "Karten: Welt- und Stadtkarte aus der Welt selbst zeichnen, auf Pergament (aus: die Bilder des Spiels)",
     "speedFreak": "Zeitraffer: Taste Y schaltet dreifache Spielgeschwindigkeit",
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
-    "holdToShoot": "Bogen und Armbrust: Pfeil-hoch gehalten schießt weiter",
+    "holdToShoot": "Bogen, Armbrust und Zauber: Pfeil-hoch gehalten schießt weiter",
     "learnPreview": "Lehrer: neuer Wert, Kosten und übrige Lernpunkte bei jeder Wahl und nach dem Lernen",
+    "walkToUse": "Komfort: der Held läuft zu Truhe, Bett oder Hebel, statt „zu weit weg“ zu sagen oder hinzuspringen",
+    "barterTrade": "Tauschhandel wie in Gothic 1: beide Seiten legen ein Angebot, der Tausch erfolgt erst nach Bestätigung",
+    "traderPurse": "Tauschhandel: Händler zahlen nur aus, was in ihrer Kasse ist",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
+    "backParry": "Kampf: Wer mit Schwert oder Axt zurückweicht, pariert",
     "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",
     "bloom": "Grafik: Leuchten heller Flächen (Bloom)",
     "dof": "Grafik: Tiefenschärfe in Dialogen und Zwischensequenzen",
@@ -98,6 +106,7 @@ PATCHES = {
     "weatherSteps": "Ton: Schritte klingen nach Graupel, Schnee, Pfützen und Matsch",
     "rimBackFaces": "Grafik: dünner Fels zeigt von hinten Fels statt Himmel (wirkt beim Laden)",
     "rimSlopes": "Grafik: Hänge unter offenen Kanten ferner Berge ergänzen (wirkt beim Laden)",
+    "fixSmearedTextures": "Grafik: Fels ohne Textur-Streifen (wirkt beim Laden)",
     "realWindows": "Grafik: aufgemalte Fenster wie echte (Zimmer dahinter, Spiegelung, nachts Licht, wo jemand wohnt)",
     "innerWindows": "Grafik: Fenster auch innen, wo nur die Fassade eines hat (braucht Echte Fenster und Raytracing)",
     "smoothAnims": "Figuren: weiche Übergänge zwischen den Animationen",
@@ -106,6 +115,8 @@ PATCHES = {
     "pathShortcuts": "Figuren: kürzen Ecken ihres Weges ab, wenn der gerade Weg frei ist",
     "skipUnseenWalk": "Figuren: ungesehene Wege abkürzen (wen man nicht sieht, der wird vorgerückt)",
     "lookAtPeople": "Figuren: sehen im Gespräch ihr Gegenüber an",
+    "drawInTalk": "Gespräch: Waffen und Zauber ziehen, während geredet wird (nicht bei der Antwortwahl)",
+    "followDirect": "Figuren: wer dir folgt, läuft gerade oder auf deiner Spur, wenn der Weg frei ist",
     "cloudShadowExact": "Grafik: Schatten dort, wo die sichtbaren 3D-Wolken stehen (kostet etwas Leistung)",
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
     "cloudsSkipHidden": "Grafik: 3D-Wolken hinter dem Land seltener berechnen (schneller, Himmel leicht anders)",
@@ -116,7 +127,8 @@ PATCHES = {
 OPTIONAL = {"muteSmalltalk", "distantLandsBarrier", "allView", "questReady", "numberSlots", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
             "itemLocatorLoot", "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
-            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage", "localFog"}
+            "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage", "walkToUse", "barterTrade", "traderPurse",
+            "localFog"}
 
 # Spine numbers of the patches that bring files for a switch, the first one installed is used
 PATCH_FILES = {"sprint": ["330"], "stats": ["361", "625"], "compass": ["357"], "muteSmalltalk": ["214"]}
@@ -140,7 +152,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
 
@@ -152,23 +164,25 @@ GROUPS = {
         "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                                "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
         "Sammelbildschirm": ["allView", "allViewPause", "questReady", "numberSlots"],
-        "Komfort": ["autosave", "autosaveMinutes", "autosaveSlots", "autosaveEvents", "speedFreak",
-                    "speedFreakMultiplier", "pickLockHelper", "generatedMap", "learnPreview"],
+        "Speichern": ["autosave", "autosaveMinutes", "autosaveSlots", "autosaveEvents", "saveLock"],
+        "Komfort": ["speedFreak",
+                    "speedFreakMultiplier", "pickLockHelper", "generatedMap", "learnPreview", "walkToUse", "barterTrade",
+                    "traderPurse"],
     },
     "Held und Leute": {
         "Bewegung": ["sprint", "sprintLeftShift", "sprintStrength", "smoothCollision", "diveByLook", "smoothAnims",
                      "footIk", "moveLean"],
-        "Nahkampf": ["noFriendlyFire", "attackBuffer", "meleeReach", "dodgeByDistance", "splash", "splashEnemies",
+        "Nahkampf": ["noFriendlyFire", "attackBuffer", "meleeReach", "dodgeByDistance", "backParry", "splash", "splashEnemies",
                      "splashDistance"],
         "Bogen und Armbrust": ["freeAimAll", "aimSpread", "holdToShoot"],
-        "Leute": ["muteSmalltalk", "lookAtPeople", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight"],
+        "Leute": ["muteSmalltalk", "lookAtPeople", "drawInTalk", "followDirect", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight"],
     },
     "Licht, Feuer und Nacht": {
         "Licht und Dunkelheit": ["nightBrightness", "minBrightness", "darkCaves", "skyLight", "moonPhases",
                                  "moonLight", "dayLength", "duskLength"],
         "Feuer": ["realFire", "flameLightSmall", "flameLightLarge", "campfiresRest", "lampsAtNight", "lampReach",
                   "fireRadius", "fireDamage", "heatHaze"],
-        "Fackeln bei Nacht": ["torchInFight", "npcTorches", "npcTorchDawn", "npcTorchDusk", "npcTorchShadowRadius",
+        "Fackeln bei Nacht": ["torchInFight", "spellGlow", "npcTorches", "mageLight", "npcTorchDawn", "npcTorchDusk", "npcTorchShadowRadius",
                               "npcTorchLightDistance"],
     },
     "Himmel und Wetter": {
@@ -187,7 +201,7 @@ GROUPS = {
         "Ferne Lande": ["distantLands", "distantLandsBarrier", "distantLandsDetail", "farView", "distantLandsHaze"],
         "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend"],
         "Fenster und Fels": ["realWindows", "realWindowsMode", "innerWindows", "stainedGlass", "bumpMapping",
-                             "normalMaps", "normalMapStrength", "rimBackFaces", "rimSlopes"],
+                             "normalMaps", "normalMapStrength", "rimBackFaces", "rimSlopes", "fixSmearedTextures"],
     },
     "Bild und Leistung": {
         "Bild und Leistung": ["drawDistance", "bloom", "bloomStrength", "dof", "dofGameplay", "dofStrength",
@@ -199,21 +213,21 @@ GROUPS = {
 TITLES = {
     "interfaceSize": "Oberflächengröße", "xpBar": "Erfahrungsleiste", "stats": "Werte anzeigen", "compass": "Kompass",
     "itemLocator": "Gegenstände finden", "itemLocatorLoot": "Auch Beute", "orderedLog": "Questlog sortieren",
-    "logColor": "Farbe für Neues", "questNeeds": "Quest-Gegenstände", "quickLoot": "Quickloot",
+    "logColor": "Farbe für Neues", "questNeeds": "Quest-Gegenstände", "quickLoot": "Quickloot", "muteSmalltalk": "Kein Geplauder",
     "quickLootItems": "Auch lose Sachen", "quickLootNoTheft": "Fremdes lassen", "quickLootMouse": "Rechte Maustaste",
     "advInventory": "Inventar-Reiter", "inventoryScale": "Inventargröße", "invMaxColumns": "Inventarspalten",
     "itemPreview": "Großes Bild", "itemPreviewSize": "Größe des Bildes", "allView": "Alles auf einem",
     "allViewPause": "Spiel wartet", "questReady": "Meldung: beisammen", "numberSlots": "Schnellplätze",
     "autosave": "Autom. speichern", "autosaveMinutes": "Zeitabstand", "autosaveSlots": "Spielstände",
-    "autosaveEvents": "Auch nach Quests", "speedFreak": "Zeitraffer", "speedFreakMultiplier": "Tempo",
-    "pickLockHelper": "Schlossknack-Hilfe", "generatedMap": "Gezeichnete Karten", "learnPreview": "Lehrer-Vorschau",
+    "autosaveEvents": "Auch nach Quests", "saveLock": "Speicherverbot der Mods", "speedFreak": "Zeitraffer", "speedFreakMultiplier": "Tempo",
+    "pickLockHelper": "Schlossknack-Hilfe", "generatedMap": "Gezeichnete Karten", "learnPreview": "Lehrer-Vorschau", "walkToUse": "Hinlaufen", "barterTrade": "Tauschhandel", "traderPurse": "Händlerkasse",
     "sprint": "Sprinten", "sprintLeftShift": "Mit links Umschalt", "sprintStrength": "Nötige Stärke",
     "smoothCollision": "An Kanten abrollen", "diveByLook": "Tauchen durch Blick", "smoothAnims": "Weiche Animationen",
     "footIk": "Füße auf dem Boden", "moveLean": "In Kurven legen", "noFriendlyFire": "Freunde schonen",
     "attackBuffer": "Schläge merken", "meleeReach": "Zusätzliche Hiebweite",
-    "dodgeByDistance": "Nur Abstand schützt", "splash": "Rundumhiebe", "splashEnemies": "Weitere Gegner",
+    "dodgeByDistance": "Nur Abstand schützt", "backParry": "Rückwärts pariert", "splash": "Rundumhiebe", "splashEnemies": "Weitere Gegner",
     "splashDistance": "Hieb-Reichweite", "freeAimAll": "Freies Zielen", "aimSpread": "Streuung",
-    "holdToShoot": "Dauerschuss", "lookAtPeople": "Blickkontakt", "pathShortcuts": "Ecken abkürzen",
+    "holdToShoot": "Dauerschuss", "lookAtPeople": "Blickkontakt", "drawInTalk": "Waffe im Gespräch", "followDirect": "Folgen ohne Umwege", "pathShortcuts": "Ecken abkürzen",
     "skipUnseenWalk": "Wege vorspulen", "npcPeaceRadius": "Friedensradius",
     "darkSight": "Verstecken im Dunkeln", "nightBrightness": "Nachthelligkeit", "minBrightness": "Mindesthelligkeit",
     "darkCaves": "Dunkle Höhlen", "skyLight": "Berechnetes Himmelslicht", "moonPhases": "Mondphasen",
@@ -221,7 +235,7 @@ TITLES = {
     "realFire": "Echtes Feuer", "flameLightSmall": "Kerzen und Lampen", "flameLightLarge": "Fackeln und Feuer",
     "campfiresRest": "Lagerfeuer ruhen tags", "lampsAtNight": "Laternen bei Nacht",
     "lampReach": "Reichweite Lampen", "fireRadius": "Feuer nur bei Leuten",
-    "fireDamage": "Feuer brennt", "heatHaze": "Hitzeflimmern", "torchInFight": "Fackel im Kampf",
+    "fireDamage": "Feuer brennt", "heatHaze": "Hitzeflimmern", "torchInFight": "Fackel im Kampf", "spellGlow": "Licht von Zaubern in der Hand", "mageLight": "Licht der Magier und Paladine",
     "npcTorches": "Fackeln bei Nacht", "npcTorchDawn": "Aus vor Aufgang",
     "npcTorchDusk": "An nach Untergang", "npcTorchShadowRadius": "Fackelschatten",
     "npcTorchLightDistance": "Nicht am Licht", "hazeStrength": "Dunst in der Ferne",
@@ -242,7 +256,7 @@ TITLES = {
     "grassThinning": "Ausdünnung fern", "grassBend": "Gras weicht aus", "realWindows": "Echte Fenster",
     "realWindowsMode": "Fensterart", "innerWindows": "Fenster auch innen", "stainedGlass": "Buntglas",
     "bumpMapping": "Relief auf Texturen", "normalMaps": "Normalmaps", "normalMapStrength": "Relieftiefe",
-    "rimBackFaces": "Fels von hinten", "rimSlopes": "Ergänzte Hänge", "drawDistance": "Sichtweite",
+    "rimBackFaces": "Fels von hinten", "rimSlopes": "Ergänzte Hänge", "fixSmearedTextures": "Keine Textur-Streifen", "drawDistance": "Sichtweite",
     "bloom": "Leuchten (Bloom)", "bloomStrength": "Leuchtstärke", "dof": "Tiefenschärfe",
     "dofGameplay": "Auch beim Spielen", "dofStrength": "Unschärfe", "sharpen": "Nachschärfen",
     "sharpenStrength": "Schärfe", "smoothTextures": "Texturen glätten",
@@ -271,6 +285,83 @@ LIGHT = {None: "Licht: Standard", 0: "Licht: ohne indirektes Licht", 1: "Licht: 
 # The probe grid is the method that is kept up. Another one a mod already has stays listed for it, nobody is switched
 LIGHT_OFFERED = (None, 0, 3)
 LIGHT_DEFAULTS = {}
+
+# Settings of the game itself, as far as OpenGothic reads them: (section, key, title, choices, default, own, help).
+# choices: None for an on/off switch, pairs of value and name, "percent" for 0 to 1, or a range with a unit.
+# own: the engine writes its default into the Gothic.ini of the working folder, the one of the game does not count.
+# Nothing of them is written unless it has been set here
+ORIGINAL = {
+    "Spiel": [
+        ("GAME", "subTitles", "Untertitel", None, "1", False, "Gesprochenes als Text einblenden."),
+        ("GAME", "subTitlesPlayer", "Untertitel des Helden", None, "1", False, "Auch was der Held sagt."),
+        ("GAME", "animatedWindows", "Animierte Fenster", None, "1", False, "Gesprächsfenster fahren ein und aus."),
+        ("GAME", "highlightMeleeFocus", "Kampf-Fokus", [("0", "kein"), ("1", "Quadrat")], "0", False,
+         "Rahmen um den anvisierten Gegner."),
+        ("GAME", "useGothic1Controls", "Gothic-1-Steuerung", None, "0", True, "Alte Steuerung im Kampf."),
+        ("GAME", "camLookaroundInverse", "Umschau umkehren", None, "0", False, "Kamera senkrecht umgekehrt."),
+        ("GAME", "enableMouse", "Maus", None, "1", True, "Maussteuerung."),
+        ("GAME", "mouseSensitivity", "Maus Empfindlichk.", "percent", "0.5", False, "Wie weit die Maus dreht."),
+        ("GAME", "useQuickSaveKeys", "Tasten zum Schnellspeichern", None, "1", True, "Schnellspeichern und Schnellladen."),
+        ("GAME", "usePotionKeys", "Tasten für Tränke", None, "1", False, "Heiltrank und Manatrank auf eigener Taste."),
+    ],
+    "Grafik": [
+        ("ENGINE", "zWindEnabled", "Objekt Wind", None, "0", False, "Bäume und Büsche bewegen sich im Wind."),
+        ("ENGINE", "zEnvMappingEnabled", "Glanzeffekte", None, "1", False, "Spiegelungen auf Wasser und Nässe."),
+        ("RENDERER_D3D", "zFogRadial", "Radialnebel", None, "1", False, "Nebel mit Schatten und Sonnenstrahlen."),
+    ],
+    "Video": [
+        ("INTERNAL", "vidResIndex", "Auflösung", [("0", "100 %"), ("1", "75 %"), ("2", "50 %")], "0", True,
+         "Auflösung, in der die Welt berechnet wird."),
+        ("ENGINE", "zMaxFPS", "Bildrate begrenzen", (0, 240, " FPS"), "0", False,
+         "0: keine Grenze. FPS_Limit in der SystemPack.ini geht vor."),
+        ("VIDEO", "zVidBrightness", "Helligkeit", "percent", "0.5", False, "50 % ist unverändert."),
+        ("VIDEO", "zVidContrast", "Kontrast", "percent", "0.5", False, "50 % ist unverändert."),
+        ("VIDEO", "zVidGamma", "Gamma", "percent", "0.5", False, "50 % ist unverändert."),
+        ("GAME", "scaleVideos", "Videos", [("1", "an"), ("-1", "aus")], "1", False, "Filme des Spiels abspielen."),
+    ],
+    "Audio": [
+        ("SOUND", "soundEnabled", "Soundeffekte und Sprache", None, "1", False, ""),
+        ("SOUND", "soundVolume", "Sound-Lautst.", "percent", "0.5", False, "Soundeffekte und Sprachausgabe."),
+        ("SOUND", "musicEnabled", "Musik", None, "1", False, "Hintergrundmusik."),
+        ("SOUND", "musicVolume", "Musik-Lautst.", "percent", "0.5", False, ""),
+        ("INTERNAL", "soundProviderIndex", "Soundprovider", [("0", "OpenGothic"), ("1", "GothicKit")], "1", True,
+         "Womit die Musik gespielt wird."),
+    ],
+}
+
+
+def original_value(cfg, mod, option):
+    """What is in effect for a mod, and whether the starter holds it there."""
+    section, key, _, _, default, own, _ = option
+    pinned = cfg.get("gothic", {}).get(f"{section}.{key}")
+    if pinned is not None:
+        return pinned, True
+    if mod:
+        system = child(mod.game, "system", "Gothic.ini")
+        for path in [Path(cfg["workdir"]) / mod.key / "Gothic.ini", None if own else system]:
+            ini = read_ini(path) if path and path.is_file() else None
+            text = ini.get(section, key, fallback=None) if ini else None
+            text = text.split(";")[0].strip() if text else ""
+            if text:
+                return text, False
+    return default, False
+
+
+def pin(cfg, name, value):
+    """Hold a setting of the game at a value for every start, None lets it go."""
+    pins = cfg.setdefault("gothic", {})
+    if value is None:
+        pins.pop(name, None)
+    else:
+        pins[name] = value
+    if not pins:
+        del cfg["gothic"]
+
+
+def pinned_settings(cfg):
+    pins = cfg.get("gothic", {})
+    return {(s, k): pins[f"{s}.{k}"] for group in ORIGINAL.values() for s, k, *_ in group if f"{s}.{k}" in pins}
+
 
 # What the starter wrote into the Gothic.ini of a working folder: whatever differs later was changed in the game
 WRITTEN = "modstarter-written.json"
@@ -547,9 +638,11 @@ def ini_settings(cfg, mod):
             | {("ENGINE", "giMethod"): -1 if light is None else light})
 
 
-def write_settings(work, settings):
-    for section in sorted({section for section, _ in settings}, reverse=True):
-        write_section(work / "Gothic.ini", section, {k: v for (s, k), v in settings.items() if s == section})
+def write_settings(work, settings, pinned):
+    """pinned: settings of the game, they are not taken over from it, so they are not noted as written."""
+    both = settings | pinned
+    for section in sorted({section for section, _ in both}, reverse=True):
+        write_section(work / "Gothic.ini", section, {k: v for (s, k), v in both.items() if s == section})
     (work / WRITTEN).write_text(json.dumps({f"{s}.{k}": v for (s, k), v in settings.items()}, indent=2) + "\n")
 
 
@@ -658,7 +751,7 @@ def start(cfg, mod, extra=()):
     work.mkdir(parents=True, exist_ok=True)
     backup_saves(work)
     adopt_settings(cfg)
-    write_settings(work, ini_settings(cfg, mod))
+    write_settings(work, ini_settings(cfg, mod), pinned_settings(cfg))
     args = [str(binary), "-g", str(mod.game)]
     if gfxpack.prepare(work / "gfxpack", mod, find_mods(cfg), graphics_of(cfg, mod)):
         args += ["-overlay", str(work / "gfxpack")]
@@ -885,6 +978,93 @@ def window(cfg):
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)
         tabs.addTab(scroll, title)
+    original = QtWidgets.QWidget()
+    column = QtWidgets.QVBoxLayout(original)
+    note = QtWidgets.QLabel()
+    note.setWordWrap(True)
+    column.addWidget(note)
+    originals = []  # option, box that holds it, control
+
+    def show_originals():
+        mod = selected()
+        note.setText("Einstellungen des Spiels selbst, angezeigt für " + (mod.title if mod else "keine Mod") +
+                     ". Nur was mit „festlegen“ angehakt ist, schreibt der Starter vor jedem Start (für alle Mods); "
+                     "alles andere bleibt, wie es die Gothic.ini und das Menü im Spiel sagen.")
+        for option, hold, control in originals:
+            value, pinned = original_value(cfg, mod, option)
+            found = number(value)
+            choices = option[3]
+            hold.blockSignals(True)
+            control.blockSignals(True)
+            hold.setChecked(pinned)
+            if choices is None:
+                control.setChecked(bool(found))
+            elif choices == "percent":
+                control.setValue(round(min(max(found or 0, 0), 1) * 100))
+            elif isinstance(choices, tuple):
+                control.setValue(int(found or 0))
+            else:
+                index = control.findData(str(found))
+                if index < 0:
+                    control.addItem(str(found), str(found))
+                    index = control.count() - 1
+                control.setCurrentIndex(index)
+            hold.blockSignals(False)
+            control.blockSignals(False)
+
+    def set_original(name, value):
+        pin(cfg, name, value)
+        save_config(cfg)
+        show_originals()
+
+    def add_original(option):
+        section, key, title, choices, _, _, help_text = option
+        name = f"{section}.{key}"
+        row = QtWidgets.QHBoxLayout()
+        hold = QtWidgets.QCheckBox("festlegen")
+        row.addWidget(hold)
+        label = QtWidgets.QLabel(title + ":")
+        row.addWidget(label)
+        if choices is None:
+            control = QtWidgets.QCheckBox()
+            control.toggled.connect(lambda on: set_original(name, str(int(on))))
+        elif choices == "percent" or isinstance(choices, tuple):
+            control = QtWidgets.QSpinBox()
+            if choices == "percent":
+                control.setRange(0, 100)
+                control.setSingleStep(5)
+                control.setSuffix(" %")
+                control.valueChanged.connect(lambda value: set_original(name, f"{value / 100:.2f}"))
+            else:
+                control.setRange(choices[0], choices[1])
+                control.setSuffix(choices[2])
+                control.valueChanged.connect(lambda value: set_original(name, str(value)))
+        else:
+            control = QtWidgets.QComboBox()
+            for value, text in choices:
+                control.addItem(text, value)
+            control.activated.connect(lambda index, box=control: set_original(name, box.itemData(index)))
+
+        def toggled(on):
+            set_original(name, original_value(cfg, selected(), option)[0] if on else None)
+
+        hold.toggled.connect(toggled)
+        for widget in (label, control):
+            widget.setToolTip(help_text)
+        row.addWidget(control)
+        row.addStretch()
+        column.addLayout(row)
+        originals.append((option, hold, control))
+
+    for heading, options in ORIGINAL.items():
+        column.addWidget(QtWidgets.QLabel(f"<b>{heading}</b>"))
+        for option in options:
+            add_original(option)
+    column.addStretch()
+    scroll = QtWidgets.QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setWidget(original)
+    tabs.addTab(scroll, "Gothic")
     layout.addWidget(tabs)
     buttons = QtWidgets.QHBoxLayout()
     layout.addLayout(buttons)
@@ -942,6 +1122,7 @@ def window(cfg):
         show_colour(cfg["values"]["logColor"])
         show_light()
         show_preset()
+        show_originals()
 
     def sync(*_):
         """Show what was changed in the game meanwhile."""
@@ -960,6 +1141,7 @@ def window(cfg):
     show_preset()
     app.applicationStateChanged.connect(sync)
     table.currentItemChanged.connect(show_light)
+    table.currentItemChanged.connect(lambda *_: show_originals())
     light.activated.connect(set_light)
 
     def play():
@@ -1062,6 +1244,7 @@ def window(cfg):
     button("Starten", play)
     table.itemDoubleClicked.connect(lambda *_: play())
     refresh()
+    show_originals()
     win.show()
     return app.exec()
 

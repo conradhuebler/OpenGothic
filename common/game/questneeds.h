@@ -63,10 +63,21 @@ class QuestNeeds final {
       std::vector<uint32_t> dialogs;     // where it comes from
       };
 
+    struct Mark {
+      uint32_t item    = 0;
+      int32_t  count   = 0;     // 0 for a guess
+      bool     guessed = false;
+      };
+
     QuestNeeds(zenkit::DaedalusScript& script, std::vector<Dialog> dialogs);
 
+    /// the items to mark for a quest: what the scripts ask for ("all" or only what was spoken of). "guess": if the
+    /// scripts give nothing, those of "carried" whose name stands in heard() as well
+    std::vector<Mark> marks(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero, Host& host,
+                            bool all, bool guess, const std::vector<uint32_t>& carried);
+
     std::vector<Need> needs(std::string_view topic, uint32_t hero, Host& host);
-    /// what has been said about the quest: its entries and the heard lines of the dialogs, folded for mentions()
+    /// what has been said about the quest: its entries and the heard lines of the dialogs, a line each
     std::string       heard(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero, Host& host);
     /// is the item called "name" spoken of in a text of heard()
     static bool       namedIn(std::string_view heard, std::string_view name);

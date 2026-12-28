@@ -18,6 +18,7 @@ namespace {
 
 constexpr float stepLen   = 30;   // cm between two samples of the walk
 constexpr float maxLen    = 2000; // no longer shortcuts than this
+constexpr float followLen = 4000; // nor longer straight walks of a follower
 constexpr float minGain   = 30;   // and none that saves less
 constexpr float sideDrop  = 60;   // the ground left and right of the walker may differ this much
 
@@ -26,7 +27,7 @@ constexpr float sideDrop  = 60;   // the ground left and right of the walker may
 
 /// Walks from `from` to the x/z of `to`. Without `body` only the ground is followed (the edges of the way net as they are:
 /// a gap or a step in them means a jump or a climb). `water` gets the deepest water on the way, `end` the last ground.
-bool MoveAlgo::testWalk(const Vec3& from, const Vec3& to, bool body, float& water, Vec3& end) const {
+bool MoveAlgo::testWalk(const Vec3& from, const Vec3& to, bool body, float& water, Vec3& end, bool people) const {
   auto&       physic = *npc.world().physic();
   const float stepUp = std::min(stepHeight(),40.f);
 
@@ -73,13 +74,46 @@ bool MoveAlgo::testWalk(const Vec3& from, const Vec3& to, bool body, float& wate
             return false;
           }
         }
-      if(!npc.testMove(next,at))
+      if(people && !npc.testMove(next,at))
         return false;
       }
     at = next;
     }
   end = at;
   return true;
+  }
+
+bool MoveAlgo::canFollowTo(const Vec3& to) const {
+  const Vec3 a = npc.position();
+  if(Vec2(to.x-a.x,to.z-a.z).length()>followLen)
+    return false;
+  // the body test without the other characters: the one who is followed stands at the end, the others give way
+  float water = 0;
+  Vec3  end;
+  if(!testWalk(a,to,true,water,end,false) || std::abs(end.y-to.y)>80.f)
+    return false;
+  return water<=waterDepthChest();
+  }
+
+// as canFollowTo, but stricter on water (no deeper than the knees): the hero did not choose this way himself. The end
+// may be higher or lower than the walk ends, as places of use are
+bool MoveAlgo::canWalkToUse(const Vec3& from, const Vec3& to) const {
+  if(Vec2(to.x-from.x,to.z-from.z).length()>followLen)
+    return false;
+  float water = 0;
+  Vec3  end;
+  if(!testWalk(from,to,true,water,end,false) || std::abs(end.y-to.y)>140.f)
+    return false;
+  return water<=waterDepthKnee();
+  }
+
+// without the body: it would refuse every place next to a chest or a bed, where the collision is what stops the walker
+bool MoveAlgo::canStepToUse(const Vec3& to) const {
+  float water = 0;
+  Vec3  end;
+  if(!testWalk(npc.position(),to,false,water,end,false) || std::abs(end.y-to.y)>60.f)
+    return false;
+  return water<=waterDepthKnee() && !npc.world().isHazard(end);
   }
 
 bool MoveAlgo::canCutCorner(const WayPoint& via, const WayPoint& to) const {

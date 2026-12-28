@@ -643,6 +643,19 @@ Tempest::Vec3 Interactive::nearestPoint(const Npc& to) const {
   return displayPosition();
   }
 
+bool Interactive::useSpot(const Npc& to, Tempest::Vec3& pos, float& yaw) const {
+  auto p = findNearest(to);
+  if(p==nullptr)
+    return false;
+  const auto mat = nodeTranform(&to,*p);
+  Tempest::Vec3 at = {}, ahead = {0,0,1};
+  mat.project(at);
+  mat.project(ahead);
+  pos = at;
+  yaw = 180.f*std::atan2(ahead.z-at.z,ahead.x-at.x)/float(M_PI);
+  return true;
+  }
+
 template<class P, class Inter>
 P* Interactive::findNearest(Inter& in, const Npc& to) {
   float dist = 0;

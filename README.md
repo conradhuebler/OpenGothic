@@ -39,6 +39,7 @@ Much of it is checked in test runs only, not in long play.
 
 - Large levels: the way net is searched by place and can be changed while the game runs (`OG_WayAdd` and others), flowing water can carry swimmers (`[ENGINE] waterCurrent`, off), and a tool measures what a level costs to prepare: [docs/seamless-world.md](docs/seamless-world.md) (🤖, tested without the game only).
 - World streaming for levels of 5 km and more (`[ENGINE] worldStreaming`, or `[OPENGOTHIC_STREAM]` in the ini of a mod): plants and decoration exist only as far as the view goes, the ray tracing structure of the level is kept while objects come and go, and far characters think every few frames. Levels of the games and of Archolos run as before: [docs/seamless-world.md](docs/seamless-world.md#baustein-3-nachladen-nach-entfernung-world-streaming) (🤖 ⚙️ rules tested without the game; stressed in the game by the AI with a scripted camera, not played by a human).
+- Fire storm: the hero winds up and throws, and the explosion reaches as far as its flames: [docs/firestorm.md](docs/firestorm.md) (AI-written, built, not tested in the game).
 - For mod authors: script functions for placed objects, fires, waves of attackers, timers and more, and a ship that can be boarded and sails, and mods that ship without original files: [docs/mod-api.md](docs/mod-api.md) (🤖, not tested in the game).
 - Older machines: the game reads the video and system memory at start and picks defaults from them (low quality preset on
   integrated graphics and cards below 4 GB, shadow maps and no ray queries without ray tracing hardware), `[ENGINE]
@@ -67,6 +68,8 @@ Much of it is checked in test runs only, not in long play.
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   Models and textures of one installed mod (for example its trees) can be used in another one by ticking a box
   ("Grafik aus anderen Mods", [docs/mods.md](docs/mods.md#grafik-aus-anderen-mods); AI-written, not tested by a human).
+  Its "Gothic" page holds the game's own settings, and menu rows the engine ignores are gone from the menus:
+  [docs/gothic-settings.md](docs/gothic-settings.md) (German; 🤖 ⚙️ starter only, the menus not looked at).
   A Python version with the same files is in `scripts/modstarter.py`. Both also list mods of your own that lie in
   `<work folder>/mods/<name>/` (`System/*.ini` and `_work/Data`; AI-written, covered by the starter tests, not tested
   by a person).
@@ -88,6 +91,20 @@ Much of it is checked in test runs only, not in long play.
   human; what is still missing: [docs/mods/archolos2.md](docs/mods/archolos2.md), [docs/mods/ahssun.md](docs/mods/ahssun.md), German).
 - **In-game options** (*Mod-Optionen*, grouped by topic, the same topics in both mod starters): experience bar, sprint, quick loot, inventory tabs and size, large item pictures,
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
+- **Backing off parries** and followers walk straight after the hero (AI-written, not seen in the game,
+  [docs/comfort.md](docs/comfort.md#rückwärtsgehen-pariert-backparry-an-)).
+- **Walk there** instead of "too far away": the hero walks to the chest, bed or lever and uses it, steps into place instead of
+  jumping there, sneaking stays sneaking, quick loot walks to the body (`walkToUse`, off; AI-written, not tested in the game,
+  [docs/comfort.md](docs/comfort.md#hinlaufen-statt-zu-weit-weg-walktouse-aus-)).
+- **Barter trading** as in Gothic 1: both sides build an offer and nothing changes hands before the hero confirms
+  (`barterTrade`, off; AI-written, not tested in the game,
+  [docs/comfort.md](docs/comfort.md#tauschhandel-wie-in-gothic-1-bartertrade-aus-)).
+- **Trader's purse** in the barter: a trader pays out only what he has, renewed each chapter (`traderPurse`, off; AI-written, not tested in the game, [docs/comfort.md](docs/comfort.md#händlerkasse-traderpurse-aus-)).
+- **Weapons in a talk:** while lines are spoken the hero can draw and put away weapons and spells, not while the
+  answers are shown (`drawInTalk`, on; AI-written, not seen in the game,
+  [docs/comfort.md](docs/comfort.md#waffe-und-zauber-im-gespräch-drawintalk-an-)).
+- **Dialogue choices blink shut** after each pick, so a pick without a spoken answer is seen, and the lockpicking
+  help stands on a dark box (AI-written, not seen in the game, [docs/comfort.md](docs/comfort.md#sichtbare-wahl-im-gespräch)).
 - **Light settings in one place:** the page *Licht, Feuer und Nacht → Licht und Dunkelheit* holds night, moon, indirect light and the length of
   day and dusk; the log names settings of `Gothic.ini` that are no longer read (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md)).
@@ -134,6 +151,11 @@ Much of it is checked in test runs only, not in long play.
 - **Fog stays in place:** the fog of swamps and the like lies over its place: seen from outside, and looking out of it
   the land beyond is dimmed only by the fog in between (`localFog`, off until switched on; AI-written, checked by the AI
   in scripted runs, not tested by a person; [docs/weather-water.md](docs/weather-water.md#nebel-bleibt-am-ort-)).
+- **Light of spells in the hand:** a drawn spell that glows lights the surroundings in its color, less than a torch
+  (`spellGlow`, on; AI-written, not tested in the game). Fire and magic arrows shed light too, with their flame, while
+  the bow or crossbow is drawn and in flight (same switch; AI-written, not tested by a person).
+- **Light of mages and paladins:** at night they hold the Light spell instead of a torch and cast it, gesture and all,
+  before a melee in the dark, to be seen only (`mageLight`, on; AI-written, not tested in the game).
 - **Heat haze and wind on flames:** hot air wavers over camp fires, torches, candles, lava and the flames of spells;
   outdoors flames, smoke and sparks lean with the wind of the weather (`heatHaze`, percent; checked by the AI in
   scripted runs on frame pairs, not tested by a person;
@@ -148,6 +170,9 @@ Much of it is checked in test runs only, not in long play.
 - **Gaps in distant mountains:** two options, both off and taking effect when a save is loaded. `rimBackFaces` draws the
   natural rock from behind as well, `rimSlopes` hangs slopes from open mountain edges far from any way (AI-written, not
   tested by a person, never seen in the game yet, see [docs/mountain-rim.md](docs/mountain-rim.md)).
+- **Texture streaks:** rock faces the levels smear a texture over, as in the original game, get it laid on anew
+  (`fixSmearedTextures`, on; AI-written, not tested by a person, not yet seen in the game,
+  [docs/smeared-textures.md](docs/smeared-textures.md)).
 - **Windows:** the stained church windows of Odyssee glow and throw their colours onto the floor (`stainedGlass`);
   optionally, windows painted on houses get a room behind the pane and light at night where someone lives
   (`realWindows`, off). With ray query, where the house has a room behind that wall, the window shows it, and from that
@@ -173,8 +198,8 @@ Much of it is checked in test runs only, not in long play.
   mod (`questNeeds`, off, or only what was mentioned, or all; AI-written, checked offline against scripts, not tested by a
   person, [docs/comfort.md](docs/comfort.md#quest-gegenst%C3%A4nde-im-logbuch-questneeds-aus-)).
 - **One screen for inventory, journal, character and crafting** (`allView`, off): the keys for inventory, character and journal open it, in the textures
-  and fonts of the game; crafting is read from the scripts and only shown; food and potions are taken with the screen open,
-  the character view does it, and health and mana bars show what they would restore (AI-written, checked with scripted runs, not
+  and fonts of the game; crafting is read from the scripts and only shown; food, potions and things to open (pouches, packets, shells) are
+  used with the screen open, the character view does it (opening not run in the game yet), and health and mana bars show what they would restore (AI-written, checked with scripted runs, not
   by a person, [docs/comfort.md](docs/comfort.md#sammelbildschirm-allview-aus-)).
 - **Number keys, quest marks, gathered notice:** items on 1 to 0 (`numberSlots`, off; a filled slot takes over its
   key), quests marked in the combined screen point out their items, and a message once all items of a quest are there
@@ -196,6 +221,9 @@ Much of it is checked in test runs only, not in long play.
 - **Climbing under an overhang:** where a cornice blocked the way straight up, the hero now takes off from a short step
   back (checked by a harness, not tested by a person,
   [docs/comfort.md](docs/comfort.md#klettern-unter-einem-vorsprung-)).
+- **Climbing a wall that leans back:** from the ship of Velaya the hero reaches the rock ledge again, although the face
+  below it cannot be stood on (scripted runs, not tested by a person,
+  [docs/comfort.md](docs/comfort.md#klettern-an-eine-zur%C3%BCckgeneigte-wand-)).
 - **Not under the world:** a body stuck in a wall no longer walks through it, and a hero who falls out of the world is
   put back where he last stood (checked by a harness in part, not tested by a person,
   [docs/comfort.md](docs/comfort.md#nicht-unter-die-welt-fallen-)).
@@ -210,6 +238,8 @@ Much of it is checked in test runs only, not in long play.
 - **Ways of characters:** the way net now gives the shortest way. Optional: cut corners where the straight walk is free
   (`pathShortcuts`, off) and move characters ahead on long ways that nobody sees (`skipUnseenWalk`, off); scripted runs
   only, not tested by a person ([docs/comfort.md](docs/comfort.md#ecken-abk%C3%BCrzen-pathshortcuts-aus-)).
+  Whoever follows you walks straight, or in your steps, where that is free (`followDirect`, on; not tested in the game,
+  [docs/comfort.md](docs/comfort.md#folgen-ohne-umwege-followdirect-an-)).
   A character sent to another one takes the way net where the straight walk cannot work, and stuck ones are moved on
   (not tested). As in Gothic, a character far from the hero is found at the destination of its daily routine
   (always on, not tested).

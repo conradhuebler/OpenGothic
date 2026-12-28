@@ -212,6 +212,26 @@ void MdlVisual::setHelmet(MeshObjects::Mesh&& h) {
 
 void MdlVisual::setAmmoItem(MeshObjects::Mesh&& a, std::string_view bone) {
   bind(ammunition,std::move(a),bone);
+  ammoGlow = ItemGlow();
+  }
+
+void MdlVisual::setAmmoGlow(World& owner, const zenkit::IItem& item) {
+  ammoGlow.setup(owner,item,ammunition.view);
+  syncAmmoGlow();
+  }
+
+void MdlVisual::syncAmmoGlow() {
+  if(ammunition.view.isEmpty())
+    return;
+  const bool drawn = fgtMode==WeaponState::Bow || fgtMode==WeaponState::CBow;
+  if(drawn) {
+    auto& pose = *skInst;
+    auto  p    = pos;
+    if(ammunition.boneId<pose.boneCount())
+      p = shown!=nullptr ? shown[ammunition.boneId] : pose.bone(ammunition.boneId);
+    ammoGlow.setObjMatrix(p);
+    }
+  ammoGlow.setActive(drawn);
   }
 
 void MdlVisual::setMagicWeapon(Effect&& spell, World& owner) {
@@ -225,10 +245,48 @@ void MdlVisual::setMagicWeapon(Effect&& spell, World& owner) {
   pfx.view.setPhysicsDisable();
   if(skeleton!=nullptr)
     pfx.view.bindAttaches(*skInst,*skeleton);
+  pfx.view.setupHandGlow(owner);
   }
 
 void MdlVisual::setMagicWeaponKey(World& owner, SpellFxKey key, int32_t keyLvl) {
   pfx.view.setKey(owner,key,keyLvl);
+  }
+
+void MdlVisual::setMageHandLight(World& owner, Npc& npc, const VisualFx* vfx) {
+  if(vfx==nullptr || skeleton==nullptr) {
+    mageHand = Effect();
+    return;
+    }
+  mageHand = Effect(*vfx,owner,npc,SpellFxKey::Init);
+  mageHand.setLooped(true);
+  mageHand.setPhysicsDisable();
+  mageHand.bindAttaches(*skInst,*skeleton);
+  mageHand.setActive(true);
+  mageHand.setupHandGlow(owner,true);
+  mageHand.setCarried();
+  syncAttaches();
+  }
+
+void MdlVisual::setMageFightLight(World& owner, Npc& npc, const VisualFx* vfx) {
+  if(vfx==nullptr || skeleton==nullptr) {
+    mageFight = Effect();
+    return;
+    }
+  // as restoreLightSpell, without a spell id: scripts must not take it for the spell
+  mageFight = Effect(*vfx,owner,npc,SpellFxKey::Cast);
+  mageFight.setPhysicsDisable();
+  mageFight.setOrigin(&npc);
+  mageFight.setTarget(&npc);
+  mageFight.setMesh(&view);
+  mageFight.bindAttaches(*skInst,*skeleton);
+  mageFight.setActive(true);
+  mageFight.setCarried();
+  syncAttaches();
+  }
+
+void MdlVisual::setMageLightShadowless(bool s) {
+  mageHand .setShadowless(s);
+  mageFight.setShadowless(s);
   }
 
 void MdlVisual::setSlotItem(MeshObjects::Mesh &&itm, std::string_view bone) {
@@ -680,6 +738,9 @@ bool MdlVisual::updateAnimation(Npc* npc, Interactive* mobsi, World& world, uint
       }
     }
 
+  mageHand .tick(dt);
+  mageFight.tick(dt);
+
   solver.update(tickCount);
   pose.setObjectMatrix(pos,false);
   if(!force && poseInterval>0 && tickCount-poseUpdated<poseInterval)
@@ -1066,6 +1127,8 @@ void MdlVisual::rebindAttaches(const Skeleton& to) {
     i.view.bindAttaches(*skInst,to);
   pfx.view.bindAttaches(*skInst,to);
   hnpcVisual.view.bindAttaches(*skInst,to);
+  mageHand .bindAttaches(*skInst,to);
+  mageFight.bindAttaches(*skInst,to);
   }
 
 template<class View>
@@ -1091,6 +1154,9 @@ void MdlVisual::syncAttaches() {
     }
   pfx.view.setObjMatrix(pos);
   hnpcVisual.view.setObjMatrix(pos);
+  mageHand .setObjMatrix(pos);
+  mageFight.setObjMatrix(pos);
+  syncAmmoGlow();
   if(torch.view!=nullptr) {
     auto& pose = *skInst;
     auto  p    = pos;
@@ -1142,10 +1208,22 @@ const Animation::Sequence* MdlVisual::startAnimSpell(Npc &npc, std::string_view 
   return nullptr;
   }
 
+const Animation::Sequence* MdlVisual::startAnimSpellStance(Npc &npc, bool draw) {
+  const auto  from = draw ? WeaponState::NoWeapon : WeaponState::Mage;
+  const auto  to   = draw ? WeaponState::Mage     : WeaponState::NoWeapon;
+  const auto* sq   = solver.solveAnim(to,from,false);
+  if(skInst->startAnim(solver,sq,0,BS_STAND,Pose::NoHint,npc.world().tickCount()))
+    return sq;
+  return nullptr;
+  }
+
 bool MdlVisual::startAnimDialog(Npc &npc) {
   if((npc.bodyState()&BS_FLAG_FREEHANDS)==0 || fgtMode!=WeaponState::NoWeapon)
     return true;
   if(npc.bodyStateMasked()!=BS_STAND)
+    return true;
+  // [PATCHES] drawInTalk: a gesture would break off the drawing of the weapon, which is not in the hand yet
+  if(npc.isPlayer() && npc.handle().weapon!=0)
     return true;
 
   const uint16_t count = Gothic::inst().version().dialogGestureCount();
@@ -1175,7 +1253,7 @@ void MdlVisual::startFaceAnim(Npc& npc, std::string_view anim, float intensity, 
   head.view.startMMAnim(anim,intensity,duration);
   }
 
-void MdlVisual::stopDlgAnim(Npc& npc) {
+void MdlVisual::stopDlgAnim(Npc& npc, bool face) {
   const uint16_t count = Gothic::inst().version().dialogGestureCount();
   for(uint16_t i=0; i<count; i++){
     char buf[32]={};
@@ -1183,7 +1261,7 @@ void MdlVisual::stopDlgAnim(Npc& npc) {
     skInst->stopAnim(buf);
     }
 
-  if(npc.processPolicy()<=NpcProcessPolicy::AiNormal) {
+  if(face && npc.processPolicy()<=NpcProcessPolicy::AiNormal) {
     // avoid PCI traffic on distant npc's
     startFaceAnim(npc,"VISEME",1,0);
     }

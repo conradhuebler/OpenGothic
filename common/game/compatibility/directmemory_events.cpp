@@ -1,4 +1,5 @@
 #include "directmemory.h"
+#include "game/questlog.h"
 
 #include <Tempest/Log>
 
@@ -404,6 +405,61 @@ void DirectMemory::eventMobCanOpen(Interactive& mob) {
   HookRegs r;
   r.ecx = mobPointer(mob);
   fireHook(HookAdr::MobCanOpen,r);
+  }
+
+/// ARROWCOLLISION_HOOK of CoM 2.0 (read from the DAT): the hook takes the hit chance of an arrow to zero for targets it
+/// protects (an AIVAR of the target) and for the companions of the player
+bool DirectMemory::eventArrowBlocked(Npc& shooter, Npc& target) {
+  if(!hasHook(HookAdr::ArrowCollision))
+    return false;
+  const ptr32_t ai = mem32.alloc(96,"oCAIArrow");
+  if(ai==0)
+    return false;
+  mem32.writeInt(ai+92,int32_t(ptrOf(shooter)));
+  HookRegs r;
+  r.ebp  = ai;
+  r.args = {0,0,0,0,0,100,int32_t(ptrOf(target))};
+  const bool fired = fireHook(HookAdr::ArrowCollision,r);
+  mem32.free(ai);
+  return fired && r.args[5]==0;
+  }
+
+void DirectMemory::syncModJournal(QuestLog& log) {
+  struct Page { const char *array, *fill, *title; };
+  static const Page pages[] = {
+    {"BESTIARYENTRIES_ARRAY",  "BESTIARY_SETTOPICS",  "TOPIC_BEASTIARY"},
+    {"BOUNTYLOGENTRIES_ARRAY", "BOUNTYLOG_SETTOPICS", "TOPIC_WANTEDPOSTER"},
+    };
+  for(auto& p:pages) {
+    auto* array = vm.find_symbol_by_name(p.array);
+    auto* fill  = vm.find_symbol_by_name(p.fill);
+    auto* title = vm.find_symbol_by_name(p.title);
+    if(array==nullptr || fill==nullptr || title==nullptr || array->type()!=zenkit::DaedalusDataType::INT ||
+       title->type()!=zenkit::DaedalusDataType::STRING || array->get_int()==0)
+      continue;
+    menuList.clear();
+    try {
+      vm.call_function(fill);
+      }
+    catch(const std::exception& e) {
+      Log::e("journal of the mod: ",p.fill," has failed: ",e.what());
+      continue;
+      }
+    if(menuList.empty())
+      continue;
+    const std::string prefix = std::string(title->get_string())+": ";
+    log.removeNotes(prefix);
+    // the newest topic is shown first: the sorted list of the mod is added from its end
+    for(auto i=menuList.rbegin(); i!=menuList.rend(); ++i) {
+      std::string text = i->second;
+      // " ; " breaks the lines of the menu
+      for(size_t at=text.find(" ; "); at!=std::string::npos; at=text.find(" ; "))
+        text.replace(at,3,"\n");
+      const std::string name = prefix+i->first;
+      log.add(name,QuestLog::Note).entry.push_back(std::move(text));
+      }
+    menuList.clear();
+    }
   }
 
 /// CoM's maps are LeGo sprites (SpriteMap_Init), not documents of the engine
@@ -1181,6 +1237,23 @@ void DirectMemory::setupQuiverFunctions() {
     }
 
   cpu.register_thiscall(7566816,[](ptr32_t) {});   // oCNpc::DropAllInHand: OpenGothic drops the weapon itself (Npc::onNoHealth)
+
+  // The bestiary and the bounty list of CoM are pages of the menu of the original engine that fill a list box. The
+  // entries are taken from there, see syncModJournal
+  safe("ZCMENUITEMLIST__INSERTEND", [this](std::string_view title, std::string_view content,
+                                           std::string_view /*menu*/, std::string_view /*viewer*/) {
+    menuList.emplace_back(title,content);
+    });
+  safe("ZCMENUITEMLIST__DELETECONTENT", [](std::string_view /*menu*/) {});
+
+  // STARTRAINNOW of CoM writes into the sky controller of the original engine (weight 0: no rain for that time)
+  safe("STARTRAINNOW", [this](int weight, int hours) {
+    gameScript.world().modApi().setRain(weight>0,hours);
+    });
+  // MORPHMESH_STARTANIMATION starts an animation of zCMorphMesh: the bridges, walls and rocks that give way
+  safe("MORPHMESH_STARTANIMATION", [this](std::string_view vob, std::string_view ani) {
+    gameScript.world().holdVobMorph(vob,ani);
+    });
 
   // ENABLESAVEGAME and ENABLELOADSAVEGAME of CoM switch the items of the menu of the original engine: the scenes do not let the
   // player save (the camera of a cutscene, the final boards)

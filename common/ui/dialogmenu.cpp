@@ -121,8 +121,9 @@ void DialogMenu::tick(uint64_t dt) {
     return;
     }
 
-  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || pscreen.size()>0)
+  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || pscreen.size()>0 || reopenTime>0)
     update();
+  reopenTime -= std::min(reopenTime,dt);
 
   if(remPrint<dt) {
     for(size_t i=1;i<MAX_PRINT;++i)
@@ -282,6 +283,7 @@ void DialogMenu::openPipe(Npc &player, Npc &npc, AiOuputPipe *&out) {
   pl     = &player;
   other  = &npc;
   state  = State::PreStart;
+  heardTime = 0; // the subtitle of a line that the talk has cut off
   }
 
 void DialogMenu::addGuest(Npc& guest) {
@@ -378,6 +380,13 @@ bool DialogMenu::isActive() const {
   return (state!=State::Idle) || current.time>0;
   }
 
+bool DialogMenu::isTalking() const {
+  if(!isActive() || prompt.active || trade.isOpen()!=InventoryMenu::State::Closed)
+    return false;
+  // the list counts as shown also in the moment it is still shut after a pick
+  return choice.empty() || current.time>0 || haveToWaitOutput() || haveToWaitQueues() || haveToWaitFight();
+  }
+
 bool DialogMenu::hasContent() const {
   return (current.time>0 || choice.size()>0);
   }
@@ -389,6 +398,7 @@ bool DialogMenu::onStart(Npc &p, Npc &ot, bool important) {
   depth          = 0;
   curentIsPl     = true;
   choiceAnimTime = 0;
+  reopenTime     = 0;
 
   if(choice.size()>0 && choice[0].title.size()==0){
     // important dialog
@@ -419,6 +429,44 @@ void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const
   e.y    = y;
   pscreen.emplace_back(std::move(e));
   update();
+  }
+
+void DialogMenu::printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font) {
+  printScreen(msg,x,y,time,font);
+  for(auto& sc:pscreen)
+    if(sc.x==x && sc.y==y)
+      sc.framed = true;
+  }
+
+void DialogMenu::paintScreenTexts(Painter& p) {
+  const auto area = clientRect();
+  for(size_t i=0;i<pscreen.size();++i){
+    auto& sc   = pscreen[i];
+    auto  fnt  = *sc.font;
+    fnt.setScale(Gothic::interfaceScale(this));
+
+    auto  sz   = fnt.textSize(sc.txt);
+
+    int x = sc.x;
+    int y = sc.y;
+    if(x<0){
+      x = SafeArea::center(w(),sz.w,margins().left,margins().right);
+      } else {
+      x = area.x+(area.w*x)/100;
+      }
+    if(y<0){
+      const int baseline = fnt.pixelSize();
+      y = SafeArea::position((h()-sz.h)/2-baseline,sz.h,margins().top,h()-margins().bottom)+baseline;
+      } else {
+      y = area.y+((area.h-sz.h)*y)/100+sz.h;
+      }
+    if(sc.framed && !sc.txt.empty()) {
+      const int pad = fnt.pixelSize()/2;
+      p.setBrush(Color(0.f,0.f,0.f,0.7f));
+      p.drawRect(x-pad, y-sz.h-pad/2, sz.w+2*pad, sz.h+pad*3/2);
+      }
+    fnt.drawText(p, x, y, sc.txt);
+    }
   }
 
 void DialogMenu::drawMsg(Tempest::Painter& p, int offsetY) {
@@ -619,6 +667,8 @@ void DialogMenu::onEntry(const GameScript::DlgChoice &e) {
     selectedStops = script.stopInfosCount()!=stops;
 
     onDoneText();
+    // A pick that says nothing, as at a lock or a theft, would show the same choices again at once
+    reopenTime = e.isTrade ? 0 : REOPEN_TIME;
     }
   }
 
@@ -679,28 +729,7 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
     paintPrompt(p); else
     paintChoice(e);
 
-  for(size_t i=0;i<pscreen.size();++i){
-    auto& sc   = pscreen[i];
-    auto  fnt  = *sc.font;
-    fnt.setScale(Gothic::interfaceScale(this));
-
-    auto  sz   = fnt.textSize(sc.txt);
-
-    int x = sc.x;
-    int y = sc.y;
-    if(x<0){
-      x = SafeArea::center(w(),sz.w,margins().left,margins().right);
-      } else {
-      x = area.x+(area.w*x)/100;
-      }
-    if(y<0){
-      const int baseline = fnt.pixelSize();
-      y = SafeArea::position((h()-sz.h)/2-baseline,sz.h,margins().top,h()-margins().bottom)+baseline;
-      } else {
-      y = area.y+((area.h-sz.h)*y)/100+sz.h;
-      }
-    fnt.drawText(p, x, y, sc.txt);
-    }
+  paintScreenTexts(p);
   }
 
 // Found once the choices are shown: by then the scripts have done what was queued before them
@@ -808,7 +837,7 @@ std::string DialogMenu::choiceLabel(size_t i) const {
   }
 
 bool DialogMenu::isChoiceMenuActive() const {
-  return choice.size()!=0 && current.time==0 && !haveToWaitOutput() && !haveToWaitQueues() && !haveToWaitFight() && trade.isOpen()==InventoryMenu::State::Closed;
+  return choice.size()!=0 && current.time==0 && reopenTime==0 && !haveToWaitOutput() && !haveToWaitQueues() && !haveToWaitFight() && trade.isOpen()==InventoryMenu::State::Closed;
   }
 
 void DialogMenu::onSelect() {
@@ -943,9 +972,15 @@ void DialogMenu::keyDownEvent(KeyEvent &e) {
     onSelect();
     return;
     }
-  if(e.key>=Event::K_1 && e.key<=Event::K_9) {
+  const bool drawInTalk = Gothic::settingsGetI("PATCHES","drawInTalk")!=0;
+  if((e.key>=Event::K_1 && e.key<=Event::K_9) || (e.key==Event::K_0 && drawInTalk)) {
+    // [PATCHES] drawInTalk: while lines are spoken the numbers draw weapons and spells, as ever
+    if(drawInTalk && isTalking()) {
+      e.ignore();
+      return;
+      }
     const size_t id = size_t(e.key-Event::K_1);
-    if(isChoiceMenuActive() && id<choice.size()) {
+    if(e.key!=Event::K_0 && isChoiceMenuActive() && id<choice.size()) {
       dlgSel = id;
       onSelect();
       }

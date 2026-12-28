@@ -40,10 +40,16 @@ class DialogMenu : public Tempest::Widget {
     bool isNpcInDialog(const Npc* npc) const;
 
     bool isActive() const;
+    /// lines are spoken: no choices to pick from, no text to type, no trading ([PATCHES] drawInTalk)
+    bool isTalking() const;
     bool hasContent() const;
 
     void print      (std::string_view msg);
     void printScreen(std::string_view msg, int x, int y, int time, const GthFont &font);
+    // the texts placed on the screen; also drawn over the inventory
+    void paintScreenTexts(Tempest::Painter& p);
+    // the same with a dark box behind the text, for lines that must be read over any picture
+    void printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font);
     void drawMsg    (Tempest::Painter& p, int offsetY);
 
     void keyDownEvent   (Tempest::KeyEvent&   event) override;
@@ -93,6 +99,8 @@ class DialogMenu : public Tempest::Widget {
     enum {
       MAX_PRINT = 3,
       ANIM_TIME = 200,
+      // the choices stay shut this long after one was picked, so it is seen that something was picked
+      REOPEN_TIME = 300,
       QUEUE_WAIT_MAX = 60000,
       FIGHT_WAIT_MAX = 20000,
       FIGHT_CLOSE_DELAY = 2000,
@@ -121,6 +129,7 @@ class DialogMenu : public Tempest::Widget {
       uint64_t       time=0;
       int            x=-1;
       int            y=-1;
+      bool           framed=false;
       };
 
     bool onStart(Npc& pl,Npc& other,bool important=false);
@@ -194,6 +203,7 @@ class DialogMenu : public Tempest::Widget {
     bool                                showSubtitles       = true;
     bool                                showSubtitlesPlayer = true;
     uint64_t                            choiceAnimTime      = 0;
+    uint64_t                            reopenTime          = 0;
     uint64_t                            queueWaitTime       = 0;   // how long the actions of the characters keep the choices back
 
     struct Prompt {

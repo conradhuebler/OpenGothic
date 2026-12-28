@@ -25,17 +25,26 @@ wahrscheinlich; **Verdacht** = nicht nachgewiesen.
 Grenzen: Die Untertitel erscheinen nur, wenn eine Welt geladen ist (die Texte stehen in den Skripten), und folgen
 der Einstellung für Untertitel. Werte bereits getragener Gegenstände werden beim Öffnen des Inventars neu berechnet.
 
+## Behoben (Zweig `archolos`, 28.12.2026, von keinem Menschen im Spiel gesehen)
+
+| Was der Spieler merkt | Was jetzt geschieht | Geprüft |
+|---|---|---|
+| Speichern wurde in gesperrten Szenen ohne Hinweis verweigert | Zeile im Spiel; Schalter `[PATCHES] saveLock` (an), Seite „Speichern“ | Testfenster mit erzwungener Sperre: kein Spielstand |
+| Bestiarium und Kopfgeldliste fehlten | Einträge stehen als Notizen im Tagebuch („Bestiary: …“, „Wanted posters: …“), ohne Bilder und Schadensarten | Testfenster mit je einem erzeugten Eintrag, Text aus dem Protokoll |
+| Brücken, Wände und Felsen, die einstürzen sollen, standen still | Die Morph-Animation läuft einmal und bleibt im letzten Bild | Testfenster: eine Brücke vor und nach dem Aufruf, sie bricht ein; Regen, Wände und Felsen nicht angesehen |
+| Regen setzte an Story-Stellen nicht ein | Das Wetter folgt `STARTRAINNOW` für die verlangten Stunden | nur gebaut |
+| Pfeile trafen geschützte Figuren und Begleiter | Der Mod wird gefragt, ob der Pfeil zählt | nur gebaut |
+
+Zum Vorschaubild beim Überfahren einer Antwort: die vier Haken lesen Dialogfenster und Auswahlliste der
+Original-Engine aus dem Speicher. Dafür müssten `oCInformationManager` und `zCViewDialogChoice` nachgebildet werden;
+das ist nicht geschehen.
+
 ## Offen, nach Auffälligkeit
 
 | Was der Spieler merkt | Was der Mod tut | Herkunft, Sicherheit | Aufwand |
 |---|---|---|---|
-| Bestiarium und Kopfgeldliste im Tagebuch bleiben leer oder fehlen | eigene Menüseiten über Haken in `zCMenuItem*` und `oCMenu_Log` | Log, hoch | groß: Menüobjekte der Engine nachbilden |
-| Eingestürzte Brücken, Wände, Steine und Adern bewegen sich nicht | `MORPHMESH_STARTANIMATION` auf Objekten der Welt; die Kollision wird getrennt geschaltet | Skript, hoch für die fehlende Bewegung | mittel: Objekt nach Namen suchen, Morph-Animation abspielen und am Ende halten |
 | Kein Vorschaubild beim Überfahren einer Antwort (Barbier, Hauseinrichtung, ein Rätsel, Brettspiel) | Haken in `oCInformationManager::Update` liest die markierte Antwort | Log, hoch | mittel bis groß |
-| Speichern geht, wo der Mod es sperrt (Kämpfe, Kamerafahrten, Ende) | Haken in `CGameManager::MenuEnabled` | Log, hoch | klein; vorher entscheiden, ob Speichersperren gewollt sind |
-| Regen setzt an Story-Stellen nicht ein | `STARTRAINNOW` | Skript, hoch | klein bis mittel, an das eigene Wetter anbinden |
 | Himmel wird in einer Gegend nicht dunkel | Schreiben in den Himmelsregler der Engine | Log, mittel | klein |
-| Pfeile treffen Figuren, die sie nicht treffen sollen | Haken in der Pfeilkollision setzt die Trefferchance auf 0 | Log, hoch | klein bis mittel |
 | Armbrust lädt trotz Können so schnell wie ohne; zusätzlicher Kombo-Schlag fehlt; Sonderbonus beim Schlossknacken fehlt | weitere Haken | Log, hoch | je klein |
 | Flötenmusik läuft weiter, nachdem der Spieler aufgehört hat | `STOPALLSOUNDSBYNPCSLOT` | Log, mittel | klein |
 | Balken der Lebensanzeige bleiben beim Abblenden stehen; Zusatzbalken für Überheilung fehlt | liest die Balken der Engine aus dem Speicher | Log, hoch | klein |

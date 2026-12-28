@@ -300,6 +300,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "headerDive",       1);
   defaults->set("PATCHES", "logColor",        "FFC040");
   defaults->set("PATCHES", "questNeeds",       0);
+  defaults->set("PATCHES", "questGuess",       0);
   // One screen with inventory, journal, character and crafting; the game waits while it is open
   defaults->set("PATCHES", "allView",          0);
   defaults->set("PATCHES", "allViewPause",     1);
@@ -318,12 +319,22 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "soundRooms",      1);
   // At teachers: what each choice would give and cost, and after it what is left
   defaults->set("PATCHES", "learnPreview",    1);
+  // What the hero is too far from, he walks to instead of saying so; within reach he steps into place instead of jumping
+  defaults->set("PATCHES", "walkToUse",       0);
+  // Trading as in Gothic I: both sides build an offer, the exchange happens on confirmation
+  defaults->set("PATCHES", "barterTrade",     0);
+  // In the barter a trader pays out only what is in his purse
+  defaults->set("PATCHES", "traderPurse",     0);
+  // no saving where the scripts of the mod forbid it (ENABLESAVEGAME of CoM)
+  defaults->set("PATCHES", "saveLock",        1);
   // Log what becomes of every melee press
   defaults->set("PATCHES", "attackLog",       0);
   // Centimetres added to the reach of the hero's melee blows, 0 for the distance of the scripts alone
   defaults->set("PATCHES", "meleeReach",      30);
   // An enemy that cannot step back does not dodge the hero's blows by trying to
   defaults->set("PATCHES", "dodgeByDistance",  1);
+  // walking backwards with a sword or axe in the hand parries
+  defaults->set("PATCHES", "backParry",        1);
   defaults->set("PATCHES", "aimSpread",       100);
   // How far the world and its objects are drawn, percent of the game's own settings
   defaults->set("PATCHES", "drawDistance",    300);
@@ -360,6 +371,10 @@ Gothic::Gothic(GameModDescriptor desc) {
   // people out of doors carry a torch at night
   defaults->set("PATCHES", "npcTorches",     1);
   defaults->set("PATCHES", "torchInFight",   1);
+  // a drawn spell that glows lights the surroundings from the hand
+  defaults->set("PATCHES", "spellGlow",      1);
+  // mages and paladins have the Light spell instead of a torch at night, and cast it for a fight in the dark
+  defaults->set("PATCHES", "mageLight",      1);
   // sprint with the left shift key, walk with the right one
   defaults->set("PATCHES", "sprintLeftShift", 1);
   // meters: people leave animals alone that are farther off and trouble nobody; 0 as in the game
@@ -398,8 +413,11 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "pathShortcuts",   0);
   // a character on a long way that nobody sees is moved ahead on it
   defaults->set("PATCHES", "skipUnseenWalk",  0);
+  defaults->set("PATCHES", "followDirect",    1);
   defaults->set("PATCHES", "moveLean",        1);
   defaults->set("PATCHES", "lookAtPeople",    1);
+  // Weapons and spells are drawn and put away while the lines of a dialog are spoken, not while the choices are shown
+  defaults->set("PATCHES", "drawInTalk",      1);
   // Light that every surface gets at least, so that nights and cellars stay playable; 0 for none
   // NPCs and monsters see less far into the dark, percent of the full effect; 0 as in the game
   defaults->set("PATCHES", "darkSight",        0);
@@ -520,6 +538,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // slopes from its open edges far from any way. Takes effect when a level is loaded
   defaults->set("PATCHES", "rimBackFaces",      0);
   defaults->set("PATCHES", "rimSlopes",         0);
+  // Rock faces the level smears a texture over in streaks get the texture laid on anew, see docs/smeared-textures.md
+  defaults->set("PATCHES", "fixSmearedTextures", 1);
   // Relief on walls and ground from the brightness of their textures, 0 for none, 1 for a moderate depth
   defaults->set("ENGINE", "bumpMapping",        0.f);
   // Textures of walls and ground seen from very close: no blocks in the relief, no diamonds between the texels, a fine
@@ -1171,12 +1191,17 @@ void Gothic::tick(uint64_t dt) {
 
 // Behaviour and defaults of the Ninja patch "Autosave" by szapp (mud-freak), https://github.com/szapp/Autosave
 // It reserves the last three slots of the save menu; here the autosaves have files of their own.
+bool Gothic::modForbidsSaving() {
+  auto w = world();
+  return w!=nullptr && settingsGetI("PATCHES","saveLock")!=0 && w->script().dmaSaveDisabled();
+  }
+
 bool Gothic::isAutosaveAllowed() {
   auto w  = world();
   auto pl = player();
   if(w==nullptr || pl==nullptr || !isInGameAndAlive() || isPause() || isInDialog())
     return false;
-  if(w->currentCs()!=nullptr || w->isCutsceneLock() || w->script().dmaSaveDisabled())
+  if(w->currentCs()!=nullptr || w->isCutsceneLock() || modForbidsSaving())
     return false;
   if(pl->interactive()!=nullptr || pl->isFalling() || pl->isInAir())
     return false;
@@ -1615,7 +1640,12 @@ static std::vector<float> parsePercentChoices(std::string_view text) {
   }
 
 float Gothic::settingsLandscapeDistance() {
+#if defined(__ANDROID__)
   const int sight = std::clamp(settingsGetI("PERFORMANCE","sightValue"),0,14);
+#else
+  // The menu has no entry for it any more, [PATCHES] drawDistance sets the range: the most the original offered
+  const int sight = 14;
+#endif
   return 25000.f*(float(sight)+1.f)*0.2f*settingsDistanceFactor();
   }
 
@@ -1627,6 +1657,10 @@ float Gothic::settingsDistanceFactor() {
   }
 
 float Gothic::settingsObjectDistanceScale() {
+#if !defined(__ANDROID__)
+  // as sightValue above: what the original menu offered at most
+  return 3.f;
+#else
   if(!instance->iniFile->has("ENGINE","zVobFarClipZScale") &&
      !instance->baseIniFile->has("ENGINE","zVobFarClipZScale")) {
     return 1.f;
@@ -1639,6 +1673,7 @@ float Gothic::settingsObjectDistanceScale() {
     return std::clamp(value,0.2f,10.f);
   const auto index = size_t(std::clamp(value,0.f,float(choices.size()-1)));
   return std::clamp(choices[index],0.2f,10.f);
+#endif
   }
 
 void Gothic::setObjectDistanceScale(float scale) {

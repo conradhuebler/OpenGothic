@@ -17,7 +17,9 @@ using namespace Tempest;
 
 static const float    flameJoin = 250;  // cm: flames closer than this are one fire
 static const float    extraJoin = 350;  // cm
+static const float    seatReach = 400;  // cm: who sits this close to a camp fire sits at it
 static const float    heroHold  = 600;  // cm: a fire does not go out while the hero stands at it
+static const float    rockAbove = 800;  // cm: somebody this far above or below may be behind rock
 static const uint64_t interval  = 500;  // ms between two looks for people
 static const float    fadeTime  = 1500; // ms
 // a camp fire left alone burns down, it does not go out with the last man: two hours of the game
@@ -219,7 +221,7 @@ void Fires::resolveGuilds() {
   }
 
 bool Fires::isPerson(const Npc& npc) const {
-  if(npc.isDead())
+  if(npc.isDead() || npc.isParked())
     return false;
   // ghosts carry the guild of the living they were (NPC_FLAG_GHOST of the scripts)
   if((uint32_t(const_cast<Npc&>(npc).handle().flags) & 4u)!=0)
@@ -242,6 +244,7 @@ bool Fires::isInhabited(const Vec3& window, const Vec3& normal, float maxDist) {
 
 void Fires::decide(float r) {
   std::vector<Vec3> people;
+  std::vector<Vec3> sitting;
   Vec3              hero;
   bool              hasHero = false;
   if(r>0) {
@@ -256,6 +259,8 @@ void Fires::decide(float r) {
         return;
         }
       people.push_back(npc.position());
+      if(npc.bodyStateMasked()==BS_SIT)
+        sitting.push_back(npc.position());
       });
     std::sort(people.begin(), people.end(), [](const Vec3& a, const Vec3& b) { return a.x<b.x; });
     }
@@ -313,6 +318,10 @@ void Fires::decide(float r) {
       const auto own = world.roomAt(who+Vec3(0,50,0));
       return own==room || (!own.empty() && (who-at).quadLength()<=hearthReach*hearthReach);
       };
+    // somebody on the hill over a cave does not keep its torches burning through the rock
+    const auto  apart = [&](const Vec3& who) {
+      return std::abs(who.y-at.y)>rockAbove && world.physic()->ray(who+Vec3(0,150,0), at+Vec3(0,100,0)).hasCol;
+      };
     const float hold  = reach + std::max(300.f, reach*0.2f);
     bool        burns = r<=0;
     if(!burns) {
@@ -320,7 +329,7 @@ void Fires::decide(float r) {
       const float d = (f.burns && !f.fresh) ? hold : reach;
       auto it = std::lower_bound(people.begin(), people.end(), at.x-d, [](const Vec3& a, float x) { return a.x<x; });
       for(; !burns && it!=people.end() && it->x<=at.x+d; ++it)
-        burns = (*it-at).quadLength()<=d*d && (!chimney || atHome(*it));
+        burns = (*it-at).quadLength()<=d*d && (!chimney || atHome(*it)) && !apart(*it);
       if(!burns && f.burns && !f.fresh && hasHero)
         burns = (hero-at).quadLength()<=heroHold*heroHold;
       }
@@ -341,7 +350,7 @@ void Fires::decide(float r) {
         // the hero alone does not feed it
         auto it = std::lower_bound(people.begin(), people.end(), at.x-hold, [](const Vec3& a, float x) { return a.x<x; });
         for(; it!=people.end() && it->x<=at.x+hold; ++it)
-          if((*it-at).quadLength()<=hold*hold) {
+          if((*it-at).quadLength()<=hold*hold && !apart(*it)) {
             f.tended = gameNow;
             break;
             }
@@ -353,7 +362,11 @@ void Fires::decide(float r) {
     bool rests = false;
     if(rest && !night && openSky &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
-      rests = f.cooks==0 && !fried;
+      // whoever sits down at it wants the blaze, and it burns on for a while after they have got up and gone
+      const int64_t gameNow = world.time().toInt();
+      if(std::any_of(sitting.begin(), sitting.end(), [&at](const Vec3& a) { return (a-at).quadLength()<=seatReach*seatReach; }))
+        f.sat = gameNow;
+      rests = f.cooks==0 && !fried && !(f.sat>=0 && gameNow-f.sat<burnDown);
       }
     if(f.burns==burns && f.rests==rests && !f.fresh)
       continue;

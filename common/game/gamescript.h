@@ -165,9 +165,12 @@ class GameScript final {
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);
+    /// before the journal is shown
+    void         syncModJournal();
     void         dmaItemMagic(Item& item);
     void         dmaItemDropped(Npc& npc, Item& item);
     bool         dmaIsUnlootable(Npc& npc);
+    bool         dmaArrowBlocked(Npc& shooter, Npc& target);
     void         dmaDialogBegin(Npc& npc, Npc& player);
     void         dmaDialogChoice(const DlgChoice* choice, bool subChoice, int selection);
     bool         dmaTakeInventoryClose();
@@ -228,7 +231,10 @@ class GameScript final {
     AiOuputPipe* openDlgOuput(Npc &player, Npc &npc);
 
     auto*            goldId() const { return itMi_Gold; }
+    // The chapter of the story (KAPITEL), 0 if the scripts have no such variable
+    int32_t          chapter();
     ScriptFn         playerPercAssessMagic();
+    ScriptFn         talkState() const { return ZS_Talk; }
     std::string_view currencyName() const { return goldTxt; }
     int              npcDamDiveTime();
     int32_t          criticalDamageMultiplyer() const;
@@ -283,6 +289,8 @@ class GameScript final {
     void invokeState(const std::shared_ptr<zenkit::INpc>& hnpc, const std::shared_ptr<zenkit::INpc>& hother, const char* name);
     int  invokeState(Npc* npc, Npc* other, Npc *victim, ScriptFn fn);
     void invokeItem (Npc* npc, ScriptFn fn, Item* itm = nullptr);
+    // false if the function of the item (or one it calls) opens a window or needs the world to go on
+    bool itemUseStaysHere(const Item& itm);
     int  invokeMana (Npc& npc, Npc* target, int mana);
     int  invokeManaRelease (Npc& npc, Npc* target, int mana);
     void invokeSpell(Npc& npc, Npc *target, Item&  fn);
@@ -306,6 +314,8 @@ class GameScript final {
     bool isAttackOrQueued(const Npc &pl) const;
 
     std::string_view spellCastAnim(Npc& npc, Item&  fn);
+    // the letters of the cast animation of a spell by its number, empty if unknown
+    std::string_view spellAnimLetters(int32_t splId) const;
     std::string_view messageFromSvm(std::string_view id,int voice) const;
     std::string_view messageByName (std::string_view id) const;
     /// a string constant of the scripts, empty if there is none

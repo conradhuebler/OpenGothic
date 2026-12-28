@@ -12,6 +12,7 @@
 #include <memory>
 
 class World;
+class WorldView;
 class Npc;
 class Pose;
 class Skeleton;
@@ -33,6 +34,14 @@ class Effect final {
 
     void     setActive(bool e);
     void     setLooped(bool l);
+    // [PATCHES] spellGlow: the spell held ready sheds light from the hand, while the effect is active
+    // always: also with spellGlow off (the light of [PATCHES] mageLight)
+    void     setupHandGlow(World& owner, bool always=false);
+    // the lights of an effect which a character carries about: no lamp of the place
+    void     setCarried();
+    void     setShadowless(bool s);
+    // color of the light an effect sheds, false if it does not glow
+    static bool glowColor(const VisualFx& vfx, const WorldView& view, Tempest::Vec3& color);
 
     void     setTarget   (const Npc* npc);
     void     setOrigin   (Npc* npc);
@@ -42,6 +51,8 @@ class Effect final {
     void     setMesh     (const MeshObjects::Mesh* mesh);
     void     setBullet   (Bullet* b, World& owner);
     void     setSpellId  (int32_t splId, World& owner);
+    // the character the spell itself has struck: its explosion does not count for him a second time
+    void     setStruck   (const Npc* npc) { struck = npc; }
     bool     isActiveSpell(int32_t id) const { return root!=nullptr && spellAssigned && active && splId==id; }
 
     uint64_t effectPrefferedTime() const;
@@ -62,14 +73,17 @@ class Effect final {
     void               setupCollision(World& owner);
 
     const VisualFx::Key*  key  = nullptr;
+    SpellFxKey            keyType = SpellFxKey::Count;
     const VisualFx*       root = nullptr;
 
     PfxEmitter            pfx;
     Sound                 sfx;
     GlobalFx              gfx;
     LightGroup::Light     light;
+    LightGroup::Light     handGlow;
 
     Npc*                  origin = nullptr;
+    const Npc*            struck = nullptr;
     const Npc*            target = nullptr;
 
     Bullet*               bullet = nullptr;

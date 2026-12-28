@@ -27,6 +27,8 @@ class CollisionZone final {
 
     void          setCallback(std::function<void(Npc& npc)> f);
     void          setLeaveCallback(std::function<void(Npc& npc)> f);
+    // the explosion of an area spell: the zone reaches as far as the particles fly
+    void          setBurst() { burst = true; }
 
     Tempest::Vec3 position() const { return pos; }
     void          setPosition(const Tempest::Vec3& p);
@@ -52,6 +54,8 @@ class CollisionZone final {
     Type              type = T_BBox;
     Tempest::Vec3     pos, size;
     const ParticleFx* pfx = nullptr;
+    bool              burst = false;
+    float             reach = 0.f;
 
     std::vector<Npc*> intersect;
   };

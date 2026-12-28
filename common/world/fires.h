@@ -70,6 +70,7 @@ class Fires final {
       bool              rests  = false; // [PATCHES] campfiresRest: by day only its glow and smoke
       uint64_t          cooked = 0;     // tick up to which the fire the hero has cooked at stays lit
       int64_t           tended = -1;    // game time at which somebody was last at this camp fire
+      int64_t           sat    = -1;    // game time at which somebody was last sitting at it
       };
 
     struct Blaze {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "game/followtrail.h"
+#include "game/traderpurse.h"
 #include "graphics/mesh/pose.h"
 #include "graphics/mesh/animation.h"
 #include "graphics/meshobjects.h"
@@ -13,6 +15,7 @@
 #include "physics/dynamicworld.h"
 #include "world/aiqueue.h"
 #include "world/fplock.h"
+#include "world/objects/sound.h"
 #include "world/waypath.h"
 
 #include <cstdint>
@@ -24,6 +27,8 @@
 
 class Interactive;
 class WayPoint;
+
+class Barter;
 
 class Npc final {
   public:
@@ -110,6 +115,8 @@ class Npc final {
     auto       bBoxCol() const -> const Tempest::Vec3*;
 
     void       stopDlgAnim();
+    /// the hands stop talking, the mouth goes on
+    void       stopDlgGestures();
     void       clearSpeed();
     void       placeAt(const Tempest::Vec3& pos);
     void       stopFall();
@@ -209,8 +216,13 @@ class Npc final {
     uint64_t   busyHandsAt = 0; // tick at which the hands were last full, for the torch of the night
     // [PATCHES] npcTorchRadius: a torch for the night, only to be seen: none in the pack, none dropped or saved
     void       setNightTorch(bool use);
-    void       setTorchShadowless(bool s) { visual.setTorchShadowless(s); }
-    bool       isUsingNightTorch() const { return nightTorch && isUsingTorch(); }
+    void       setTorchShadowless(bool s) { visual.setTorchShadowless(s); visual.setMageLightShadowless(s); }
+    // or the light in the hand which a mage or paladin has in its place ([PATCHES] mageLight)
+    bool       isUsingNightTorch() const { return (nightTorch && isUsingTorch()) || visual.hasMageHandLight(); }
+    // [PATCHES] mageLight: the light for a fight in the dark goes with the fight
+    bool       hasMageFightLight() const { return visual.hasMageFightLight(); }
+    void       tickMageLight();
+    bool       isCastingMageLight() const { return mageCast!=MageCast::None; }
 
     void       setVisualBody (int32_t headTexNr, int32_t teethTexNr,
                               int32_t bodyVer, int32_t bodyColor,
@@ -223,6 +235,7 @@ class Npc final {
     void       setSlotItem   (MeshObjects::Mesh&& itm, std::string_view slot);
     void       setStateItem  (MeshObjects::Mesh&& itm, std::string_view slot);
     void       setAmmoItem   (MeshObjects::Mesh&& itm, std::string_view slot);
+    void       setAmmoGlow   (const zenkit::IItem& item);
     void       clearSlotItem (std::string_view slot);
     void       setDecor      (MeshObjects::Mesh&& itm, std::string_view slot);
     void       clearDecor    (std::string_view slot);
@@ -235,6 +248,9 @@ class Npc final {
     void       setScale      (float x,float y,float z);
 
     bool       setAnim(Anim a);
+    /// [PATCHES] walkToUse, see MoveAlgo::canWalkToUse
+    bool       canWalkToUse(const Tempest::Vec3& from, const Tempest::Vec3& to) const { return mvAlgo.canWalkToUse(from,to); }
+    bool       canStepToUse(const Tempest::Vec3& to) const { return mvAlgo.canStepToUse(to); }
     auto       setAnimAngGet(Anim a) -> const Animation::Sequence*;
     auto       setAnimAngGet(Anim a, uint8_t comb) -> const Animation::Sequence*;
     void       setAnimRotate(int rot);
@@ -365,6 +381,8 @@ class Npc final {
     bool      isEnemy(const Npc& other) const;
     bool      isDead() const;
     bool      isAtDeadPoint() const;
+    // kept out of the story at the dead point, waiting for his part or written off: no torch and no fire is for him
+    bool       isParked() const;
     bool      isLie() const;
     bool      isUnconscious() const;
     bool      isDown() const;
@@ -420,6 +438,7 @@ class Npc final {
                            DynamicWorld::CollisionTest& out);
 
     JumpStatus tryJump();
+    bool       ledgeBeyondFace(const Tempest::Vec3& pos0, const Tempest::Vec3& fwd, float probeY, float minY, float& len, float& height);
     JumpStatus implTryJump(const Tempest::Vec3& pos0, bool& overhang);
     bool       isWalledIn(float dist);
     bool      hasCollision() const { return physic.hasCollision(); }
@@ -455,6 +474,12 @@ class Npc final {
     void      moveItem   (size_t id, Interactive& to,    size_t count=1);
     void      sellItem   (size_t id, Npc& to,            size_t count=1);
     void      buyItem    (size_t id, Npc& from,          size_t count=1);
+    // [PATCHES] barterTrade: carries out a confirmed exchange. False if the offers do not add up (nothing happens then)
+    // With "limited" the trader pays no more change than his purse holds, and the hero's money goes into it
+    bool      barter     (Npc& trader, const Barter& offer, bool limited);
+    // [PATCHES] traderPurse: fills the till at the first visit and in a new chapter
+    void      openPurse();
+    int64_t   purseValue() const { return purse.available(int64_t(invent.goldCount())); }
     void      dropItem   (size_t id,                     size_t count=1);
     Item*     itemInSlot (std::string_view slot);
     bool      dropFromSlot(std::string_view slot);
@@ -487,6 +512,7 @@ class Npc final {
     bool      checkGoToNpcdistance(const Npc& other);
 
     bool      isAiQueueEmpty() const;
+    bool      isAiQueueTalkOnly() const { return aiQueue.isTalkOnly(); }
     bool      isAiBusy() const;
     std::string debugAiQueue() const;
     /// The developer tool of the dialogs: the commands of the queue go through at once, without the waiting. The functions of the scripts
@@ -543,6 +569,9 @@ class Npc final {
     void      setVictim(Npc* ot);
 
     bool      haveOutput() const;
+    void      setOutputSound(Sound&& s) { outputSound = std::move(s); }
+    /// cuts the line spoken outside of a dialog window, and the wait of the queue for it
+    void      breakOffSpeech();
     void      setAiOutputBarrier(uint64_t dt, bool overlay);
 
     bool      doAttack(Anim anim, BodyState bs);
@@ -601,6 +630,8 @@ class Npc final {
       const WayPoint*  wp   = nullptr;
       Tempest::Vec3    pos  = {};
       const WayPoint*  via  = nullptr; // on the way to `npc`: the way point to walk to first, from Npc::wayPath
+      Tempest::Vec3    crumb     = {};    // or a point of the trail of `npc`, if hasCrumb
+      bool             hasCrumb  = false;
 
       void             save(Serialize& fout) const;
       void             load(Serialize&  fin);
@@ -645,6 +676,7 @@ class Npc final {
     bool      implFarRoutine();
     void      implWayToNpc(uint64_t dt);
     bool      isWayOpenTo(const Npc& to) const;
+    bool      implFollowDirect();
     bool      implCarryUnseen(const Tempest::Vec3& to);
     bool      isSeenByPlayer(const Tempest::Vec3& feet) const;
     bool      implGoTo   (uint64_t dt);
@@ -753,8 +785,22 @@ class Npc final {
 
     // inventory
     Inventory                      invent;
+    TraderPurse                    purse;
     bool                           invTorch = false;
     bool                           nightTorch = false;
+    // [PATCHES] mageLight: cast as the hero would, before the weapon is drawn: spell out, cast, spell away
+    enum class MageCast : uint8_t { None, Draw, Cast, PutAway };
+    MageCast                       mageCast      = MageCast::None;
+    bool                           mageCastAnim  = false; // the animation of the step runs
+    bool                           mageCastTried = false; // once a fight
+    uint64_t                       mageCastStep  = 0, mageCastTimeout = 0;
+    uint64_t                       mageLightUntil = 0, mageFightSeen = 0;
+    const VisualFx*                mageLightFx() const;
+    std::string_view               mageLightAnim() const;
+    bool                           mageLightAllowed();
+    bool                           mageCastFirst();
+    bool                           tickMageCast(uint64_t dt);
+    void                           endMageCast();
     uint64_t                       sentAwayAt  = 0;
     float                          sentAwayFar = 0;
     int32_t                        sparedNpc  = -1; // the friend a blow of the hero passed last, and when
@@ -807,7 +853,12 @@ class Npc final {
       Tempest::Vec3 pos   = {};
       uint64_t      still = 0, worse = 0, check = 0, since = 0;
       float         best  = 0;
+      // [PATCHES] followDirect, see implFollowDirect
+      Tempest::Vec3 crumb   = {};
+      uint64_t      look    = 0, blocked = 0;
+      bool          direct  = false, onTrail = false;
       } npcWay;
+    FollowTrail                    followTrail; // the hero only
     const WayPoint*                goBestWp   = nullptr; // the way point of a walk, the nearest he has been to it and for how long not nearer
     float                          goBestDist = 0;
     uint64_t                       goBestTime = 0;
@@ -816,6 +867,7 @@ class Npc final {
     uint64_t                       outWaitTime=0;
 
     uint64_t                       aiOutputBarrier=0;
+    Sound                          outputSound;
     uint64_t                       tickDebt=0;
     NpcProcessPolicy               aiPolicy=NpcProcessPolicy::AiNormal;
     AiState                        aiState;

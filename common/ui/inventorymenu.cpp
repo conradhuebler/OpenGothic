@@ -85,6 +85,20 @@ struct InventoryMenu::TradePage : InventoryMenu::Page {
   const std::string& search;
   };
 
+struct InventoryMenu::BarterPage : InventoryMenu::Page {
+  BarterPage(const Inventory& i, const uint32_t& category, const std::string& search)
+    :inv(i), category(category), search(search){}
+
+  bool                is(const Inventory* i) const override { return &inv==i; }
+  Inventory::Iterator iterator() const override {
+    return inv.iterator(Inventory::T_Barter,category,search);
+    }
+
+  const Inventory&   inv;
+  const uint32_t&    category;
+  const std::string& search;
+  };
+
 struct InventoryMenu::RansackPage : InventoryMenu::Page {
   RansackPage(const Inventory& i, const uint32_t& category, const std::string& search)
     :inv(i), category(category), search(search){}
@@ -281,6 +295,9 @@ void InventoryMenu::close() {
     }
   renderer.reset(true);
   takeTimer.stop();
+  offer.clear();
+  offerFocus  = false;
+  barterOn    = false;
   state       = State::Closed;
   previewItem = size_t(-1);
   }
@@ -320,7 +337,10 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   chest  = nullptr;
   page   = 0;
   pagePl .reset(new InvPage(pl.inventory(),catMask,search));
-  pageOth.reset(new TradePage(tr.inventory(),otherMask(),search));
+  barterStart();
+  if(barterOn)
+    pageOth.reset(new BarterPage(tr.inventory(),otherMask(),search)); else
+    pageOth.reset(new TradePage(tr.inventory(),otherMask(),search));
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
@@ -440,6 +460,7 @@ void InventoryMenu::tick(uint64_t /*dt*/) {
     adjustScroll();
     update();
     }
+  barterCheck();
   }
 
 void InventoryMenu::processMove(KeyEvent& e) {
@@ -455,6 +476,8 @@ void InventoryMenu::processMove(KeyEvent& e) {
   }
 
 void InventoryMenu::moveLeft(bool usePage) {
+  if(barterNavigate(-1,0))
+    return;
   auto& sel = activePageSel();
   const auto oldPage=page;
   const auto oldSelection=sel.sel;
@@ -468,6 +491,8 @@ void InventoryMenu::moveLeft(bool usePage) {
   }
 
 void InventoryMenu::moveRight(bool usePage) {
+  if(barterNavigate(1,0))
+    return;
   auto&        pg     = activePage();
   auto&        sel    = activePageSel();
   const size_t pCount = pagesCount();
@@ -483,6 +508,8 @@ void InventoryMenu::moveRight(bool usePage) {
   }
 
 void InventoryMenu::moveUp() {
+  if(barterNavigate(0,-1))
+    return;
   auto& sel = activePageSel();
 
   if(sel.sel>=columsCount) {
@@ -494,6 +521,8 @@ void InventoryMenu::moveUp() {
   }
 
 void InventoryMenu::moveDown() {
+  if(barterNavigate(0,1))
+    return;
   auto& pg  = activePage();
   auto& sel = activePageSel();
 
@@ -528,6 +557,8 @@ void InventoryMenu::keyDownEvent(KeyEvent &e) {
       }
     return;
     }
+  if(barterKey(e))
+    return;
   processMove(e);
 
   if(keycodec.tr(e)==KeyCodec::Jump) {
@@ -600,6 +631,11 @@ void InventoryMenu::mouseDownEvent(MouseEvent &e) {
     return;
     }
 
+  if(e.button==MouseEvent::ButtonLeft && isBarter() && tradeButton.contains(e.pos())) {
+    barterConfirm();
+    return;
+    }
+
 #if !defined(__MOBILE_PLATFORM__)
   const bool pointer = !wheelActive && MouseUtil::isPointerEnabled();
   // Clicking beside the grids must not use or take the selected item.
@@ -620,7 +656,12 @@ void InventoryMenu::mouseDownEvent(MouseEvent &e) {
     return;
     }
 #endif
-  if (e.button==MouseEvent::ButtonLeft)
+  if(e.button==MouseEvent::ButtonLeft && isBarter() && (e.modifier & Event::M_Shift)) {
+    lootMode = LootMode::Stack;
+    onTakeStuff();
+    lootMode = LootMode::Normal;
+    }
+  else if (e.button==MouseEvent::ButtonLeft)
     onItemAction(Item::NSLOT);
   else if (e.button==MouseEvent::ButtonRight)
     close();
@@ -658,6 +699,8 @@ bool InventoryMenu::selectCellAt(Point pos) {
   const int    hcount = int(rowsCount());
   const auto   cell   = slotSize();
   const int    y0     = gridTop();
+  if(barterSelectOffer(pos))
+    return true;
   if(cell.w<=0 || cell.h<=0 || pos.y<y0 || pos.y>=y0+hcount*cell.h)
     return false;
 
@@ -677,8 +720,9 @@ bool InventoryMenu::selectCellAt(Point pos) {
   if(id>=inv.size())
     return false;
 
-  if(pageOth!=nullptr && page!=pg) {
-    page = pg;
+  if(pageOth!=nullptr && (page!=pg || offerFocus)) {
+    page       = pg;
+    offerFocus = false;
     Feedback::play(Feedback::Effect::Navigate);
     }
   else if(sel.sel==id)
@@ -714,7 +758,10 @@ void InventoryMenu::mouseWheelEvent(MouseEvent &e) {
 
 size_t InventoryMenu::rowsCount() const {
   const int reserved = hasSideInfo() ? 0 : infoHeight();
-  return size_t(std::max(1,(h()-gridTop()-reserved-std::max(20,margins().bottom))/std::max(1,slotSize().h)));
+  int       height   = h()-gridTop()-reserved-std::max(20,margins().bottom);
+  if(isBarter())
+    height -= headerHeight() + int(offerRows())*slotSize().h; // the offer below the grid
+  return size_t(std::max(1,height/std::max(1,slotSize().h)));
   }
 
 int InventoryMenu::headerHeight() const {
@@ -796,11 +843,17 @@ bool InventoryMenu::touchBegin(Point pos) {
   touchHeld = false;
   if(player==nullptr || state==State::Closed || state==State::LockPicking || wheelActive)
     return false;
+  if(isBarter() && tradeButton.contains(pos)) {
+    barterConfirm();
+    touchWasSelected = false;
+    return true;
+    }
   const auto before = page;
-  const auto sel    = activePageSel().sel;
+  const auto area   = offerFocus;
+  const auto sel    = offerFocus ? offerLocal[barterSide()].sel : activePageSel().sel;
   if(!selectCellAt(pos))
     return false;
-  touchWasSelected = before==page && sel==activePageSel().sel;
+  touchWasSelected = before==page && area==offerFocus && sel==(offerFocus ? offerLocal[barterSide()].sel : activePageSel().sel);
   touchStartY      = pos.y;
   touchStartScroll = activePageSel().scroll;
   return true;
@@ -810,6 +863,14 @@ void InventoryMenu::touchHold() {
   touchHeld = true;
   if(player==nullptr || state==State::Closed)
     return;
+  if(isBarter()) {
+    lootMode = LootMode::Stack;
+    onTakeStuff();
+    lootMode = LootMode::Normal;
+    Feedback::play(Feedback::Effect::Confirm);
+    update();
+    return;
+    }
   if(!activePage().is(&player->inventory())) {
     // The gamepad's take-stack button: the whole stack from a chest, a body or a trader
     if(state==State::Chest || state==State::Trade || state==State::Ransack) {
@@ -835,7 +896,7 @@ void InventoryMenu::touchHold() {
 void InventoryMenu::touchMove(Point pos) {
   // Dragging scrolls the grid the touch started in by whole rows
   const int cellH = slotSize().h;
-  if(player==nullptr || state==State::Closed || wheelActive || cellH<=0)
+  if(player==nullptr || state==State::Closed || wheelActive || cellH<=0 || offerFocus)
     return;
   auto&        pg        = activePage();
   auto&        sel       = activePageSel();
@@ -913,7 +974,7 @@ Rect InventoryMenu::previewRect() const {
   const auto info   = infoRect();
   const int  left   = std::max(sidePadding,margins().left) + (pageOth!=nullptr ? grid : 0);
   const int  right  = w() - std::max(sidePadding,margins().right) - (state!=State::Ransack ? grid+tabsWidth() : 0);
-  const int  top    = headerTop();
+  const int  top    = isBarter() ? balanceRect().y+balanceRect().h+gap : headerTop();
   const int  bottom = info.y - gap;
   const int  want   = h()*std::clamp(Gothic::settingsGetI("PATCHES","itemPreviewSize"),10,100)/100;
   const int  size   = std::min({want, right-left, bottom-top});
@@ -945,12 +1006,20 @@ InventoryMenu::PageLocal &InventoryMenu::activePageSel() {
   return pageLocal[1];
   }
   
+Inventory::Iterator InventoryMenu::gridSelection() {
+  return activePage().get(activePageSel().sel);
+  }
+
+size_t InventoryMenu::gridSize() {
+  return activePage().size();
+  }
+
 void InventoryMenu::onItemAction(uint8_t slotHint) {
   auto& page = activePage();
   auto& sel  = activePageSel();
 
   auto it = page.get(sel.sel);
-  if(!it.isValid())
+  if(!it.isValid() && !offerFocus)
     return;
 
   Feedback::play(Feedback::Effect::Confirm);
@@ -975,6 +1044,31 @@ void InventoryMenu::onItemAction(uint8_t slotHint) {
 
 void InventoryMenu::onTakeStuff() { 
   size_t itemCount = 0;
+  if(isBarter()) {
+    size_t avail = 0;
+    if(offerFocus) {
+      const auto& l = offer.lines(barterSide());
+      if(offerLocal[barterSide()].sel<l.size())
+        avail = l[offerLocal[barterSide()].sel].count;
+      }
+    else if(const Item* itm = selectedItem()) {
+      const size_t all = barterOwned(barterSide(),itm->clsId());
+      avail = all-std::min(all,offer.offered(barterSide(),itm->clsId()));
+      }
+    if(lootMode==LootMode::Normal) {
+      ++takeCount;
+      itemCount = size_t(std::pow(10,takeCount / 10));
+      if(avail<=itemCount) {
+        itemCount = std::max<size_t>(avail,1); // barterMove says why nothing moves
+        takeCount = 0;
+        }
+      }
+    else {
+      itemCount = lootMode==LootMode::Ten ? 10 : lootMode==LootMode::Hundred ? 100 : std::max<size_t>(avail,1);
+      }
+    barterMove(itemCount);
+    return;
+    }
   auto& page = activePage();
   auto& sel  = activePageSel();
   if(sel.sel >= page.size())
@@ -1051,8 +1145,11 @@ bool InventoryMenu::updateLayout() {
   int columns = Gothic::settingsGetI("GAME","invMaxColumns");
   if(columns<=0)
     columns = 5;
-  const int fit = (w()-border-(state==State::Ransack ? 0 : tabsWidth()))/std::max(1,grids*slotSize().w);
-  columsCount = size_t(std::clamp(fit,std::min(columns,5),columns));
+  // a barter needs room for its balance between the grids
+  const int mid   = isBarter() ? int(240*scale) : 0;
+  const int least = isBarter() ? 3 : 5;
+  const int fit = (w()-border-mid-(state==State::Ransack ? 0 : tabsWidth()))/std::max(1,grids*slotSize().w);
+  columsCount = size_t(std::clamp(fit,std::min(columns,least),columns));
 
   if(columsCount!=oldCount)
     for(auto& i:pageLocal)
@@ -1062,6 +1159,7 @@ bool InventoryMenu::updateLayout() {
 
 void InventoryMenu::adjustScroll() {
   updateLayout();
+  barterAdjustScroll();
   auto& page = activePage();
   auto& sel  = activePageSel();
   sel.sel = std::min(sel.sel, std::max<size_t>(page.size(),1)-1);
@@ -1114,6 +1212,12 @@ void InventoryMenu::drawAll(Painter &p, Npc &player, DrawPass pass) {
   if(pass==DrawPass::Back && state!=State::Ransack)
     drawTabs(p,right-wcount*slotSize().w-int(4*scale),iy);
 
+  if(isBarter()) {
+    drawOffers(p,pass);
+    if(pass==DrawPass::Back)
+      drawBalance(p);
+    }
+
   if(pass==DrawPass::Back)
     drawInfo(p);
   }
@@ -1160,9 +1264,15 @@ void InventoryMenu::drawSlot(Painter &p, DrawPass pass, const Inventory::Iterato
     return;
 
   auto& active = activePage();
+  // in a barter what is in the offer is not in the grid any more
+  size_t count = it.count();
+  if(isBarter() && !it.isEquipped()) {
+    const auto side = &page==pagePl.get() ? Barter::Give : Barter::Take;
+    count -= std::min(count,offer.offered(side,it->clsId()));
+    }
 
   if(pass==DrawPass::Back) {
-    if((!it.isValid() && id==0) || (id==sel.sel && &page==&active)){
+    if((!it.isValid() && id==0) || (id==sel.sel && &page==&active && !offerFocus)){
       p.setBrush(*selT);
       p.drawRect(x,y,slotSize().w,slotSize().h,
                  0,0,selT->w(),selT->h());
@@ -1185,8 +1295,13 @@ void InventoryMenu::drawSlot(Painter &p, DrawPass pass, const Inventory::Iterato
       fnt.drawText(p,x,y+fnt.pixelSize(),slotSize().w,fnt.pixelSize(),label,AlignHCenter);
       }
 
-    if(it.count()>1) {
-      string_frm vint(int(it.count()));
+    if(count==0) {
+      p.setBrush(Color(0.f,0.f,0.f,0.6f));
+      p.drawRect(x,y,slotSize().w,slotSize().h);
+      }
+
+    if(count>1) {
+      string_frm vint{int(count)};
       auto sz = fnt.textSize(vint);
       fnt.drawText(p,x+slotSize().w-sz.w-10,
                    y+slotSize().h-10,
@@ -1255,13 +1370,12 @@ void InventoryMenu::drawInfo(Painter &p) {
   const int   y     = rect.y;
 
   auto& pg  = activePage();
-  auto& sel = activePageSel();
 
-  auto it = pg.get(sel.sel);
-  if(!it.isValid())
+  const Item* item = selectedItem();
+  if(item==nullptr)
     return;
 
-  auto& r = *pg.get(sel.sel);
+  auto& r = *item;
   if(tex) {
     p.setBrush(*tex);
     p.drawRect(x,y,dw,dh,
@@ -1281,7 +1395,7 @@ void InventoryMenu::drawInfo(Painter &p) {
     if(txt.empty())
       continue;
 
-    if(i+1==Item::MAX_UI_ROWS && state==State::Trade && player!=nullptr && pg.is(&player->inventory())){
+    if(i+1==Item::MAX_UI_ROWS && state==State::Trade && player!=nullptr && pg.is(&player->inventory()) && !r.isGold()){
       val = r.sellCost();
       }
 
@@ -1332,14 +1446,19 @@ void InventoryMenu::controllerAction(int action, bool repeat) {
       }
     return;
     }
+  if(isBarter() && A(action)==A::Drop) {
+    if(!repeat)
+      barterConfirm();
+    return;
+    }
   switch(A(action)) {
     case A::Back: close(); return;
     case A::Up: moveUp(); break;
     case A::Down: moveDown(); break;
     case A::Left: moveLeft(false); break;
     case A::Right: moveRight(false); break;
-    case A::LeftPanel: if(pagesCount()==2) page=0; break;
-    case A::RightPanel: if(pagesCount()==2) page=1; break;
+    case A::LeftPanel: if(pagesCount()==2) { page=0; offerFocus=false; } break;
+    case A::RightPanel: if(pagesCount()==2) { page=1; offerFocus=false; } break;
     case A::Accept: onItemAction(Item::NSLOT); takeTimer.stop(); takeCount=0; break;
     case A::TakeStack:
       if(state==State::Chest || state==State::Trade || state==State::Ransack || state==State::Equip) {

@@ -31,6 +31,7 @@ class Inventory final {
       T_Inventory,
       T_Trade,
       T_Ransack,
+      T_Barter,  // what a trader offers in a barter: as T_Trade, with his currency
       };
 
     class Iterator {
@@ -65,6 +66,8 @@ class Inventory final {
     int32_t      priceOf(size_t item) const;
     int32_t      sellPriceOf(size_t item) const;
     size_t       goldCount() const;
+    // value of what is there to sell: no currency, nothing worn
+    int64_t      waresValue() const;
     size_t       itemCount(const size_t id) const;
 
     static void  transfer(Inventory& to, Inventory& from, Npc *fromNpc, size_t cls, size_t count, World &wrld);
@@ -75,9 +78,13 @@ class Inventory final {
     Item*  addItem(size_t cls, size_t count, World &owner);
     void   delItem(size_t cls, size_t count, Npc &owner);
     bool   use    (size_t cls, Npc &owner, uint8_t slotHint, bool force);
-    // food and potions: the effect and the loss of the item at once, with no animation in the world (which may stand still)
+    // food, potions and things to open: the effect and the loss of the item at once, with no animation in the world (which
+    // may stand still)
     bool   consume(size_t cls, Npc &owner);
     static bool isConsumable(const Item& it);
+    // pouches, packets, oysters and the like: a thing to open, by its animation. Whether its function can run with a
+    // screen open says GameScript::itemUseStaysHere
+    static bool isOpenable(const Item& it);
     bool   equip  (size_t cls, Npc &owner, bool force);
     bool   unequip(size_t cls, Npc &owner);
     void   unequip(Item*  cls, Npc &owner);

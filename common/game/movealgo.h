@@ -28,6 +28,7 @@ class MoveAlgo final {
       float                 height  = 0;
       bool                  noClimb = false;
       float                 back    = 0; // step back before the take-off, see Npc::tryJump
+      float                 reach   = 0; // ledge further ahead than climbMove, see Npc::ledgeBeyondFace
       };
 
     enum MvFlags {
@@ -104,7 +105,14 @@ class MoveAlgo final {
     bool    headerTilt(float& pitch, float& pivot) const;
     bool    canCutCorner(const WayPoint& via, const WayPoint& to) const;
     /// Walks a straight line in thought (see pathshortcut.cpp)
-    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end) const;
+    bool    testWalk(const Tempest::Vec3& from, const Tempest::Vec3& to, bool body, float& water, Tempest::Vec3& end,
+                     bool people = true) const;
+    /// May a follower walk straight from where he stands to `to` ([PATCHES] followDirect)
+    bool    canFollowTo(const Tempest::Vec3& to) const;
+    /// May the hero be walked straight from `from` to `to` without his doing ([PATCHES] walkToUse)
+    bool    canWalkToUse(const Tempest::Vec3& from, const Tempest::Vec3& to) const;
+    /// The last step up to a place of use, next to furniture: the ground only, collision stops the walker
+    bool    canStepToUse(const Tempest::Vec3& to) const;
 
   private:
     enum Roll : uint8_t {
@@ -231,6 +239,8 @@ class MoveAlgo final {
     uint64_t            climbStart=0;
     Tempest::Vec3       climbPos0={};
     float               climbHeight=0.f;
+    // way forward which a climb over a slanted face adds, spread over the animation. Not saved: climbPos0 has it already
+    float               climbReach=0.f, climbSpeed=0.f;
     uint8_t             jmp=0;
 
     uint64_t            diveStart  = 0;

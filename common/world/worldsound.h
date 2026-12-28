@@ -32,7 +32,13 @@ class WorldSound final {
 
     void    setDefaultZone(const zenkit::VZoneMusic& vob);
     void    addZone       (const zenkit::VZoneMusic& vob);
-    void    addSound      (const zenkit::VSound&     vob);
+    /// returns the id of the sound, for moveSound
+    size_t  addSound      (const zenkit::VSound&     vob);
+    /// for a sound vob that hangs on something that moves
+    void    moveSound     (size_t id, const Tempest::Vec3& pos);
+    /// what a trigger has made of a sound, for the savegame: 1 on, 0 off, -1 never triggered
+    int     soundSwitch   (size_t id);
+    void    setSoundSwitch(size_t id, bool on);
     /// the sound of a fire that nobody is near is silent, see Fires
     void    setFireLevel  (size_t id, float level);
     size_t  setZoneEnabled(std::string_view name, bool enabled);

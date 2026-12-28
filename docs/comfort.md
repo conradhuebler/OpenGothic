@@ -15,7 +15,8 @@ darunter und ist grau, solange dieser aus ist.
 | *Spielhilfen und Inventar* | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
 | | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
 | | *Sammelbildschirm* | alles auf einem Bildschirm, Meldung „beisammen“, Schnellplätze |
-| | *Komfort* | Autosave, Zeitraffer, Schlossknack-Hilfe, gezeichnete Karten, Lehrer-Vorschau |
+| | *Speichern* | Autosave, Speicherverbot der Mods |
+| | *Komfort* | Zeitraffer, Schlossknack-Hilfe, gezeichnete Karten, Lehrer-Vorschau |
 | *Held und Leute* | *Bewegung* | Sprinten, Abrollen, Tauchen, Hechtsprung, Animationen |
 | | *Nahkampf* | Freunde schonen, Schläge merken, Hiebweite, Ausweichen, Rundumhiebe |
 | | *Bogen und Armbrust* | freies Zielen, Streuung, Dauerschuss |
@@ -356,6 +357,29 @@ ganze Welt 58 statt 24 µs.
 **Nicht von einem Menschen getestet.** Nicht abgedeckt: Lava ohne Schadenszone, Auslöser, die eine Figur auf dem
 ausgelassenen Stück berührt hätte.
 
+## Folgen ohne Umwege (`followDirect`, an) 🤖
+
+Seite *Held und Leute → Leute*. Wer dem Helden nachläuft (AI_GotoNpc), ein Begleiter oder eine Figur in einem
+`FOLLOW`-Zustand nahm oft das Wegnetz, auch wo man geradeaus gehen kann: Die gerade Prüfung reichte nur 30 m, sah über
+Kuppen und Senken nichts, und wer einem laufenden Helden nachsetzt, „kommt nicht näher“ und galt damit als
+steckengeblieben. Vom Wegnetz ging es erst nach 3 s wieder herunter.
+
+Jetzt wird dreimal je Sekunde geprüft:
+
+1. **Gerade**, wenn der Weg (bis 40 m) Schritt für Schritt begehbar ist: Boden auch links und rechts, keine Stufe über
+   40 cm, nichts Rutschsteiles, keine Wand, kein Zaun, keine Schadenszone, Wasser höchstens brusttief. Andere Figuren
+   zählen dabei nicht.
+2. Sonst **auf der Spur des Helden**: zum jüngsten Punkt seines Weges (ein Punkt je Meter, die letzten rund 250 m), der
+   so erreichbar ist. Jeder Schritt wird wie oben geprüft, Sprünge, Klettern, Schweben und Teleports des Helden führen
+   den Folgenden also nirgends hin. Die Spur gibt es nur für den Helden und wird nicht gespeichert.
+3. Sonst wie bisher über das Wegnetz, mit erneuter Prüfung nach 1 und 2.
+
+Kommt jemand so 1,5 s nicht vom Fleck, gilt 4 s lang wieder das Wegnetz. Wer niemandem folgt, läuft wie bisher.
+
+**Nicht getestet, auch nicht im Spielfenster.** Geprüft ist nur die Spur selbst (`tests/follow`) und dass es baut. Offen:
+schmale Stege und Türen (die seitliche Prüfung kann dort „nicht frei“ sagen, dann bleibt das Wegnetz), Kosten bei vielen
+Folgenden, Leitern.
+
 ## Ferne Figuren stehen am Ziel ihrer Routine (immer an) 🤖
 
 Das Original nimmt Figuren fern vom Helden aus der Welt und setzt sie am Punkt ihrer Tagesroutine wieder ein. Skripte und
@@ -550,6 +574,38 @@ Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter wei
 Lagerfeuer (draußen und in Höhlen) brennen noch zwei Spielstunden, nachdem der letzte Bewohner weg oder tot ist;
 der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht getestet.**
 
+## Licht von Zaubern in der Hand (`spellGlow`, an) 🤖
+
+Ein gezogener Zauber, dessen Effekt leuchtet, wirft aus der Hand Licht auf die Umgebung, bei Held und NSCs. Es ist
+deutlich schwächer als eine Fackel (Helligkeit wie ein Licht von 2,5 m, ausblendend bei 5 m; Fackel 5 m und 9 m) und
+erlischt, wenn der Zauber weggesteckt wird. Die Hand ist dabei wie im Original belegt.
+
+Die Originaldaten (`VISUALFX.DAT`) nennen für einige Handeffekte ein Lichtpreset (Feuer, `AURA`, Rot), stellen dessen
+Reichweite für den gezogenen Zauber aber auf 0,001; andere (Eispfeil, Licht, Heilung, Blitz) nennen keines. Diese
+Daten bleiben unverändert, das Licht kommt zusätzlich. Die Farbe ist die des Presets, sonst die der Partikel, wenn sie
+additiv gezeichnet werden. Rauch- und Schwarmeffekte ohne Preset (z. B. Schwarm, Windfaust, Wasserfaust) leuchten nicht.
+
+Zusammen mit `darkSight`: Das Licht zählt wie jede Lampe. Wer einen leuchtenden Zauber in der Hand hält, wird im
+Dunkeln so gesehen wie bei Tag, also wie mit Fackel.
+
+Eine Änderung des Schalters wirkt ab dem nächsten Ziehen des Zaubers. **Nicht getestet** (nur gebaut).
+
+### Glühende Pfeile und Bolzen (gleicher Schalter) 🤖
+
+Ist der Bogen oder die Armbrust gezogen und die aufgelegte Munition glüht, leuchtet sie, bei Held und NSCs; ebenso im
+Flug. Das Licht ist schwächer als das eines Zaubers (hell wie ein Licht von 2 m, ausblendend bei 4 m). Mit dem
+Wegstecken und mit dem letzten Pfeil erlischt es.
+
+Woran es erkannt wird: an dem Effekt, den die Skripte der Munition geben (`C_ITEM.effect`, z. B. `SPELLFX_FIREARROW`,
+`SPELLFX_ARROW`, `SPELLFX_BOLT`). Die Engine hat ihn bisher nicht abgespielt; jetzt erscheinen auch die Partikel
+(Flamme, blaues Funkeln) an der Pfeilspitze. Nennt ein Mod keinen Effekt, zählt die Schadensart Feuer, zuletzt ein
+Netz wie `ItRw_FireArrow.3ds` (Renovation).
+
+Die Skripte von Gothic II (NdR), Velaya, Golden Gate, Battle of the Kings 3, Archolos (Feuerpfeil, Zauberpfeil,
+Zauberbolzen), Nature of Animals und Odyssee (dazu u. a. Feuer-, Spreng- und Eispfeile) nennen solche Effekte.
+
+**Nicht getestet.**
+
 ## Fackel im Kampf
 
 `[PATCHES] torchInFight` (an): Beim Ziehen einer Einhandwaffe behält der Held die Fackel in der linken Hand. Mit
@@ -584,6 +640,22 @@ von einem Menschen getestet**. Ob das Original dort klettern lässt, ist nicht g
 
 Klostermauer am 26.12. vom Nutzer im Spiel gesehen: „kloster geht“.
 
+## Klettern an eine zurückgeneigte Wand 🤖
+
+Vom Schiff aus (Velaya, Ende der Planke) kam der Held nicht mehr auf den Felsabsatz: `tryJump` sucht die Kante 55 cm vor
+dem Helden. Dort trifft die Probe die schräge Felswand unter der Kante (etwa 65° steil, nicht begehbar) und lehnt ab,
+obwohl die ebene Kante etwa 1 m voraus in Greifhöhe liegt. Jetzt folgt die Suche einer solchen Wand bis 110 cm weit.
+Die Bedingungen sind: Die Wand ist steiler als 60°, steigt ohne Lücke an, endet in einer begehbaren Fläche, und diese
+liegt zu hoch für den bloßen Schritt. Der zusätzliche Weg nach vorn verteilt sich auf die Kletteranimation. Nur für den
+Helden.
+
+Geprüft mit Skripteingaben am gespeicherten Ort: Vorher fiel der Held beim Sprung vom Planken-Ende ins Wasser, jetzt
+steht er auf der Kante. Ein Vergleich im Umkreis von 30 m (Raster von 60 cm, 16 Richtungen, nur begehbare Standorte)
+ergab zwei zusätzliche Kletterstellungen, beide am selben Fleck an einer Felsstufe. **Nicht von einem Menschen
+getestet.** Nicht geprüft: Kanten über 2 m, die erst im Hochspringen gegriffen werden, und andere Welten. Dass das
+Original an dieser Stelle klettern lässt, stammt aus der Meldung eines Spielers. Wie das Original die Kante sucht, ist
+nicht bekannt, die Grenzen (60°, 110 cm) sind selbst gewählt.
+
 ## Nicht unter die Welt fallen 🤖
 
 Beim Klettern aufs Klosterdach fiel der Held unter die Texturen. Der Sturz selbst ließ sich im Testprogramm nicht
@@ -609,7 +681,10 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Spielhilfen und Inventar �
   Angebote (Händler, Lehrer) zählen nur, wenn sie die Quest abschließen oder die Gegenstände abnehmen. Der Dialog, der die
   Quest vergibt, zählt nicht. Was der Interpreter nicht verfolgen kann, ergibt nichts.
 - *nur Erwähntes*: Der Name des Gegenstands (Mehrzahlendungen und Umlaute egal) steht in einem Eintrag dieser Quest oder
-  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“.
+  in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“. „Mana Elixier“ zählt auch
+  als „Manaelixiere“, ein Name aus mehreren Wörtern auch, wenn alle längeren davon in einer Zeile stehen.
+- 🤖 Eine Funktion, die viele Quests auf einmal abschließt (Velaya: `B_CloseTopics_Velaya`), zählt für keine davon als
+  Gespräch über die Quest. Vorher galten die Zeilen fast aller gehörten Dialoge für fast jede Quest.
 - Mit „oder“ verbundene Gegenstände sind Alternativen; mehrere Zeilen sind verschiedene Abgaben.
 - Grenzen: nur Gegenstände, nicht Gegner oder Gespräche; nur was Dialoge verlangen, nicht Truhen, Mobs oder Auslöser.
   Ein Eintrag, den eine andere Quest nebenbei bei einer Quest hinterlässt, kann deren Gegenstände dort mit anzeigen
@@ -625,16 +700,42 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 
 - **Bedienung:** Links/Rechts oder die Reiter oben wechseln das Feld, die drei Tasten springen dorthin (ein zweites
   Mal schließt), Q/E wechseln den Filter des Felds, Hoch/Runter wählen, Enter benutzt oder legt an, Bild auf/ab liest
-  weiter, Esc oder rechte Maustaste schließen. Maus: Klick wählt, zweiter Klick auf einen Gegenstand benutzt ihn,
-  Mausrad scrollt.
+  weiter, Esc oder rechte Maustaste außerhalb des Inventars schließen. Maus: Klick wählt, zweiter Klick auf einen
+  Gegenstand legt ihn an oder benutzt ihn, Mausrad scrollt.
+- 🤖 **Essen und Trinken mit der Maus:** linke Taste auf Essen oder Trank etwa 0,6 s halten, ein Balken füllt sich.
+  Früher loslassen oder wegziehen bricht ab; ein einzelner Klick wählt nur.
+- 🤖 **Ablegen:** rechte Taste auf einem angelegten Gegenstand legt ihn ab (auszieht), auf jedem anderen legt sie
+  beim Loslassen ein Stück vor die Füße, wie das Fallenlassen im Inventar des Spiels. Bei einem Stapel stellt das
+  Mausrad mit gedrückter Taste die Anzahl ein; woanders loslassen bricht ab. **Quest-Gegenstände**
+  (`ITM_MISSION`) bleiben beim Helden, anders als im klassischen Inventar. Ist gerade nichts möglich (in der Luft, an
+  einer Station, bewusstlos), steht das unten. Tasten: Entf legt ab (mit Umschalt den ganzen Stapel).
+- 🤖 **Stapel:** Gleiches liegt wie im Spiel in einem Feld mit Anzahl (angelegte Stücke einzeln). X oder die mittlere
+  Taste teilt einen Stapel in zwei Hälften und fügt ihn wieder zusammen. Das ist nur eine Ansicht dieses Bildschirms:
+  Inventar und Spielstand ändern sich nicht, beim Schließen ist sie vergessen.
+- **Maus-Neuerungen noch nie im Spiel gelaufen:** übersetzt, weder in einem Testlauf noch von einem Menschen
+  ausprobiert.
 - **Spiel wartet** (`allViewPause`, an): solange der Bildschirm offen ist, steht das Spiel. Angelegt wird sofort;
   was eine Handlung in der Welt braucht (Schrift, Fackel, Werkzeug), schließt den Bildschirm und wird dann benutzt.
 - **Essen und Trinken:** Essen und Tränke (Kategorie Nahrung oder Trank) lassen den Bildschirm offen. Die Wirkung tritt
   sofort ein (Funktion des Gegenstands), der Gegenstand wird verbraucht, wenn seine Animation das vorsieht
   (`DEF_DESTROY_ITEM`). Die Animation spielt nur das Bild im Feld „Charakter“, nach der Uhr des Bildschirms; in der
-  Welt rührt sich der Held nicht, und die Trinkgeräusche der Animation fehlen. Mit `allViewPause=0` läuft alles wie im
-  klassischen Inventar, nur bleibt der Bildschirm offen. Bei gezogener Waffe steckt
+  Welt rührt sich der Held nicht, und die Trinkgeräusche der Animation fehlen. Mit `allViewPause=0` handelt der Held
+  selbst wie beim klassischen Inventar, der Bildschirm bleibt offen und das Bild zeigt ihn. Bei gezogener Waffe steckt
   dann der erste Druck nur die Waffe weg, erst der zweite trinkt. Bei wartendem Spiel bleibt die Waffe in der Hand.
+- 🤖 **Öffnen:** Beutel, Pakete, Muscheln, gefüllte Fische, Lernbücher und Steintafeln (Gegenstände mit der Animation
+  `MAPSEALED`, ohne Ausrüstung, Essen und Trank) lassen den Bildschirm ebenfalls offen (zweiter Klick oder Enter). Die
+  Funktion des Gegenstands läuft sofort, der Inhalt liegt danach im Inventar, und das Bild im Feld „Charakter“ zeigt
+  das Öffnen. Ausnahme: Ruft die Funktion (oder eine, die sie aufruft) ein Fenster auf oder etwas, das die Welt braucht
+  (Schrift, Video, Kapitel, Figur oder Gegenstand in der Welt, Dialogzeile, Teleport, neue Routine), gilt der alte Weg
+  mit geschlossenem Bildschirm. In Gothic II und Velaya sind das genau die drei versiegelten Briefe (Vatras, Saturas).
+  Alles andere mit Funktion bleibt beim Alten: Schriften und Karten (`MAP`), Instrumente, Besen und Bürste,
+  Sumpfkraut und die Trophäe mit Essbewegung (`ITAT_STING`). Ein Kommentar des Helden aus der Funktion kommt erst nach dem Schließen.
+- 🤖 **Bild während der Pause:** Ohne neue Eingabe wurde bei stehender Welt kein neues Bild gezeichnet, die Figur blieb
+  am Anfang ihrer Bewegung stehen (aus dem Quelltext geschlossen). Sie wird jetzt laufend neu gezeichnet. Sichtbar ist
+  sie nur, wenn das Feld „Charakter“ neben dem Inventar Platz hat.
+- **Zifferntasten:** im Bildschirm belegen sie nur die Schnellplätze; benutzt wird damit erst im Spiel, mit der
+  Animation in der Welt.
+- **Öffnen und Bild während der Pause:** gebaut, **nicht im Spiel getestet**.
 - **Balken:** Lebensenergie und Mana stehen mit den Balken des Spiels und Zahlen unten im Bildschirm. Ist im Inventar
   ein Trank oder Essen gewählt, zeigt ein hellerer Abschnitt, wie viel er bringt, mit Zahl; bei Tränken, die das
   Maximum heben, auch den Zuwachs. Die Werte stammen aus einem Trockenlauf der Funktion des Gegenstands (wie
@@ -652,8 +753,7 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   Mengen. **Nicht abgeleitet:** Rezepte von Mods mit eigenen Handwerksmenüs, Gebete an Schreinen und Götzen
   (bewusst ausgelassen).
 - **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
-  Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
-  werden.
+  Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht.
 - **Nicht angesehen:** die Logbuchfarben.
 - **Charakter:** im Feld „Charakter“ steht der Held, wie er gerade ist, mit Rüstung, Kopf und getragenen Waffen.
   Drehen mit Q/E (Feld gewählt) oder mit gedrückter linker Maustaste.
@@ -661,9 +761,13 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   weiß.
 - **Quest markieren:** im Logbuch eine laufende Quest mit Enter, Leertaste oder Klick auf das Kästchen markieren.
   Im Inventar sind ihre Gegenstände dann umrandet: **gold** mit Anzahl (z. B. 1/2), wenn die Dialog-Skripte sie
-  verlangen; **blau mit „?“**, wenn nur ihr Name in den Einträgen steht (vermutet). Was fehlt, steht darunter, und
+  verlangen. Was fehlt, steht darunter, und
   Rezepte, die es herstellen, sind mit „Quest“ gekennzeichnet. Die Angaben sind wie bei `questNeeds` aus den Skripten
   abgeleitet und können unvollständig sein. Markierungen stehen im Spielstand.
+- 🤖 **Vermutungen** (`[PATCHES] questGuess`, aus, nur in der `Gothic.ini`): mit `questGuess=1` wird zusätzlich **blau
+  mit „?“** markiert, was nur dem Namen nach in Einträgen oder gehörten Zeilen vorkommt, und nur bei Quests, zu denen
+  die Skripte nichts verlangen. Aus, weil das auch nach strengerem Wortvergleich meist falsch lag (in einem
+  Velaya-Spielstand etwa Zutaten, die längst abgegeben waren, „Wasser“, „Licht“, „Pech“).
 
 - **Stand:** in skriptgesteuerten Läufen mit Gothic II und Velaya bei 3440x1384 und (nur Oberfläche) 1920x1080
   angesehen: Felder, Filter, Ablegen einer Waffe, Benutzen eines Tranks, Rezepte, Stationsschritte Herd, Pfanne und
@@ -680,7 +784,7 @@ einmal nimmt ihn herunter. Im Spiel erscheinen die belegten Plätze klein unten 
   jede Taste abfragen. Ein **belegter** Platz übernimmt seine Taste (auch vor den Mods), ein leerer lässt sie wie sie
   ist. Ist der Gegenstand verbraucht, gilt wieder die alte Funktion. Was ersetzt wird, steht unter dem Inventar; eigene
   Tastenbelegungen von Mods kann das Spiel nicht erkennen.
-- **Wirkung:** Waffe: anlegen, beim nächsten Druck ziehen. Rune und Spruchrolle: in einen Zauberplatz legen und
+- **Wirkung:** Waffe: anlegen und ziehen, mit einem Druck. Rune und Spruchrolle: in einen Zauberplatz legen und
   ziehen. Trank, Essen, Schrift, Fackel: benutzen.
 - Stehen im Spielstand; alte Spielstände laden ohne sie.
 
@@ -806,6 +910,9 @@ Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
 Steuerung: mit der Maus (Aktionstaste) zielen, Pfeil-hoch bzw. W gehalten schießt Pfeil um Pfeil. Freies Zielen mit
 der Gothic-2-Maussteuerung: Parieren gehalten und Aktion gehalten schießt weiter. Noch von keinem Menschen erprobt.
 
+Zauber ebenso: Solange die Zaubertaste gehalten bleibt, folgt auf jeden gewirkten Zauber der nächste, bis das Mana
+reicht oder man loslässt. Teleportrunen werden nicht wiederholt. **Nicht getestet.**
+
 ## Geräusche aus Räumen und unter der Erde
 
 `[PATCHES] soundRooms` (an; `0` stellt das alte Verhalten her). Liegen Klangquelle und Ohr auf zwei Seiten – nur eines
@@ -814,6 +921,17 @@ Quelle, bleibt ein Zehntel der Lautstärke. Das gilt auch für Geräusche, die d
 (`sndObstruction` aus, z. B. alle Gruft-Geräusche hinter Onars Hof). Ausgenommen sind Gesprächsstimmen, Quellen mit
 mehr als 40 m Reichweite (Küste, Höhenwind) und alles dichter als 3 m beim Helden. Ohne Fenster an den Objekten von
 NEWWORLD gerechnet, im Spiel noch nicht gehört.
+
+## Geräusche an bewegten Objekten
+
+Ein Geräusch-Vob, das an einem Mover hängt, wandert jetzt mit ihm (ohne Schalter; Fehlerkorrektur). Vorher blieb es am
+Ladeort. Velaya beseitigt so das Fliegensummen in Sekobs Haus: Im Gespräch, in dem man Onar Sekobs Tod meldet, fährt
+der Mover `MUECKEN_EX_SEKOB` das Geräusch 11 m unter das Haus, außer Hörweite (800). Ebenso `KILL_FLIES_DEXTER`.
+Gebaut, **nicht im Spiel gehört**.
+
+Trigger auf ein Geräusch-Vob wirken jetzt auch dann, wenn ein anderes Weltobjekt denselben Namen trägt, und der so
+geschaltete Zustand steht im Spielstand (vorher war nach dem Laden wieder alles wie in der Weltdatei). Ein Eintrag je
+geschaltetem Geräusch, ältere Spielstände laden unverändert. **Nicht getestet.**
 
 ## Vorschau beim Lehrer (`learnPreview`, an) 🤖
 
@@ -835,3 +953,200 @@ und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).
 Getragene und feste Fackeln, Laternen und Öllampen leuchten gleich stark und gleich weit (9 m bei `lampReach` 100,
 der Regler „Reichweite der Lampen“ gilt damit auch für Fackeln). Kerzen und Lagerfeuer bleiben nach ihrer Größe.
 Vom Nutzer im Spiel gesehen (28.12.): das Licht in dunklen Städten ist besser, die Radien waren vorher zu klein.
+
+## Sichtbare Wahl im Gespräch
+
+Nach jeder Wahl bleibt das Auswahlmenü kurz zu (0,3 s) und geht dann wieder auf. Ohne gesprochene Antwort, etwa beim
+Stehlen oder Erzhacken über ein Gesprächsmenü, stünde sonst sofort dasselbe Menü da. Handel öffnet ohne Pause.
+Nicht im Spiel geprüft.
+
+## Rahmen hinter der Schlösserknack-Hilfe
+
+Die Pfeilzeile der Hilfe (`[PATCHES] pickLockHelper`) liegt auf einem dunklen Kasten. Nicht im Spiel geprüft.
+
+## Spinnweben leuchten nicht mehr in dunklen Höhlen
+
+Durchscheinende Flächen bekamen das Licht von Himmel und Sonne auch unter Fels und leuchteten in schwarzen Höhlen.
+Jetzt nimmt „Dunkle Höhlen“ ihnen dieses Licht, gemessen am Standort der Kamera. Grenze: Von der Höhle aus gesehen
+werden auch solche Flächen am Ausgang dunkler. Nicht im Spiel geprüft.
+
+## Konsole: ein Gespräch als geführt eintragen
+
+`tell info <Name>` trägt ein Gespräch als vom Helden geführt ein, etwa ein nur in einem Kapitel angebotenes und
+verpasstes: `tell info DIA_Vel_Wasili_165A` (Velaya, Münzsammler Wasili). Belohnungen und Tagebucheinträge des
+Gesprächs gibt es dabei nicht. Konsole: im Spielmenü `marvin` tippen (oder Start mit `-devmode`), dann F2.
+Nicht im Spiel geprüft.
+
+## Weggeparkte Leute, Fackeln in Höhlen, Lagerfeuer mit Sitzendem 🤖
+
+Am Totpunkt der Welt (`TOT`, dort warten oder verschwinden Figuren der Geschichte) trägt niemand eine Nachtfackel,
+und niemand dort hält ein Feuer oder eine Lampe am Brennen. In Velaya liegt `TOT` hinter dem Fels der Höhle unter dem
+Sonnenkreis.
+
+Wer mehr als 8 m über oder unter einem Feuer steht und Fels dazwischen hat, zählt für dieses Feuer nicht. In Velaya
+brannten die Höhlenfackeln dort wegen eines Ork-Spähers oben im Sonnenkreis.
+
+Ein Lagerfeuer ohne Kessel und Spieß ruht am Tag (`campfiresRest`) nicht, solange jemand näher als 4 m daran sitzt
+(Grimbalds Feuer in Velaya).
+Nach dem Aufstehen brennt es noch zwei Spielstunden weiter (vorher fiel es sofort in die Ruhe zurück, etwa wenn
+Orks weggingen; vom Nutzer gemeldet). Nach dem Laden gilt das nur, wenn wieder jemand daran sitzt. **Nicht getestet.**
+
+**Nicht getestet.**
+
+## Speicherverbot der Mods (`saveLock`, an) 🤖
+
+Die Skripte von Archolos sperren das Speichern in Szenen und in einzelnen Kämpfen (`ENABLESAVEGAME`). Solange die
+Sperre gilt, verweigern Menü, Schnellspeichern und Autosave das Speichern, und eine Zeile im Spiel sagt das. Gesperrt
+wird nur, wo der Mod es selbst verlangt; eine allgemeine Sperre in Kämpfen gibt es nicht. `[PATCHES] saveLock=0`
+oder *Mod-Optionen → Spielhilfen und Inventar → Speichern* schaltet sie ab. Bei laufender Kamerafahrt wird unabhängig
+davon nicht gespeichert. Noch nicht in einer gesperrten Szene im Spiel erprobt.
+
+## Ansprechen, während jemand redet oder predigt (immer an) 🤖
+
+Die Gesprächsskripte (`B_AssessTalk` in Gothic II und Velaya) leeren beim Ansprechen selbst die Befehlsschlange des
+Angesprochenen. Der schon laufende Satz blieb aber stehen, und die Figur tat bis zu seinem Ende nichts, auch nicht das
+Gespräch beginnen. Nimmt das Skript das Gespräch an, werden Satz, Ton und Untertitel jetzt abgebrochen. Lehnt es ab
+(„Nicht jetzt“, oder die Figur hört gar nicht zu, wie der Irre in Velaya), bleibt alles wie bisher. Wer mit dem
+Angesprochenen geplaudert hat, redet seinen eigenen Satz weiter.
+
+**Nicht getestet**, nur gebaut.
+
+## Rückwärtsgehen pariert (`backParry`, an) 🤖
+
+Mit Ein- oder Zweihandwaffe werden Hiebe von vorn pariert, solange der Held zurückweicht, und nicht nur im kurzen
+Fenster der Parade. Das gilt dadurch auch für die ganze Dauer einer getippten Parade. Wölfe und andere Gegner ohne
+Waffe lassen sich wie bisher nicht parieren. *Mod-Optionen → Nahkampf*. **Nicht im Spiel getestet.**
+
+## Schlossknacken: aktuelle Stelle
+
+Die Hilfe (`pickLockHelper`) zeigt alle bekannten Drehungen und klammert die ein, die in diesem Anlauf schon
+geschafft sind (vom Nutzer so gewünscht). **Nicht im Spiel getestet.**
+
+## Waffe und Zauber im Gespräch (`drawInTalk`, an) 🤖
+
+*Mod-Optionen → Held und Leute → Leute* oder `[PATCHES] drawInTalk` (beide Starter). **Während geredet wird**, ziehen
+und stecken die Waffentaste (zuletzt benutzte Waffe bzw. Zauber), 1 (Nahkampf), 2 (Fernkampf), 3 bis 0 (Zauber) und
+belegte Schnellplätze mit Waffe oder Zauber; das Gespräch läuft weiter. Mit Umschalt tun die Zahlen dasselbe.
+**Solange die Antworten zur Wahl stehen**, zieht keine dieser Tasten: Zahlen wählen nur die Antwort. Die Angriffstaste
+schlägt, schießt und zaubert im Gespräch nicht. Ein Schnellplatz mit Trank oder Essen tut im Gespräch nichts. Gesperrt
+ist das Ziehen auch, wenn der Held verwandelt ist, etwas benutzt (Bank, Kochstelle), in einem Skriptzustand steckt
+oder in seiner Warteschlange mehr als Reden, Schauen und Drehen wartet. Nach dem Gespräch bleibt in der Hand, was
+gezogen war. Gamepad: die Zieh-Tasten wirken im Gespräch noch nicht.
+
+Skripte von Gothic 2 (kompilierte `GOTHIC.DAT` gelesen): Der Gesprächspartner in `ZS_Talk` hat keine Wahrnehmungen
+und reagiert während des Gesprächs nicht; er steckt beim Gesprächsbeginn nur seine eigene Waffe weg. Danach, und bei
+Umstehenden auch währenddessen, gilt `B_AssessDrawWeapon`: wen die Waffe stört, der fordert zum Wegstecken auf
+(`ZS_ReactToWeapon`). Skripte von Mods wurden nicht geprüft.
+
+**Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.
+
+## Hinlaufen statt „zu weit weg“ (`walkToUse`, aus) 🤖
+
+*Mod-Optionen → Komfort → Hinlaufen* oder `[PATCHES] walkToUse=1` (beide Starter). Ist eine Truhe, ein Bett, ein
+Amboss, ein Hebel, eine Tür, eine Leiter oder ein anderes benutzbares Ding im Fokus, aber weiter als 1,65 m weg, läuft
+der Held hin und benutzt es dann einmal, statt „zu weit weg“ zu sagen. Ist er nah genug, setzt ihn das Spiel sonst
+ruckartig an den Benutzungsplatz; bei mehr als 40 cm (oder mehr als 45° Drehung) geht er die letzten Schritte selbst
+und dreht sich ein. Geht das nicht (blockiert, Stufe, im Wasser, Gegner greift an), wird er wie bisher hingesetzt.
+Aufheben, Durchsuchen und Ansprechen versetzen den Helden nicht.
+
+Schnellplündern (G) läuft ebenso zu einer Leiche oder offenen Truhe, die weiter als 3 m weg ist.
+
+Der Held bewegt sich wie eben: Wer schleicht, schleicht den ganzen Weg, auch die letzten Schritte, und richtet sich
+dafür nicht auf; wer geht, geht; wer rennt, rennt und geht nur die letzten Schritte. Beim Benutzen selbst gilt das
+Verhalten des Spiels. Im flachen Wasser watet er; schwimmend oder tauchend läuft er nicht hin, dort gilt das Spiel wie
+ohne den Schalter.
+
+Der Weg ist gerade, sonst über das Wegenetz, und wird nur gegangen, wo die Probe der geraden Strecke besteht: keine
+Lücke oder Stufe, kein Wasser über Kniehöhe, kein Schadensfeld (Feuer), keine Wand; Türen öffnet er nicht. Gibt es
+keinen solchen Weg, kommt er nach 1,5 s nicht voran oder nach 15 s nicht an, gilt die übliche Meldung. Jede eigene
+Bewegung, Sprung, Angriff, Waffe ziehen, ein Menü, ein Gespräch, Schaden oder ein angreifender Gegner brechen ab;
+Umsehen mit der Maus nicht.
+
+Nicht betroffen: Gegenstände, Leichen (normales Durchsuchen) und Gespräche, denn dort lehnt das Spiel nichts wegen der
+Entfernung ab, sondern handelt aus der Fokusweite. Zauber auf Entfernung bleiben wie sie sind. Entfernungsprüfungen in
+Skripten von Mods werden nicht erkannt.
+
+**Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.
+
+## Tauschhandel wie in Gothic 1 (`barterTrade`, aus) 🤖
+
+*Mod-Optionen → Komfort → Tauschhandel* oder `[PATCHES] barterTrade=1` (beide Starter). Statt sofort zu kaufen und zu
+verkaufen, hat jede Seite unter ihrem Inventar ein Angebotsfeld. Links steht der Händler mit „Verlangt: Wert“, rechts
+der Held mit „Angeboten: Wert“, dazwischen die Bilanz und die Schaltfläche zum Handeln. Gezählt werden die Preise des
+Spiels: Ware des Helden zum Ankaufpreis (`TRADE_VALUE_MULTIPLIER`), Ware des Händlers zum vollen Wert, Geld zum
+Nennwert.
+
+| Was | Tastatur / Maus | Controller |
+|---|---|---|
+| eins ins Angebot oder zurück | Aktionstaste, Linksklick (gehalten: schneller) | Annehmen |
+| zehn / hundert | Z / X | |
+| ganzer Stapel | Sprungtaste, Umschalt+Klick | Stapel übertragen |
+| Seite wechseln | links / rechts am Rand | linke / rechte Schulter |
+| ins Angebot und zurück | unten aus der letzten Zeile / oben | genauso |
+| handeln | Eingabe, Klick auf die Schaltfläche | X (Ablegen) |
+| abbrechen | Esc, Inventartaste, Rechtsklick | Zurück |
+
+- Getauscht wird nur, wenn das Angebot des Helden den Wert der verlangten Ware deckt. Fehlt etwas und hat der Held
+  genug Geld, legt die erste Bestätigung den fehlenden Betrag dazu („Drauflegen“), die zweite handelt.
+- Bietet der Held mehr, bleibt zuerst sein angebotenes Geld bei ihm, den Rest gibt der Händler als Wechselgeld. Wie
+  bei jedem Verkauf im Spiel entsteht dieses Geld neu; die Börse des Händlers begrenzt es nicht. Das Geld, das der
+  Held bezahlt, verschwindet wie bei jedem Kauf. Beides ändert die Händlerkasse (unten).
+- Geld, das der Händler selbst bei sich hat, steht bei seinen Waren und kann mit verlangt werden.
+- Das Angebot ist nur eine Ansicht: Bis zur Bestätigung verlässt nichts ein Inventar, Schließen verwirft es.
+- Nicht anbietbar: Angelegtes und in der Hand Gehaltenes, Gegenstände mit `ITEM_MISSION` (strenger als der normale
+  Handel dieser Engine) und was ein Mod beim Verkauf sperrt (`ITEM_IMPORTANT` in Chronicles of Myrtana, über
+  denselben Haken wie beim Einzelverkauf).
+
+Die Rechnung liegt in `common/game/barter.h`, geprüft von `tests/barter`. **Nicht im Spiel getestet.** Nur gebaut, die
+Rechnung und der Abgleich der beiden Starter geprüft.
+
+Töne: beim Verschieben ins Angebot das Klicken des Inventars, bei Münzen und beim Abschluss der Geldbeutel.
+**Nicht gehört.**
+
+### Händlerkasse (`traderPurse`, aus) 🤖
+
+*Mod-Optionen → Komfort → Händlerkasse* (unter *Tauschhandel*) oder `[PATCHES] traderPurse=1` (beide Starter). Wirkt
+nur zusammen mit `barterTrade`; der normale Kaufen-und-Verkaufen-Handel bleibt wie im Spiel.
+
+- **Was der Händler hat:** die Münzen in seinem Inventar plus eine Kasse, die man nicht plündern kann. Die Anzeige
+  „Seine Kasse“ nennt beides zusammen.
+- **Füllung:** beim ersten Öffnen des Tauschbildschirms 25 % des Werts seiner Waren (ohne Münzen und Angelegtes),
+  mindestens 200. Beginnt ein neues Kapitel (Skriptvariable `KAPITEL`), wird sie beim nächsten Öffnen auf den dann
+  gültigen Betrag aufgefüllt, nie obendrauf gelegt. Ohne die Variable gibt es nur die erste Füllung. Münzen, die ihm
+  die Skripte geben, zählen zusätzlich.
+- **Zufluss:** was der Held bezahlt, kommt in die Kasse. **Abfluss:** Wechselgeld geht zuerst aus der Kasse, dann aus
+  seinen Münzen. Münzen, die der Held als Ware verlangt, stehen nicht zugleich für Wechselgeld bereit.
+- **Reicht es nicht:** die Bilanz zeigt das gekürzte Wechselgeld und „Er kann nicht zahlen“. Die erste Bestätigung
+  meldet „Nochmal: er zahlt weniger.“, die zweite handelt; jede Änderung am Angebot setzt das zurück. Käme gar
+  nichts zurück (kein Geld, keine Ware), wird nicht getauscht: „Er hat kein Geld mehr.“
+- **Spielstände:** Die Kasse steht je Händler in einem eigenen Eintrag (`compat-trader-purse`). Alte Stände laden;
+  die Kasse entsteht beim nächsten Öffnen. Ältere Programmstände überlesen den Eintrag und verlieren ihn beim
+  Speichern. Bei abgeschaltetem Schalter bleibt die Kasse unverändert gespeichert.
+
+**Nicht im Spiel getestet.** Nur gebaut, die Rechnung und der Abgleich der beiden Starter geprüft.
+
+## Licht der Magier und Paladine (`mageLight`, an) 🤖
+
+*Mod-Optionen → Licht, Feuer und Nacht → Fackeln bei Nacht* oder `[PATCHES] mageLight` (beide Starter). Gilt für die
+Feuer-, Wasser- und dunklen Magier und in Gothic II für Paladine (nach der Gildennummer: G2 Paladin, Magier,
+die „Suchenden“ als dunkle Magier, Wassermagier; G1 Feuer-, Wasser- und schwarze Magier). Nie für den Helden oder wen er
+steuert, nie für Geister, Weggeparkte und Monster.
+
+- **Statt der Fackel:** Wo sie nachts eine Fackel trügen (`npcTorches`), haben sie den gezogenen Lichtzauber in der
+  Hand, mit dem Lichtschein von `spellGlow` (auch wenn dieser Schalter aus ist). Er geht unter denselben Bedingungen
+  an und aus wie die Fackel, auch „höchstens ein Licht je Gruppe“ und „nicht am Licht“.
+- **Vor einem Nahkampf im Dunkeln:** Wer im Angriff die Nahkampfwaffe ziehen oder die Fäuste heben will, wirkt erst
+  den Lichtzauber wie der Held: Zauber ziehen (mit dem Schein in der Hand), Zaubergeste, Zauber wegstecken, dann erst
+  die Waffe. In dieser Zeit (wenige Sekunden) wehrt er sich nicht und dreht sich nur zum Gegner. Das Licht (Paladine
+  `PalLight`) erscheint am Ende der Geste über dem Kopf und bleibt bis 10 Sekunden nach dem Angriff.
+  - Das gilt auch, wenn der Gegner schon in Reichweite ist: ein Treffer während des Zauberns bricht ihn ab, es gibt
+    dann kein Licht und in diesem Kampf keinen zweiten Versuch; er zieht seine Waffe. Ebenso bei Kampfende oder nach
+    8 Sekunden ohne Erfolg.
+  - Wer die Waffe schon gezogen hat, wenn der Angriff beginnt, steckt sie nicht weg und bekommt kein Licht.
+  - Kein Licht: bei Bogen, Armbrust und Zauber (ein brennendes geht dann sofort aus), beim Schleichen, am Tag, in
+    Räumen des Levels und näher als „nicht am Licht“ an einem brennenden Licht.
+- Nur Bild und Licht: kein Mana, kein Gegenstand, kein Zauber für Skripte, niemand reagiert wie auf einen gezogenen
+  Zauber, nichts wird gespeichert. Beim Verstecken im Dunkeln (`darkSight`) gilt ein Träger als voll beleuchtet.
+- Mods, die die Gildennummern anders belegen, können die falschen Leute treffen.
+
+**Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.

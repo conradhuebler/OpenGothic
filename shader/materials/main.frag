@@ -161,7 +161,12 @@ vec3 diffuseLight(float a) {
 
   // Twice the ambient stands in for the light of the sky by day. By night that made webs and other thin things glow
   // next to the ground, which has it once and follows the night brightness of the player
-  return lcolor + (ambient + ambient*(1.0 - scene.isNight))*scene.ambientScale;
+  vec3  light3  = lcolor + (ambient + ambient*(1.0 - scene.isNight))*scene.ambientScale;
+
+  // [PATCHES] darkCaves: neither sky nor sun reach underground, and this pass has no roof over each place to ask, so
+  // the eye decides as for the haze. Without it webs shone in a black cave
+  const float keep = 1.0 - scene.caveDark;
+  return light3*keep + ambientLeast(vec3(1), norm, 1.0)*(1.0-keep);
   }
 
 vec4 dbgLambert() {
@@ -347,7 +352,16 @@ vec3 bumpNormal(vec3 normal, float height0) {
 
   // The relief is as deep as a share of the texture's size on the surface, whatever the density of its texels
   const float cmPerUv = length(sigmaS)/max(length(uvS), 1e-6);
-  const float depth   = 0.012*scene.bumpMapping*cmPerUv;
+  // A texture stretched over meters of rock (a texel of many cm, on the mountains of CoM) has no relief in its
+  // brightness: lit under a low sun it showed waves and a weave of dots from the steps of the magnified texture
+#if defined(BINDLESS)
+  nonuniformEXT uint sizeId = bucketId;
+#else
+  const         uint sizeId = 0;
+#endif
+  const vec2  texels  = vec2(textureSize(sampler2D(textureMain[sizeId], samplerMain), 0));
+  const float cmTexel = (length(sigmaS)+length(sigmaT))/max(length(uvS*texels)+length(uvT*texels), 1e-6);
+  const float depth   = 0.012*scene.bumpMapping*cmPerUv*(1.0 - smoothstep(6.0, 18.0, cmTexel));
   float dBs           = (bumpHeight(shInp.uv + uvS) - height0)*depth;
   float dBt           = (bumpHeight(shInp.uv + uvT) - height0)*depth;
   // Magnified, the differences from one pixel to the next are the slope of one texel interval, the same up to the next

@@ -151,6 +151,30 @@ int AiQueue::aiOutputOrderId() const {
   return v;
   }
 
+bool AiQueue::isTalkOnly() const {
+  for(auto& i:aiActions) {
+    switch(i.act) {
+      case AI_Output:
+      case AI_OutputSvm:
+      case AI_OutputSvmOverlay:
+      case AI_ProcessInfo:
+      case AI_StopProcessInfo:
+      case AI_TurnToNpc:
+      case AI_LookAtNpc:
+      case AI_LookAt:
+      case AI_StopLookAt:
+      case AI_Wait:
+      case AI_WaitTillEnd:
+      case AI_Synchronize:
+      case AI_PrintScreen:
+        break;
+      default:
+        return false;
+      }
+    }
+  return true;
+  }
+
 bool AiQueue::hasStartState(ScriptFn stateFn) const {
   for(auto& i:aiActions)
     if(i.act==AI_StartState && i.func==stateFn)

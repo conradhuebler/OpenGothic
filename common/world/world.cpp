@@ -1,4 +1,6 @@
 #include "world.h"
+
+#include "world/objects/sound.h"
 #include "graphics/skyvisjob.h"
 
 #include "world/segment.h"
@@ -871,10 +873,9 @@ void World::execTriggerEvent(const TriggerEvent& e) {
     return;
     }
 
+  // every vob of that name gets it: a sound may be named like the trigger next to it
   bool emitted = wobj.execTriggerEvent(e);
-  if(!emitted) {
-    emitted = wsound.execTriggerEvent(e);
-    }
+  emitted |= wsound.execTriggerEvent(e);
 
   if(!emitted) {
     if(e.target=="EVT_LEFT_ROOM_01_TRAP_MOVER_FOR_DMG_MASTER" ||
@@ -1321,9 +1322,10 @@ bool World::isInPfxRange(const Tempest::Vec3& p) const {
   return wview->isInPfxRange(p);
   }
 
-void World::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range) {
+Sound World::addDlgSound(const Tempest::Sound& snd, const Tempest::Vec3& pos, float range) {
   auto sfx = wsound.addDlgSound(snd,pos,range);
   sfx.play();
+  return sfx;
   }
 
 void World::addUntouch(TriggerUntouch* trigger) {
@@ -1346,9 +1348,9 @@ void World::addFreePoint(const Tempest::Vec3& pos, const Tempest::Vec3& dir, std
   wmatrix->addFreePoint(pos,dir,name);
   }
 
-void World::addSound(const zenkit::VirtualObject& vob) {
+size_t World::addSound(const zenkit::VirtualObject& vob) {
   if(vob.type==zenkit::VirtualObjectType::zCVobSound || vob.type==zenkit::VirtualObjectType::zCVobSoundDaytime) {
-    wsound.addSound(reinterpret_cast<const zenkit::VSound&>(vob));
+    return wsound.addSound(reinterpret_cast<const zenkit::VSound&>(vob));
     }
   else if(vob.type==zenkit::VirtualObjectType::oCZoneMusic) {
     wsound.addZone(reinterpret_cast<const zenkit::VZoneMusic&>(vob));
@@ -1356,6 +1358,19 @@ void World::addSound(const zenkit::VirtualObject& vob) {
   else if(vob.type==zenkit::VirtualObjectType::oCZoneMusicDefault) {
     wsound.setDefaultZone(reinterpret_cast<const zenkit::VZoneMusicDefault&>(vob));
     }
+  return size_t(-1);
+  }
+
+void World::moveSound(size_t id, const Tempest::Vec3& pos) {
+  wsound.moveSound(id,pos);
+  }
+
+int World::soundSwitch(size_t id) {
+  return wsound.soundSwitch(id);
+  }
+
+void World::setSoundSwitch(size_t id, bool on) {
+  wsound.setSoundSwitch(id,on);
   }
 
 
@@ -1380,6 +1395,17 @@ size_t World::setVobVisual(std::string_view name, bool show, bool collide) {
   auto   range = vobNames.equal_range(upperName(name));
   for(auto i=range.first; i!=range.second; ++i) {
     i->second->setVobVisual(show,collide);
+    ++count;
+    }
+  return count;
+  }
+
+size_t World::holdVobMorph(std::string_view name, std::string_view anim) {
+  const auto ani   = upperName(anim);
+  size_t     count = 0;
+  auto       range = vobNames.equal_range(upperName(name));
+  for(auto i=range.first; i!=range.second; ++i) {
+    i->second->holdMorph(ani);
     ++count;
     }
   return count;

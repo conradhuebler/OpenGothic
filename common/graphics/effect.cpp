@@ -1,10 +1,15 @@
 #include "effect.h"
 
 #include <Tempest/Log>
+#include <algorithm>
+
+#include "game/gamescript.h"
 
 #include "graphics/mesh/skeleton.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
+#include "graphics/worldview.h"
+#include "graphics/pfx/particlefx.h"
 #include "visualfx.h"
 #include "gothic.h"
 
@@ -77,6 +82,66 @@ void Effect::setupPfx(World& owner) {
   pfx.setLooped(looped);
   }
 
+bool Effect::glowColor(const VisualFx& vfx, const WorldView& view, Vec3& color) {
+  if(!vfx.lightPresetName.empty()) {
+    color = view.lights().presetColor(vfx.lightPresetName);
+    } else {
+    const ParticleFx* p = Gothic::inst().loadParticleFx(vfx.visName_S);
+    if(p==nullptr || p->visMaterial.alpha!=Material::AdditiveLight || std::max(p->visAlphaStart,p->visAlphaEnd)<=0)
+      return false;
+    color = (p->visTexColorStart + p->visTexColorEnd)*(0.5f/255.f);
+    }
+  const float peak = std::max({color.x, color.y, color.z});
+  if(peak<=0)
+    return false;
+  // full brightness for every hue, a quarter of white so that the surroundings keep their colors
+  color = color*(0.75f/peak) + Vec3(0.25f,0.25f,0.25f);
+  return true;
+  }
+
+// The original data does not give such a light: the hand effects of some spells name a light preset, but their keys for
+// a drawn spell set its range to 0.001, the others name none. The color is the one of that preset, else the one of the
+// particles if they glow (additive)
+void Effect::setupHandGlow(World& owner, bool always) {
+  handGlow = LightGroup::Light();
+  if(root==nullptr || (!always && Gothic::settingsGetI("PATCHES","spellGlow")==0))
+    return;
+  auto view = owner.view();
+  if(view==nullptr)
+    return;
+
+  Vec3 color;
+  if(!glowColor(*root,*view,color))
+    return;
+
+  // weaker than a torch (strength 500, reach 900 cm): as bright as a light of 250 cm, fading out at 500 cm
+  static const float strength = 250, reach = 500;
+  color *= (strength*strength)/(reach*reach);
+
+  zenkit::VLight vob;
+  vob.is_static = true;
+  vob.range     = reach;
+  vob.color     = zenkit::Color(uint8_t(color.x*255.f), uint8_t(color.y*255.f), uint8_t(color.z*255.f), 255);
+  handGlow = owner.addLight(vob);
+  handGlow.setCarried();
+  handGlow.setEnabled(active);
+  syncAttachesSingle(pos);
+  }
+
+void Effect::setCarried() {
+  if(next!=nullptr)
+    next->setCarried();
+  light   .setCarried();
+  handGlow.setCarried();
+  }
+
+void Effect::setShadowless(bool s) {
+  if(next!=nullptr)
+    next->setShadowless(s);
+  light   .setShadowless(s);
+  handGlow.setShadowless(s);
+  }
+
 void Effect::setupSfx(World& owner) {
   auto sfxID        = root->sfxID;
   auto sfxIsAmbient = root->sfxIsAmbient;
@@ -119,6 +184,7 @@ void Effect::setActive(bool e) {
     next->setActive(e);
   pfx.setActive(e);
   sfx.setActive(e);
+  handGlow.setEnabled(e);
   }
 
 void Effect::setLooped(bool l) {
@@ -206,6 +272,8 @@ void Effect::syncAttachesSingle(const Matrix4x4& inPos) {
   pfx  .setObjMatrix(p);
   light.setPosition(pos3);
   sfx  .setPosition(pos3);
+  // above the hand, which would else shade half of the surroundings
+  handGlow.setPosition(pos3+Vec3(0,20,0));
   }
 
 void Effect::setKey(World& owner, SpellFxKey k, int32_t keyLvl) {
@@ -215,7 +283,8 @@ void Effect::setKey(World& owner, SpellFxKey k, int32_t keyLvl) {
   if(root==nullptr)
     return;
 
-  key = root->key(k,keyLvl);
+  keyType = k;
+  key     = root->key(k,keyLvl);
 
   const VisualFx* vfx = root->emFXCreate;
   if(key!=nullptr && key->emCreateFXID!=nullptr)
@@ -325,6 +394,7 @@ void Effect::onCollide(World& world, const VisualFx* root, const Vec3& pos, Npc*
 
   if(vfx!=nullptr) {
     Effect eff(*vfx,world,pos,SpellFxKey::Collide);
+    eff.setStruck(npc);
     eff.setSpellId(splId,world);
     eff.setOrigin(other);
     eff.setActive(true);
@@ -352,7 +422,10 @@ void Effect::setupCollision(World& owner) {
   bool emCheckCollision = root->emCheckCollision;
   if(key!=nullptr)
     emCheckCollision = key->emCheckCollision;
-  (void)emCheckCollision;
+
+  // An explosion that asks for collisions itself is the area of the spell (the spreads of fire storm, pyrokinesis and
+  // skull). The keys of such an effect do not set emCheckCollision, so the one of the effect counts
+  const bool burst = spellAssigned && root->emCheckCollision && keyType==SpellFxKey::Collide;
 
   bool physics = false;
   if(root->emFXCollDyn!=nullptr || root->emFXCollDynPerc!=nullptr)
@@ -367,6 +440,22 @@ void Effect::setupCollision(World& owner) {
     auto n   = origin;
     auto sId = splId;
     auto b   = bullet;
+    if(burst) {
+      // one hit for each, though he may leave the flames and come back into them
+      std::vector<const Npc*> hit;
+      if(struck!=nullptr)
+        hit.push_back(struck);
+      pfx.setPhysicsEnable(owner,[vfx,n,sId,hit](Npc& npc) mutable {
+        if(n==&npc || std::find(hit.begin(),hit.end(),&npc)!=hit.end())
+          return;
+        hit.push_back(&npc);
+        if(n!=nullptr && npc.world().script().isFriendlyFire(*n,npc))
+          return;
+        auto src = (n!=nullptr ? n : &npc);
+        npc.takeDamage(*src,nullptr,vfx,sId);
+        },true);
+      return;
+      }
     pfx.setPhysicsEnable(owner,[vfx,n,sId,b](Npc& npc) {
       if(b!=nullptr) {
         b->onEffectCollide(npc);

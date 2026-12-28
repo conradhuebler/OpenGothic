@@ -53,6 +53,8 @@ class Vob {
 
     /// zCVob.showVisual and the dynamic collision, a script of a mod changes them (CHANGEVOBCOLLISION of CoM)
     virtual void  setVobVisual(bool show, bool collideDynamic);
+    /// an animation of a morph mesh, once, see World::holdVobMorph
+    virtual void  holdMorph(std::string_view anim) { (void)anim; }
     /// the same for the vob and all that hangs at it
     void          setTreeVisual(bool show, bool collideDynamic);
     void          forTree(const std::function<void(Vob&)>& f);

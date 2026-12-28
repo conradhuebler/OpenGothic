@@ -80,6 +80,15 @@ void Sound::play() {
     val->eff.play();
   }
 
+void Sound::stop() {
+  if(val==nullptr)
+    return;
+  val->loop   = false;
+  val->active = false;
+  val->eff    = Tempest::SoundEffect();
+  val         = nullptr;
+  }
+
 uint64_t Sound::effectPrefferedTime() const {
   if(val!=nullptr)
     return val->eff.timeLength();

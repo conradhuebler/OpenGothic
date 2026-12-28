@@ -17,6 +17,10 @@ QuestLog::Quest &QuestLog::add(std::string_view name, Section s) {
   return quests.back();
   }
 
+void QuestLog::removeNotes(std::string_view prefix) {
+  std::erase_if(quests,[prefix](const Quest& q) { return q.section==Note && std::string_view(q.name).starts_with(prefix); });
+  }
+
 void QuestLog::setStatus(std::string_view name, QuestLog::Status s) {
   auto m = find(name);
   if(m==nullptr && s==Status::Obsolete)

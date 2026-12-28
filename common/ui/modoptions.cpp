@@ -138,17 +138,23 @@ const std::vector<Page>& ModOptions::pages() {
       {"questReady",      P, Kind::Switch, "Say when gathered", "A message once all items a running quest needs are in the inventory."},
       {"numberSlots",     P, Kind::Switch, "Items on number keys", "Put items on 1 to 0 (Shift and a number in the inventory). A used slot takes over its key."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Autosave, fast forward, locks, maps and teachers.", {
+    {"OPENGOTHIC_MODOPTIONS_SAVING", 0, "Saving", "Autosave and the save lock of mods.", {
       {"autosave",       P, Kind::Switch, "Autosave",           "Saves on its own, but never during fights and dialogs."},
       under("autosave", {"autosaveMinutes", P, Kind::Range,  "Minutes between",   "Time between two autosaves.", {1,2,3,5,10,15,20,30,45,60}, " min"}),
       under("autosave", {"autosaveSlots",   P, Kind::Range,  "Autosave slots",    "So many autosaves are kept before the oldest one is overwritten.", steps(1,10,1)}),
       under("autosave", {"autosaveEvents",  P, Kind::Switch, "Save after quests", "Saves also after a solved quest and at a new chapter."}),
+      {"saveLock",       P, Kind::Switch, "Save lock of mods",  "No saving in the scenes and fights where the mod forbids it."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_COMFORT", 0, "Comfort", "Fast forward, locks, maps and teachers.", {
       {"speedFreak",     P, Kind::Switch, "Fast forward",       "Y switches the faster game speed on and off."},
       under("speedFreak", {"speedFreakMultiplier", P, Kind::Range, "Fast forward speed", "So many times faster than normal.", steps(2,10,1), "x"}),
       {"pickLockHelper", P, Kind::Switch, "Lockpicking help",   "Arrows above show the turns of the lock known to be right."},
       {"generatedMap",   P, Kind::Choice, "Maps",               "Drawn: maps of the world and town are made from the level itself.", {0,1}, "",
        "Original|Drawn"},
       {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},
+      {"walkToUse",      P, Kind::Switch, "Walk there",         "The hero walks to what he would use instead of saying too far or jumping there; any move stops him."},
+      {"barterTrade",    P, Kind::Switch, "Barter",             "Trading as in Gothic I: both sides build an offer, then you confirm the exchange."},
+      under("barterTrade", {"traderPurse", P, Kind::Switch, "Trader's purse", "A trader only pays out what he has: a budget, renewed each chapter, and what you paid him."}),
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 1, "Movement", "Sprinting, diving and smooth movement.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},
@@ -166,6 +172,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"attackBuffer",   P, Kind::Switch, "Remember attacks",   "A strike pressed while staggered or parrying follows right after."},
       {"meleeReach",     P, Kind::Range,  "Extra melee reach",  "The hero's blows reach this much further than in the game.", steps(0,80,10), " cm"},
       {"dodgeByDistance", P, Kind::Switch, "Dodge by distance",  "A blow dodges only by getting out of reach."},
+      {"backParry",      P, Kind::Switch, "Backing off parries", "With a sword or axe, blows are parried while the hero steps back."},
       {"splash",         P, Kind::Switch, "Sweeping blows",     "Blows hit several enemies, which changes the balance."},
       under("splash", {"splashEnemies",  P, Kind::Range, "Extra enemies",      "So many more enemies are hit by one blow.", steps(1,10,1)}),
       under("splash", {"splashDistance", P, Kind::Range, "Reach of the sweep", "How far away the other enemies may be.", steps(100,600,50), " cm"}),
@@ -173,10 +180,12 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_AIMING", 1, "Bow and crossbow", "Aiming and shooting.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
       under("freeAimAll", {"aimSpread", P, Kind::Range, "Aim scatter", "Size of the circle arrows may hit around the crosshair, smaller with talent.", steps(0,300,10), " %"}),
-      {"holdToShoot",    P, Kind::Switch, "Keep shooting",      "While aiming, holding the forward key shoots one arrow after another."},
+      {"holdToShoot",    P, Kind::Switch, "Keep shooting",      "While aiming, holding the forward key shoots one arrow or spell after another."},
       }},
     {"OPENGOTHIC_MODOPTIONS_PEOPLE", 1, "People", "How the people of the world behave.", {
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},
+      {"drawInTalk",     P, Kind::Switch, "Weapons in a talk",  "While lines are spoken, weapons and spells can be drawn and put away; not while the answers are shown."},
+      {"followDirect",   P, Kind::Switch, "Followers go direct", "Whoever follows you walks straight or in your steps where that is free."},
       {"pathShortcuts",  P, Kind::Switch, "Cut corners",        "People skip a corner of their way if the straight walk is free."},
       {"skipUnseenWalk", P, Kind::Switch, "Skip unseen walks",  "People you cannot see are moved ahead on their way."},
       {"npcPeaceRadius",  P, Kind::Range,  "Peace radius",      "People leave animals alone that are farther off and trouble nobody; 0 as in the game.",
@@ -213,7 +222,9 @@ const std::vector<Page>& ModOptions::pages() {
       }},
     {"OPENGOTHIC_MODOPTIONS_TORCHES", 2, "Torches at night", "Who carries a torch at night, and when.", {
       {"torchInFight",    P, Kind::Switch, "Torch in a fight", "With a one-handed weapon the hero keeps the torch in the left hand."},
+      {"spellGlow",       P, Kind::Switch, "Light of spells in the hand", "A glowing spell held ready sheds some light, less than a torch; so do fire and magic arrows."},
       {"npcTorches",      P, Kind::Switch, "Torches at night", "People out of doors carry a torch at night."},
+      {"mageLight",       P, Kind::Switch, "Light of mages and paladins", "They hold the Light spell instead of a torch and cast it before a fight in the dark."},
       under("npcTorches", {"npcTorchDawn", P, Kind::Range, "Out before sunrise", "So long before sunrise the torches are put away.", {0,30,45,60,75,90,120,180}, " min"}),
       under("npcTorches", {"npcTorchDusk", P, Kind::Range, "Lit after sunset", "So long after sunset torches and lanterns are lit.", {0,15,30,45,60,75,90,120}, " min"}),
       under("npcTorches", {"npcTorchShadowRadius", P, Kind::Range, "Torch shadows", "Torches this close cast shadows; farther ones only give light.",
@@ -299,6 +310,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},
       under("normalMaps", {"normalMapStrength", P, Kind::Range, "Normal map strength", "How deep the normal maps look.", steps(0,200,10), " %"}),
       {"rimBackFaces",    P, Kind::Switch, "Rock from behind",  "Thin rock shows rock from behind, not sky. Takes effect when a save is loaded."},
+      {"fixSmearedTextures", P, Kind::Switch, "No texture streaks", "Rock the level smears a texture over gets it laid on anew. Takes effect when a save is loaded."},
       {"rimSlopes",       P, Kind::Switch, "Added slopes",      "Slopes below open edges of far mountains. Takes effect when a save is loaded."},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 6, "Picture and performance", "Draw distance, bloom, blur and sharpness.", {

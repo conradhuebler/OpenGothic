@@ -16,7 +16,7 @@ static constexpr int32_t LOG_FAILED  = 3;
 static constexpr size_t  MaxSteps = 150000; // instructions of all branches of one function
 static constexpr size_t  MaxPaths = 512;
 static constexpr size_t  MaxDepth = 32;
-static constexpr int     MaxWrites = 8;      // calls in one function that write to the quest log
+static constexpr int     MaxWrites = 8;      // writes to the quest log in one function, itself or through its calls
 
 static std::string lower(std::string_view s) {
   std::string ret(s);
@@ -51,19 +51,120 @@ static bool isLetter(char c) {
   return std::isalnum(u) || u>=0x80;
   }
 
-// the name as a word of the text, an ending of up to two letters allowed (plural, genitive)
+// the endings German puts on a noun: plural, genitive, dative
+static bool isEnding(std::string_view tail) {
+  static const std::string_view ending[] = {"", "e", "n", "s", "en", "es", "er", "ern", "se", "sen"};
+  return std::find(std::begin(ending),std::end(ending),tail)!=std::end(ending);
+  }
+
+// the word 'w' of a name at 'at' of the text; the position behind it, npos if it is not there
+static size_t wordAt(std::string_view text, size_t at, std::string_view w) {
+  if(text.compare(at,w.size(),w)!=0)
+    return std::string_view::npos;
+  return at+w.size();
+  }
+
+// lenient, for what the scripts ask for: has the hero heard of it? Spaces of the name may be left out ("Mana Elixier"
+// is said as "Manaelixiere"), and a name of several words counts if every longer word of it stands in one line
 static bool mentions(std::string_view text, std::string_view name) {
   if(name.size()<3)
     return false;
-  for(size_t at=text.find(name); at!=std::string_view::npos; at=text.find(name,at+1)) {
+  std::vector<std::string_view> words;
+  for(size_t i=0; i<name.size();) {
+    size_t e = i;
+    while(e<name.size() && isLetter(name[e]))
+      ++e;
+    if(e>i)
+      words.push_back(name.substr(i,e-i));
+    i = e+1;
+    }
+  if(words.empty())
+    return false;
+  auto tailAt = [&](size_t end) {
+    size_t e = end;
+    while(e<text.size() && isLetter(text[e]))
+      ++e;
+    return e-end;
+    };
+  for(size_t at=text.find(words[0]); at!=std::string_view::npos; at=text.find(words[0],at+1)) {
     if(at>0 && isLetter(text[at-1]))
       continue;
-    size_t end = at+name.size(), tail = 0;
-    while(end<text.size() && isLetter(text[end])) {
-      ++end;
-      ++tail;
+    size_t end = at+words[0].size();
+    for(size_t i=1; i<words.size() && end!=std::string_view::npos; ++i) {
+      if(end<text.size() && (text[end]==' ' || text[end]=='-'))
+        ++end;
+      end = wordAt(text,end,words[i]);
       }
-    if(tail<=2)
+    if(end!=std::string_view::npos && tailAt(end)<=2)
+      return true;
+    }
+  // "Verwandlung Drachensnapper" for "Verwandlung in einen Drachensnapper"
+  if(words.size()<2)
+    return false;
+  for(size_t from=0; from<text.size();) {
+    const size_t to   = std::min(text.find('\n',from),text.size());
+    const auto   line = text.substr(from,to-from);
+    size_t       n    = 0, found = 0;
+    for(auto w:words) {
+      if(w.size()<4)
+        continue;
+      ++n;
+      const size_t at = line.find(w);
+      found += at!=std::string_view::npos && (at==0 || !isLetter(line[at-1]));
+      }
+    if(n>=2 && found==n)
+      return true;
+    from = to+1;
+    }
+  return false;
+  }
+
+// Windows-1252, whatever came in (UTF-8 as well)
+static std::string latin(std::string_view s) {
+  std::string ret;
+  ret.reserve(s.size());
+  for(size_t i=0; i<s.size(); ++i) {
+    auto c = static_cast<unsigned char>(s[i]);
+    if(c==0xC3 && i+1<s.size() && (static_cast<unsigned char>(s[i+1])&0xC0)==0x80)
+      c = static_cast<unsigned char>(static_cast<unsigned char>(s[++i])+0x40);
+    ret += char(c);
+    }
+  return ret;
+  }
+
+static char lowerLatin(char c) {
+  const auto u = static_cast<unsigned char>(c);
+  if(u==0xC4 || u==0xD6 || u==0xDC)
+    return char(u+0x20);
+  return char(std::tolower(u));
+  }
+
+// strict, for a guess: the name as a noun of the text. Written with a capital, a German ending at most, an umlaut only
+// where a plural adds one ("Aepfel" for "Apfel"), never dropped ("sage" is no "Saege")
+static bool namedStrictly(std::string_view rawText, std::string_view rawName) {
+  const std::string text = latin(rawText);
+  std::string       name = latin(rawName);
+  if(name.size()<3)
+    return false;
+  for(auto& c:name)
+    c = lowerLatin(c);
+  auto same = [](char t, char n) {
+    const auto a = static_cast<unsigned char>(t), b = static_cast<unsigned char>(n);
+    return a==b || (b=='a' && a==0xE4) || (b=='o' && a==0xF6) || (b=='u' && a==0xFC);
+    };
+  for(size_t at=0; at+name.size()<=text.size(); ++at) {
+    const auto first = static_cast<unsigned char>(text[at]);
+    if(!(std::isupper(first) || first==0xC4 || first==0xD6 || first==0xDC) || (at>0 && isLetter(text[at-1])))
+      continue;
+    size_t i = 0;
+    while(i<name.size() && same(lowerLatin(text[at+i]),name[i]))
+      ++i;
+    if(i<name.size())
+      continue;
+    std::string tail;
+    for(size_t e=at+name.size(); e<text.size() && isLetter(text[e]); ++e)
+      tail += lowerLatin(text[e]);
+    if(isEnding(tail))
       return true;
     }
   return false;
@@ -816,8 +917,10 @@ void QuestNeeds::scanCode(uint32_t function, Scan& s, std::set<uint32_t>& visite
           }
         break;
       case DaedalusOpcode::BL:
+        // a function that closes all topics at once would make every dialog that calls it speak of every quest
         if(auto* f = script.find_symbol_by_address(ins.address))
-          scanCode(f->index(),s,visited);
+          if(!housekeeping.count(f->address()))
+            scanCode(f->index(),s,visited);
         break;
       default:
         break;
@@ -865,6 +968,7 @@ void QuestNeeds::linkTopics() {
   // which functions write to the quest log themselves, and which can matter for a quest at all
   std::set<uint32_t>                                  writers;
   std::unordered_map<uint32_t,std::vector<uint32_t>>  calls;
+  std::unordered_map<uint32_t,int>                    direct;  // writes to the log in the function itself
   for(auto f:functions) {
     auto*    fn  = script.find_symbol_by_index(f);
     uint32_t end = fn->address();
@@ -892,8 +996,10 @@ void QuestNeeds::linkTopics() {
       else if(ins.op==DaedalusOpcode::BE) {
         auto*      e    = script.find_symbol_by_index(ins.symbol);
         const auto name = e!=nullptr ? lower(e->name()) : std::string();
-        if(name=="log_settopicstatus" || name=="log_addentry")
+        if(name=="log_settopicstatus" || name=="log_addentry") {
           writers.insert(fn->address());
+          ++direct[fn->address()];
+          }
         if(name=="log_settopicstatus" || name=="log_addentry" || name=="info_addchoice" || name=="info_clearchoices" ||
            name=="npc_removeinvitem" || name=="npc_removeinvitems")
           relevant.insert(fn->address());
@@ -913,9 +1019,14 @@ void QuestNeeds::linkTopics() {
   for(auto& d:dialogs)
     if(auto* s = script.find_symbol_by_index(d.function))
       dialogCode.insert(s->address());
-  for(auto& [from,to]:calls) {
-    const auto n = std::count_if(to.begin(),to.end(),[&](uint32_t c){ return writers.count(c)!=0; });
-    if(n>MaxWrites && !dialogCode.count(from))
+  for(auto f:functions) {
+    const uint32_t from = script.find_symbol_by_index(f)->address();
+    if(dialogCode.count(from))
+      continue;
+    int n = direct.count(from) ? direct[from] : 0;
+    if(auto it = calls.find(from); it!=calls.end())
+      n += int(std::count_if(it->second.begin(),it->second.end(),[&](uint32_t c){ return writers.count(c)!=0; }));
+    if(n>MaxWrites)
       housekeeping.insert(from);
     }
   }
@@ -1119,7 +1230,7 @@ std::string QuestNeeds::heard(std::string_view topic, const std::vector<std::str
   linkTopics();
   std::string ret;
   for(auto& e:entries)
-    ret += fold(e)+'\n';
+    ret += e+'\n';
   for(auto& d:dialogs) {
     if(!host.knowsInfo(hero,d.info))
       continue;
@@ -1127,13 +1238,42 @@ std::string QuestNeeds::heard(std::string_view topic, const std::vector<std::str
     if(!touches(is,topic))
       continue;
     for(auto& o:is.outputs)
-      ret += fold(host.dialogLine(o))+'\n';
+      ret += host.dialogLine(o)+'\n';
     }
   return ret;
   }
 
 bool QuestNeeds::namedIn(std::string_view heard, std::string_view name) {
-  return mentions(heard,fold(name));
+  return mentions(fold(heard),fold(name));
+  }
+
+auto QuestNeeds::marks(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero, Host& host,
+                       bool all, bool guess, const std::vector<uint32_t>& carried) -> std::vector<Mark> {
+  std::vector<Mark> ret;
+  const auto list = needs(topic,hero,host); // links the topic, before heard()
+  const auto said = heard(topic,entries,hero,host);
+  const auto text = fold(said);
+  auto find = [&](uint32_t item) {
+    return std::find_if(ret.begin(),ret.end(),[&](const Mark& i){ return i.item==item; });
+    };
+  for(auto& need:list)
+    for(auto& option:need.options)
+      for(auto& i:option) {
+        // as in the journal: nothing nobody has spoken of, unless all is to be told
+        if(!all && !mentions(text,fold(host.itemName(i.item))))
+          continue;
+        auto at = find(i.item);
+        if(at==ret.end())
+          ret.push_back({i.item,i.count,false}); else
+          at->count = std::max(at->count,i.count);
+        }
+  // where the scripts say what is wanted, a name in the journal adds nothing
+  if(!guess || !list.empty())
+    return ret;
+  for(auto item:carried)
+    if(find(item)==ret.end() && namedStrictly(said,host.itemName(item)))
+      ret.push_back({item,0,true});
+  return ret;
   }
 
 std::string QuestNeeds::text(std::string_view topic, const std::vector<std::string>& entries, uint32_t hero,
