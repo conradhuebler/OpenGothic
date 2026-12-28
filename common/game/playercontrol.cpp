@@ -1590,6 +1590,10 @@ void PlayerControl::implMove(uint64_t dt) {
     return;
     }
 
+  // [PATCHES] holdToShoot: a spell that has gone off while the key is still down is cast again
+  if(casting && actrl[ActForward] && !pl.isCasting() && Gothic::settingsGetI("PATCHES","holdToShoot")!=0)
+    casting = false;
+
   if(casting) {
     if(controllerReleaseAttack) {
       actrl[ActForward]=false;
@@ -1721,8 +1725,14 @@ void PlayerControl::implMove(uint64_t dt) {
         return;
         }
       case WeaponState::Mage: {
-        casting = (pl.beginCastSpell()==Npc::BC_Invest);
-        if(!casting)
+        // with holdToShoot the key that is still down casts the next one, as it shoots the next arrow; not a teleport,
+        // and not on when the mana has run out
+        auto*       spell  = pl.inventory().activeWeapon();
+        const bool  repeat = Gothic::settingsGetI("PATCHES","holdToShoot")!=0 && spell!=nullptr &&
+                             !pl.world().script().isTeleportSpell(spell->spellId());
+        const auto  result = pl.beginCastSpell();
+        casting = (result==Npc::BC_Invest);
+        if(!casting && (!repeat || result==Npc::BC_NoMana))
           actrl[ActForward] = false;
         return;
         }

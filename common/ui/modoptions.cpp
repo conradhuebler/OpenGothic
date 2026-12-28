@@ -177,7 +177,7 @@ const std::vector<Page>& ModOptions::pages() {
     {"OPENGOTHIC_MODOPTIONS_AIMING", 1, "Bow and crossbow", "Aiming and shooting.", {
       {"freeAimAll",     P, Kind::Switch, "Free aiming",        "Bow and crossbow with a camera over the shoulder and a crosshair."},
       under("freeAimAll", {"aimSpread", P, Kind::Range, "Aim scatter", "Size of the circle arrows may hit around the crosshair, smaller with talent.", steps(0,300,10), " %"}),
-      {"holdToShoot",    P, Kind::Switch, "Keep shooting",      "While aiming, holding the forward key shoots one arrow after another."},
+      {"holdToShoot",    P, Kind::Switch, "Keep shooting",      "While aiming, holding the forward key shoots one arrow or spell after another."},
       }},
     {"OPENGOTHIC_MODOPTIONS_PEOPLE", 1, "People", "How the people of the world behave.", {
       {"lookAtPeople",   P, Kind::Switch, "Eye contact",        "In a talk heads and shoulders turn to the other one."},

@@ -848,6 +848,9 @@ Kopfsprung am 27.12. vom Nutzer im Spiel gesehen: „Kopfsprung funktioniert“.
 Steuerung: mit der Maus (Aktionstaste) zielen, Pfeil-hoch bzw. W gehalten schießt Pfeil um Pfeil. Freies Zielen mit
 der Gothic-2-Maussteuerung: Parieren gehalten und Aktion gehalten schießt weiter. Noch von keinem Menschen erprobt.
 
+Zauber ebenso: Solange die Zaubertaste gehalten bleibt, folgt auf jeden gewirkten Zauber der nächste, bis das Mana
+reicht oder man loslässt. Teleportrunen werden nicht wiederholt. **Nicht getestet.**
+
 ## Geräusche aus Räumen und unter der Erde
 
 `[PATCHES] soundRooms` (an; `0` stellt das alte Verhalten her). Liegen Klangquelle und Ohr auf zwei Seiten – nur eines

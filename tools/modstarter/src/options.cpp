@@ -281,7 +281,7 @@ const QVector<Page>& Options::pages() {
       {T("Bogen und Armbrust"), {
         {"freeAimAll",     Kind::Switch, T("Freies Zielen"), T("Bogen und Armbrust mit Schulterkamera und Fadenkreuz.")},
         {"aimSpread",      Kind::Range,  T("Streuung"), T("Wie weit Pfeile danebengehen können, mit Talent weniger."), nullptr, steps(0,300,10), T(" %")},
-        {"holdToShoot",    Kind::Switch, T("Dauerschuss"), T("Pfeil-hoch gehalten schießen Bogen und Armbrust weiter.")},
+        {"holdToShoot",    Kind::Switch, T("Dauerschuss"), T("Pfeil-hoch gehalten schießen Bogen und Armbrust weiter, und Zauber werden wiederholt.")},
         }},
       {T("Leute"), {
         {"muteSmalltalk",  Kind::Switch, T("Kein Geplauder"), T("Das Gemurmel der Leute untereinander ist still (braucht den Spine-Patch Small Talk STFU).")},

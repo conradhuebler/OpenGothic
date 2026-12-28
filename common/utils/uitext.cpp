@@ -133,7 +133,7 @@ const Entry entries[] = {
   {"Bow and crossbow", "Bogen und Armbrust", nullptr, nullptr},
   {"Aiming and shooting.", "Zielen und Schießen.", nullptr, nullptr},
   {"Keep shooting", "Dauerschuss", nullptr, nullptr},
-  {"While aiming, holding the forward key shoots one arrow after another.", "Pfeil-hoch gehalten schießen Bogen und Armbrust weiter.", nullptr, nullptr},
+  {"While aiming, holding the forward key shoots one arrow or spell after another.", "Beim Zielen die Vorwärtstaste halten: Pfeil um Pfeil, Zauber um Zauber.", nullptr, nullptr},
   {"Computed sky light", "Berechnetes Himmelslicht", nullptr, nullptr},
   {"How far daylight reaches into caves and houses is computed per level, at its first load.", "Wie weit Tageslicht in Höhlen und Häuser reicht, wird je Welt berechnet, beim ersten Laden.", nullptr, nullptr},
   {"Haze and sun", "Dunst und Sonne", nullptr, nullptr},
