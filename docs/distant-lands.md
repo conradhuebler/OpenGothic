@@ -149,19 +149,30 @@ unter dem Meer bis 30 m über dem höchsten Punkt. Das Land selbst hat keine Kol
 nirgends hängen bleiben. Die Wand ist ein statischer Körper wie der eines Objekts; nichts davon steht im Spielstand.
 
 **Abstände** (`BarrierMesh`): Der Fuß der Klippe hält 40 m von allen Wegen (Wegpunkte und alle 5 m ihrer
-Verbindungen) und 30 m von allem Land der Welt, auch von Inseln und Ufern ohne Wege. Wasser zwischen zwei Stücken der
+Verbindungen) und 30 m von Land der Welt, auch von Inseln und Ufern ohne Wege, **soweit dieses Land näher als 100 m an
+einem Weg liegt**; bis 150 m läuft der Abstand auf null aus (`FarWays`, `FarFade`). Weiter draußen ist das Land der Welt
+die Rückseite ihrer Randberge, und das Sperrland schließt daran an. Wasser zwischen zwei Stücken der
 Welt, das schmaler als 300 m ist (Küste und vorgelagerte Insel, Buchten), bleibt ganz frei. Vor dem Hafen von Khorinis
 bleibt die offene See wie bisher; die beiden anderen Kreise von L'Hiver entfallen, solange die Sperre an ist.
 
 Geprüft ohne Spiel (`tests/barrier`, alle drei Welten von L'Hiver; schlägt fehl, wenn die Wand näher als 30 m an
 einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt oder sie eine Lücke hat):
 
-| Welt | Sperrland | nächster Weg zur Wand | nächstes eigenes Land zur Wand | Wege oder Land hinter der Wand |
+| Welt | Sperrland | nächster Weg zur Wand | nächstes eigenes Land in Wegnähe (bis 70 m) zur Wand | Wege oder Land hinter der Wand |
 |---|---|---|---|---|
-| Khorinis | 49 ha (Minental im Süden, Jharkendar im Nordosten) | 79 m | 30 m | keine |
-| Minental | 28 ha (Khorinis im Nordosten) | 81 m | 31 m | keine |
-| Jharkendar | 13 ha (Khorinis im Süden) | 60 m | 29 m | keine |
+| Khorinis | Minental im Süden, Jharkendar im Nordosten | 48 m | 30 m | keine |
+| Minental | Khorinis im Nordosten | 63 m | 29 m | keine |
+| Jharkendar | Khorinis im Süden | 60 m | 29 m | keine |
 
+- **Kein Kanal mehr hinter den Randbergen** (28.12.2026). Anlass: zwei Spielstände des Spielers, in denen der Held
+  im offenen Meer hinter den Randbergen schwamm (Khorinis bei 53536, -62976, östlich der Landzunge; Minental bei
+  -5490, 53448, nördlich des Passes), 13 und 18 m vom Land der Welt, 168 und 169 m vom nächsten Weg. Dort lag ein
+  Streifen von 30 m Wasser zwischen den Rückseiten der Berge, die von hinten keine Flächen haben, und der Klippe des
+  Sperrlands; man sah durch die Welt. Jetzt liegt die erste Stelle 18 m hinter dem Fuß der Klippe, die zweite an
+  ihrem Fuß. Geprüft nur ohne Spiel (`tests/barrier` mit `BARRIER_AT`). Wie der Held dorthin kam, ist nicht bekannt.
+- **Nicht gelöst:** Das offene Meer trägt den Schwimmer überall weiter, auch wo die Welt kein eigenes Wasser hat. Wo
+  kein Sperrland steht, kommt man weiter hinter die Randberge. Das zu schließen hieße, das Schwimmen im offenen Meer
+  an einer Linie um die Welt enden zu lassen.
 - **Folge für das Bild:** Zwischen der Welt und dem Nachbarn liegt weiter Wasser, jetzt ein Streifen von 40 bis etwa
   100 m statt 100 bis 250 m. Wo das eigene Land unbegehbarer Fels ist, liegt der Streifen trotzdem dazwischen.
 - **Grenzen:** Die Wand steht nur vor dem Sperrland. Wer es weiträumig umschwimmt, kommt wie bisher ohne Halt in die

@@ -211,6 +211,12 @@ int main(int argc, char** argv) {
       const float px = float(x+own.x0)*own.cell, pz = float(z+own.z0)*own.cell;
       if(clear->at(px,pz)>BarrierMesh::Reach)
         continue; // far from any wall
+      // land far from every way is the back of the mountains around the level: the barrier may close in on it
+      bool reached = false;
+      for(size_t i=0; i+1<walked.size() && !reached; i+=2)
+        reached = std::hypot(px-walked[i], pz-walked[i+1])<BarrierMesh::FarWays-BarrierMesh::FarFade-BarrierMesh::OffLand;
+      if(!reached)
+        continue;
       float best  = 1e9f;
       int   cross = 0;
       for(size_t i=0; i+3<r.line.size(); i+=4) {
@@ -223,6 +229,18 @@ int main(int argc, char** argv) {
       if(cross%2!=0)
         ++landBehind;
       }
+  // BARRIER_AT="x z x z ...": how far behind the foot of the barrier these places lie; less than 0 is open water
+  if(const char* at = std::getenv("BARRIER_AT")) {
+    float px = 0, pz = 0;
+    int   used = 0;
+    while(std::sscanf(at,"%f %f%n",&px,&pz,&used)==2) {
+      at += used;
+      float way = 1e9f;
+      for(size_t i=0; i+1<walked.size(); i+=2)
+        way = std::min(way, std::hypot(px-walked[i], pz-walked[i+1]));
+      std::printf("  at %.0f %.0f: %.0f m behind the foot of the barrier, %.0f m from the nearest way\n", px, pz, clear->at(px,pz)/100.f, way/100.f);
+      }
+    }
   std::printf("  %zu way points and %zu places along the ways: the wall is %.0f m from the nearest, %zu behind it\n",
               points.size()/2, walked.size()/2-points.size()/2, nearWay/100.f, behind);
   std::printf("  land of the level: the wall is %.0f m from the nearest, %zu places behind it\n", nearLand/100.f, landBehind);
