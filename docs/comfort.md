@@ -912,6 +912,8 @@ brannten die Höhlenfackeln dort wegen eines Ork-Spähers oben im Sonnenkreis.
 
 Ein Lagerfeuer ohne Kessel und Spieß ruht am Tag (`campfiresRest`) nicht, solange jemand näher als 4 m daran sitzt
 (Grimbalds Feuer in Velaya).
+Nach dem Aufstehen brennt es noch zwei Spielstunden weiter (vorher fiel es sofort in die Ruhe zurück, etwa wenn
+Orks weggingen; vom Nutzer gemeldet). Nach dem Laden gilt das nur, wenn wieder jemand daran sitzt. **Nicht getestet.**
 
 **Nicht getestet.**
 

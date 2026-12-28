@@ -362,9 +362,11 @@ void Fires::decide(float r) {
     bool rests = false;
     if(rest && !night && openSky &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
-      // whoever sits down at it wants the blaze
-      rests = f.cooks==0 && !fried &&
-              std::none_of(sitting.begin(), sitting.end(), [&at](const Vec3& a) { return (a-at).quadLength()<=seatReach*seatReach; });
+      // whoever sits down at it wants the blaze, and it burns on for a while after they have got up and gone
+      const int64_t gameNow = world.time().toInt();
+      if(std::any_of(sitting.begin(), sitting.end(), [&at](const Vec3& a) { return (a-at).quadLength()<=seatReach*seatReach; }))
+        f.sat = gameNow;
+      rests = f.cooks==0 && !fried && !(f.sat>=0 && gameNow-f.sat<burnDown);
       }
     if(f.burns==burns && f.rests==rests && !f.fresh)
       continue;
