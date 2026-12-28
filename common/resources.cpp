@@ -1,5 +1,6 @@
 #include "resources.h"
 
+#include "graphics/mesh/foliage.h"
 #include "graphics/mesh/shipkit.h"
 
 #include <fstream>
@@ -936,6 +937,7 @@ std::unique_ptr<ProtoMesh> Resources::implLoadMeshMain(std::string name) {
       return nullptr;
 
     PackedMesh packed(zmsh,PackedMesh::PK_Visual);
+    passThroughFoliage(name,packed,vdfsIndex());
     return std::unique_ptr<ProtoMesh>{new ProtoMesh(std::move(packed),name)};
     }
 
@@ -1412,6 +1414,7 @@ void Resources::prepareMeshes(std::vector<std::string> names) {
           continue;
 
         auto p = std::make_unique<PreparedMesh>(PackedMesh(zmsh,PackedMesh::PK_Visual));
+        passThroughFoliage(name,p->mesh,vdfsIndex());
         p->shape.reset(PhysicMeshShape::load(PackedMesh(p->mesh)));
         std::lock_guard<std::mutex> g(inst->syncPrepared);
         inst->preparedMeshes.try_emplace(names[i], std::move(p));

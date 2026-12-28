@@ -58,6 +58,17 @@ installierte Mods für sie haben. Ankreuzen genügt, das Paket wird beim nächst
 
 KI-erstellt, mit den Tests der Starter geprüft, noch von keinem Menschen getestet.
 
+## Blätter und Nadeln sind durchlässig
+
+Ob eine Fläche eines Modells feststeht, sagt sein Material (`noCollDet`). Im Spiel selbst ist das Flag an allen Blättern
+und Nadeln gesetzt, in ausgetauschten Modellen oft nicht: In L'Hiver war die häufigste Kiefer
+(`NW_NATURE_TANNE_75P`) vom Knie aufwärts im Umkreis von gut vier Metern eine Wand. Bei Bäumen und Büschen (nach dem
+Namen des Modells) gelten deshalb durchbrochene Texturen (mehr als ein Fünftel durchsichtig) als nicht fest, auch für
+Sicht und Pfeile. Rinde, Stämme und Felsen haben deckende Texturen und bleiben fest. Gilt für alle Mods und für Modelle
+aus „Grafik aus anderen Mods“; die Welten des Grundspiels ändern sich dadurch nicht.
+
+KI-erstellt, mit einer Physikprobe ohne Fenster geprüft, noch nicht im Spiel und von keinem Menschen getestet.
+
 ## Mod-Unterstützung
 
 - Skripte der Mods: viele Ikarus-/LeGo-Zugriffe nachgebaut (Schadensregeln, Charakterbildschirm, Namensfarben,

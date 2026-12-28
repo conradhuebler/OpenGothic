@@ -59,6 +59,10 @@ Much of it is checked in test runs only, not in long play.
 - **Sounds stay in their room:** what comes from a closed room or from under the ground is only faint outside of it,
   and the other way round (`soundRooms`; AI-written, offline test only, not tested by a person,
   [docs/comfort.md](docs/comfort.md#geräusche-aus-räumen-und-unter-der-erde)).
+- **Trees of mods you can walk under:** leaves and needles of replacement tree and bush models that lack the
+  no-collision flag no longer act as walls; trunks and rocks stay solid (L'Hiver pines;
+  [docs/mods.md](docs/mods.md#blätter-und-nadeln-sind-durchlässig); AI-written, offline physics probe only, not tested
+  by a person).
 - **PC mod starter:** a Qt application that finds your Gothic II installations, the mods installed with Spine and
   both Archolos releases, keeps saves and settings apart per mod and backs up saves before every start.
   Models and textures of one installed mod (for example its trees) can be used in another one by ticking a box
