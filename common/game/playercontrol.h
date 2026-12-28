@@ -9,7 +9,9 @@
 #include "utils/attackbuffer.h"
 #include "constants.h"
 
+#include <Tempest/Point>
 #include <array>
+#include <vector>
 
 class DialogMenu;
 class InventoryMenu;
@@ -60,6 +62,8 @@ class PlayerControl final {
     // Comfort features of the Spine patches, rebuilt here; see [PATCHES] in Gothic.ini
     void  setSprint(bool held);
     void  quickLoot();
+    /// [PATCHES] walkToUse: ends a walk to something that was too far away
+    void  cancelWalkTo() { walk = WalkTo(); }
     void  clearFocus();
     void  dropTelekinesisItem();
 
@@ -237,6 +241,29 @@ class PlayerControl final {
 
     DialogMenu&    dlg;
     InventoryMenu& inv;
+
+    // [PATCHES] walkToUse: what would be refused for distance is walked to first, see playercontrol_walk.cpp
+    struct WalkTo {
+      enum Kind : uint8_t { None, Use, Loot };
+      Kind                       kind       = None;
+      World*                     world      = nullptr;
+      Npc*                       hero       = nullptr;
+      Interactive*               mob        = nullptr;
+      Npc*                       body       = nullptr;
+      std::vector<Tempest::Vec3> route;                  // points to walk straight to, the last one next to the target
+      size_t                     next       = 0;
+      uint64_t                   start      = 0;
+      uint64_t                   look       = 0;         // when the way ahead is tested again
+      uint64_t                   progressAt = 0;
+      uint64_t                   arrivedAt  = 0;
+      Tempest::Vec3              progressPos;
+      int32_t                    hp         = 0;
+      bool                       actionHeld = false;     // the action key is still down since the walk started
+      } walk;
+
+    bool           startWalkTo(WalkTo::Kind kind, Interactive* mob, Npc* body);
+    bool           tickWalkTo(Npc& pl, uint64_t dt);
+    bool           isAttacked(Npc& pl) const;
 
     void           setupSettings();
     void           applyControllerWalk(bool walk, bool moving);

@@ -996,3 +996,22 @@ Umstehenden auch währenddessen, gilt `B_AssessDrawWeapon`: wen die Waffe stört
 (`ZS_ReactToWeapon`). Skripte von Mods wurden nicht geprüft.
 
 **Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.
+
+## Hinlaufen statt „zu weit weg“ (`walkToUse`, aus) 🤖
+
+*Mod-Optionen → Komfort → Hinlaufen* oder `[PATCHES] walkToUse=1` (beide Starter). Ist eine Truhe, ein Bett, ein
+Amboss, ein Hebel, eine Tür, eine Leiter oder ein anderes benutzbares Ding im Fokus, aber weiter als 1,65 m weg, läuft
+der Held hin und benutzt es dann einmal, statt „zu weit weg“ zu sagen. Schnellplündern (G) läuft ebenso zu einer
+Leiche oder offenen Truhe, die weiter als 3 m weg ist. Er läuft im eingestellten Gang (Laufen, Gehen, Schleichen).
+
+Der Weg ist gerade, sonst über das Wegenetz, und wird nur gegangen, wo die Probe der geraden Strecke besteht: keine
+Lücke oder Stufe, kein Wasser über Kniehöhe, kein Schadensfeld (Feuer), keine Wand; Türen öffnet er nicht. Gibt es
+keinen solchen Weg, kommt er nach 1,5 s nicht voran oder nach 15 s nicht an, gilt die übliche Meldung. Jede eigene
+Bewegung, Sprung, Angriff, Waffe ziehen, ein Menü, ein Gespräch, Schaden oder ein angreifender Gegner brechen ab;
+Umsehen mit der Maus nicht.
+
+Nicht betroffen: Gegenstände, Leichen (normales Durchsuchen) und Gespräche, denn dort lehnt das Spiel nichts wegen der
+Entfernung ab, sondern handelt aus der Fokusweite. Zauber auf Entfernung bleiben wie sie sind. Entfernungsprüfungen in
+Skripten von Mods werden nicht erkannt.
+
+**Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.

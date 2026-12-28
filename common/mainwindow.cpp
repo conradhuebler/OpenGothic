@@ -1210,6 +1210,7 @@ bool MainWindow::useNumberSlot(int slot) {
      (dialogs.isActive() && !(player.drawsInTalk() && dialogs.isTalking())) ||
      inventory.isActive() || overview.isActive() || console.isActive() || sceneLocksUi())
     return false;
+  player.cancelWalkTo();
   Item* it = NumberSlots::resolve(*pl,slot);
   if(it==nullptr)
     return false;

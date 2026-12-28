@@ -95,6 +95,18 @@ bool MoveAlgo::canFollowTo(const Vec3& to) const {
   return water<=waterDepthChest();
   }
 
+// as canFollowTo, but stricter on water (no deeper than the knees): the hero did not choose this way himself. The end
+// may be higher or lower than the walk ends, as places of use are
+bool MoveAlgo::canWalkToUse(const Vec3& from, const Vec3& to) const {
+  if(Vec2(to.x-from.x,to.z-from.z).length()>followLen)
+    return false;
+  float water = 0;
+  Vec3  end;
+  if(!testWalk(from,to,true,water,end,false) || std::abs(end.y-to.y)>140.f)
+    return false;
+  return water<=waterDepthKnee();
+  }
+
 bool MoveAlgo::canCutCorner(const WayPoint& via, const WayPoint& to) const {
   const Vec3 a = npc.position();
   const Vec3 w = via.groundPos;

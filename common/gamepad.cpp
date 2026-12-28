@@ -176,6 +176,7 @@ void MainWindow::controllerQuickSlot(size_t slot,bool toggleDraw) {
      pl->isSwim() || pl->isDive()) return;
   auto item=QuickSlots::resolve(*pl,slot);
   if(item==nullptr || !item->checkCond(*pl)) return;
+  player.cancelWalkTo();
   const auto category=QuickSlots::kind(*item);
   if(category==QuickSlots::Kind::Weapons || category==QuickSlots::Kind::Magic) {
     player.controllerEquip(item->clsId(),toggleDraw);

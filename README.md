@@ -91,6 +91,9 @@ Much of it is checked in test runs only, not in long play.
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Backing off parries** and followers walk straight after the hero (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md#rückwärtsgehen-pariert-backparry-an-)).
+- **Walk there** instead of "too far away": the hero walks to the chest, bed or lever and uses it, quick loot walks to
+  the body (`walkToUse`, off; AI-written, not tested in the game,
+  [docs/comfort.md](docs/comfort.md#hinlaufen-statt-zu-weit-weg-walktouse-aus-)).
 - **Weapons in a talk:** while lines are spoken the hero can draw and put away weapons and spells, not while the
   answers are shown (`drawInTalk`, on; AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md#waffe-und-zauber-im-gespräch-drawintalk-an-)).

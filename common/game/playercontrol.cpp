@@ -67,6 +67,15 @@ void PlayerControl::onKeyPressed(KeyCodec::Action a, Tempest::KeyEvent::KeyType 
   if(w!=nullptr && w->isCutsceneLock())
     return;
 
+  // [PATCHES] walkToUse: the hero's own moves take the walk away from him. Not so the forward key of the classic
+  // controls, pressed with the action key that started the walk
+  if(walk.kind!=WalkTo::None) {
+    if(walk.actionHeld && a==KeyCodec::Forward)
+      return;
+    if(a!=KeyCodec::Walk && a!=KeyCodec::Sneak && a!=KeyCodec::FirstPerson && a!=KeyCodec::LookBack && a!=KeyCodec::Map)
+      cancelWalkTo();
+    }
+
   // diving by key: C while swimming, as the jump key does
   if(key==Tempest::Event::K_C && a==KeyCodec::Idle && pl!=nullptr && pl->isSwim()) {
     pl->startDive();
@@ -289,7 +298,10 @@ void PlayerControl::drawLastWeapon(Npc& pl) {
   }
 
 void PlayerControl::onKeyReleased(KeyCodec::Action a, KeyCodec::Mapping mapping) {
-  if(a==KeyCodec::ActionGeneric) pickupHeld=false;
+  if(a==KeyCodec::ActionGeneric) {
+    pickupHeld=false;
+    walk.actionHeld=false;
+    }
   ctrl[a] = false;
 
   handleMovementAction(KeyCodec::ActionMapping{a, mapping}, false);
@@ -571,6 +583,7 @@ void PlayerControl::controllerCombat(int direction,bool pressed,bool cancel,uint
     return;
     }
   auto pl=Gothic::inst().player();
+  cancelWalkTo();
   if(pl==nullptr || pl->isDown() || pl->interactive()!=nullptr || pl->isAiBusy()) return;
   const auto ws=pl->weaponState();
   if(ws==WeaponState::NoWeapon) return;
@@ -822,6 +835,10 @@ void PlayerControl::quickLoot() {
     }
   if(from!=nullptr && (pos-pl->position()).length()<=300.f)
     quickLoot(*pl,*from,focus);
+  else if(from!=nullptr && from->iterator(Inventory::T_Ransack).isValid() &&
+          startWalkTo(WalkTo::Loot, focus.npc==nullptr ? focus.interactive : nullptr,
+                      focus.npc!=nullptr && focus.npc->isDead() ? focus.npc : nullptr))
+    return; // the loose items too, once he is there
 
   if(Gothic::settingsGetI("PATCHES","quickLootItems")!=0)
     quickLootGround(*w,*pl);
@@ -935,7 +952,9 @@ void PlayerControl::tickFocus(bool allowAutoLock) {
 
   auto focus = currentFocus;
   if(focus.interactive!=nullptr && interact(*focus.interactive)) {
-    clearInput();
+    // [PATCHES] walkToUse: the input is cleared already, clearing it again would end the walk
+    if(walk.kind==WalkTo::None)
+      clearInput();
     }
   else if(focus.npc!=nullptr && interact(*focus.npc)) {
     clearInput();
@@ -959,6 +978,7 @@ void PlayerControl::tickFocus(bool allowAutoLock) {
   }
 
 void PlayerControl::clearFocus() {
+  cancelWalkTo();
   controllerBowShot.cancel();
   controllerReleaseAttack=false;
   currentFocus = Focus();
@@ -995,6 +1015,8 @@ bool PlayerControl::interact(Interactive &it) {
     return true;
   if(!canInteract())
     return false;
+  if(startWalkTo(WalkTo::Use,&it,nullptr))
+    return true;
   if(it.isContainer()){
     inv.open(*pl,it);
     return true;
@@ -1133,6 +1155,7 @@ void PlayerControl::clearMovementInput() {
   }
 
 void PlayerControl::clearInput(bool preserveTarget) {
+  cancelWalkTo();
   pickupHeld=false;
   touchAnalogMovement=false;
   touchTurn=0;
@@ -1528,6 +1551,9 @@ void PlayerControl::implMove(uint64_t dt) {
     return;
 
   collectAttack(pl);
+
+  if(tickWalkTo(pl,dt))
+    return;
 
   // [PATCHES] drawInTalk: the queue of the hero holds the lines of the talk, the switch does not wait for its end
   const bool inTalk = drawsInTalk();
