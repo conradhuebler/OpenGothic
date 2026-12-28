@@ -190,7 +190,7 @@ const Entry entries[] = {
   {"not enough, you have ", "nicht genug, du hast ", nullptr, nullptr},
   {"Teacher preview", "Lehrer-Vorschau", nullptr, nullptr},
   {"Walk there", "Hinlaufen", nullptr, nullptr},
-  {"What the hero is too far from he walks to and uses; any move of yours stops him.", "Ist etwas zu weit weg, läuft der Held hin und benutzt es; jede eigene Bewegung bricht ab.", nullptr, nullptr},
+  {"The hero walks to what he would use instead of saying too far or jumping there; any move stops him.", "Der Held läuft zu dem, was er benutzen will, statt \"zu weit weg\" zu sagen oder hinzuspringen; jede Bewegung bricht ab.", nullptr, nullptr},
   {"At teachers each choice shows the new value, the cost and the learning points left.", "Beim Lehrer zeigt jede Wahl den neuen Wert, die Kosten und die übrigen Lernpunkte.", nullptr, nullptr},
   {"Protection", "Schutz", nullptr, nullptr},
   {"Blunt", "Stumpfe Waffen", nullptr, nullptr},

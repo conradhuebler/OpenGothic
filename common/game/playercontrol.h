@@ -63,7 +63,7 @@ class PlayerControl final {
     void  setSprint(bool held);
     void  quickLoot();
     /// [PATCHES] walkToUse: ends a walk to something that was too far away
-    void  cancelWalkTo() { walk = WalkTo(); }
+    void  cancelWalkTo() { stopWalkGait(); walk = WalkTo(); }
     void  clearFocus();
     void  dropTelekinesisItem();
 
@@ -245,7 +245,11 @@ class PlayerControl final {
     // [PATCHES] walkToUse: what would be refused for distance is walked to first, see playercontrol_walk.cpp
     struct WalkTo {
       enum Kind : uint8_t { None, Use, Loot };
+      // Far: along the route; Step: the last bit up to the place of use; Turn: turn into place, then use
+      enum Phase : uint8_t { Far, Step, Turn };
       Kind                       kind       = None;
+      Phase                      phase      = Far;
+      bool                       stickHeld  = false;     // the stick was not let go of since the walk started
       World*                     world      = nullptr;
       Npc*                       hero       = nullptr;
       Interactive*               mob        = nullptr;
@@ -255,14 +259,18 @@ class PlayerControl final {
       uint64_t                   start      = 0;
       uint64_t                   look       = 0;         // when the way ahead is tested again
       uint64_t                   progressAt = 0;
+      uint64_t                   stepAt     = 0;
       uint64_t                   arrivedAt  = 0;
       Tempest::Vec3              progressPos;
       int32_t                    hp         = 0;
       bool                       actionHeld = false;     // the action key is still down since the walk started
       } walk;
+    bool           walkArrived = false;                  // the use that ends a walk does not start one
 
     bool           startWalkTo(WalkTo::Kind kind, Interactive* mob, Npc* body);
     bool           tickWalkTo(Npc& pl, uint64_t dt);
+    void           stopWalkGait();
+    void           turnWalk(Npc& pl, float yaw, uint64_t dt);
     bool           isAttacked(Npc& pl) const;
 
     void           setupSettings();

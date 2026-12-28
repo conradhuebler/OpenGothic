@@ -152,7 +152,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"generatedMap",   P, Kind::Choice, "Maps",               "Drawn: maps of the world and town are made from the level itself.", {0,1}, "",
        "Original|Drawn"},
       {"learnPreview",   P, Kind::Switch, "Teacher preview",    "At teachers each choice shows the new value, the cost and the learning points left."},
-      {"walkToUse",      P, Kind::Switch, "Walk there",         "What the hero is too far from he walks to and uses; any move of yours stops him."},
+      {"walkToUse",      P, Kind::Switch, "Walk there",         "The hero walks to what he would use instead of saying too far or jumping there; any move stops him."},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 1, "Movement", "Sprinting, diving and smooth movement.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},

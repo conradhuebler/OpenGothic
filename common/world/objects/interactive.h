@@ -85,6 +85,8 @@ class Interactive : public Vob {
 
     bool                canSeeNpc(const Npc &npc, bool freeLos) const;
     Tempest::Vec3       nearestPoint(const Npc& to) const;
+    /// where attach() would put `to` and which way it would turn him; false if no place is free
+    bool                useSpot(const Npc& to, Tempest::Vec3& pos, float& yaw) const;
 
     bool                isAvailable() const;
     bool                isStaticState() const;

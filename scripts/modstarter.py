@@ -71,7 +71,7 @@ PATCHES = {
     "attackBuffer": "Kampf: ein Schlag, gedrückt beim Taumeln oder Parieren, folgt sofort danach",
     "holdToShoot": "Bogen, Armbrust und Zauber: Pfeil-hoch gehalten schießt weiter",
     "learnPreview": "Lehrer: neuer Wert, Kosten und übrige Lernpunkte bei jeder Wahl und nach dem Lernen",
-    "walkToUse": "Komfort: ist etwas zu weit weg, läuft der Held hin, statt es zu sagen",
+    "walkToUse": "Komfort: der Held läuft zu Truhe, Bett oder Hebel, statt „zu weit weg“ zu sagen oder hinzuspringen",
     "dodgeByDistance": "Kampf: Rückwärtssprünge schützen nur, wenn sie aus der Reichweite führen",
     "backParry": "Kampf: Wer mit Schwert oder Axt zurückweicht, pariert",
     "splash": "Kampf: Schwert- und Axthiebe treffen auch die nächsten Gegner davor (ändert die Spielbalance)",

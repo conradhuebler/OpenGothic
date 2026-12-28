@@ -107,6 +107,15 @@ bool MoveAlgo::canWalkToUse(const Vec3& from, const Vec3& to) const {
   return water<=waterDepthKnee();
   }
 
+// without the body: it would refuse every place next to a chest or a bed, where the collision is what stops the walker
+bool MoveAlgo::canStepToUse(const Vec3& to) const {
+  float water = 0;
+  Vec3  end;
+  if(!testWalk(npc.position(),to,false,water,end,false) || std::abs(end.y-to.y)>60.f)
+    return false;
+  return water<=waterDepthKnee() && !npc.world().isHazard(end);
+  }
+
 bool MoveAlgo::canCutCorner(const WayPoint& via, const WayPoint& to) const {
   const Vec3 a = npc.position();
   const Vec3 w = via.groundPos;

@@ -111,6 +111,8 @@ class MoveAlgo final {
     bool    canFollowTo(const Tempest::Vec3& to) const;
     /// May the hero be walked straight from `from` to `to` without his doing ([PATCHES] walkToUse)
     bool    canWalkToUse(const Tempest::Vec3& from, const Tempest::Vec3& to) const;
+    /// The last step up to a place of use, next to furniture: the ground only, collision stops the walker
+    bool    canStepToUse(const Tempest::Vec3& to) const;
 
   private:
     enum Roll : uint8_t {

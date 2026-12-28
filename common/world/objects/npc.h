@@ -241,6 +241,7 @@ class Npc final {
     bool       setAnim(Anim a);
     /// [PATCHES] walkToUse, see MoveAlgo::canWalkToUse
     bool       canWalkToUse(const Tempest::Vec3& from, const Tempest::Vec3& to) const { return mvAlgo.canWalkToUse(from,to); }
+    bool       canStepToUse(const Tempest::Vec3& to) const { return mvAlgo.canStepToUse(to); }
     auto       setAnimAngGet(Anim a) -> const Animation::Sequence*;
     auto       setAnimAngGet(Anim a, uint8_t comb) -> const Animation::Sequence*;
     void       setAnimRotate(int rot);

@@ -319,7 +319,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "soundRooms",      1);
   // At teachers: what each choice would give and cost, and after it what is left
   defaults->set("PATCHES", "learnPreview",    1);
-  // What the hero is too far from, he walks to instead of saying so
+  // What the hero is too far from, he walks to instead of saying so; within reach he steps into place instead of jumping
   defaults->set("PATCHES", "walkToUse",       0);
   // no saving where the scripts of the mod forbid it (ENABLESAVEGAME of CoM)
   defaults->set("PATCHES", "saveLock",        1);

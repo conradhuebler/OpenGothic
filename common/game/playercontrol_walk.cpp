@@ -1,6 +1,8 @@
 // [PATCHES] walkToUse: what the hero is too far from (a chest, a bed, a lever; a body or chest for quick loot) he walks
 // to and then does what was asked, once. The way is only walked where the straight walk passes the test of
 // pathshortcut.cpp: no gap or drop, no deep water, no fire, no wall. Doors are not opened on the way.
+// Within reach the game puts the hero onto the place of use at once. With the switch he takes the last steps there and
+// turns into place first; where that does not work, the game puts him there as before.
 #include "playercontrol.h"
 
 #include <algorithm>
@@ -22,11 +24,19 @@ namespace {
 
 constexpr float    useReach    = 140;   // cm from the middle of the hero to the place of use; the engine takes 165
 constexpr float    lootReach   = 280;   // cm; quick loot takes 300
+constexpr float    snapSeen    = 40;    // cm; a jump onto the place of use that is longer than this is walked
+constexpr float    onSpot      = 20;    // cm
+constexpr float    turnSeen    = 45;    // degrees
 constexpr uint64_t giveUpAfter = 15000; // ms
 constexpr uint64_t stuckAfter  = 1500;
 
 float flatDist(const Vec3& a, const Vec3& b) {
   return Vec2(a.x-b.x,a.z-b.z).length();
+  }
+
+// degrees, as Npc::rotation
+float heading(const Vec3& from, const Vec3& to) {
+  return std::atan2(to.z-from.z,to.x-from.x)*180.f/float(M_PI);
   }
 
 // straight if that is free, else over the way net, cut short wherever the straight walk is free
@@ -103,30 +113,44 @@ bool PlayerControl::startWalkTo(WalkTo::Kind kind, Interactive* mob, Npc* body) 
      pl->isInAir() || pl->isFalling() || pl->isSlide() || pl->isSwim() || pl->isDive() || !pl->isAiQueueEmpty())
     return false;
 
-  Vec3 target;
+  // what would cancel the walk at once must not start one: the use would be lost
+  if(dlg.isActive() || !pl->isInState(ScriptFn()) || pendingEquipment!=size_t(-1) || isAttacked(*pl))
+    return false;
+
+  Vec3          target;
+  WalkTo::Phase phase = WalkTo::Far;
+  std::vector<Vec3> route;
   if(kind==WalkTo::Use) {
     // in use or out of order: the game says so
-    if(!mob->isAvailable())
+    float yaw = 0;
+    if(!mob->isAvailable() || !mob->useSpot(*pl,target,yaw))
       return false;
-    target = mob->nearestPoint(*pl);
     // the same test as Interactive::attach
-    if((pl->centerPosition()-target).quadLength()<=float(MAX_AI_USE_DISTANCE)*float(MAX_AI_USE_DISTANCE))
+    if((pl->centerPosition()-target).quadLength()<=float(MAX_AI_USE_DISTANCE)*float(MAX_AI_USE_DISTANCE)) {
+      const float off  = flatDist(pl->position(),target);
+      const float turn = std::abs(std::remainder(yaw-pl->rotation(),360.f));
+      // near enough that nothing is seen to jump, or no way to step there: used as ever
+      if(off<=snapSeen && turn<=turnSeen)
+        return false;
+      if(off>snapSeen && !pl->canStepToUse(target))
+        return false;
+      phase = off>snapSeen ? WalkTo::Step : WalkTo::Turn;
+      }
+    else if(!findRoute(*w,*pl,target,{60.f,110.f},route)) {
       return false;
+      }
     } else {
     target = body!=nullptr ? body->position() : mob->position();
+    if(!findRoute(*w,*pl,target,{150.f,250.f},route))
+      return false;
     }
-  if(isAttacked(*pl))
-    return false;
 
-  std::vector<Vec3> route;
-  const bool found = kind==WalkTo::Use ? findRoute(*w,*pl,target,{60.f,110.f},route)
-                                       : findRoute(*w,*pl,target,{150.f,250.f},route);
-  if(!found)
-    return false;
-
-  const bool held = ctrl[KeyCodec::ActionGeneric];
+  const bool held  = ctrl[KeyCodec::ActionGeneric];
+  const bool stick = std::abs(gamepadLX)>0.25f || std::abs(gamepadLY)>0.25f || touchTurn!=0.f;
   clearInput();
   walk.kind        = kind;
+  walk.phase       = phase;
+  walk.stickHeld   = stick;
   walk.world       = w;
   walk.hero        = pl;
   walk.mob         = mob;
@@ -135,10 +159,25 @@ bool PlayerControl::startWalkTo(WalkTo::Kind kind, Interactive* mob, Npc* body) 
   walk.start       = w->tickCount();
   walk.look        = walk.start;
   walk.progressAt  = walk.start;
+  walk.stepAt      = walk.start;
+  walk.arrivedAt   = walk.start; // of use for a walk that only has to turn
   walk.progressPos = pl->position();
   walk.hp          = pl->attribute(ATR_HITPOINTS);
   walk.actionHeld  = held;
   return true;
+  }
+
+void PlayerControl::stopWalkGait() {
+  // the last steps are walked whatever the gait; give the gait back
+  if(walk.kind==WalkTo::Use && walk.phase!=WalkTo::Far && walk.hero!=nullptr && Gothic::inst().world()==walk.world &&
+     Gothic::inst().player()==walk.hero)
+    walk.hero->setWalkOverride(std::nullopt);
+  }
+
+void PlayerControl::turnWalk(Npc& pl, float yaw, uint64_t dt) {
+  const float delta = std::remainder(yaw-pl.rotation(),360.f);
+  const float step  = 360.f*float(dt)/1000.f;
+  pl.setDirection(pl.rotation()+std::clamp(delta,-step,step));
   }
 
 /// true while the walk moves the hero; false once it is over, then the input moves him as ever
@@ -148,11 +187,13 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
   auto w = Gothic::inst().world();
   // another world or hero: the pointers are of no use any more
   if(w!=walk.world || &pl!=walk.hero) {
-    cancelWalkTo();
+    walk = WalkTo();
     return false;
     }
 
+  // a stick that was held when the walk started counts from the next push on
   const bool stick  = std::abs(gamepadLX)>0.25f || std::abs(gamepadLY)>0.25f || touchTurn!=0.f;
+  walk.stickHeld    = walk.stickHeld && stick;
   const bool weapon = pl.weaponState()!=WeaponState::NoWeapon || pendingEquipment!=size_t(-1) ||
                       std::any_of(std::begin(wctrl),std::end(wctrl),[](bool pending){ return pending; });
   Focus target;
@@ -160,7 +201,8 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
     target = Focus(*walk.body); else
     target = Focus(*walk.mob);
   const auto valid = w->validateFocus(target);
-  if(stick || weapon || dlg.isActive() || valid.npc!=target.npc || valid.interactive!=target.interactive ||
+  if((stick && !walk.stickHeld) || weapon || dlg.isActive() ||
+     valid.npc!=target.npc || valid.interactive!=target.interactive ||
      pl.isDown() || pl.interactive()!=nullptr || !pl.isAiQueueEmpty() || !pl.isInState(ScriptFn()) ||
      pl.isFalling() || pl.isSlide() || pl.isInAir() || pl.isSwim() || pl.isDive() ||
      pl.attribute(ATR_HITPOINTS)<walk.hp || isAttacked(pl)) {
@@ -172,27 +214,87 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
   rotMouse     = 0;
   runAngleDest = 0;
   pl.setRunAngle(0.f);
-  pl.setAnimRotate(0);
+  if(walk.phase!=WalkTo::Turn)
+    pl.setAnimRotate(0);
 
-  const uint64_t now  = w->tickCount();
-  const Vec3     at   = pl.position();
-  const bool     use  = walk.kind==WalkTo::Use;
-  bool           there = false;
-  if(use)
-    there = (pl.centerPosition()-walk.mob->nearestPoint(pl)).length()<useReach; else
-    there = ((walk.body!=nullptr ? walk.body->position() : walk.mob->position())-at).length()<lootReach;
+  const uint64_t now = w->tickCount();
+  const Vec3     at  = pl.position();
+  const bool     use = walk.kind==WalkTo::Use;
 
-  if(there) {
+  Vec3  spot;
+  float spotYaw = 0;
+  if(use && !walk.mob->useSpot(pl,spot,spotYaw)) {
+    cancelWalkTo();
+    return false;
+    }
+  if(!use)
+    spot = walk.body!=nullptr ? walk.body->position() : walk.mob->position();
+  const bool inReach = use && (pl.centerPosition()-spot).length()<float(MAX_AI_USE_DISTANCE);
+
+  auto progress = [&](float by) {
+    if(flatDist(at,walk.progressPos)>by) {
+      walk.progressPos = at;
+      walk.progressAt  = now;
+      }
+    };
+  auto turnIntoPlace = [&]() {
+    walk.phase     = WalkTo::Turn;
+    walk.arrivedAt = now;
     pl.setAnim(Npc::Anim::Idle);
-    if(walk.arrivedAt==0)
-      walk.arrivedAt = now;
-    if((!pl.isStanding() || !canInteract()) && now<walk.arrivedAt+1000)
+    pl.setWalkOverride(std::nullopt);
+    };
+
+  if(walk.phase==WalkTo::Far) {
+    const bool there = use ? (pl.centerPosition()-spot).length()<useReach : (spot-at).length()<lootReach;
+    if(there) {
+      if(use && flatDist(at,spot)>snapSeen && pl.canStepToUse(spot)) {
+        walk.phase       = WalkTo::Step;
+        walk.stepAt      = now;
+        walk.progressAt  = now;
+        walk.progressPos = at;
+        } else {
+        turnIntoPlace();
+        }
+      }
+    }
+
+  if(walk.phase==WalkTo::Step) {
+    // no further: blocked, or it takes too long. The game puts him the rest of the way
+    progress(8.f);
+    if(flatDist(at,spot)<=onSpot || now>walk.progressAt+900 || now>walk.stepAt+3000) {
+      turnIntoPlace();
+      } else {
+      const float yaw = heading(at,spot);
+      turnWalk(pl,yaw,dt);
+      pl.setWalkOverride(true);
+      if(std::abs(std::remainder(yaw-pl.rotation(),360.f))<30.f) {
+        pl.setAnim(Npc::Anim::Move);
+        } else {
+        pl.setAnim(Npc::Anim::Idle);
+        walk.progressAt = now;
+        }
+      return true;
+      }
+    }
+
+  if(walk.phase==WalkTo::Turn) {
+    pl.setAnim(Npc::Anim::Idle);
+    float delta = 0;
+    if(use) {
+      turnWalk(pl,spotYaw,dt);
+      delta = std::remainder(spotYaw-pl.rotation(),360.f);
+      pl.setAnimRotate(std::abs(delta)>20.f ? (delta>0 ? -1 : 1) : 0);
+      }
+    if((std::abs(delta)>8.f || !pl.isStanding() || !canInteract()) && now<walk.arrivedAt+1000)
       return true;
 
+    pl.setAnimRotate(0);
     const auto done = walk;
     cancelWalkTo();
     if(use) {
+      walkArrived = true;
       interact(*done.mob);
+      walkArrived = false;
       }
     else if(done.body!=nullptr ? done.body->isDead() :
             (!done.mob->isLocked() && !done.mob->needToLockpick(pl))) {
@@ -210,10 +312,7 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
     }
   const Vec3 aim = walk.route[walk.next];
 
-  if(flatDist(at,walk.progressPos)>40.f) {
-    walk.progressPos = at;
-    walk.progressAt  = now;
-    }
+  progress(40.f);
   bool giveUp = now>walk.start+giveUpAfter || now>walk.progressAt+stuckAfter ||
                 (walk.next+1==walk.route.size() && flatDist(at,aim)<20.f);
   if(!giveUp && now>=walk.look) {
@@ -221,17 +320,20 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
     giveUp    = !pl.canWalkToUse(at,aim);
     }
   if(giveUp) {
+    // within reach of the game after all: used as without the switch
+    if(inReach) {
+      turnIntoPlace();
+      return true;
+      }
     cancelWalkTo();
     pl.setAnim(Npc::Anim::Idle);
     w->script().printMobTooFar(pl);
     return true;
     }
 
-  const float yaw   = std::atan2(aim.z-at.z,aim.x-at.x)*180.f/float(M_PI);
-  const float delta = std::remainder(yaw-pl.rotation(),360.f);
-  const float step  = 360.f*float(dt)/1000.f;
-  pl.setDirection(pl.rotation()+std::clamp(delta,-step,step));
+  const float yaw = heading(at,aim);
+  turnWalk(pl,yaw,dt);
   // turns on the spot first, so that he does not swing out beside the way
-  pl.setAnim(std::abs(delta)<45.f ? Npc::Anim::Move : Npc::Anim::Idle);
+  pl.setAnim(std::abs(std::remainder(yaw-pl.rotation(),360.f))<45.f ? Npc::Anim::Move : Npc::Anim::Idle);
   return true;
   }

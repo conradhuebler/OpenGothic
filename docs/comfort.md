@@ -1001,8 +1001,13 @@ Umstehenden auch währenddessen, gilt `B_AssessDrawWeapon`: wen die Waffe stört
 
 *Mod-Optionen → Komfort → Hinlaufen* oder `[PATCHES] walkToUse=1` (beide Starter). Ist eine Truhe, ein Bett, ein
 Amboss, ein Hebel, eine Tür, eine Leiter oder ein anderes benutzbares Ding im Fokus, aber weiter als 1,65 m weg, läuft
-der Held hin und benutzt es dann einmal, statt „zu weit weg“ zu sagen. Schnellplündern (G) läuft ebenso zu einer
-Leiche oder offenen Truhe, die weiter als 3 m weg ist. Er läuft im eingestellten Gang (Laufen, Gehen, Schleichen).
+der Held hin und benutzt es dann einmal, statt „zu weit weg“ zu sagen. Ist er nah genug, setzt ihn das Spiel sonst
+ruckartig an den Benutzungsplatz; bei mehr als 40 cm (oder mehr als 45° Drehung) geht er die letzten Schritte selbst
+und dreht sich ein. Geht das nicht (blockiert, Stufe, im Wasser, Gegner greift an), wird er wie bisher hingesetzt.
+Aufheben, Durchsuchen und Ansprechen versetzen den Helden nicht.
+
+Schnellplündern (G) läuft ebenso zu einer Leiche oder offenen Truhe, die weiter als 3 m weg ist. Der Held läuft im
+eingestellten Gang (Laufen, Gehen, Schleichen), die letzten Schritte geht er.
 
 Der Weg ist gerade, sonst über das Wegenetz, und wird nur gegangen, wo die Probe der geraden Strecke besteht: keine
 Lücke oder Stufe, kein Wasser über Kniehöhe, kein Schadensfeld (Feuer), keine Wand; Türen öffnet er nicht. Gibt es

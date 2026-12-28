@@ -257,7 +257,7 @@ const QVector<Page>& Options::pages() {
         {"pickLockHelper", Kind::Switch, T("Schlossknack-Hilfe"), T("Zeigt die bisher richtigen Drehungen am Schloss.")},
         {"generatedMap",   Kind::Switch, T("Gezeichnete Karten"), T("Welt- und Stadtkarte werden aus der Welt selbst gezeichnet, auf Pergament.")},
         {"learnPreview", Kind::Switch, T("Lehrer-Vorschau"), T("Beim Lernen: neuer Wert, Kosten und übrige Lernpunkte.")},
-        {"walkToUse", Kind::Switch, T("Hinlaufen"), T("Ist etwas zu weit weg, läuft der Held hin und benutzt es; jede eigene Bewegung bricht ab.")},
+        {"walkToUse", Kind::Switch, T("Hinlaufen"), T("Der Held läuft zu dem, was er benutzen will, statt „zu weit weg“ zu sagen oder hinzuspringen; jede Bewegung bricht ab.")},
         }},
       }},
     {"play", T("Held und Leute"), T("Bewegung, Kampf und wie sich Leute verhalten."), {

@@ -1015,7 +1015,7 @@ bool PlayerControl::interact(Interactive &it) {
     return true;
   if(!canInteract())
     return false;
-  if(startWalkTo(WalkTo::Use,&it,nullptr))
+  if(!walkArrived && startWalkTo(WalkTo::Use,&it,nullptr))
     return true;
   if(it.isContainer()){
     inv.open(*pl,it);
