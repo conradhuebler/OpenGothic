@@ -50,6 +50,10 @@ vec3 relief(vec3 base, vec3 n) {
   vec3 c = base;
   // bare rock in layers, and lighter scree below it
   c = mix(c, mix(vec3(grey), base, 0.35)*vec3(1.02,0.98,0.93)*(0.72 + 0.28*lumps(vec2(inPos.x+inPos.z, inPos.y*3.0)/900.0)), steep*0.75);
+  // a rock face is not of one piece: beds of lighter and darker rock that dip a little, and gullies down it
+  const float strata = lumps(vec2((inPos.x-inPos.z)/5200.0, inPos.y/420.0 + 2.0*lumps(inPos.xz/3700.0)));
+  const float gully  = lumps(vec2((inPos.x+inPos.z)/380.0 + 3.0*lumps(inPos.xz/2100.0), inPos.y/2600.0));
+  c *= 1.0 + steep*(0.24*(strata-0.5) - 0.16*smoothstep(0.62, 0.9, gully));
   c *= 1.0 + 0.12*smoothstep(0.10, 0.22, 1.0-n.y)*(1.0-steep)*smoothstep(0.55, 0.8, lumps(inPos.xz/1500.0));
   const float hollow = clamp(-inRidge*1.6, 0.0, 1.0);
   c *= mix(vec3(1), mix(vec3(0.62,0.78,0.52), vec3(0.72), sand), hollow);
