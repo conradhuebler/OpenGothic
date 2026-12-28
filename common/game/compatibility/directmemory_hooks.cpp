@@ -39,6 +39,7 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::SpellTargetValid,
     HookAdr::MobCanOpen,
     HookAdr::EvDropVob,
+    HookAdr::ArrowCollision,
     HookAdr::DoDropVob,
     HookAdr::InventoryOpen,
     HookAdr::ItemInfoDraw,

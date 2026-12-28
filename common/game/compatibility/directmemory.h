@@ -93,6 +93,7 @@ class DirectMemory {
     bool        eventSpellTarget(Interactive& mob, TargetType type);
     void        syncFocusMage(zenkit::IFocus& focus);
     void        clearMobs();
+    bool        eventArrowBlocked(Npc& shooter, Npc& target);
     void        eventMobCanOpen(Interactive& mob);
     bool        eventDropVob(Npc& npc, Item& item);
     void        eventInventoryOpen(Npc& npc);

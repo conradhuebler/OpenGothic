@@ -406,6 +406,23 @@ void DirectMemory::eventMobCanOpen(Interactive& mob) {
   fireHook(HookAdr::MobCanOpen,r);
   }
 
+/// ARROWCOLLISION_HOOK of CoM 2.0 (read from the DAT): the hook takes the hit chance of an arrow to zero for targets it
+/// protects (an AIVAR of the target) and for the companions of the player
+bool DirectMemory::eventArrowBlocked(Npc& shooter, Npc& target) {
+  if(!hasHook(HookAdr::ArrowCollision))
+    return false;
+  const ptr32_t ai = mem32.alloc(96,"oCAIArrow");
+  if(ai==0)
+    return false;
+  mem32.writeInt(ai+92,int32_t(ptrOf(shooter)));
+  HookRegs r;
+  r.ebp  = ai;
+  r.args = {0,0,0,0,0,100,int32_t(ptrOf(target))};
+  const bool fired = fireHook(HookAdr::ArrowCollision,r);
+  mem32.free(ai);
+  return fired && r.args[5]==0;
+  }
+
 /// CoM's maps are LeGo sprites (SpriteMap_Init), not documents of the engine
 bool DirectMemory::isSpriteMapOpen() const {
   auto* sym = vm.find_symbol_by_name("SPRITEMAP_SPRITEHNDL");

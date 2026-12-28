@@ -168,6 +168,7 @@ class GameScript final {
     void         dmaItemMagic(Item& item);
     void         dmaItemDropped(Npc& npc, Item& item);
     bool         dmaIsUnlootable(Npc& npc);
+    bool         dmaArrowBlocked(Npc& shooter, Npc& target);
     void         dmaDialogBegin(Npc& npc, Npc& player);
     void         dmaDialogChoice(const DlgChoice* choice, bool subChoice, int selection);
     bool         dmaTakeInventoryClose();
