@@ -2768,6 +2768,13 @@ void MainWindow::render(){
       PaintEvent p(numOverlay,atlas,this->w(),this->h());
       inventory.paintNumOverlay(p);
       overview.paintNumOverlay(p);
+      // what the game reports (+5 mana and the like) is drawn under the windows: said again on top of the inventory
+      if((inventory.isActive() || overview.isActive()) && Gothic::inst().world()!=nullptr) {
+        Painter painter(p);
+        painter.setBrush(Color(1.0));
+        drawMsg(painter);
+        dialogs.paintScreenTexts(painter);
+        }
 #if defined(__ANDROID__)
       paintControllerOverlay(p,showFps ? fpsMargin+fpsFont.pixelSize() : 0);
       const Point fpsOrigin = {overlaySafeArea.x, overlaySafeArea.y};

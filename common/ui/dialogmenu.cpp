@@ -438,6 +438,37 @@ void DialogMenu::printScreenFramed(std::string_view msg, int x, int y, int time,
       sc.framed = true;
   }
 
+void DialogMenu::paintScreenTexts(Painter& p) {
+  const auto area = clientRect();
+  for(size_t i=0;i<pscreen.size();++i){
+    auto& sc   = pscreen[i];
+    auto  fnt  = *sc.font;
+    fnt.setScale(Gothic::interfaceScale(this));
+
+    auto  sz   = fnt.textSize(sc.txt);
+
+    int x = sc.x;
+    int y = sc.y;
+    if(x<0){
+      x = SafeArea::center(w(),sz.w,margins().left,margins().right);
+      } else {
+      x = area.x+(area.w*x)/100;
+      }
+    if(y<0){
+      const int baseline = fnt.pixelSize();
+      y = SafeArea::position((h()-sz.h)/2-baseline,sz.h,margins().top,h()-margins().bottom)+baseline;
+      } else {
+      y = area.y+((area.h-sz.h)*y)/100+sz.h;
+      }
+    if(sc.framed && !sc.txt.empty()) {
+      const int pad = fnt.pixelSize()/2;
+      p.setBrush(Color(0.f,0.f,0.f,0.7f));
+      p.drawRect(x-pad, y-sz.h-pad/2, sz.w+2*pad, sz.h+pad*3/2);
+      }
+    fnt.drawText(p, x, y, sc.txt);
+    }
+  }
+
 void DialogMenu::drawMsg(Tempest::Painter& p, int offsetY) {
   for(size_t i=0;i<MAX_PRINT;++i){
     auto& sc  = printMsg[i];
@@ -698,33 +729,7 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
     paintPrompt(p); else
     paintChoice(e);
 
-  for(size_t i=0;i<pscreen.size();++i){
-    auto& sc   = pscreen[i];
-    auto  fnt  = *sc.font;
-    fnt.setScale(Gothic::interfaceScale(this));
-
-    auto  sz   = fnt.textSize(sc.txt);
-
-    int x = sc.x;
-    int y = sc.y;
-    if(x<0){
-      x = SafeArea::center(w(),sz.w,margins().left,margins().right);
-      } else {
-      x = area.x+(area.w*x)/100;
-      }
-    if(y<0){
-      const int baseline = fnt.pixelSize();
-      y = SafeArea::position((h()-sz.h)/2-baseline,sz.h,margins().top,h()-margins().bottom)+baseline;
-      } else {
-      y = area.y+((area.h-sz.h)*y)/100+sz.h;
-      }
-    if(sc.framed && !sc.txt.empty()) {
-      const int pad = fnt.pixelSize()/2;
-      p.setBrush(Color(0.f,0.f,0.f,0.7f));
-      p.drawRect(x-pad, y-sz.h-pad/2, sz.w+2*pad, sz.h+pad*3/2);
-      }
-    fnt.drawText(p, x, y, sc.txt);
-    }
+  paintScreenTexts(p);
   }
 
 // Found once the choices are shown: by then the scripts have done what was queued before them

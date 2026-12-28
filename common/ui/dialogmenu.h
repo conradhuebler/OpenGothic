@@ -46,6 +46,8 @@ class DialogMenu : public Tempest::Widget {
 
     void print      (std::string_view msg);
     void printScreen(std::string_view msg, int x, int y, int time, const GthFont &font);
+    // the texts placed on the screen; also drawn over the inventory
+    void paintScreenTexts(Tempest::Painter& p);
     // the same with a dark box behind the text, for lines that must be read over any picture
     void printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font);
     void drawMsg    (Tempest::Painter& p, int offsetY);
