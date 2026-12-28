@@ -788,12 +788,12 @@ void PlayerControl::tickPickLockHelp(Npc& pl) {
   // have no arrows, so they are drawn with their signs
   const auto  code = inter->pickLockCode();
   std::string known;
-  for(size_t i=0; i<std::max(pickLockBest,pickLockProgress+1) && i<code.size(); ++i) {
-    const char* turn = i>=pickLockBest ? "?" : (std::toupper(uint8_t(code[i]))=='L' ? "<-" : "->");
-    // the brackets mark the turn the lock waits for
-    if(i==pickLockProgress)
-      known += std::string("[")+turn+"]   "; else
-      known += std::string(turn)+"   ";
+  for(size_t i=0; i<pickLockBest && i<code.size(); ++i) {
+    const std::string_view turn = std::toupper(uint8_t(code[i]))=='L' ? "<-" : "->";
+    // in brackets what has been turned at this go: none at the start, two after the second right turn
+    if(i<pickLockProgress)
+      known += std::string(string_frm("[",turn,"]   ")); else
+      known += std::string(string_frm(" ",turn,"    "));
     }
   while(!known.empty() && known.back()==' ')
     known.pop_back();
