@@ -414,8 +414,11 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
         q[k].n[0] = (val(gx-1,gz)-val(gx+1,gz))/(2.f*Cell);
         q[k].n[1] = 1.f;
         q[k].n[2] = (val(gx,gz-1)-val(gx,gz+1))/(2.f*Cell);
-        q[k].uv[0] = q[k].pos[0]/400.f;
-        q[k].uv[1] = q[k].pos[2]/400.f;
+        // Laid from above, which stretches it up to twice on the cliff, as on the rock of the level itself. Laid
+        // from the side per triangle, or moved up the slope per point, it broke into a herringbone at every triangle
+        // turned, so its rows do not run along the grid of the points
+        q[k].uv[0] = (q[k].pos[0]*0.8f - q[k].pos[2]*0.6f)/1100.f;
+        q[k].uv[1] = (q[k].pos[0]*0.6f + q[k].pos[2]*0.8f)/1100.f;
         q[k].s     = 1.f;
         }
       // a steep piece is rock, whatever grows above it
@@ -429,19 +432,6 @@ void BarrierMesh::add(const zenkit::Mesh& mesh, const BackdropMesh::Place& place
       const int  order[2][3] = {{0,2,flat03 ? 3 : 1}, {flat03 ? 0 : 1, flat03 ? 3 : 2, flat03 ? 1 : 3}};
       for(auto& o:order) {
         Corner t[3] = {q[o[0]], q[dir>0 ? o[1] : o[2]], q[dir>0 ? o[2] : o[1]]};
-        if(face || steep) {
-          // a wall has no place in a texture laid from above: laid from the side it faces
-          const float ax = t[1].pos[0]-t[0].pos[0], ay = t[1].pos[1]-t[0].pos[1], az = t[1].pos[2]-t[0].pos[2];
-          const float bx = t[2].pos[0]-t[0].pos[0], by = t[2].pos[1]-t[0].pos[1], bz = t[2].pos[2]-t[0].pos[2];
-          const float nx = ay*bz-az*by, ny = az*bx-ax*bz, nz = ax*by-ay*bx;
-          if(std::fabs(ny)<0.75f*std::hypot(nx,ny,nz)) {
-            const bool alongZ = std::fabs(nx)>std::fabs(nz);
-            for(auto& v:t) {
-              v.uv[0] = (alongZ ? v.pos[2] : v.pos[0])/500.f;
-              v.uv[1] = -v.pos[1]/500.f;
-              }
-            }
-          }
         part = face ? 2 : 1;
         emit(t,look,99,0,none);
         }

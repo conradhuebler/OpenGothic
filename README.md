@@ -99,8 +99,8 @@ Much of it is checked in test runs only, not in long play.
   L'Hiver Edition (Spine 201) is told by its ground and gets places of its own: its lands lie against each other without a
   strait, and where two hold the same ground one of them is hidden there (not yet seen in the game). With
   `distantLandsBarrier` (off) a neighbour that lies close stands there itself, its own land and trees behind a rock
-  cliff in the sea, and an unseen wall in the water keeps one out (wall checked offline against all ways, not yet
-  looked at in the game).
+  cliff in the sea, and an unseen wall in the water keeps one out (wall checked offline against all ways and by
+  rays in the game; looked at by the AI in scripted runs only, the cliff still looks made).
   (AI-written, checked offline, not tested by a person, [docs/distant-lands.md](docs/distant-lands.md)).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in

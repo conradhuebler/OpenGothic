@@ -120,7 +120,11 @@ zwei Länder denselben Boden beanspruchen, gewinnt eines und das andere wird dor
 
 ### Nahes Nachbarland als Sperre
 
-Status: 🤖 KI-geschrieben. ⚙️ Die Wand ist ohne Spiel gegen alle Wege geprüft (`tests/barrier`). Im Spiel: ein Lauf lud Khorinis damit ohne Fehler; Bilder des Sperrlands aus dem Spiel gibt es noch nicht.
+Status: 🤖 KI-geschrieben. ⚙️ Die Wand ist ohne Spiel gegen alle Wege geprüft (`tests/barrier`). Im Spiel von der KI in
+geskripteten Läufen angesehen (L'Hiver, alle drei Welten geladen; Bilder nur aus Khorinis beurteilt). Dabei treffen
+Strahlen und Kugeln, wie das Spiel sie wirft, die Wand an jeder geprüften Stelle von beiden Seiten (`OG_BARRIER_TEST`:
+618 von 618 in Khorinis, 290 von 290 im Minental, 126 von 126 in Jharkendar). Mit der Spielfigur dagegen geschwommen
+ist niemand.
 **Von keinem Menschen getestet.**
 
 `[PATCHES] distantLandsBarrier` (0, aus; Menü *Mod-Optionen → Wasser* unter „Ferne Lande“, beide Starter). Wunsch des
@@ -128,7 +132,7 @@ Spielers: nahes Nachbarland soll man ordentlich sehen, aber nicht betreten könn
 liegen (`Bay::keepOff`, also bei L'Hiver), und nur zusammen mit `distantLands`, `farView` und einem offenen Meer.
 
 **Was man sieht.** Im Umkreis von 300 m hinter seinem Fuß steht das Nachbarland selbst da: seine echten Dreiecke mit
-ihren Materialien und seine Bäume, gezeichnet auf demselben Weg wie die Welt (Licht, Schatten, Dunst). Dahinter
+ihren Materialien und seine Bäume, gezeichnet wie ein Objekt der Welt (Licht, Schatten, Dunst). Dahinter
 übernimmt die Kulisse; beide überdecken sich 30 m.
 
 - **Zum Spieler hin endet es in einer Felsklippe**, die aus dem Meer steigt (Neigung im Mittel 1,6, also 58 Grad, mit
@@ -164,6 +168,13 @@ einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt ode
   Kulisse dahinter. Pfeile und Zauber enden an der Wand, die Kamera auch. NPCs kennen dort keine Wege.
 - **Kosten:** in Khorinis 88 000 Dreiecke des Nachbarn, 155 000 des Körpers und 1 700 Bäume; das Bauen verlängert das
   Laden um etwa eine Sekunde (einmal gemessen: 1,6 s statt 0,3 bis 1 s für die fernen Lande). Bildrate nicht gemessen.
+- **Die Klippe sieht aus der Nähe noch gemacht aus:** eine gleichmäßig steile Felswand, deren Textur von oben
+  aufgelegt und bis zum Doppelten gestreckt ist; ihre Kacheln sind zu erkennen. Deshalb ist der Schalter aus.
+- **Nicht beurteilt:** die Bilder aus dem Minental (dort lag das Sperrland als dunkle Fläche im Dunst) und aus
+  Jharkendar (Kamera stand in einer Gruft). Umschalten im laufenden Spiel ist gebaut, aber nicht ausprobiert.
+- **Zweites Landschaftsnetz geht nicht:** Der Renderer zeichnet alle Landschaft aus den Puffern eines einzigen
+  Netzes; ein zweites zeigte Stücke der Welt mit den Texturen des Nachbarn (rotes und weißes Meer). Das Sperrland ist
+  darum ein statisches Objekt.
 - Mit dem Übergang in die Nachbarwelt (anderer Zweig) hat das nichts zu tun: Die Sperre kennt nur Bild und Wand.
 
 ### Anderen Winkel probieren
@@ -202,6 +213,12 @@ Das gilt nur von Khorinis aus; vom Minental und von Jharkendar aus bleibt der ei
 - **Kosten** (RTX 5070 Ti, außerhalb des Spiels gemessen): hoch etwa 0,2 bis 0,3 ms je Bild, niedrig etwa 0,1 bis
   0,2 ms. 0,7 bis 1,4 Mio. Dreiecke in hoch. Texturspeicher nicht gemessen.
 - **Prüfung:** `BackdropMesh::hanging` zählt offene Kanten in der Luft; in allen sechs Welten und beiden Stufen 0.
+- **Kein Kamm an fernen Felswänden** (vom Spieler von Velaya aus Richtung Jharkendar gesehen: Zähne an der Wasserlinie
+  und senkrechte Streifen). Ursache: Die Textur eines Dreiecks ist die seiner ersten Ecke, an einer Wand trug jedes
+  zweite Dreieck die Textur des Fußes. Jetzt ist die erste Ecke immer die höchste. Die Normalen an Steilstellen werden
+  über 7 Punkte genommen und die Randwände nach ihren Nachbarn gemittelt, damit die Treppe des Höhenfelds nicht in
+  Streifen beleuchtet wird; Felswände bekommen Schichten und Rinnen. Von der KI im Spiel von Velaya aus angesehen
+  (andere Stelle der Küste als auf dem Foto des Spielers, dessen Spielstand lag schon woanders), kein Kamm mehr.
 
 **Hafen von Khorinis:** Südlich der Kais bleibt im Umkreis von 220 m offene See: Dort stand der Westkamm des Minentals
 unglaubwürdig nah. Die ferneren Berge sind vom Hafen aus zu sehen (außerhalb des Spiels gerendert).
