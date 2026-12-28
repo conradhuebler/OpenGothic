@@ -7,7 +7,7 @@ Starter) legt diesen Flächen beim Laden dieselbe Textur neu auf, entlang der We
 ist. Die Größe richtet sich nach der feineren Richtung der Fläche und nach den übrigen Flächen desselben Materials.
 Geometrie und Kollision bleiben unverändert. Code: `common/graphics/uvfix.cpp`.
 
-**Stand: baut; von der KI in Testläufen angesehen, von keinem Menschen getestet.**
+**Stand: baut; von der KI nur in nachgerechneten Bildern ohne Spiel angesehen, im Spiel noch nicht, von keinem Menschen getestet.**
 
 ## Welche Flächen
 
