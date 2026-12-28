@@ -369,6 +369,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   // people out of doors carry a torch at night
   defaults->set("PATCHES", "npcTorches",     1);
   defaults->set("PATCHES", "torchInFight",   1);
+  // a drawn spell that glows lights the surroundings from the hand
+  defaults->set("PATCHES", "spellGlow",      1);
   // sprint with the left shift key, walk with the right one
   defaults->set("PATCHES", "sprintLeftShift", 1);
   // meters: people leave animals alone that are farther off and trouble nobody; 0 as in the game

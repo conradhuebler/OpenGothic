@@ -8,6 +8,8 @@
 #include "graphics/mesh/skeleton.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
+#include "graphics/worldview.h"
+#include "graphics/pfx/particlefx.h"
 #include "visualfx.h"
 #include "gothic.h"
 
@@ -80,6 +82,46 @@ void Effect::setupPfx(World& owner) {
   pfx.setLooped(looped);
   }
 
+// The original data does not give such a light: the hand effects of some spells name a light preset, but their keys for
+// a drawn spell set its range to 0.001, the others name none. The color is the one of that preset, else the one of the
+// particles if they glow (additive)
+void Effect::setupHandGlow(World& owner) {
+  handGlow = LightGroup::Light();
+  if(root==nullptr || Gothic::settingsGetI("PATCHES","spellGlow")==0)
+    return;
+  auto view = owner.view();
+  if(view==nullptr)
+    return;
+
+  Vec3 color;
+  if(!root->lightPresetName.empty()) {
+    color = view->lights().presetColor(root->lightPresetName);
+    } else {
+    const ParticleFx* p = Gothic::inst().loadParticleFx(root->visName_S);
+    if(p==nullptr || p->visMaterial.alpha!=Material::AdditiveLight || std::max(p->visAlphaStart,p->visAlphaEnd)<=0)
+      return;
+    color = (p->visTexColorStart + p->visTexColorEnd)*(0.5f/255.f);
+    }
+  const float peak = std::max({color.x, color.y, color.z});
+  if(peak<=0)
+    return;
+  // full brightness for every hue, a quarter of white so that the surroundings keep their colors
+  color = color*(0.75f/peak) + Vec3(0.25f,0.25f,0.25f);
+
+  // weaker than a torch (strength 500, reach 900 cm): as bright as a light of 250 cm, fading out at 500 cm
+  static const float strength = 250, reach = 500;
+  color *= (strength*strength)/(reach*reach);
+
+  zenkit::VLight vob;
+  vob.is_static = true;
+  vob.range     = reach;
+  vob.color     = zenkit::Color(uint8_t(color.x*255.f), uint8_t(color.y*255.f), uint8_t(color.z*255.f), 255);
+  handGlow = owner.addLight(vob);
+  handGlow.setCarried();
+  handGlow.setEnabled(active);
+  syncAttachesSingle(pos);
+  }
+
 void Effect::setupSfx(World& owner) {
   auto sfxID        = root->sfxID;
   auto sfxIsAmbient = root->sfxIsAmbient;
@@ -122,6 +164,7 @@ void Effect::setActive(bool e) {
     next->setActive(e);
   pfx.setActive(e);
   sfx.setActive(e);
+  handGlow.setEnabled(e);
   }
 
 void Effect::setLooped(bool l) {
@@ -209,6 +252,8 @@ void Effect::syncAttachesSingle(const Matrix4x4& inPos) {
   pfx  .setObjMatrix(p);
   light.setPosition(pos3);
   sfx  .setPosition(pos3);
+  // above the hand, which would else shade half of the surroundings
+  handGlow.setPosition(pos3+Vec3(0,20,0));
   }
 
 void Effect::setKey(World& owner, SpellFxKey k, int32_t keyLvl) {

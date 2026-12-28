@@ -84,6 +84,7 @@ static const ModForce::Key allowed[] = {
   {"duskLength", 100, 300},
   {"npcTorches", 0, 1},
   {"torchInFight", 0, 1},
+  {"spellGlow", 0, 1},
   {"npcTorchDawn", 0, 180},
   {"npcTorchDusk", 0, 120},
   {"npcTorchShadowRadius", 0, 60},
