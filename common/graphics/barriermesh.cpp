@@ -111,7 +111,7 @@ BarrierMesh::BarrierMesh(const BackdropMesh::Footprint& own) {
   for(int z=0; z<h; ++z)
     for(int x=0; x<w; ++x) {
       const size_t at = size_t(x+z*w);
-      float        k  = std::min(ways[at]-OffWays, land[at]-OffLand);
+      float        k  = std::min(ways[at]-OffWays, land[at]-OffLand*std::clamp((FarWays-ways[at])/FarFade,0.f,1.f));
       const float  px = float(x+c.x0)*Cell, pz = float(z+c.z0)*Cell;
       for(auto& b:own.bay.at)
         if(b.radius>0.f)

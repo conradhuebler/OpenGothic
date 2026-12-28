@@ -20,6 +20,10 @@ class BarrierMesh final {
     static constexpr float Cell       = 250.f;   // cm between two points of its fields
     static constexpr float OffWays    = 4000.f;  // cm the foot of the cliff stays off the ways of the level
     static constexpr float OffLand    = 3000.f;  // and off its land, which has shores and islands without ways
+    // Only land this near to a way is kept off: farther out it is the back of the mountains around the level, which
+    // have no faces there. A channel of open sea behind them would let one swim around the level and look into it
+    static constexpr float FarWays    = 15000.f;
+    static constexpr float FarFade    = 5000.f;  // over the last cm before FarWays the distance kept from land runs out
     // Water between two pieces of the level (a coast and its island) narrower than twice this stays open
     static constexpr float Strait     = 15000.f;
     static constexpr float Reach      = 30000.f; // cm behind the foot the land is real; beyond stands the stand-in
