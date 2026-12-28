@@ -1203,6 +1203,10 @@ void DirectMemory::setupQuiverFunctions() {
   safe("STARTRAINNOW", [this](int weight, int hours) {
     gameScript.world().modApi().setRain(weight>0,hours);
     });
+  // MORPHMESH_STARTANIMATION starts an animation of zCMorphMesh: the bridges, walls and rocks that give way
+  safe("MORPHMESH_STARTANIMATION", [this](std::string_view vob, std::string_view ani) {
+    gameScript.world().holdVobMorph(vob,ani);
+    });
 
   // ENABLESAVEGAME and ENABLELOADSAVEGAME of CoM switch the items of the menu of the original engine: the scenes do not let the
   // player save (the camera of a cutscene, the final boards)

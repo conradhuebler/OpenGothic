@@ -95,6 +95,11 @@ void MeshObjects::Mesh::startMMAnim(std::string_view anim, float intensity, uint
     sub[i].startMMAnim(anim,intensity,timeUntil);
   }
 
+void MeshObjects::Mesh::holdMMAnim(std::string_view anim) {
+  for(size_t i=0;i<subCount;++i)
+    sub[i].holdMMAnim(anim);
+  }
+
 Bounds MeshObjects::Mesh::bounds() const {
   if(subCount==0)
     return Bounds();

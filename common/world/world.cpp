@@ -1385,6 +1385,17 @@ size_t World::setVobVisual(std::string_view name, bool show, bool collide) {
   return count;
   }
 
+size_t World::holdVobMorph(std::string_view name, std::string_view anim) {
+  const auto ani   = upperName(anim);
+  size_t     count = 0;
+  auto       range = vobNames.equal_range(upperName(name));
+  for(auto i=range.first; i!=range.second; ++i) {
+    i->second->holdMorph(ani);
+    ++count;
+    }
+  return count;
+  }
+
 size_t World::setVobTreeVisual(std::string_view name, bool show, bool collide) {
   size_t count = 0;
   auto   range = vobNames.equal_range(upperName(name));

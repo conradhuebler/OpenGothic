@@ -280,6 +280,8 @@ class World final {
     void                 unregisterVob(std::string_view name, Vob* vob);
     size_t               setVobVisual (std::string_view name, bool show, bool collide);
     // as above, with all that hangs at the vob
+    /// plays an animation of the morph meshes of that name once, its last frame stays
+    size_t               holdVobMorph    (std::string_view name, std::string_view anim);
     size_t               setVobTreeVisual(std::string_view name, bool show, bool collide);
 
     /// What the scripts of a mod have done to this world (OG_ functions)

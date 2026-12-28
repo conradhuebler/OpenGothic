@@ -62,6 +62,8 @@ class MeshObjects final {
         void   setWind     (zenkit::AnimationType m, float intensity, float base);
         void   setBendable (float base);
         void   startMMAnim (std::string_view anim, float intensity, uint64_t timeUntil);
+        /// once and then the last frame: the objects of the level that a script of a mod moves (bridges, walls)
+        void   holdMMAnim  (std::string_view anim);
 
         bool   isEmpty()    const { return subCount==0; }
         size_t nodesCount() const { return subCount;    }
