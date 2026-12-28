@@ -231,10 +231,12 @@ Game and mod content belongs to its owners.
 | ![Velaya: torch and camp fire at night](docs/screenshots/17-velaya-campfire-torch.jpg)<br>Velaya: torch and camp fire at night | ![Velaya: inside the tavern](docs/screenshots/18-velaya-tavern.jpg)<br>Velaya: inside the tavern |
 | ![Velaya: fire bowl on the lighthouse](docs/screenshots/19-velaya-lighthouse-brazier.jpg)<br>Velaya: fire bowl on the lighthouse | ![Velaya: view from the lighthouse](docs/screenshots/20-velaya-lighthouse-view.jpg)<br>Velaya: view from the lighthouse |
 | ![Velaya: meadow with grass and flowers](docs/screenshots/21-velaya-meadow-path.jpg)<br>Velaya: meadow with grass and flowers | ![Gothic II: camp with a camp fire](docs/screenshots/22-gothic2-camp.jpg)<br>Gothic II: camp with a camp fire |
-| ![LoA: inside the walls of a village](docs/screenshots/23-loa-village.jpg)<br>LoA: inside the walls of a village | ![Odyssee: desert](docs/screenshots/24-odyssee-desert.jpg)<br>Odyssee: desert |
+| ![Legend of Ahssûn: inside the walls of a village](docs/screenshots/23-loa-village.jpg)<br>Legend of Ahssûn: inside the walls of a village | ![Odyssee: desert](docs/screenshots/24-odyssee-desert.jpg)<br>Odyssee: desert |
 | ![Odyssee: stained church windows throwing colour onto the floor](docs/screenshots/25-odyssee-stained-glass.jpg)<br>Odyssee: stained church windows throwing colour onto the floor | ![Gothic II: the monastery church](docs/screenshots/26-gothic2-monastery-windows.jpg)<br>Gothic II: the monastery church |
 | ![Gothic II: lit windows with rooms behind them at night](docs/screenshots/27-gothic2-lit-windows.jpg)<br>Gothic II: lit windows with rooms behind them at night | ![Velaya: inventory, journal, character and crafting on one screen](docs/screenshots/28-velaya-combined-screen.jpg)<br>Velaya: inventory, journal, character and crafting on one screen |
 | ![Velaya: map drawn from the level (the generated image itself, not a screenshot)](docs/screenshots/29-velaya-generated-map.jpg)<br>Velaya: map drawn from the level (the generated image itself, not a screenshot) | ![Velaya: the coast seen with a free camera](docs/screenshots/30-velaya-coast-aerial.jpg)<br>Velaya: the coast seen with a free camera |
+| ![Legend of Ahssûn: lane lit by lanterns at night](docs/screenshots/31-ahssun-lantern-street.jpg)<br>Legend of Ahssûn: lane lit by lanterns at night | ![Legend of Ahssûn: houses with lit windows at night](docs/screenshots/32-ahssun-night-windows.jpg)<br>Legend of Ahssûn: houses with lit windows at night |
+| ![Legend of Ahssûn: torchlight and lit rooms behind the doorways](docs/screenshots/33-ahssun-torch-doorways.jpg)<br>Legend of Ahssûn: torchlight and lit rooms behind the doorways |  |
 
 ## Android features
 
