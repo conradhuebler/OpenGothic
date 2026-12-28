@@ -226,6 +226,12 @@ void MeshObjects::Mesh::implSetObjMatrix(const Tempest::Matrix4x4& mt, const Tem
     sub[i].setObjMatrix(mt);
   }
 
+size_t MeshObjects::Mesh::boneOf(size_t n) const {
+  if(binder==nullptr || n>=binder->bind.size())
+    return size_t(-1);
+  return binder->bind[n];
+  }
+
 const Bounds& MeshObjects::Node::bounds() const {
   return it->bounds();
   }

@@ -253,6 +253,8 @@ void MainWindow::setupUi() {
   addWidget(&dialogs);
   addWidget(&inventory);
   addWidget(&overview);
+  overview.barsHeight = [this]() { return playerBarSize().h; };
+  overview.paintBars  = [this](Painter& p, Npc& pl, const std::array<int,4>* after) { paintOverviewBars(p,pl,after); };
   addWidget(&chapter);
   addWidget(&video);
   addWidget(&rootMenu);
@@ -458,7 +460,7 @@ void MainWindow::paintEvent(PaintEvent& event) {
           const int left   = std::max(pad,margins().left);
           const int right  = w()-std::max(pad,margins().right);
           int       barY   = h()-std::max(pad,margins().bottom);
-          // the combined screen covers the bars and shows the values itself
+          // the combined screen draws them itself, above its own shade
           if(overview.isActive())
             showHealthBar = showManaBar = showSwimBar = false;
           if(showHealthBar) {
@@ -1789,6 +1791,58 @@ void MainWindow::drawBar(Painter &p, const Tempest::Texture2d* bar, int x, int y
   p.setBrush(*bar);
   p.drawRect(x+int(pd),y+dy,int(float(destW-pd*2)*v),int(destHin),
              0,0,bar->w(),bar->h());
+  }
+
+// The bars below the combined screen, with what the chosen food or potion would add
+void MainWindow::paintOverviewBars(Painter& p, Npc& pl, const std::array<int,4>* after) {
+  auto* world = Gothic::inst().world();
+  if(world==nullptr || barBack==nullptr)
+    return;
+  const float scale = Gothic::interfaceScale(this);
+  auto&       fnt   = Resources::font(scale);
+  const auto  size  = playerBarSize();
+  const float pad   = 9.f*float(size.w)/float(std::max(barBack->w(),1));
+  const int   inner = int(float(size.w)-pad*2);
+  const int   innerH= size.h*3/4;
+  const int   y     = h()-std::max(10,margins().bottom);
+  const int   left  = std::max(10,margins().left);
+  const int   right = w()-std::max(10,margins().right);
+
+  for(int i=0; i<2; ++i) {
+    const bool health = (i==0);
+    const auto* tex   = health ? modBar(world->script().dmaHealthBar(pl),barHp) : modBar(world->script().dmaManaBar(),barMana);
+    if(tex==nullptr)
+      continue;
+    const int v    = pl.attribute(health ? ATR_HITPOINTS    : ATR_MANA);
+    const int vMax = pl.attribute(health ? ATR_HITPOINTSMAX : ATR_MANAMAX);
+    const int to   = after!=nullptr ? (*after)[size_t(i*2)]   : v;
+    const int toMax= after!=nullptr ? (*after)[size_t(i*2+1)] : vMax;
+    // a potion that raises the maximum: the bar stands for the new one
+    const int full = std::max(1,std::max(vMax,toMax));
+    const int x    = health ? left : right-size.w;
+
+    drawBar(p,tex,x,y,float(v)/float(full),AlignLeft | AlignBottom);
+    if(to>v) {
+      const int x0 = x+int(pad)+int(float(inner)*std::clamp(float(v) /float(full),0.f,1.f));
+      const int x1 = x+int(pad)+int(float(inner)*std::clamp(float(to)/float(full),0.f,1.f));
+      const int yb = y-size.h+(size.h-innerH)/2;
+      p.setBrush(Brush(*tex,Color(1.f,1.f,1.f,0.5f)));
+      p.drawRect(x0,yb,x1-x0,innerH, 0,0,tex->w(),tex->h());
+      p.setBrush(Brush(Color(1.f,1.f,1.f,0.25f),Painter::Alpha));
+      p.drawRect(x0,yb,x1-x0,innerH);
+      }
+
+    string_frm txt(v,"/",vMax);
+    std::string s = std::string(std::string_view(txt));
+    if(to!=v)
+      s += "  " + std::string(to>v ? "+" : "") + std::to_string(to-v);
+    if(toMax!=vMax)
+      s += "  (max " + std::string(toMax>vMax ? "+" : "") + std::to_string(toMax-vMax) + ")";
+    const int gap = int(8*scale);
+    const int tx  = health ? x+size.w+gap : x-gap-fnt.textSize(s).w;
+    fnt.drawText(p,tx,y-(size.h-fnt.pixelSize())/2,s);
+    }
+  p.setBrush(Color(1.f));
   }
 
 void MainWindow::drawMsg(Tempest::Painter& p) {

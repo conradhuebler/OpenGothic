@@ -132,6 +132,7 @@ void OverviewMenu::open(Npc& pl, Tab tab) {
     Gothic::inst().pushPause();
     paused = true;
     }
+  preview = Preview();
   findStations();
   refresh();
 #if !defined(__MOBILE_PLATFORM__)
@@ -1043,7 +1044,8 @@ void OverviewMenu::paint(Painter& p, bool front) {
   const int left   = std::max(margin,margins().left);
   const int right  = w()-std::max(margin,margins().right);
   const int top    = std::max(margin,margins().top);
-  const int bottom = h()-std::max(margin,margins().bottom);
+  const int bars   = barsHeight ? barsHeight()+int(4*scale) : 0;
+  const int bottom = h()-std::max(margin,margins().bottom)-bars;
   const int width  = right-left;
 
   const int count = std::clamp(width/std::max(1,fnt.pixelSize()*19),1,int(T_Count));
@@ -1095,7 +1097,7 @@ void OverviewMenu::paint(Painter& p, bool front) {
       const Rect stage = side ? Rect(area.x,area.y,area.w*2/5,area.h) : Rect(area.x,area.y,area.w,area.h*9/20);
       p.setBrush(Color(0.f,0.f,0.f,0.35f));
       p.drawRect(stage.x,stage.y,stage.w,stage.h);
-      renderer.drawDoll(stage.x,stage.y,stage.w,stage.h,*player,dollAngle);
+      renderer.drawDoll(stage.x,stage.y,stage.w,stage.h,*player,dollAngle,paused);
       hits.push_back({stage,tab,Hit::Doll,0});
       const int gap = int(10*scale);
       paintList(p,tab,side ? Rect(stage.x+stage.w+gap,area.y,area.w-stage.w-gap,area.h)
@@ -1117,6 +1119,9 @@ void OverviewMenu::paint(Painter& p, bool front) {
     paintList(p,tab,Rect(area.x,area.y,area.w,listH));
     paintDetail(p,tab,Rect(area.x,area.y+listH+int(8*scale),area.w,area.h-listH-int(8*scale)),detailRows(tab));
     }
+
+  if(!front && paintBars)
+    paintBars(p,*player,usePreview());
 
   if(!front) {
     auto&      small = Resources::font(scale*0.9f);
@@ -1245,7 +1250,26 @@ bool OverviewMenu::canUseItems() const {
            pl.interactive()!=nullptr || pl.bodyStateMasked()==BS_UNCONSCIOUS || pl.bodyStateMasked()==BS_LIE);
   }
 
-// like InventoryMenu: what is put on is put on at once; the rest is used with the screen closed
+auto OverviewMenu::usePreview() -> const std::array<int,4>* {
+  if(focus!=T_Inventory)
+    return nullptr;
+  auto it = itemAt(itemSel);
+  if(!it.isValid() || !Inventory::isConsumable(*it))
+    return nullptr;
+  Npc& pl = *player;
+  const std::array<int,4> now = {pl.attribute(ATR_HITPOINTS),pl.attribute(ATR_HITPOINTSMAX),
+                                 pl.attribute(ATR_MANA),     pl.attribute(ATR_MANAMAX)};
+  if(preview.cls!=it->clsId() || preview.now!=now) {
+    preview.cls   = it->clsId();
+    preview.now   = now;
+    auto* item    = pl.getItem(it->clsId());
+    preview.known = item!=nullptr && pl.world().script().itemUsePreview(pl,*item,preview.after);
+    }
+  return preview.known ? &preview.after : nullptr;
+  }
+
+// like InventoryMenu: what is put on is put on at once. Food and potions are taken with the screen open (the doll of the
+// character view does it while the world stands still); everything else is used with the screen closed
 void OverviewMenu::useItem(uint8_t slotHint) {
   auto it = itemAt(itemSel);
   if(!it.isValid() || !canUseItems())
@@ -1255,11 +1279,22 @@ void OverviewMenu::useItem(uint8_t slotHint) {
   const bool   on    = it.isEquipped();
   Feedback::play(Feedback::Effect::Confirm);
   Npc& pl = *player;
+  const bool consumable = !equip && Inventory::isConsumable(*it);
+  if(consumable && paused) {
+    const std::string scheme   = std::string(it->handle().scheme_name);
+    const std::string visual   = it->handle().visual;
+    const int32_t     material = it->handle().material;
+    if(pl.consumeItem(cls)) {
+      renderer.dollUse(pl,scheme,visual,material);
+      refresh();
+      return;
+      }
+    }
   if(pl.weaponState()!=WeaponState::NoWeapon) {
     pl.stopAnim("");
     pl.closeWeapon(false);
     }
-  if(!equip)
+  if(!equip && !consumable)
     close();
   if(on && slotHint==Item::NSLOT)
     pl.unequipItem(cls); else

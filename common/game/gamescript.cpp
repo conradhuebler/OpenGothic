@@ -1958,42 +1958,44 @@ void GameScript::printLearned(const LearnStats& before, Npc& npc) {
   Gothic::inst().onPrint(text);
   }
 
+struct GameScript::PreviewHost : LearnPreview::Host {
+  PreviewHost(GameScript& owner):owner(owner) {}
+  GameScript& owner;
+
+  Npc* find(const zenkit::DaedalusInstance& i) {
+    return static_cast<Npc*>(static_cast<const zenkit::INpc&>(i).user_ptr);
+    }
+  int talentSkill(const zenkit::DaedalusInstance& i, int t) override {
+    auto* n = find(i);
+    return n!=nullptr && t>=0 && t<TALENT_MAX_G2 ? n->talentSkill(Talent(t)) : 0;
+    }
+  int talentValue(const zenkit::DaedalusInstance& i, int t) override {
+    auto* n = find(i);
+    return n!=nullptr && t>=0 && t<TALENT_MAX_G2 ? n->talentValue(Talent(t)) : 0;
+    }
+  int itemCount(const zenkit::DaedalusInstance& i, uint32_t item) override {
+    auto* n = find(i);
+    return n!=nullptr ? int(n->itemCount(item)) : 0;
+    }
+  bool knowsInfo(uint32_t who, uint32_t info) override {
+    return owner.dlgKnownInfos.count({who,info})!=0;
+    }
+  bool isDead(const zenkit::DaedalusInstance& i) override {
+    auto* n = find(i);
+    return n==nullptr || n->attribute(ATR_HITPOINTS)<=0;
+    }
+  std::shared_ptr<zenkit::DaedalusInstance> npc(uint32_t symbol) override {
+    auto* n = owner.world().findNpcByInstance(symbol);
+    return n!=nullptr ? n->handlePtr() : nullptr;
+    }
+  };
+
 std::string GameScript::learnPreview(const DlgChoice& dlg, Npc& player, Npc& npc) {
   if(dlg.handle==nullptr || dlg.isTrade || dlg.isInput || !player.isPlayer() ||
      Gothic::settingsGetI("PATCHES","learnPreview")==0)
     return "";
 
-  struct Host : LearnPreview::Host {
-    Host(GameScript& owner):owner(owner) {}
-    GameScript& owner;
-
-    Npc* find(const zenkit::DaedalusInstance& i) {
-      return static_cast<Npc*>(static_cast<const zenkit::INpc&>(i).user_ptr);
-      }
-    int talentSkill(const zenkit::DaedalusInstance& i, int t) override {
-      auto* n = find(i);
-      return n!=nullptr && t>=0 && t<TALENT_MAX_G2 ? n->talentSkill(Talent(t)) : 0;
-      }
-    int talentValue(const zenkit::DaedalusInstance& i, int t) override {
-      auto* n = find(i);
-      return n!=nullptr && t>=0 && t<TALENT_MAX_G2 ? n->talentValue(Talent(t)) : 0;
-      }
-    int itemCount(const zenkit::DaedalusInstance& i, uint32_t item) override {
-      auto* n = find(i);
-      return n!=nullptr ? int(n->itemCount(item)) : 0;
-      }
-    bool knowsInfo(uint32_t who, uint32_t info) override {
-      return owner.dlgKnownInfos.count({who,info})!=0;
-      }
-    bool isDead(const zenkit::DaedalusInstance& i) override {
-      auto* n = find(i);
-      return n==nullptr || n->attribute(ATR_HITPOINTS)<=0;
-      }
-    std::shared_ptr<zenkit::DaedalusInstance> npc(uint32_t symbol) override {
-      auto* n = owner.world().findNpcByInstance(symbol);
-      return n!=nullptr ? n->handlePtr() : nullptr;
-      }
-    } host(*this);
+  PreviewHost host(*this);
 
   ScopeVar self (*vm.global_self(),  npc.handlePtr());
   ScopeVar other(*vm.global_other(), player.handlePtr());
@@ -2207,6 +2209,34 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
     return;
     }
   callCallback(vm, functionSymbol);
+  }
+
+bool GameScript::itemUsePreview(Npc& npc, Item& itm, std::array<int,4>& after) {
+  const auto fn = itm.handle().on_state[0];
+  auto*      s  = fn!=0 ? vm.find_symbol_by_index(uint32_t(fn)) : nullptr;
+  if(s==nullptr)
+    return false;
+  PreviewHost host(*this);
+  ScopeVar self (*vm.global_self(),  npc.handlePtr());
+  ScopeVar other(*vm.global_other(), npc.handlePtr());
+  ScopeVar item (*vm.global_item(),  itm.handlePtr());
+  const auto r = LearnPreview::simulate(vm,s->index(),npc.handlePtr(),0,host);
+  // a random amount, or anything else that cannot be followed: no promise
+  if(!r.followed)
+    return false;
+  static const Attribute attr[4] = {ATR_HITPOINTS,ATR_HITPOINTSMAX,ATR_MANA,ATR_MANAMAX};
+  bool changed = false;
+  for(size_t i=0; i<4; ++i)
+    after[i] = npc.attribute(attr[i]);
+  for(auto& c:r.changes)
+    for(size_t i=0; i<4; ++i)
+      if(c.kind==LearnPreview::Kind::Attribute && c.index==attr[i]) {
+        after[i] = c.after;
+        changed  = true;
+        }
+  after[0] = std::min(after[0],after[1]);
+  after[2] = std::min(after[2],after[3]);
+  return changed;
   }
 
 int GameScript::invokeMana(Npc &npc, Npc* target, int mana) {

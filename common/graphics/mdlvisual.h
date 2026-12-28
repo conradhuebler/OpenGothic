@@ -38,7 +38,11 @@ class MdlVisual final {
     void                           setVisualBody(Npc& npc, MeshObjects::Mesh&& h, MeshObjects::Mesh&& body, int32_t version);
     void                           syncAttaches();
     /// the body and what is worn and carried, for the picture of the character; the body comes first
-    void                           dollParts(std::vector<const MeshObjects::Mesh*>& out) const;
+    // for the combined screen: what the model is made of, with the bone each piece hangs on (size_t(-1) for the body)
+    void                           dollParts(std::vector<std::pair<const MeshObjects::Mesh*,size_t>>& out) const;
+    const AnimationSolver&         animationSolver() const { return solver; }
+    // if the animation of an item use exists, and if it takes the item away at its end
+    bool                           itemUseAnim(std::string_view scheme, bool& destroys) const;
     // draw the body and what hangs on it with the presentation extras of p; nullptr: as the pose is
     void                           present(const PoseDisplay::Params* p);
     const Skeleton*                visualSkeleton() const;

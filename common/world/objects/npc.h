@@ -442,6 +442,8 @@ class Npc final {
     Item*     takeItem   (Item& i, bool animate = true);
     void      onWldItemRemoved(const Item& itm);
     void      delItem    (size_t id, uint32_t amount);
+    // food and potions, without the animation in the world (Inventory::consume)
+    bool      consumeItem(size_t item) { return invent.consume(item,*this); }
     void      useItem    (size_t item);
     void      useItem    (size_t item, uint8_t slotHint, bool force);
     void      equipItem  (size_t item);

@@ -53,6 +53,9 @@ class ScriptFn final {
   };
 
 class GameScript final {
+  private:
+    struct PreviewHost;
+
   public:
     GameScript(GameSession &owner);
     ~GameScript();
@@ -257,6 +260,8 @@ class GameScript final {
     auto dialogChoices(std::shared_ptr<zenkit::INpc> self, std::shared_ptr<zenkit::INpc> npc, const std::vector<uint32_t> &except, bool includeImp) -> std::vector<DlgChoice>;
     // [PATCHES] learnPreview: a line for a choice that teaches something for learning points, else empty
     auto learnPreview(const DlgChoice& dlg, Npc& player, Npc& npc) -> std::string;
+    // hit points, their maximum, mana, its maximum after the use of the item, found by running its function dry
+    bool itemUsePreview(Npc& npc, Item& itm, std::array<int,4>& after);
     auto updateDialog (const GameScript::DlgChoice &dlg, Npc &player, Npc &npc) -> std::vector<GameScript::DlgChoice>;
     void exec(const DlgChoice &dlg, Npc &player, Npc &npc);
     uint32_t stopInfosCount() const { return stopInfosCalls; }

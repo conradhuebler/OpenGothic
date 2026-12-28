@@ -4,6 +4,7 @@
 #include <Tempest/Painter>
 
 #include <array>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -45,6 +46,10 @@ class OverviewMenu : public Tempest::Widget {
     void showSlotBar(Npc* pl);
     bool hasContent() const { return active || barPlayer!=nullptr; }
     void onWorldChanged();
+    // the bars of the game at the bottom of the screen; "after": hit points, maximum, mana, maximum once the chosen
+    // item is used, null if that is not known
+    std::function<int()>                                                        barsHeight;
+    std::function<void(Tempest::Painter&, Npc&, const std::array<int,4>* after)> paintBars;
     void draw(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     void paintNumOverlay(Tempest::PaintEvent& e);
 
@@ -114,6 +119,7 @@ class OverviewMenu : public Tempest::Widget {
     void moveList   (List& l, int delta);
     void activate   ();
     void useItem    (uint8_t slotHint);
+    auto usePreview () -> const std::array<int,4>*;
 
     bool canUseItems() const;
     auto inventoryCount() const -> size_t;
@@ -152,6 +158,14 @@ class OverviewMenu : public Tempest::Widget {
     std::map<uint32_t,Wanted> wanted;
 
     float                     dollAngle = 180.f;
+
+    struct Preview {
+      size_t             cls   = size_t(-1);
+      std::array<int,4>  now   = {};
+      std::array<int,4>  after = {};
+      bool               known = false;
+      };
+    Preview                   preview;
     int                       dragX     = -1;
 
     struct Quest {

@@ -1026,6 +1026,27 @@ bool Inventory::use(size_t cls, Npc &owner, uint8_t slotHint, bool force) {
   return true;
   }
 
+bool Inventory::isConsumable(const Item& it) {
+  auto& itData = it.handle();
+  return (ItmFlags(itData.main_flag)&(ITM_CAT_FOOD|ITM_CAT_POTION))!=0 && (ItmFlags(itData.flags)&ITM_TORCH)==0 && !itData.scheme_name.empty();
+  }
+
+bool Inventory::consume(size_t cls, Npc &owner) {
+  Item* it=findByClass(cls);
+  if(it==nullptr || !isConsumable(*it))
+    return false;
+  bool destroys = false;
+  if(!owner.mdlVisual().itemUseAnim(it->handle().scheme_name,destroys))
+    return false;
+  const auto onUse = it->handle().on_state[0];
+  if(onUse!=0)
+    owner.world().script().invokeItem(&owner,uint32_t(onUse),it);
+  // the animation would take it away at its end (DEF_DESTROY_ITEM); reusable things have no such event
+  if(destroys)
+    owner.delItem(cls,1);
+  return true;
+  }
+
 bool Inventory::equip(size_t cls, Npc &owner, bool force) {
   Item* it=findByClass(cls);
   if(it==nullptr || it->isEquipped())

@@ -628,7 +628,18 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   weiter, Esc oder rechte Maustaste schließen. Maus: Klick wählt, zweiter Klick auf einen Gegenstand benutzt ihn,
   Mausrad scrollt.
 - **Spiel wartet** (`allViewPause`, an): solange der Bildschirm offen ist, steht das Spiel. Angelegt wird sofort;
-  was eine Handlung braucht (Trank, Essen, Schrift), schließt den Bildschirm und wird dann benutzt.
+  was eine Handlung in der Welt braucht (Schrift, Fackel, Werkzeug), schließt den Bildschirm und wird dann benutzt.
+- **Essen und Trinken:** Essen und Tränke (Kategorie Nahrung oder Trank) lassen den Bildschirm offen. Die Wirkung tritt
+  sofort ein (Funktion des Gegenstands), der Gegenstand wird verbraucht, wenn seine Animation das vorsieht
+  (`DEF_DESTROY_ITEM`). Die Animation spielt nur das Bild im Feld „Charakter“, nach der Uhr des Bildschirms; in der
+  Welt rührt sich der Held nicht, und die Trinkgeräusche der Animation fehlen. Mit `allViewPause=0` läuft alles wie im
+  klassischen Inventar, nur bleibt der Bildschirm offen. Bei gezogener Waffe steckt
+  dann der erste Druck nur die Waffe weg, erst der zweite trinkt. Bei wartendem Spiel bleibt die Waffe in der Hand.
+- **Balken:** Lebensenergie und Mana stehen mit den Balken des Spiels und Zahlen unten im Bildschirm. Ist im Inventar
+  ein Trank oder Essen gewählt, zeigt ein hellerer Abschnitt, wie viel er bringt, mit Zahl; bei Tränken, die das
+  Maximum heben, auch den Zuwachs. Die Werte stammen aus einem Trockenlauf der Funktion des Gegenstands (wie
+  `learnPreview`). Ist die Menge zufällig oder die Funktion nicht vollständig nachvollziehbar, wird nichts angezeigt.
+  Heilung, die erst nach und nach kommt, ist nicht berücksichtigt.
 - **Aussehen:** Texturen und Schriften des Spiels zur Laufzeit (`INV_SLOT`, `INV_BACK`, `font_old_*`), Mod-Texturen
   gleichen Namens gelten. Größe nach `interfaceSize` und `inventoryScale`. Keine neuen Bilder. Texte deutsch und
   englisch.
@@ -643,8 +654,7 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
 - **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
   Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht. Mit dem Bildschirm kann nichts weggeworfen
   werden.
-- **Noch nicht richtig:** das Charakterbild zeigt im Testlauf nur die Rüstung, ohne Kopf und Waffen; die Korrektur
-  dafür ist nicht angesehen, ebenso wenig die Logbuchfarben.
+- **Nicht angesehen:** die Logbuchfarben.
 - **Charakter:** im Feld „Charakter“ steht der Held, wie er gerade ist, mit Rüstung, Kopf und getragenen Waffen.
   Drehen mit Q/E (Feld gewählt) oder mit gedrückter linker Maustaste.
 - **Farben im Logbuch:** Überschriften groß und kupferrot, Quests mit ungelesenen Einträgen in `logColor`, gelesene

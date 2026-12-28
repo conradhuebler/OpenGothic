@@ -10,6 +10,7 @@
 #include "graphics/mdlvisual.h"
 #include "graphics/mesh/pose.h"
 #include "graphics/mesh/protomesh.h"
+#include "graphics/mesh/skeleton.h"
 
 #include "shaders.h"
 
@@ -142,19 +143,79 @@ void InventoryRenderer::draw(Tempest::Encoder<CommandBuffer>& cmd) {
     }
   }
 
-void InventoryRenderer::drawDoll(int x, int y, int w, int h, ::Npc& npc, float angle) {
+void InventoryRenderer::startActor(::Npc& npc) {
   auto& visual = npc.mdlVisual();
-  auto& pose   = visual.pose();
-  if(w<=0 || h<=0 || pose.boneCount()==0)
+  actor.pose   = std::make_unique<Pose>();
+  actor.solver = visual.animationSolver();
+  actor.since  = 0;
+  actor.slot.clear();
+  actor.pose->setSkeleton(visual.visualSkeleton());
+  actor.pose->setObjectMatrix(Matrix4x4::mkIdentity(),false);
+  const uint64_t now = Application::tickCount();
+  actor.events = now;
+  actor.pose->startAnim(actor.solver,actor.solver.solveFrm("S_RUN"),0,BS_STAND,Pose::NoHint,now);
+  actor.pose->update(now,true);
+  }
+
+void InventoryRenderer::dollUse(::Npc& npc, std::string_view scheme, std::string_view visual, int32_t material) {
+  startActor(npc);
+  const uint64_t now = Application::tickCount();
+  if(actor.pose->startItemAnim(actor.solver,scheme,-1,now)==nullptr)
     return;
-  visual.syncAttaches();
+  actor.since    = now;
+  actor.visual   = std::string(visual);
+  actor.material = material;
+  }
+
+void InventoryRenderer::tickActor(::Npc& npc) {
+  if(actor.pose==nullptr)
+    startActor(npc);
+  const uint64_t now = Application::tickCount();
+  if(actor.since!=0) {
+    Animation::EvCount ev;
+    actor.pose->processEvents(actor.events,now,ev);
+    std::stable_sort(ev.timed.begin(),ev.timed.end(),[](const Animation::EvTimed& a, const Animation::EvTimed& b){
+      return a.time<b.time;
+      });
+    for(auto& i:ev.timed) {
+      if(i.def==zenkit::MdsEventType::ITEM_INSERT)
+        actor.slot = i.slot[0];
+      else if(i.def==zenkit::MdsEventType::ITEM_DESTROY || i.def==zenkit::MdsEventType::ITEM_REMOVE)
+        actor.slot.clear();
+      }
+    }
+  actor.pose->processLayers(actor.solver,now);
+  // done, or it has no way back: stand again
+  if(actor.since!=0 && (!actor.pose->hasAnim() || actor.pose->isInAnim("S_RUN") || now-actor.since>15000))
+    startActor(npc);
+  actor.pose->update(now,true);
+  }
+
+void InventoryRenderer::drawDoll(int x, int y, int w, int h, ::Npc& npc, float angle, bool own) {
+  auto& visual = npc.mdlVisual();
+  if(w<=0 || h<=0 || visual.visualSkeleton()==nullptr)
+    return;
+  if(own)
+    tickActor(npc);
+  const Pose& pose = own ? *actor.pose : visual.pose();
+  if(pose.boneCount()==0)
+    return;
+
+  // bones in the space of the model; those of the character in the world carry his place and heading
+  auto world = own ? Matrix4x4::mkIdentity() : visual.transform();
+  world.inverse();
+  std::vector<Matrix4x4> bones(pose.boneCount());
+  for(size_t i=0; i<bones.size(); ++i) {
+    bones[i] = world;
+    bones[i].mul(pose.bone(i));
+    }
 
   // height from the bones, with room for the head and helmet above and the soles below
   float top = -1e6f, bottom = 1e6f;
   Vec3  mid = {};
-  for(size_t i=0; i<pose.boneCount(); ++i) {
+  for(auto& i:bones) {
     Vec3 at = {};
-    pose.bone(i).project(at);
+    i.project(at);
     top    = std::max(top,at.y);
     bottom = std::min(bottom,at.y);
     }
@@ -169,8 +230,7 @@ void InventoryRenderer::drawDoll(int x, int y, int w, int h, ::Npc& npc, float a
     sx *= k;
     sy *= k;
     }
-  if(pose.boneCount()>0)
-    pose.bone(0).project(mid);
+  bones[0].project(mid);
 
   auto view = Matrix4x4::mkIdentity();
   view.translate(0,0,0.5f);
@@ -178,43 +238,46 @@ void InventoryRenderer::drawDoll(int x, int y, int w, int h, ::Npc& npc, float a
   view.rotateOY(angle);
   view.translate(-mid.x,-(top+bottom)*0.5f,-mid.z);
 
-  auto world = visual.transform();
-  world.inverse();
-
   doll.x = x;
   doll.y = y;
   doll.w = w;
   doll.h = h;
-  doll.bones = Resources::ssbo(pose.transform(), pose.boneCount()*sizeof(Matrix4x4));
+  doll.bones = Resources::ssbo(bones.data(), bones.size()*sizeof(Matrix4x4));
 
-  std::vector<const MeshObjects::Mesh*> parts;
+  auto boneView = [&](size_t id) {
+    Matrix4x4 m = view;
+    if(id<bones.size())
+      m.mul(bones[id]);
+    return m;
+    };
+  auto addFixed = [&](const MeshObjects::Node& n, const Matrix4x4& mvp) {
+    auto s = n.mesh();
+    if(s==nullptr || n.material().tex==nullptr)
+      return;
+    const auto slice = n.meshSlice();
+    DollPart p;
+    p.tex   = n.material().tex;
+    p.vbo   = &s->vbo;
+    p.ibo   = &s->ibo;
+    p.first = slice.first;
+    p.count = slice.second;
+    p.mvp   = mvp;
+    doll.parts.push_back(p);
+    };
+
+  std::vector<std::pair<const MeshObjects::Mesh*,size_t>> parts;
   visual.dollParts(parts);
   for(size_t id=0; id<parts.size(); ++id) {
-    auto& mesh  = *parts[id];
+    auto& mesh  = *parts[id].first;
     auto* proto = mesh.protoMesh();
     // heads and weapons may be plain meshes without a ProtoMesh
     const size_t fixed = proto!=nullptr ? proto->submeshId.size() : mesh.nodesCount();
-    for(size_t i=0; i<mesh.nodesCount() && i<fixed; ++i) {
-      auto n = mesh.node(i);
-      if(auto s = n.mesh()) {
-        const auto slice = n.meshSlice();
-        DollPart p;
-        p.tex   = n.material().tex;
-        p.vbo   = &s->vbo;
-        p.ibo   = &s->ibo;
-        p.first = slice.first;
-        p.count = slice.second;
-        p.mvp   = view;
-        p.mvp.mul(world);
-        p.mvp.mul(n.position());
-        if(p.tex!=nullptr)
-          doll.parts.push_back(p);
-        }
-      }
+    for(size_t i=0; i<mesh.nodesCount() && i<fixed; ++i)
+      addFixed(mesh.node(i), boneView(id==0 ? mesh.boneOf(i) : parts[id].second));
     // the skinned pieces of the body follow the fixed ones
-    size_t at = fixed;
-    if(proto==nullptr)
+    if(id!=0 || proto==nullptr)
       continue;
+    size_t at = fixed;
     for(auto& skin:proto->skined) {
       for(auto& sub:skin.sub) {
         if(at>=mesh.nodesCount())
@@ -226,16 +289,30 @@ void InventoryRenderer::drawDoll(int x, int y, int w, int h, ::Npc& npc, float a
         p.first = sub.iboOffset;
         p.count = sub.iboSize;
         p.mvp   = view;
-        if(id==0 && p.tex!=nullptr && skin.bonesCount<=pose.boneCount())
+        if(p.tex!=nullptr && skin.bonesCount<=bones.size())
           doll.parts.push_back(p);
         ++at;
         }
+      }
+    }
+
+  // the food or bottle in the hand of the doll
+  if(own && !actor.slot.empty()) {
+    const size_t at  = visual.visualSkeleton()->findNode(actor.slot);
+    auto         msh = Resources::loadMesh(actor.visual);
+    if(at<bones.size() && msh!=nullptr) {
+      hand = MeshObjects::Mesh(itmGroup,*msh,actor.material,0,actor.material,false);
+      hand.setObjMatrix(Matrix4x4::mkIdentity());
+      for(size_t i=0; i<hand.nodesCount(); ++i)
+        addFixed(hand.node(i), boneView(at));
       }
     }
   }
 
 void InventoryRenderer::reset(bool full) {
   items.clear();
+  if(full)
+    actor = Actor();
   doll.parts.clear();
   if(!doll.bones.isEmpty())
     Resources::recycle(std::move(doll.bones));
