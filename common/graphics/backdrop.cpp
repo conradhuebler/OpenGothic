@@ -246,7 +246,7 @@ Backdrop::Result Backdrop::build(const std::string& world, const std::vector<Nei
     auto fine = BackdropMesh::footprint(*level, BarrierMesh::Cell, &ret.own.seaLevel);
     fine.bay    = ret.own.bay;
     fine.walked = ret.own.walked;
-    wall.reset(new BarrierMesh(fine));
+    wall.reset(new BarrierMesh(fine,level.get()));
     }
   for(auto& error:BackdropMesh::compose(ret.data, *level, near, ret.own, detail, open, color, wall.get()))
     Log::e("distant lands: ", error);

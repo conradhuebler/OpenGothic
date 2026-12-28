@@ -119,7 +119,7 @@ int main(int argc, char** argv) {
     auto print = BackdropMesh::footprint(own->world.world_mesh, BarrierMesh::Cell, nullptr);
     print.bay    = open;
     print.walked = walked;
-    BarrierMesh barrier(print);
+    BarrierMesh barrier(print,&own->world.world_mesh);
     for(auto& n:list)
       if(auto other = load(vfs,n.zen))
         barrier.add(other->world.world_mesh, n.place, nullptr);

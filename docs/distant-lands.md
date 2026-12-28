@@ -142,7 +142,9 @@ ihren Materialien und seine Bäume, gezeichnet wie ein Objekt der Welt (Licht, S
 übernimmt die Kulisse; beide überdecken sich 30 m.
 
 - **Zum Spieler hin endet es in einer Felsklippe**, die aus dem Meer steigt (Neigung im Mittel 1,6, also 58 Grad, mit
-  Buckeln bis 11 m). Über der Klippe ist das Land abgeschnitten. Die Klippe trägt den häufigsten Fels des Nachbarn.
+  Buckeln bis 11 m). Über der Klippe ist das Land abgeschnitten.
+- **Fels in der Farbe der eigenen Welt:** Klippe, Körper und die Felsflächen des Nachbarn tragen das Felsmaterial
+  der Welt, in der man steht (siehe unten, „Gebirge verbunden“).
 - **Darunter liegt ein geschlossener Körper** (Höhenfeld, ein Punkt je 2,5 m, knapp unter der Oberfläche). Wo dem
   Nachbarn Flächen fehlen, weil er sie nie von außen gezeigt hat (die Rückseiten seiner Randberge), sieht man diesen
   Körper, an Steilstellen als Fels. Einseitige Schalen in der Luft gibt es dadurch nicht.
@@ -179,6 +181,28 @@ einem Weg oder 20 m an Land der Welt steht, dahinter ein Weg oder Land liegt ode
   (`tests/lhiverfar/khorinis2.txt`, `minental2.txt`): Die erste liegt jetzt im Inneren des Sperrlands, an der zweiten
   steht die Klippe; westlich davon bleibt ein Spalt von wenigen Metern, in dem die Wand steht. Hingeschwommen ist
   niemand. Wie der Held dorthin kam, ist nicht bekannt.
+- **Gebirge verbunden, Fels der eigenen Welt** (28.12.2026). Anlass: Spielstand des Spielers „hier gebirge
+  verbinden“ (Khorinis bei 46851, -71810, im Wasser hinter den Bergen östlich der Landzunge, 109 m vom nächsten Weg).
+  Dort lag ein Kanal von 25 m zwischen dunklem Fels von Khorinis und der helleren, olivfarbenen Klippe des Minentals.
+  - *Verbinden:* Eine **Klippe der eigenen Welt** (Land, das im Umkreis von 7,5 m mindestens 15 m über das Meer
+    steigt) gilt schon ab 90 m von den Wegen als Rückseite der Randberge (`CliffWays`; bis 60 m voller Abstand,
+    dazwischen läuft er aus). Dort hält das Sperrland keinen Abstand mehr, sondern greift 25 m in den Fels der Welt
+    hinein (`RimIn`), sodass an der Naht kein Wasser und kein Spalt unter Meereshöhe bleibt. Flaches Land (Strände,
+    Inseln) behält den Abstand wie bisher bis 100 m, auslaufend bis 150 m.
+  - *Farbe:* Klippe, Körper und alle Felsflächen des Nachbarn im Sperrland (jedes Material, von dem mehr als die
+    Hälfte der Fläche steil ist) tragen jetzt **das Felsmaterial der eigenen Welt**: das häufigste an ihren
+    Steilflächen, die dem Sperrland zugewandt sind (bis 50 m vor dessen Fuß). Die Texturgröße wird angeglichen (cm
+    Land je Texturlänge des Materials in der eigenen Welt). In Khorinis ist das `NW_NATURE_STEIN_01`, im Minental
+    `OW_SURFACE_MOUNTAIN_01`, in Jharkendar `NW_SEQ_MOUNTAIN_03_XL` (`tests/barrier` nennt es). Gras, Wege, Schnee,
+    Sand und Wasser des Nachbarn bleiben. Die ferne Kulisse hinter den 300 m ist unverändert.
+  - *Geprüft:* `tests/barrier` für alle drei Welten bestanden; die Stelle des Spielstands liegt jetzt 29 m hinter dem
+    Fuß. Von der KI im Spiel in Khorinis angesehen (`tests/lhiverfar/gebirge.txt`, aus dem Wasser westlich der Stelle
+    und von oben): Der Kanal endet, wo beide Felsen zusammenstoßen, beide im selben Stein. Am oberen Rand der Naht
+    bleibt eine Kerbe, durch die man Himmel sieht; die Klippe zeigt weiter die gestreckte Textur. Minental und
+    Jharkendar nicht angesehen.
+  - *Folgen:* Der Spielstand selbst liegt jetzt im Inneren des Sperrlands (ohne Kollision; von dort sieht man es von
+    innen). Der Test „Wand nicht näher als 20 m an Land der Welt“ gilt nur noch für Land, das vollen Abstand bekommt
+    (`BarrierMesh::standsOff`); der nächste Wert in Khorinis ist 25 m (vorher 30 m), der nächste Weg 39 m.
 - **Nicht gelöst:** Das offene Meer trägt den Schwimmer überall weiter, auch wo die Welt kein eigenes Wasser hat. Wo
   kein Sperrland steht, kommt man weiter hinter die Randberge. Das zu schließen hieße, das Schwimmen im offenen Meer
   an einer Linie um die Welt enden zu lassen.

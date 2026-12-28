@@ -24,6 +24,14 @@ class BarrierMesh final {
     // have no faces there. A channel of open sea behind them would let one swim around the level and look into it
     static constexpr float FarWays    = 15000.f;
     static constexpr float FarFade    = 5000.f;  // over the last cm before FarWays the distance kept from land runs out
+    // A cliff of the level (land that rises CliffHigh above the sea within CliffNear) is such a back already this far
+    // from the ways: nobody stands on it. There the land of the neighbour is not kept off but joins it, RimIn into
+    // it, so the two ranges are one and no water lies between
+    static constexpr float CliffWays  = 9000.f;
+    static constexpr float CliffFade  = 3000.f;
+    static constexpr float CliffHigh  = 1500.f;
+    static constexpr float CliffNear  = 750.f;
+    static constexpr float RimIn      = 2500.f;
     // Water between two pieces of the level (a coast and its island) narrower than twice this stays open
     static constexpr float Strait     = 15000.f;
     static constexpr float Reach      = 30000.f; // cm behind the foot the land is real; beyond stands the stand-in
@@ -51,11 +59,19 @@ class BarrierMesh final {
       float              area = 0;           // m2 of land above the sea
       };
 
-    // `own`: the land of the level on points Cell apart, with its ways and open bays
-    explicit BarrierMesh(const BackdropMesh::Footprint& own);
+    // `own`: the land of the level on points Cell apart, with its ways and open bays. `level`: its mesh; with it
+    // the rock of the neighbours (cliff, body and their own rock faces) wears the rock of the level, so two ranges that
+    // meet are of one stone
+    explicit BarrierMesh(const BackdropMesh::Footprint& own, const zenkit::Mesh* level = nullptr);
+    // the material most steep land of a mesh is made of, or null; with `near` only of what lies behind the foot of
+    // the neighbours or up to 50 m before it
+    static auto rockOf(const zenkit::Mesh& mesh, const BackdropMesh::Clearance* near = nullptr) -> const zenkit::Material*;
 
     // cm a place lies behind the foot of the cliffs; less than 0 where no neighbour is put
     auto clearance() const -> std::shared_ptr<const BackdropMesh::Clearance> { return clear; }
+
+    // land of the level the neighbours are kept off by the whole of OffLand: near the ways, and no cliff far from them
+    bool standsOff(float x, float z) const;
 
     using Vobs = std::vector<std::shared_ptr<zenkit::VirtualObject>>;
     void   add(const zenkit::Mesh& neighbour, const BackdropMesh::Place& place, const Vobs* objects = nullptr);
@@ -69,7 +85,10 @@ class BarrierMesh final {
     std::shared_ptr<BackdropMesh::Clearance> clear;
     float                sea = 0;
     std::vector<uint8_t> shore; // points with land above the sea
+    std::vector<uint8_t> off;   // points of land of the level kept off in full
     float                top = -1e9f;
     Result               out;
     uint8_t              part = 0;
+    const zenkit::Material* ownRock = nullptr;
+    float                rockSpan = 1100.f; // cm of land one length of the rock's texture covers
   };
