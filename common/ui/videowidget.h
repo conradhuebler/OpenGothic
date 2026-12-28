@@ -28,10 +28,16 @@ class VideoWidget : public Tempest::Widget {
     struct Sound;
     struct SoundContext;
     struct Context;
+    struct Subtitle {
+      uint64_t    from = 0, to = 0; // ms
+      std::string text;
+      };
 
     void  stopVideo();
+    void  loadSubtitles(std::string_view video);
 
     std::unique_ptr<Context>      ctx;
+    std::vector<Subtitle>         subtitles;
     Tempest::Texture2d            tex[Resources::MaxFramesInFlight];
     Tempest::Texture2d*           frame  = nullptr;
     bool                          active = false;

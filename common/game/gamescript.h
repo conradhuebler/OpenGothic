@@ -303,6 +303,8 @@ class GameScript final {
     std::string_view spellCastAnim(Npc& npc, Item&  fn);
     std::string_view messageFromSvm(std::string_view id,int voice) const;
     std::string_view messageByName (std::string_view id) const;
+    /// a string constant of the scripts, empty if there is none
+    std::string      constantText  (std::string_view name);
     /// [PATCHES] questNeeds: what the hero still has to bring for a running quest, lines for the journal
     std::string      questNeedsText(const QuestLog::Quest& quest);
     /// same, "mode" as the setting questNeeds

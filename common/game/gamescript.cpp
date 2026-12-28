@@ -256,6 +256,13 @@ void GameScript::dmaMobCanOpen(Interactive& mob) {
     dma->eventMobCanOpen(mob);
   }
 
+std::string GameScript::constantText(std::string_view name) {
+  auto* sym = vm.find_symbol_by_name(name);
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::STRING || !sym->is_const())
+    return std::string();
+  return sym->get_string();
+  }
+
 void GameScript::dmaInventoryOpen(Npc& npc) {
   if(dma!=nullptr) {
     // what the hero has learned since he got an item changes its texts

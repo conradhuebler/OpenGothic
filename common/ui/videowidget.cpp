@@ -8,11 +8,15 @@
 #include <Tempest/Fence>
 
 #include <cstddef>
+#include <cstdio>
 
 #include "bink/video.h"
 #include "graphics/shaders.h"
 #include "gamemusic.h"
 #include "gothic.h"
+#include "world/world.h"
+#include "game/gamescript.h"
+#include "utils/gthfont.h"
 
 using namespace Tempest;
 
@@ -312,6 +316,7 @@ void VideoWidget::tick() {
 
   try {
     ctx.reset(new Context(std::move(read)));
+    loadSubtitles(filename);
     if(!active) {
       active       = true;
       restoreMusic = GameMusic::inst().isEnabled();
@@ -322,6 +327,59 @@ void VideoWidget::tick() {
     Log::e("unable to play video: \"",filename,"\"");
     stopVideo();
     }
+  }
+
+// CoM 2.0 has its subtitles in <video>.SRT, a line "$NAME" is the string constant NAME of the scripts. The original
+// shows them with a plugin
+void VideoWidget::loadSubtitles(std::string_view video) {
+  subtitles.clear();
+  if(Gothic::settingsGetI("GAME","subTitles")==0)
+    return;
+  const auto  dot   = video.rfind('.');
+  const auto  name  = std::string(video.substr(0,dot))+".SRT";
+  const auto* entry = Resources::vdfsIndex().find(name);
+  if(entry==nullptr)
+    return;
+  auto        read = entry->open_read();
+  std::string data;
+  char        buf[1024] = {};
+  while(true) {
+    const size_t n = read->read(buf,sizeof(buf));
+    data.append(buf,n);
+    if(n<sizeof(buf))
+      break;
+    }
+
+  Subtitle cur;
+  bool     inBlock = false;
+  for(size_t at=0; at<=data.size();) {
+    size_t end = data.find('\n',at);
+    if(end==std::string::npos)
+      end = data.size();
+    std::string line = data.substr(at,end-at);
+    at = end+1;
+    while(!line.empty() && (line.back()=='\r' || line.back()==' '))
+      line.pop_back();
+
+    unsigned t[8] = {};
+    if(std::sscanf(line.c_str(),"%u:%u:%u,%u --> %u:%u:%u,%u",&t[0],&t[1],&t[2],&t[3],&t[4],&t[5],&t[6],&t[7])==8) {
+      cur.from = ((t[0]*60ull+t[1])*60+t[2])*1000+t[3];
+      cur.to   = ((t[4]*60ull+t[5])*60+t[6])*1000+t[7];
+      cur.text.clear();
+      inBlock  = true;
+      }
+    else if(inBlock && !line.empty()) {
+      if(!cur.text.empty())
+        cur.text += ' ';
+      cur.text += line;
+      }
+    else if(inBlock) {
+      subtitles.push_back(cur);
+      inBlock = false;
+      }
+    }
+  if(inBlock)
+    subtitles.push_back(cur);
   }
 
 void VideoWidget::keyDownEvent(KeyEvent& event) {
@@ -383,4 +441,21 @@ void VideoWidget::paintEvent(PaintEvent& e) {
   p.setBrush(Brush(*frame,Painter::NoBlend,ClampMode::ClampToEdge));
   p.drawRect(0,(h()-vh)/2,w(),vh,
              0,0,p.brush().w(),p.brush().h());
+
+  const uint64_t time = (1000*ctx->vid.fps().den*ctx->vid.currentFrame())/ctx->vid.fps().num;
+  for(auto& s:subtitles) {
+    if(time<s.from || time>s.to)
+      continue;
+    std::string text = s.text;
+    if(!text.empty() && text[0]=='$')
+      if(auto* world = Gothic::inst().world())
+        text = world->script().constantText(std::string_view(text).substr(1));
+    if(text.empty())
+      break;
+    const auto& fnt  = Resources::font(Gothic::interfaceScale(this));
+    const int   wide = w()*3/4;
+    const int   high = fnt.textSize(wide,text).h;
+    fnt.drawTextShadow(p,(w()-wide)/2,h()-high-h()/20,wide,high+fnt.pixelSize(),text,AlignHCenter);
+    break;
+    }
   }
