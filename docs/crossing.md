@@ -3,7 +3,7 @@
 Status: 🤖 KI-geschrieben. Gebaut und ohne Spiel geprüft (`tests/crossing`). **Im Spiel noch nicht angesehen, von keinem
 Menschen getestet.**
 
-`[PATCHES] walkAcross` (**aus**; Menü *Mod-Optionen*, unter *Distant lands*): Wer vom eigenen Land in ein
+`[PATCHES] walkAcross` (**aus**; Menü *Mod-Optionen → Landschaft → Ferne Lande*, „Hinüberlaufen“): Wer vom eigenen Land in ein
 Nachbarland der Fernsicht ([distant-lands.md](distant-lands.md)) hinüberläuft, bekommt einen Hinweis; bleibt er 5 s
 dort oder läuft weiter, lädt die Engine die Welt und setzt ihn dort ab, wo er war (Lage mit der umgekehrten
 Platzierung umgerechnet, Höhe auf dem Boden dort). Geht er 2 m in Richtung des eigenen Landes zurück, ist der Wechsel

@@ -2,7 +2,7 @@
 
 Status: 🤖 KI-geschrieben. Von der KI in skriptgesteuerten Läufen geprüft, von keinem Menschen getestet.
 
-Vier Zusätze, jeder mit eigenem Schalter unter `[PATCHES]` (alle an), in den Mod-Optionen (Seite *Bewegung*) und in beiden Modstartern.
+Vier Zusätze, jeder mit eigenem Schalter unter `[PATCHES]` (alle an), in den Mod-Optionen (*Held und Leute → Bewegung*) und in beiden Modstartern.
 Sie ändern nur, wie Figuren gezeichnet werden.
 
 ## Was es gibt

@@ -114,7 +114,7 @@ void WindowTest::settingsKeepForeignChanges() {
 
 void WindowTest::weatherStaysWithinHundred() {
   Store        store;
-  SettingsPage view(store,page("water"));
+  SettingsPage view(store,page("sky"));
   store.change([](Config& cfg) { cfg.setPatch("weather",true); });
   auto rain = row<QSlider>(view,"[PATCHES] weatherRain");
   rain->setValue(rain->maximum());
