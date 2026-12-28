@@ -40,6 +40,8 @@ class DialogMenu : public Tempest::Widget {
     bool isNpcInDialog(const Npc* npc) const;
 
     bool isActive() const;
+    /// lines are spoken: no choices to pick from, no text to type, no trading ([PATCHES] drawInTalk)
+    bool isTalking() const;
     bool hasContent() const;
 
     void print      (std::string_view msg);

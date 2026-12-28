@@ -380,6 +380,13 @@ bool DialogMenu::isActive() const {
   return (state!=State::Idle) || current.time>0;
   }
 
+bool DialogMenu::isTalking() const {
+  if(!isActive() || prompt.active || trade.isOpen()!=InventoryMenu::State::Closed)
+    return false;
+  // the list counts as shown also in the moment it is still shut after a pick
+  return choice.empty() || current.time>0 || haveToWaitOutput() || haveToWaitQueues() || haveToWaitFight();
+  }
+
 bool DialogMenu::hasContent() const {
   return (current.time>0 || choice.size()>0);
   }
@@ -960,9 +967,15 @@ void DialogMenu::keyDownEvent(KeyEvent &e) {
     onSelect();
     return;
     }
-  if(e.key>=Event::K_1 && e.key<=Event::K_9) {
+  const bool drawInTalk = Gothic::settingsGetI("PATCHES","drawInTalk")!=0;
+  if((e.key>=Event::K_1 && e.key<=Event::K_9) || (e.key==Event::K_0 && drawInTalk)) {
+    // [PATCHES] drawInTalk: while lines are spoken the numbers draw weapons and spells, as ever
+    if(drawInTalk && isTalking()) {
+      e.ignore();
+      return;
+      }
     const size_t id = size_t(e.key-Event::K_1);
-    if(isChoiceMenuActive() && id<choice.size()) {
+    if(e.key!=Event::K_0 && isChoiceMenuActive() && id<choice.size()) {
       dlgSel = id;
       onSelect();
       }

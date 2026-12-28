@@ -90,6 +90,9 @@ Much of it is checked in test runs only, not in long play.
   autosave, compass, item locator and more, built into the engine rather than taken from Union plugins.
 - **Backing off parries** and followers walk straight after the hero (AI-written, not seen in the game,
   [docs/comfort.md](docs/comfort.md#rückwärtsgehen-pariert-backparry-an-)).
+- **Weapons in a talk:** while lines are spoken the hero can draw and put away weapons and spells, not while the
+  answers are shown (`drawInTalk`, on; AI-written, not seen in the game,
+  [docs/comfort.md](docs/comfort.md#waffe-und-zauber-im-gespräch-drawintalk-an-)).
 - **Dialogue choices blink shut** after each pick, so a pick without a spoken answer is seen, and the lockpicking
   help stands on a dark box (AI-written, not seen in the game, [docs/comfort.md](docs/comfort.md#sichtbare-wahl-im-gespräch)).
 - **Light settings in one place:** the page *Licht, Feuer und Nacht → Licht und Dunkelheit* holds night, moon, indirect light and the length of

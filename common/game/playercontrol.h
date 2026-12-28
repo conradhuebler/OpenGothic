@@ -29,6 +29,10 @@ class PlayerControl final {
 
     void  onKeyPressed (KeyCodec::Action a, Tempest::Event::KeyType key, KeyCodec::Mapping mapping);
     void  onKeyReleased(KeyCodec::Action a, KeyCodec::Mapping mapping);
+    /// [PATCHES] drawInTalk: is a dialog open in which weapons and spells can be drawn
+    bool drawsInTalk() const;
+    /// false if the hero is held by a scene, a script state, a thing he uses or a shape that is not his
+    bool canDrawInTalk(Npc& pl) const;
     bool  isPressed(KeyCodec::Action a) const;
     void  setGamepadAxis(float lx, float ly);
     void  setTurnMovement(float turn, float forward, bool walk, float turnSpeed);
@@ -89,6 +93,7 @@ class PlayerControl final {
     const Interactive* pickLockMob  = nullptr;
     size_t             pickLockBest = 0;
     void  tickPickLockHelp(Npc& pl);
+    bool  tickWeaponSwitch(Npc& pl);
 
     enum WeaponAction : uint8_t {
       WeaponClose,

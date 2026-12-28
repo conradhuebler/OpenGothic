@@ -40,6 +40,8 @@ class AiQueue {
     AiAction pop();
     int      aiOutputOrderId() const;
     bool     hasStartState(ScriptFn stateFn) const;
+    /// nothing waits but talking, looking and turning: no script moves the character or uses his hands
+    bool     isTalkOnly() const;
     bool     hasTeleport(const WayPoint& to) const;
     uint32_t synchronize();
     bool     isSynchronized(uint32_t ticket) const;

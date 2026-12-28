@@ -112,6 +112,8 @@ class Npc final {
     auto       bBoxCol() const -> const Tempest::Vec3*;
 
     void       stopDlgAnim();
+    /// the hands stop talking, the mouth goes on
+    void       stopDlgGestures();
     void       clearSpeed();
     void       placeAt(const Tempest::Vec3& pos);
     void       stopFall();
@@ -491,6 +493,7 @@ class Npc final {
     bool      checkGoToNpcdistance(const Npc& other);
 
     bool      isAiQueueEmpty() const;
+    bool      isAiQueueTalkOnly() const { return aiQueue.isTalkOnly(); }
     bool      isAiBusy() const;
     std::string debugAiQueue() const;
     /// The developer tool of the dialogs: the commands of the queue go through at once, without the waiting. The functions of the scripts
