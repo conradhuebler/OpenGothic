@@ -26,6 +26,7 @@ class Marvin {
       // gdb-like
       C_PrintVar,
       C_SetVar,
+      C_TellInfo,
 
       // rendering
       C_ToggleFrame,

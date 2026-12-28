@@ -64,6 +64,8 @@ Marvin::Marvin() {
     {"p %v",                       C_PrintVar},
     // similar to "Marvin Helper" https://steamcommunity.com/sharedfiles/filedetails/?id=2847617433
     {"set var %v %s",              C_SetVar},
+    // the hero has had this talk: what the story offers only after it can then be asked for
+    {"tell info %s",               C_TellInfo},
 
     // animation
     {"play ani %s",                C_PlayAni},
@@ -547,6 +549,14 @@ bool Marvin::exec(std::string_view v) {
       if(world==nullptr || player==nullptr)
         return false;
       return setVariable(world, ret.argv[0], ret.argv[1]);
+      }
+
+    case C_TellInfo: {
+      World* world  = Gothic::inst().world();
+      Npc*   player = Gothic::inst().player();
+      if(world==nullptr || player==nullptr)
+        return false;
+      return world->script().setInfoKnown(*player, ret.argv[0], true);
       }
 
     case C_PlayAni: {

@@ -869,3 +869,10 @@ Die Pfeilzeile der Hilfe (`[PATCHES] pickLockHelper`) liegt auf einem dunklen Ka
 Durchscheinende Flächen bekamen das Licht von Himmel und Sonne auch unter Fels und leuchteten in schwarzen Höhlen.
 Jetzt nimmt „Dunkle Höhlen“ ihnen dieses Licht, gemessen am Standort der Kamera. Grenze: Von der Höhle aus gesehen
 werden auch solche Flächen am Ausgang dunkler. Nicht im Spiel geprüft.
+
+## Konsole: ein Gespräch als geführt eintragen
+
+`tell info <Name>` trägt ein Gespräch als vom Helden geführt ein, etwa ein nur in einem Kapitel angebotenes und
+verpasstes: `tell info DIA_Vel_Wasili_165A` (Velaya, Münzsammler Wasili). Belohnungen und Tagebucheinträge des
+Gesprächs gibt es dabei nicht. Konsole: im Spielmenü `marvin` tippen (oder Start mit `-devmode`), dann F2.
+Nicht im Spiel geprüft.
