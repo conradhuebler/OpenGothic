@@ -26,7 +26,8 @@ CollisionZone::CollisionZone(World& w, const Tempest::Vec3& pos, const Tempest::
 
 CollisionZone::CollisionZone(CollisionZone&& other)
   : owner(other.owner), cb(std::move(other.cb)), cbLeave(std::move(other.cbLeave)), time0(other.time0), type(other.type), pos(other.pos), size(other.size),
-    pfx(other.pfx), intersect(std::move(other.intersect)) {
+    pfx(other.pfx), burst(other.burst), reach(other.reach),
+    intersect(std::move(other.intersect)) {
   other.owner = nullptr;
   if(owner!=nullptr) {
     owner->enableCollizionZone (*this);
@@ -48,6 +49,8 @@ CollisionZone& CollisionZone::operator =(CollisionZone&& other) {
   std::swap(pos,       other.pos);
   std::swap(size,      other.size);
   std::swap(pfx,       other.pfx);
+  std::swap(burst,     other.burst);
+  std::swap(reach,     other.reach);
   std::swap(intersect, other.intersect);
 
   if(other.owner!=nullptr)
@@ -120,6 +123,13 @@ bool CollisionZone::checkPos(const Tempest::Vec3& p, const Tempest::Vec3& npcSz)
        std::fabs(dp.z)<sz.z)
       return true;
     }
+  else if(type==T_Capsule && burst) {
+    // a ball of particles around the point of impact against the upright body of the character
+    const float dh = std::max(0.f, std::sqrt(dp.x*dp.x+dp.z*dp.z) - std::fabs(npcSz.x));
+    const float dv = std::max(0.f, std::fabs(dp.y) - std::fabs(npcSz.y));
+    const float r  = std::fabs(size.x) + reach;
+    return dh*dh+dv*dv < r*r;
+    }
   else if(type==T_Capsule) {
     // spells (fire rain)
     static bool once = false;
@@ -160,6 +170,12 @@ void CollisionZone::tick(uint64_t /*dt*/) {
   if(pfx!=nullptr) {
     auto dim = pfx->shpDim*pfx->shpScale(owner->tickCount()-time0);
     size = dim;
+    if(burst) {
+      // particles that have died reach nothing anymore
+      const uint64_t age = owner->tickCount()-time0;
+      const uint64_t lsp = pfx->maxLifetime();
+      reach = age<=lsp ? std::fabs(pfx->velAvg)*float(age) : 0.f;
+      }
     }
   /*
   if(intersect.size()==0) {

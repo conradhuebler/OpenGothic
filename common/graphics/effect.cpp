@@ -1,6 +1,9 @@
 #include "effect.h"
 
 #include <Tempest/Log>
+#include <algorithm>
+
+#include "game/gamescript.h"
 
 #include "graphics/mesh/skeleton.h"
 #include "world/objects/npc.h"
@@ -215,7 +218,8 @@ void Effect::setKey(World& owner, SpellFxKey k, int32_t keyLvl) {
   if(root==nullptr)
     return;
 
-  key = root->key(k,keyLvl);
+  keyType = k;
+  key     = root->key(k,keyLvl);
 
   const VisualFx* vfx = root->emFXCreate;
   if(key!=nullptr && key->emCreateFXID!=nullptr)
@@ -325,6 +329,7 @@ void Effect::onCollide(World& world, const VisualFx* root, const Vec3& pos, Npc*
 
   if(vfx!=nullptr) {
     Effect eff(*vfx,world,pos,SpellFxKey::Collide);
+    eff.setStruck(npc);
     eff.setSpellId(splId,world);
     eff.setOrigin(other);
     eff.setActive(true);
@@ -352,7 +357,10 @@ void Effect::setupCollision(World& owner) {
   bool emCheckCollision = root->emCheckCollision;
   if(key!=nullptr)
     emCheckCollision = key->emCheckCollision;
-  (void)emCheckCollision;
+
+  // An explosion that asks for collisions itself is the area of the spell (the spreads of fire storm, pyrokinesis and
+  // skull). The keys of such an effect do not set emCheckCollision, so the one of the effect counts
+  const bool burst = spellAssigned && root->emCheckCollision && keyType==SpellFxKey::Collide;
 
   bool physics = false;
   if(root->emFXCollDyn!=nullptr || root->emFXCollDynPerc!=nullptr)
@@ -367,6 +375,22 @@ void Effect::setupCollision(World& owner) {
     auto n   = origin;
     auto sId = splId;
     auto b   = bullet;
+    if(burst) {
+      // one hit for each, though he may leave the flames and come back into them
+      std::vector<const Npc*> hit;
+      if(struck!=nullptr)
+        hit.push_back(struck);
+      pfx.setPhysicsEnable(owner,[vfx,n,sId,hit](Npc& npc) mutable {
+        if(n==&npc || std::find(hit.begin(),hit.end(),&npc)!=hit.end())
+          return;
+        hit.push_back(&npc);
+        if(n!=nullptr && npc.world().script().isFriendlyFire(*n,npc))
+          return;
+        auto src = (n!=nullptr ? n : &npc);
+        npc.takeDamage(*src,nullptr,vfx,sId);
+        },true);
+      return;
+      }
     pfx.setPhysicsEnable(owner,[vfx,n,sId,b](Npc& npc) {
       if(b!=nullptr) {
         b->onEffectCollide(npc);

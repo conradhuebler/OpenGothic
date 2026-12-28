@@ -5285,6 +5285,11 @@ Npc::BeginCastResult Npc::beginCastSpell() {
       return BeginCastResult::BC_Invest;
       }
     case SPL_SENDCAST: {
+      // A spell that is cast at once, but has no throw straight out of the stance in the animation set (fire ball
+      // gesture: fire storm), goes through its cast animation; tickCast throws when that one lets go
+      const auto ani = owner.script().spellCastAnim(*this,*active);
+      if(!visual.hasAnim(string_frm("T_MAGRUN_2_",ani,"SHOOT")) && visual.hasAnim(string_frm("T_MAGRUN_2_",ani,"CAST")))
+        visual.startAnimSpell(*this,ani,true);
       castLevel = CS_Cast_0;
       return BeginCastResult::BC_Cast;
       }
