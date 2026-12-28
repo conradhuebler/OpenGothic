@@ -107,11 +107,11 @@ float valueNoise(vec2 p) {
              mix(valueHash(i+ivec2(0,1)), valueHash(i+ivec2(1,1)), u.x), u.y);
   }
 
-// Noise for rims: five sizes of value noise, each turned against the last, so that no side of their lattices shows.
+// Noise for rims: three sizes of value noise, each turned against the last, so that no side of their lattices shows.
 // -0.5 to 0.5. minLength: finer ones than a pixel holds are left out
 float rimNoise(vec2 pos, float minLength) {
-  float sum = 0.0, size = 420.0, part = 0.42;
-  for(int i=0; i<5; ++i) {
+  float sum = 0.0, size = 420.0, part = 0.48;
+  for(int i=0; i<3; ++i) {
     const float fade = 1.0 - smoothstep(0.3, 0.8, minLength/size);
     if(fade<=0.0)
       break;
@@ -269,8 +269,7 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   // How far this crest is on its way to breaking here. Not every crest goes over in the same way: along stretches of
   // some ten meters it does with more force, next to them it only spills
   const float ratio  = green*set/max(limit,1.0);
-  const vec2  torn   = pos + 500.0*vec2(rimNoise(pos + vec2(19.0), minLength), rimNoise(pos + vec2(83.0), minLength));
-  const float gate   = smoothstep(0.35, 0.65, valueNoise(torn*0.0009 + vec2(wrapId*5.17, wrapId*9.31)));
+  const float gate   = smoothstep(0.35, 0.65, valueNoise(pos*0.0009 + vec2(wrapId*5.17, wrapId*9.31)));
   const float plunge = plunging(depth, c.travelTime, height)*gate*beach;
   const float lean   = smoothstep(0.35, 0.9, ratio)*(0.45 + 0.55*gate)*smoothstep(0.0, 60.0, c.depth);
   const float broke  = smoothstep(0.85, 1.2, ratio);
@@ -315,7 +314,8 @@ void coastWaves(inout SeaWave w, Coast c, vec2 pos, float minLength, float stren
   const float xf      = x + 0.08*(valueNoise(pos*0.004) - 0.5) + 0.035*(valueNoise(pos*0.013 + vec2(5.0)) - 0.5);
   const float phaseF  = fract(xf);
   const int   foamId  = ((int(floor(xf)) % coastWaveCount) + coastWaveCount) % coastWaveCount;
-  const float carpet  = 0.45 + 0.55*valueNoise(torn*0.0007 + vec2(foamId*7.31, foamId*3.77));
+  // ragged: a threshold on the coarse noise alone draws the sides of its lattice
+  const float carpet  = 0.45 + 0.55*valueNoise(pos*0.0007 + vec2(foamId*7.31, foamId*3.77)) + 0.2*rimNoise(pos + vec2(19.0), minLength);
   const float wet     = smoothstep(-60.0, 0.0, c.depth);
   w.foam  = (smoothstep(0.90, 0.975, phaseF)*breaking(green*set, limit)*(0.6 + 0.4*set) +
              (1.0-smoothstep(0.0, 0.07, phaseF))*step(phaseF,0.5)*breaking(green*carpet, limit)*(0.6 + 0.4*carpet)) * wet;
@@ -466,8 +466,8 @@ Whitecap whitecaps(Coast c, vec2 pos, float minLength, float foamLength, float s
     const float ragged = 0.5*(valueNoise(pos*0.0045 + vec2(31.0)) - 0.5) + 0.25*(valueNoise(pos*0.012 + vec2(57.0)) - 0.5) +
                          0.6*rimNoise(pos, minLength);
     // neither the sides of the cells nor the crest where the foam starts are ruled lines
-    const vec2  torn   = vec2(rimNoise(pos + vec2(131.0), minLength), rimNoise(pos + vec2(577.0), minLength));
     const float front  = rimNoise(pos*1.6 + vec2(53.0), minLength*1.6);
+    const vec2  torn   = vec2(rimNoise(pos + vec2(131.0), minLength), front);
     float cover = 0.0;
     // on the longest swell and on the shortest
     for(int i=0; i<3; i+=2) {
