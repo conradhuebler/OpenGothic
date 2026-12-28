@@ -835,3 +835,13 @@ und listet die mit Lernpunktkosten (`cmake -S tests/learnpreview -B <dir>`).
 Getragene und feste Fackeln, Laternen und Öllampen leuchten gleich stark und gleich weit (9 m bei `lampReach` 100,
 der Regler „Reichweite der Lampen“ gilt damit auch für Fackeln). Kerzen und Lagerfeuer bleiben nach ihrer Größe.
 Vom Nutzer im Spiel gesehen (28.12.): das Licht in dunklen Städten ist besser, die Radien waren vorher zu klein.
+
+## Sichtbare Wahl im Gespräch
+
+Nach jeder Wahl bleibt das Auswahlmenü kurz zu (0,3 s) und geht dann wieder auf. Ohne gesprochene Antwort, etwa beim
+Stehlen oder Erzhacken über ein Gesprächsmenü, stünde sonst sofort dasselbe Menü da. Handel öffnet ohne Pause.
+Nicht im Spiel geprüft.
+
+## Rahmen hinter der Schlösserknack-Hilfe
+
+Die Pfeilzeile der Hilfe (`[PATCHES] pickLockHelper`) liegt auf einem dunklen Kasten. Nicht im Spiel geprüft.

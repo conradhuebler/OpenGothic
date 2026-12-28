@@ -210,6 +210,7 @@ class Gothic final {
     std::function<bool(const Npc*)>                                     isNpcInDialogFn;
 
     Tempest::Signal<void(std::string_view,int,int,int,const GthFont&)>  onPrintScreen;
+    Tempest::Signal<void(std::string_view,int,int,int,const GthFont&)>  onPrintFramed;
     Tempest::Signal<void(std::string_view)>                             onPrint;
     Tempest::Signal<void(std::string_view)>                             onVideo;
 

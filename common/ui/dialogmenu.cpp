@@ -121,8 +121,9 @@ void DialogMenu::tick(uint64_t dt) {
     return;
     }
 
-  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || pscreen.size()>0)
+  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || pscreen.size()>0 || reopenTime>0)
     update();
+  reopenTime -= std::min(reopenTime,dt);
 
   if(remPrint<dt) {
     for(size_t i=1;i<MAX_PRINT;++i)
@@ -389,6 +390,7 @@ bool DialogMenu::onStart(Npc &p, Npc &ot, bool important) {
   depth          = 0;
   curentIsPl     = true;
   choiceAnimTime = 0;
+  reopenTime     = 0;
 
   if(choice.size()>0 && choice[0].title.size()==0){
     // important dialog
@@ -419,6 +421,13 @@ void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const
   e.y    = y;
   pscreen.emplace_back(std::move(e));
   update();
+  }
+
+void DialogMenu::printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font) {
+  printScreen(msg,x,y,time,font);
+  for(auto& sc:pscreen)
+    if(sc.x==x && sc.y==y)
+      sc.framed = true;
   }
 
 void DialogMenu::drawMsg(Tempest::Painter& p, int offsetY) {
@@ -619,6 +628,8 @@ void DialogMenu::onEntry(const GameScript::DlgChoice &e) {
     selectedStops = script.stopInfosCount()!=stops;
 
     onDoneText();
+    // A pick that says nothing, as at a lock or a theft, would show the same choices again at once
+    reopenTime = e.isTrade ? 0 : REOPEN_TIME;
     }
   }
 
@@ -698,6 +709,11 @@ void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
       y = SafeArea::position((h()-sz.h)/2-baseline,sz.h,margins().top,h()-margins().bottom)+baseline;
       } else {
       y = area.y+((area.h-sz.h)*y)/100+sz.h;
+      }
+    if(sc.framed && !sc.txt.empty()) {
+      const int pad = fnt.pixelSize()/2;
+      p.setBrush(Color(0.f,0.f,0.f,0.7f));
+      p.drawRect(x-pad, y-sz.h-pad/2, sz.w+2*pad, sz.h+pad*3/2);
       }
     fnt.drawText(p, x, y, sc.txt);
     }
@@ -808,7 +824,7 @@ std::string DialogMenu::choiceLabel(size_t i) const {
   }
 
 bool DialogMenu::isChoiceMenuActive() const {
-  return choice.size()!=0 && current.time==0 && !haveToWaitOutput() && !haveToWaitQueues() && !haveToWaitFight() && trade.isOpen()==InventoryMenu::State::Closed;
+  return choice.size()!=0 && current.time==0 && reopenTime==0 && !haveToWaitOutput() && !haveToWaitQueues() && !haveToWaitFight() && trade.isOpen()==InventoryMenu::State::Closed;
   }
 
 void DialogMenu::onSelect() {

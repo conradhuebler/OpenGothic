@@ -779,8 +779,10 @@ void PlayerControl::tickPickLockHelp(Npc& pl) {
   std::string known;
   for(size_t i=0; i<pickLockBest && i<code.size(); ++i)
     known += std::toupper(uint8_t(code[i]))=='L' ? "<-   " : "->   ";
+  while(!known.empty() && known.back()==' ')
+    known.pop_back();
   // printed anew every tick, so it vanishes a second after the hero leaves the lock
-  Gothic::inst().onPrintScreen(known,40,8,1,Resources::font(1.f));
+  Gothic::inst().onPrintFramed(known,40,8,1,Resources::font(1.f));
   }
 
 void PlayerControl::quickLoot() {
