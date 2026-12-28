@@ -21,6 +21,9 @@ namespace RimMesh {
     size_t triangles = 0;
     };
 
+  // natural rock and ground, told by the material
+  bool isNaturalRock(const zenkit::Material& m);
+
   // triangles to add to the level, with materials of the level; empty if there is nothing to add
   zenkit::Mesh backFaces(const zenkit::Mesh& level, Stats* stats = nullptr);
   zenkit::Mesh slopes(const zenkit::Mesh& level, const zenkit::WayNet* ways, Stats* stats = nullptr);

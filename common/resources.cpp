@@ -30,6 +30,7 @@
 #include "graphics/mesh/animation.h"
 #include "graphics/mesh/attachbinder.h"
 #include "graphics/rimmesh.h"
+#include "graphics/uvfix.h"
 #include "physics/physicmeshshape.h"
 #include "graphics/material.h"
 #include "graphics/shaders.h"
@@ -585,8 +586,10 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   // [PATCHES] rimBackFaces, rimSlopes: built with the level only while switched on
   const uint8_t rim = uint8_t((Gothic::settingsGetI("PATCHES","rimBackFaces")!=0 ? RimMesh::BackFaces : 0) |
                               (Gothic::settingsGetI("PATCHES","rimSlopes")!=0    ? RimMesh::Slopes    : 0));
+  // [PATCHES] fixSmearedTextures: new mapping for faces the level smears a texture over
+  const bool unsmear = Gothic::settingsGetI("PATCHES","fixSmearedTextures")!=0;
   auto& cache = inst->worldCache;
-  if(cache && cache->source==source && cache->version==version && (cache->rim&rim)==rim &&
+  if(cache && cache->source==source && cache->version==version && (cache->rim&rim)==rim && cache->unsmear==unsmear &&
      (!keepMesh || !cache->world.world_mesh.polygons.material_indices.empty()) &&
      (cache->skyVis!=nullptr || Gothic::settingsGetI("PATCHES","skyLight")==0) &&
      cache->softwareRayTracing==softwareRayTracing && cache->cacheBytes<=budget) {
@@ -627,6 +630,19 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
       }
     } else {
     time.step("load/world-cache-read");
+    }
+
+  // before the threads below read the mesh, after the cache file, which keeps the level as it is
+  data->unsmear = unsmear;
+  if(unsmear) {
+    SaveLoadProfile::Timer time("load/smeared-textures");
+    const auto st = UvFix::apply(data->world.world_mesh, [](const std::string& name) {
+      const auto* t = Resources::loadTexture(name);
+      if(t==nullptr)
+        return std::pair<float,float>(256.f,256.f);
+      return std::pair<float,float>(float(t->w()),float(t->h()));
+      });
+    Log::i("smeared textures: faces mapped anew ",st.triangles);
     }
 
   auto physics = std::async(std::launch::async, [&] {

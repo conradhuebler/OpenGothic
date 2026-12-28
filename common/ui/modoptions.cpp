@@ -298,6 +298,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},
       under("normalMaps", {"normalMapStrength", P, Kind::Range, "Normal map strength", "How deep the normal maps look.", steps(0,200,10), " %"}),
       {"rimBackFaces",    P, Kind::Switch, "Rock from behind",  "Thin rock shows rock from behind, not sky. Takes effect when a save is loaded."},
+      {"fixSmearedTextures", P, Kind::Switch, "No texture streaks", "Rock the level smears a texture over gets it laid on anew. Takes effect when a save is loaded."},
       {"rimSlopes",       P, Kind::Switch, "Added slopes",      "Slopes below open edges of far mountains. Takes effect when a save is loaded."},
       }},
     {"OPENGOTHIC_MODOPTIONS_PICTURE", 6, "Picture and performance", "Draw distance, bloom, blur and sharpness.", {

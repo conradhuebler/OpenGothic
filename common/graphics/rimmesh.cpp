@@ -46,26 +46,6 @@ bool isWater(const zenkit::Material& m) {
   return m.group==zenkit::MaterialGroup::WATER;
   }
 
-// Natural rock and ground, told by the name of the texture: the material group "stone" holds roofs and walls of
-// buildings just as well. Levels that name their rock otherwise get nothing.
-bool isRock(const zenkit::Material& m) {
-  if(m.group==zenkit::MaterialGroup::WATER || m.group==zenkit::MaterialGroup::WOOD ||
-     m.group==zenkit::MaterialGroup::METAL)
-    return false;
-  if(m.alpha_func!=zenkit::AlphaFunction::NONE && m.alpha_func!=zenkit::AlphaFunction::DEFAULT)
-    return false;
-  std::string name = m.texture;
-  for(auto& c:name)
-    c = char(std::toupper(uint8_t(c)));
-  for(auto part:{"ROOF","DACH","WINDOW","DOOR","PFLASTER","MAUER","STONEWALL","SEABO","SEEBO"})
-    if(name.find(part)!=std::string::npos)
-      return false;
-  for(auto part:{"NATURE","ROCK","FELS","MOUNTAIN","SURFACE","CAVEWALL","CLIFF","KLIPPE","GEBIRG","SKAL"})
-    if(name.find(part)!=std::string::npos)
-      return true;
-  return false;
-  }
-
 bool isCandidate(const zenkit::Mesh& m, size_t tri) {
   if(!m.polygons.flags.empty()) {
     auto& f = m.polygons.flags[tri];
@@ -73,7 +53,7 @@ bool isCandidate(const zenkit::Mesh& m, size_t tri) {
     if(f.is_portal!=0 || f.is_sector!=0)
       return false;
     }
-  return isRock(m.materials[m.polygons.material_indices[tri]]);
+  return RimMesh::isNaturalRock(m.materials[m.polygons.material_indices[tri]]);
   }
 
 // Positions of the mesh that are the same within a centimetre get the same id
@@ -240,6 +220,26 @@ void share(zenkit::Mesh& m) {
   }
 
 }
+
+// Natural rock and ground, told by the name of the texture: the material group "stone" holds roofs and walls of
+// buildings just as well. Levels that name their rock otherwise get nothing.
+bool RimMesh::isNaturalRock(const zenkit::Material& m) {
+  if(m.group==zenkit::MaterialGroup::WATER || m.group==zenkit::MaterialGroup::WOOD ||
+     m.group==zenkit::MaterialGroup::METAL)
+    return false;
+  if(m.alpha_func!=zenkit::AlphaFunction::NONE && m.alpha_func!=zenkit::AlphaFunction::DEFAULT)
+    return false;
+  std::string name = m.texture;
+  for(auto& c:name)
+    c = char(std::toupper(uint8_t(c)));
+  for(auto part:{"ROOF","DACH","WINDOW","DOOR","PFLASTER","MAUER","STONEWALL","SEABO","SEEBO","BARK","PLANT","WFALL"})
+    if(name.find(part)!=std::string::npos)
+      return false;
+  for(auto part:{"NATURE","ROCK","FELS","MOUNTAIN","SURFACE","CAVEWALL","CLIFF","KLIPPE","GEBIRG","SKAL"})
+    if(name.find(part)!=std::string::npos)
+      return true;
+  return false;
+  }
 
 zenkit::Mesh RimMesh::backFaces(const zenkit::Mesh& level, Stats* stats) {
   auto& ibo  = level.polygons.vertex_indices;
@@ -444,6 +444,21 @@ zenkit::Mesh RimMesh::slopes(const zenkit::Mesh& level, const zenkit::WayNet* ne
       }
     scale = std::clamp(scale, 1.f/2000.f, 1.f/150.f);
 
+    // away from the edge in the texture: at a right angle to it, on the far side of the third corner
+    zenkit::Vec2 down(0,1);
+    {
+      const auto  t0 = level.features[feat[e.corner[0]]].texture;
+      const auto  t1 = level.features[feat[e.corner[1]]].texture;
+      const float ex = t1.x-t0.x, ey = t1.y-t0.y, el = std::hypot(ex,ey);
+      if(el>1e-5f) {
+        down = zenkit::Vec2(-ey/el, ex/el);
+        const size_t third = size_t(e.tri)*3 + (3 - (e.corner[0]-size_t(e.tri)*3) - (e.corner[1]-size_t(e.tri)*3));
+        const auto   t2    = level.features[feat[third]].texture;
+        if((t2.x-t0.x)*down.x + (t2.y-t0.y)*down.y > 0.f)
+          down = zenkit::Vec2(-down.x,-down.y);
+        }
+    }
+
     for(int i=0; i<2; ++i) {
       const V3    p    = level.vertices[e.v[i]];
       const V3    out  = normalize(outward[e.v[i]]);
@@ -455,10 +470,12 @@ zenkit::Mesh RimMesh::slopes(const zenkit::Mesh& level, const zenkit::WayNet* ne
       blocked |= ways.isNear(mid2[i]) || ways.isNear(bot[i]);
 
       // uv goes on from the edge downward
-      const auto t = level.features[feat[e.corner[i]]].texture;
+      const auto  t  = level.features[feat[e.corner[i]]].texture;
+      const float l1 = (mid2[i]-top[i]).length()*scale;
+      const float l2 = l1 + (bot[i]-mid2[i]).length()*scale;
       uv[0][i] = t;
-      uv[1][i] = zenkit::Vec2(t.x, t.y + (mid2[i]-top[i]).length()*scale);
-      uv[2][i] = zenkit::Vec2(t.x, uv[1][i].y + (bot[i]-mid2[i]).length()*scale);
+      uv[1][i] = zenkit::Vec2(t.x + down.x*l1, t.y + down.y*l1);
+      uv[2][i] = zenkit::Vec2(t.x + down.x*l2, t.y + down.y*l2);
       }
     if(blocked || (top[0].y<=base && top[1].y<=base))
       continue;
