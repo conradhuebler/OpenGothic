@@ -659,6 +659,17 @@ bool DirectMemory::isUnlootable(Npc& npc) {
   return vm.call_function<int>(fn,npc.handlePtr())!=0;
   }
 
+/// A character has put an item down. Legend of Ahssun hooks oCNpc::DoDropVob: quests wait for a thing to be dropped at a
+/// certain place
+void DirectMemory::eventItemDropped(Npc& npc, Item& item) {
+  if(!hasHook(HookAdr::DoDropVob))
+    return;
+  HookRegs r;
+  r.ecx = ptrOf(npc);
+  r.args.push_back(int32_t(ptrOf(item)));
+  fireHook(HookAdr::DoDropVob,r);
+  }
+
 void DirectMemory::eventItemInfo(const Item& item) {
   if(!hasHook(HookAdr::ItemInfoDraw))
     return;

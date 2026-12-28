@@ -98,6 +98,7 @@ class DirectMemory {
     void        eventInventoryOpen(Npc& npc);
     void        eventItemInfo(const Item& item);
     void        eventItemMagic(Item& item);
+    void        eventItemDropped(Npc& npc, Item& item);
     bool        isUnlootable(Npc& npc);
     void        eventDialogBegin(Npc& npc, Npc& player);
     void        eventDialogChoice(const GameScript::DlgChoice* choice, bool subChoice, int selection);

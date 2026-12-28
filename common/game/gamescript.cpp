@@ -274,6 +274,11 @@ bool GameScript::dmaIsUnlootable(Npc& npc) {
   return dma!=nullptr && dma->isUnlootable(npc);
   }
 
+void GameScript::dmaItemDropped(Npc& npc, Item& item) {
+  if(dma!=nullptr)
+    dma->eventItemDropped(npc,item);
+  }
+
 void GameScript::dmaItemInfo(const Item& item) {
   if(dma!=nullptr)
     dma->eventItemInfo(item);

@@ -4704,6 +4704,8 @@ void Npc::dropItem(size_t id, size_t count) {
   auto it = owner.addItemDyn(id,mat,hnpc->symbol_index());
   it->setCount(count);
   invent.delItem(id,count,*this);
+  if(isPlayer())
+    owner.script().dmaItemDropped(*this,*it);
   }
 
 void Npc::clearInventory() {
