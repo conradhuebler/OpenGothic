@@ -857,8 +857,14 @@ Bei Sturm (ab etwa 12 m/s Wind) reißen Schaumkronen auch in Küstennähe über 
   trägt: Nach oben aus einem Sumpf sieht man durch eine flache Schicht.
 - Von außen nimmt ein Nebel höchstens drei Viertel von dem, was dahinter liegt, auch vom Himmel; die Kästen sind
   hunderte Meter lang und wären sonst eine einfarbige Wand. Mit dem Weg der Kamera in die Zone wird daraus alles.
+  Eine ferne Nebelbank ist außerdem blasser (bei 150 m halb, für die Luft davor) und heller als von innen.
 - Höchstens 16 Zonen je Bild, die nächsten; die letzten davon blenden weich ein. Unter Wasser kein Zonennebel, wie bisher.
 - Automatisch geprüft: Auswahl der Zonen (`tests/zonefog`).
+- Von der KI an Standbildern geprüft (Hauptspiel, 3440x1384, Mittag, klar): Jharkendar-Sumpf, Sumpf im Xardas-Tal,
+  Sumpf im Minental, je mit 0 und 1. Von innen praktisch gleich. Von außen ist die Bank in Jharkendar und im Xardas-Tal
+  deutlich, im Minental unter dem dortigen Ferndunst kaum zu sehen. Nicht bewegt und von keinem Menschen geprüft.
+- Kosten (RTX 5070 Ti, 3440x1384, Median über 180 Bilder): Durchlauf „Zone fog“ 0,15 bis 0,29 ms, ohne Schalter
+  0,04 ms in der Zone und nichts außerhalb.
 - **Grenzen:** Durchsichtige Flächen und Partikel werden nach der Tiefe dahinter benebelt. Die Kästen der Welten sind
   grob gesetzt; ein großer Kasten ist von außen als Nebel auch dort zu sehen, wo er über den Sumpf hinausreicht.
   Die Schwaden haben keine eigene Struktur.

@@ -13,6 +13,10 @@ const int MaxZones = 16; // Renderer::ZoneFogMax
 // The most a fog takes of what is behind it, seen from outside: the boxes of the levels are hundreds of meters long, and
 // with all of their fog a bank would be a wall of one color rather than something one sees poorly into
 const float OutsideMost = 0.75;
+// The fog is laid over a picture that already has the haze of the air. A bank far off has that air in front of it: it is
+// fainter for it, half as much at this distance in cm, and lit from all sides it is not as dark as from within
+const float OutsideHalf  = 15000.0;
+const float OutsideLight = 1.8;
 
 struct Zone {
   vec4 centerInner; // center from the camera, share of the box with all of the fog
@@ -75,12 +79,16 @@ void main() {
   const int   count = int(fog.params.z);
   const float range = fog.params.y;
   uint        hits  = 0u;
+  float       front = dist; // where the first fog begins on this ray
   for(int i=0; i<count; ++i) {
     const vec2 s = boxSpan(fog.zone[i].centerInner.xyz, fog.zone[i].halfWeight.xyz, invDir);
     enter[i] = max(s.x, 0.0);
     leave[i] = min(s.y, dist);
-    if(leave[i]>enter[i])
+    if(leave[i]>enter[i]) {
       hits |= (1u << i);
+      if(fog.zone[i].color.w>0.0 || fog.zone[i].sky.x>0.0)
+        front = min(front, enter[i]);
+      }
     }
 
   // The densities are of the squared distance: the roots of them are what adds up along a way
@@ -167,14 +175,17 @@ void main() {
   for(int i=0; i<count; ++i)
     within += weightAt(i, vec3(0.0));
   // thin fog is as it is, only the thick one runs out below `most`
-  const float most = mix(OutsideMost, 1.0, min(within, 1.0));
+  within = min(within, 1.0);
+  const float most  = mix(OutsideMost, 1.0, within);
+  const float air   = mix(1.0/(1.0 + front/OutsideHalf), 1.0, within);
+  const float light_ = mix(OutsideLight, 1.0, within);
 
   depthSum = max(depthSum, 0.0);
-  float alpha = most*(1.0 - exp(-depthSum*depthSum/most));
+  float alpha = air*most*(1.0 - exp(-depthSum*depthSum/most));
   vec3  color = depthSum>0.0 ? max(colorSum/depthSum, vec3(0.0)) : vec3(0.0);
 
   // as much of the sky goes as the way through the zones justifies: little of it up out of a shallow layer
-  const float cover    = most*(1.0 - exp(-skyDepth*skyDepth/most));
+  const float cover    = air*most*(1.0 - exp(-skyDepth*skyDepth/most));
   const float zoneSky  = skyDepth>0.0 ? skySum/skyDepth : 0.0;
   const float skyAlpha = mix(baseSky, zoneSky, cover);
   const vec3  skyColor = skySum>0.0 ? mix(fog.base.rgb, skyColSum/skySum, cover) : fog.base.rgb;
@@ -192,5 +203,5 @@ void main() {
 
   // Lit by the whole sky, like the rain
   const vec3 light = (scene.ambient*3.0 + scene.sunColor*0.01)*scene.exposure;
-  outColor = vec4(premul*light, alpha);
+  outColor = vec4(premul*light*light_, alpha);
   }
