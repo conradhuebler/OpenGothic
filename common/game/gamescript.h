@@ -354,6 +354,7 @@ class GameScript final {
     float*   tradeValueMultiplierPtr()    { return &tradeValMult; }
     void     useInteractive(const std::shared_ptr<zenkit::INpc>& hnpc, std::string_view func);
     Attitude guildAttitude(const Npc& p0,const Npc& p1) const;
+    Attitude guildAttitude(int32_t g0,int32_t g1) const;
     Attitude personAttitude(const Npc& p0,const Npc& p1) const;
     bool     isFriendlyFire(const Npc& src, const Npc& dst) const;
 

@@ -295,6 +295,9 @@ Item* Inventory::addItem(std::unique_ptr<Item> &&p) {
     it->setCount(it->count()+p->count());
     it->handle().owner       = p->handle().owner;
     it->handle().owner_guild = p->handle().owner_guild;
+    // whether it was lying as a dropped one goes with the owner, the perception of a theft looks at both
+    it->handle().flags       = static_cast<zenkit::ItemFlag>((uint32_t(it->handle().flags)  & ~uint32_t(ITM_DROPPED)) |
+                                                             (uint32_t(p->handle().flags)   &  uint32_t(ITM_DROPPED)));
     return p.get();
     }
   }

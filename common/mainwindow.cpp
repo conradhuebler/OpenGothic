@@ -37,6 +37,8 @@
 #include "gothic.h"
 #include "utils/uitext.h"
 #include "game/numberslots.h"
+#include "game/property.h"
+#include "world/objects/interactive.h"
 #include "world/objects/item.h"
 #include "game/definitions/musicdefinitions.h"
 #include <ctime>
@@ -1589,7 +1591,16 @@ void MainWindow::paintFocus(Painter& p, const Focus& focus, const Matrix4x4& vp)
   auto& fnt = Resources::font(scale);
 
   const bool locked=focus.npc!=nullptr && player.lockedTarget()==focus.npc;
-  string_frm name(focus.displayName(),locked?" (locked)":"");
+  // [PATCHES] ownedHint: what the action key would steal says so before it is pressed
+  bool owned = false;
+  if(Gothic::settingsGetI("PATCHES","ownedHint")!=0) {
+    if(focus.item!=nullptr)
+      owned = Property::isOwned(*pl,*focus.item);
+    else if(focus.interactive!=nullptr && focus.interactive->isContainer() &&
+            focus.interactive->inventory().iterator(Inventory::T_Ransack).isValid())
+      owned = Property::isOwned(*pl,*focus.interactive);
+    }
+  string_frm name(focus.displayName(),locked?" (locked)":"",owned?UiText::tr(" (owned)"):std::string_view());
   auto tsize = fnt.textSize(name);
   ix-=tsize.w/2;
   if(iy<tsize.h)
@@ -1599,6 +1610,9 @@ void MainWindow::paintFocus(Painter& p, const Focus& focus, const Matrix4x4& vp)
   if(uint32_t c=0; focus.npc!=nullptr && !focus.npc->isDead() && world->script().dmaFocusColor(*pl,*focus.npc,c)) {
     const Color tint(float((c>>16)&0xFF)/255.f, float((c>>8)&0xFF)/255.f, float(c&0xFF)/255.f, 1.f);
     fnt.tinted(tint).drawText(p,ix,iy,name);
+    }
+  else if(owned) {
+    fnt.tinted(Color(1.f,0.35f,0.3f,1.f)).drawText(p,ix,iy,name);
     }
   else {
     fnt.drawText(p,ix,iy,name);

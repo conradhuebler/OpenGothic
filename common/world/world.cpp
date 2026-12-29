@@ -1782,6 +1782,11 @@ int32_t World::guildOfRoom(const Tempest::Vec3& pos) {
   return GIL_NONE;
   }
 
+int32_t World::assignedRoomGuild(const Tempest::Vec3& pos) {
+  auto room = portalAt(roomAt(pos));
+  return room!=nullptr ? room->guild : GIL_NONE;
+  }
+
 bool World::isPrivateRoom(const Tempest::Vec3& pos) {
   auto room = portalAt(roomAt(pos));
   return room!=nullptr && room->guild!=GIL_NONE && room->guild!=GIL_PUBLIC;

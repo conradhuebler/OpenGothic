@@ -86,7 +86,7 @@ class PlayerControl final {
     void  tickFly(Npc& pl, const Camera& camera, uint64_t dt);
 
   private:
-    void  quickLootGround(World& w, Npc& pl);
+    bool  quickLootGround(World& w, Npc& pl); // true: somebody's things were left
     void  quickLoot(Npc& pl, Inventory& from, const Focus& focus);
     bool  sprintHeld    = false;
     bool  sprintApplied = false;

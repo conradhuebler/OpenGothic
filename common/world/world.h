@@ -123,6 +123,8 @@ class World final {
     int32_t              guildOfRoom(std::string_view portalName);
     // Whether the point lies in a room that a guild owns, so that taking from it is theft
     bool                 isPrivateRoom(const Tempest::Vec3& pos);
+    // guild the scripts gave the room at pos, public rooms too; GIL_NONE outdoors and in rooms of nobody
+    int32_t              assignedRoomGuild(const Tempest::Vec3& pos);
 
     void                 runEffect(Effect&& e);
     void                 stopEffect(const VisualFx& vfx);

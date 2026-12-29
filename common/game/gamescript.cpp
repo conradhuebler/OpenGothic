@@ -2621,6 +2621,12 @@ Attitude GameScript::guildAttitude(const Npc &p0, const Npc &p1) const {
   return Attitude(ret);
   }
 
+Attitude GameScript::guildAttitude(int32_t g0, int32_t g1) const {
+  if(g0<0 || g1<0 || size_t(g0)>=gilCount || size_t(g1)>=gilCount)
+    return ATT_NEUTRAL;
+  return Attitude(gilAttitudes[size_t(g0)*gilCount+size_t(g1)]);
+  }
+
 Attitude GameScript::personAttitude(const Npc &p0, const Npc &p1) const {
   if(!p0.isPlayer() && !p1.isPlayer())
     return guildAttitude(p0,p1);

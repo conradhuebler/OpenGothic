@@ -323,7 +323,7 @@ enum ItmFlags : uint32_t {
   ITM_CAT_LIGHT  = 1 << 8,
   ITM_CAT_RUNE   = 1 << 9,
   ITM_CAT_MAGIC  = 1u << 31,
-  ITM_10         = 1 << 10, // ???
+  ITM_DROPPED    = 1 << 10, // ITEM_DROPPED of the scripts: taken from no one's room
   ITM_RING       = 1 << 11,
   ITM_MISSION    = 1 << 12,
   ITM_DAG        = 1 << 13,

@@ -250,8 +250,9 @@ Much of it is checked in test runs only, not in long play.
   [docs/comfort.md](docs/comfort.md#feuer-nur-bei-leuten-fireradius-aus)).
 - **Dodging:** a backstep only escapes a blow by getting out of reach (`dodgeByDistance`; not tested in the game,
   [docs/comfort.md](docs/comfort.md#ausweichen-nur-durch-abstand-dodgebydistance-an)).
-- **Loot and inventory:** quick loot including loose items, loot markers, scalable inventory with a large turning
-  item picture ([docs/comfort.md](docs/comfort.md)).
+- **Loot and inventory:** quick loot including dropped weapons that never takes somebody's property, adjustable item
+  markers (size, style, colors by owner, range), scalable inventory with a large turning item picture (AI-written, not
+  tested by a person; [docs/comfort.md](docs/comfort.md)).
 - **Interface size:** one setting scales menus, journal, inventory, dialogs and displays, windows and text together
   ([docs/comfort.md](docs/comfort.md)).
 - **World data:** many properties of mod worlds the engine ignored before (sounds, hidden objects, triggers).
