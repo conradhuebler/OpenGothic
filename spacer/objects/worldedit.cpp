@@ -140,7 +140,7 @@ void WorldEdit::Vob::initView(WorldEdit& owner) {
      // setType(M_Mesh);
      if(visShow) {
        mesh = owner.wview->addStaticView(view, true);
-       mesh.setWind(vob.anim_mode,vob.anim_strength);
+       mesh.setWind(vob.anim_mode,vob.anim_strength,view->bbox()[0].y);
        mesh.setObjMatrix(pos);
        }
      mdl = MdlVisual();
