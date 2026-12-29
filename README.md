@@ -130,6 +130,10 @@ Much of it is checked in test runs only, not in long play.
   (`walkAcross`, off). Few places qualify. A swimmer is taken over where the sea of his land ends and that of the neighbour
   goes on: in L'Hiver Edition between Khorinis harbour and the Valley's northwest coast, both ways (AI-written, checked
   offline, triggered by the AI in scripted runs, not tested by a person, [docs/crossing.md](docs/crossing.md)).
+- **Level editor:** the `Spacer` target opens a level of the game or a mod under Linux, mounted the way the game mounts
+  it; objects and way points can be moved, turned, copied, deleted and added, and the level is saved into a folder of
+  its own that the game takes as an overlay (`scripts/welteditor.py`; AI-written, checked by the AI in scripted runs of
+  the editor and by a round trip test, not tested by a person, [docs/welteditor.md](docs/welteditor.md), German).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).

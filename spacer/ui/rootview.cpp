@@ -27,7 +27,11 @@ RootView::RootView() {
   EditorSettings::inst().onShortcuts.bind(this,&RootView::setupShortkuts);
 
   auto path = CommandLine::inst().modPath();
-  if(path.empty()) {
+  if(!CommandLine::inst().rootPath().empty()) {
+    // started like the game: -g <game> [-overlay <mod>] [-game:<mod>.ini] [-w <level>]
+    openCommandLineProject();
+    }
+  else if(path.empty()) {
     if(!onOpenProject())
       SystemApi::exit();
     } else {
@@ -122,12 +126,27 @@ bool RootView::onOpenProjectF(const std::filesystem::path& proj) {
   if(!ProjectMgr::inst().addProject(proj))
     return false;
   edit->openApp();
-  auto def = CommandLine::inst().wrldDef;
-  if(def.empty() || true)
-    def = "OLDWORLD.ZEN";
-  auto ow = ProjectMgr::inst().find(def);
-  edit->load(ow); // TEMP: start level view
+  openStartLevel();
   return true;
+  }
+
+void RootView::openCommandLineProject() {
+  edit->closeAll();
+  ProjectMgr::inst().unloadAll();
+  if(!ProjectMgr::inst().addCommandLineProject())
+    return;
+  edit->openApp();
+  openStartLevel();
+  }
+
+void RootView::openStartLevel() {
+  auto def = ProjectMgr::inst().startLevel();
+  auto ow  = ProjectMgr::inst().find(def);
+  if(ow.isEmpty()) {
+    Log::e("level not found: \"", def, "\"");
+    return;
+    }
+  edit->load(ow);
   }
 
 bool RootView::onCloseApplication() {

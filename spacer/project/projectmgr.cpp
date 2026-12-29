@@ -98,6 +98,27 @@ bool ProjectMgr::addProject(const std::filesystem::path& proj) {
   srcDatRoot       = mkIndexScripts(desc, TextCodec::toUtf8(workPath));
 
   gothic = std::make_shared<Gothic>(std::move(desc));
+  indexProject();
+  return true;
+  }
+
+bool ProjectMgr::addCommandLineProject() {
+  assert(gothic==nullptr);
+  try {
+    GameModDescriptor desc;
+    srcDatRoot = mkIndexScripts(desc, "");
+    gothic     = std::make_shared<Gothic>(std::move(desc));
+    indexProject();
+    }
+  catch(const std::exception& e) {
+    Log::e("unable to open the game: ", e.what());
+    gothic.reset();
+    return false;
+    }
+  return true;
+  }
+
+void ProjectMgr::indexProject() {
   gothic->setupGlobalScripts();
 
   zenkit::DaedalusScript script = loadScript(gothic->defaultGameDatFile());
@@ -106,8 +127,18 @@ bool ProjectMgr::addProject(const std::filesystem::path& proj) {
   rootItem            = mkIndex(Resources::vdfsIndex().root(), size_t(-1), "");
   lightPresetsRoot    = mkIndexLightPresets(find("LIGHTPRESETS.ZEN"));
   soundItemRoot       = mkIndexSounds(*rootItem);
+  }
 
-  return true;
+std::string ProjectMgr::startLevel() const {
+  auto name = std::string(gothic!=nullptr ? gothic->defaultWorld() : std::string_view());
+  if(name.empty())
+    name = "NEWWORLD.ZEN";
+  // names in archives are upper case
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  if(!FileExt::hasExt(name,"ZEN"))
+    name += ".ZEN";
+  return name;
   }
 
 std::shared_ptr<ProjectItem::Data> ProjectMgr::mkIndex(const zenkit::VfsNode& node, size_t depth, const std::string& prefix) {
@@ -374,8 +405,15 @@ ProjectItem ProjectMgr::findCItem(std::string_view name) {
   return findCItem(cItemRoot(), name);
   }
 
+static bool sameName(std::string_view a, std::string_view b) {
+  return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](unsigned char x, unsigned char y) {
+    return std::toupper(x)==std::toupper(y);
+    });
+  }
+
 ProjectItem ProjectMgr::find(const ProjectItem& itm, std::string_view name) {
-  if(itm.name()==name)
+  // loose files keep the case they have on disk
+  if(sameName(itm.name(), name))
     return itm;
   for(size_t i=0; i<itm.itemsCount(); ++i) {
     auto n = find(itm.item(i), name);

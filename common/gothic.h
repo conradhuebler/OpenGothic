@@ -54,6 +54,8 @@ class Gothic final {
     ~Gothic();
 
     static Gothic& inst();
+    // The editor builds its shaders before a project is open
+    static bool    hasInst() { return instance!=nullptr; }
 
 
     enum class LoadState:int {

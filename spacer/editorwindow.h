@@ -16,6 +16,9 @@ class EditorWindow : public Tempest::Window {
     ~EditorWindow() override;
 
     static void* mainWindow();
+    // The whole window, panels included, as an image file after the next frame (test runs)
+    static void  requestShot(std::string_view file);
+    static bool  isShotPending();
 
     static Tempest::Signal<void(Tempest::Encoder<Tempest::CommandBuffer>&,uint8_t)> onUpdate3D;
 
@@ -39,6 +42,7 @@ class EditorWindow : public Tempest::Window {
     Tempest::VectorImage       uiLayer;
     Tempest::VectorImage::Mesh uiMesh[MaxFramesInFlight];
 
+    Tempest::Attachment        shot;
     Tempest::Fence             fence   [MaxFramesInFlight];
     Tempest::CommandBuffer     commands[MaxFramesInFlight];
     uint8_t                    cmdId = 0;

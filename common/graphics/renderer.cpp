@@ -3146,6 +3146,9 @@ void Renderer::drawWetReflection(Encoder<CommandBuffer>& cmd, const WorldView& w
   }
 
 void Renderer::drawUnderwater(Encoder<CommandBuffer>& cmd, const WorldView& wview, const Camera& camera) {
+  // the editor draws a level without a game running in it
+  if(Gothic::inst().world()==nullptr)
+    return;
   const auto eye = camera.originLwc();
   auto inverse = camera.viewProj();
   inverse.inverse();
