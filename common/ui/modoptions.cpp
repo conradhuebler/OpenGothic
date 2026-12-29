@@ -311,11 +311,14 @@ const std::vector<Page>& ModOptions::pages() {
       {"grassThinning",   P, Kind::Range,  "Thinning far away", "Fewer plants far off, drawn wider for it: more is faster. 100 % is the usual, 0 none.", steps(0,300,25), " %"},
       {"grassBend",       P, Kind::Switch, "Grass gives way",   "Grass and bushes bend away from characters walking through them."},
       }},
-    {"OPENGOTHIC_MODOPTIONS_SURFACES", 5, "Windows and rock", "Windows, church glass, relief and gaps in the rock.", {
+    {"OPENGOTHIC_MODOPTIONS_WINDOWS", 5, "Windows", "Painted windows and church glass.", {
       {"realWindows",     P, Kind::Switch, "Real windows",      "Painted windows get a room behind the pane and light up at night."},
       under("realWindows", {"realWindowsMode", P, Kind::Choice, "Kind of window", "Takes effect when a save is loaded.", {0,1}, "", "Computed|Hole with pane"}),
       under("realWindows", {"innerWindows", P, Kind::Switch, "Windows inside too", "Rooms get a window where only the facade has one. Needs ray tracing."}),
+      under("realWindows", {"windowRange", P, Kind::Range, "Window range", "How far windows show their rooms; farther off lit ones glow. Farther costs some speed.", steps(50,300,10), " m"}),
       {"stainedGlass",    P, Kind::Range,  "Stained glass",     "Church windows of mods glow and throw their colors into the room; 0 for none.", steps(0,200,10), " %"},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_SURFACES", 5, "Relief and rock", "Relief and gaps in the rock.", {
       {"bumpMapping",     E, Kind::Switch, "Texture relief",    "Gives walls and ground depth from their textures."},
       {"normalMaps",      P, Kind::Switch, "Normal maps",       "Surfaces catch the light in detail, if a texture pack brings normal maps."},
       under("normalMaps", {"normalMapStrength", P, Kind::Range, "Normal map strength", "How deep the normal maps look.", steps(0,200,10), " %"}),

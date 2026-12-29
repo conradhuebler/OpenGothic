@@ -370,6 +370,25 @@ void main() {
   const float night   = 1.0 - smoothstep(-0.04, 0.16, scene.sunDir.y);
   const float fresnel = 0.05 + 0.95*pow(1.0 - clamp(-dot(view,n), 0.0, 1.0), 5.0);
 
+  // a lit window far off glows, as a torch far off does: no room, no street, no ray. It takes the place of the near
+  // picture bit by bit, both are premultiplied
+  vec4 glow = vec4(0);
+  if(p.more.z>0.0 && (kind==WinStreet)) {
+    float part = 0.6;
+    if(style==WinOpening)
+      part = 1.0 - smoothstep(0.03, 0.10, lum);
+    else if(style==WinStained)
+      part = smoothstep(0.02, 0.07, lum);
+    else if(style!=WinInner)
+      part = 0.9*smoothstep(0.05, 0.20, lum);
+    const float a = part*p.normal.w*night*p.more.z;
+    glow = vec4(vec3(0.13,0.065,0.02)*a, a);
+    }
+  if(amp<=0.0) {
+    outColor = glow;
+    return;
+    }
+
   if(kind==WinBacklit) {
     // light stands behind the glass: its own colours
     const vec3  c    = winLinear(tex.rgb)*(1.05*min(amp,2.0));
@@ -412,7 +431,7 @@ void main() {
     else if(size.x>28.0 && abs(cm.x)<3.5)
       wood = 0.9;  // the post between the wings
     if(wood>0.0) {
-      outColor = vec4(0,0,0,wood)*clamp(amp,0.0,1.0);
+      outColor = vec4(0,0,0,wood)*clamp(amp,0.0,1.0) + glow*(1.0-wood);
       return;
       }
     const vec2  dia  = vec2(cm.x+cm.y, cm.x-cm.y)/13.0;
@@ -429,7 +448,7 @@ void main() {
 #if defined(RAY_QUERY)
     // on the inner face the street, over closed shutters the room
     const vec3  behind = (kind==WinStreet ? realRoom(p, inPos, view) : realStreet(p, inPos, view))*vec3(0.78,0.86,0.76)*tone;
-    outColor = vec4((behind*(1.0-fresnel) + mirror*fresnel)*g, mix(0.88, 1.0, g))*clamp(amp,0.0,1.0);
+    outColor = vec4((behind*(1.0-fresnel) + mirror*fresnel)*g, mix(0.88, 1.0, g))*clamp(amp,0.0,1.0) + glow;
     return;
 #else
     discard;
@@ -445,7 +464,7 @@ void main() {
       return;
       }
     const vec3 warm = winLinear(tex.rgb)*vec3(1.0,0.62,0.3)*(3.0*p.normal.w*night);
-    outColor = vec4((warm + mirror*fresnel)*glass, 0);
+    outColor = vec4((warm + mirror*fresnel)*(glass*min(amp,1.0)), 0) + glow;
     return;
     }
 
@@ -483,5 +502,5 @@ void main() {
     mirror *= clamp(facet, 0.6, 1.5); // no two panes lie quite flat
     }
   const vec3 col = behind*(1.0-fresnel) + mirror*fresnel;
-  outColor = vec4(col*glass, glass)*clamp(amp,0.0,1.0);
+  outColor = vec4(col*glass, glass)*clamp(amp,0.0,1.0) + glow;
   }

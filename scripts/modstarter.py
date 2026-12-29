@@ -153,7 +153,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "windowRange": 120, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50,
           # the marks of the things nearby: kind, colors, size and opacity in percent, range in meters
@@ -204,8 +204,8 @@ GROUPS = {
     "Landschaft": {
         "Ferne Lande": ["distantLands", "distantLandsBarrier", "distantLandsDetail", "farView", "distantLandsHaze"],
         "Wiesen und Pflanzen": ["grassDensity", "flowerDensity", "grassDistance", "grassThinning", "grassBend"],
-        "Fenster und Fels": ["realWindows", "realWindowsMode", "innerWindows", "stainedGlass", "bumpMapping",
-                             "normalMaps", "normalMapStrength", "rimBackFaces", "rimSlopes", "fixSmearedTextures"],
+        "Fenster": ["realWindows", "realWindowsMode", "innerWindows", "windowRange", "stainedGlass"],
+        "Relief und Fels": ["bumpMapping", "normalMaps", "normalMapStrength", "rimBackFaces", "rimSlopes", "fixSmearedTextures"],
     },
     "Bild und Leistung": {
         "Bild und Leistung": ["drawDistance", "bloom", "bloomStrength", "dof", "dofGameplay", "dofStrength",
@@ -260,7 +260,8 @@ TITLES = {
     "distantLandsDetail": "Ferne Lande: Details", "farView": "Fernsicht", "distantLandsHaze": "Ferne Lande: Dunst",
     "grassDensity": "Gras", "flowerDensity": "Blumen", "grassDistance": "Sichtweite des Grases",
     "grassThinning": "Ausdünnung fern", "grassBend": "Gras weicht aus", "realWindows": "Echte Fenster",
-    "realWindowsMode": "Fensterart", "innerWindows": "Fenster auch innen", "stainedGlass": "Buntglas",
+    "realWindowsMode": "Fensterart", "innerWindows": "Fenster auch innen", "windowRange": "Sichtweite der Fenster",
+    "stainedGlass": "Buntglas",
     "bumpMapping": "Relief auf Texturen", "normalMaps": "Normalmaps", "normalMapStrength": "Relieftiefe",
     "rimBackFaces": "Fels von hinten", "rimSlopes": "Ergänzte Hänge", "fixSmearedTextures": "Keine Textur-Streifen", "drawDistance": "Sichtweite",
     "bloom": "Leuchten (Bloom)", "bloomStrength": "Leuchtstärke", "dof": "Tiefenschärfe",
@@ -959,6 +960,7 @@ def window(cfg):
              "windStrength": ("", 0, 200, 10, " %"),
              "wetnessStrength": ("", 0, 200, 10, " %"),
              "steam": ("", 0, 200, 10, " %"),
+             "windowRange": ("Echte Fenster, Sichtweite (dahinter leuchten bewohnte nur):", 50, 300, 10, " m"),
              "stainedGlass": ("", 0, 200, 10, " %"),
              "normalMapStrength": ("", 0, 200, 10, " %"),
              "drawDistance": ("", 100, 600, 50, " %"),

@@ -1,6 +1,6 @@
 # Windows 🤖
 
-Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Landschaft → Fenster und Fels* and in the starter:
+Settings, all under `[PATCHES]`, in the menu *Mod-Optionen → Landschaft → Fenster* and in the starter:
 
 | Setting | Default | What it changes |
 |---|---|---|
@@ -9,6 +9,7 @@ Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Landschaft �
 | `realRooms` | 1 (on), `Gothic.ini` only | with `realWindows` and ray query: where the level has a room behind the window, it shows that room |
 | `realWindowsMode` | 0 | with `realWindows`: 0 computes what a window shows, 1 cuts an opening and lays glass over it; applies when a save is loaded |
 | `innerWindows` | 0 (off) | with `realRooms`: windows on the inner face of a wall where only the facade has one |
+| `windowRange` | 120 (m, 50..300) | with `realWindows`: how far painted windows have their rooms; farther off lit ones only glow |
 
 ## What the game data has
 
@@ -22,6 +23,37 @@ Two settings, both under `[PATCHES]`, in the menu *Mod-Optionen → Landschaft �
   of a hall underground are bright or dark with the time of day.
 - The mod paints its own light shafts: additive quads `KB_LIGHTDECAL_04` from the windows down into the halls.
 - Odyssee also ships `GLAS`, `KB_WINDOW_GLASS_01`, `CATHEDRALWINDOWDIBELLA01` and `GOTHICFENSTER`; no world places them.
+
+## Weite und Leuchten in der Ferne (`windowRange`) 🤖
+
+Nicht von einem Menschen getestet.
+
+- **Bis `windowRange`** (Meter ab der Kamera) zeigen aufgemalte Fenster Zimmer, Straße und Spiegelung. Im letzten
+  Viertel davor geht das Bild in das ferne über. Vorher lag die Grenze fest bei 70 m. Echtes Glas endet weiter bei
+  140 m.
+- **Dahinter, nur nachts:** ein beleuchtetes Fenster (dieselbe Regel wie nah: eine brennende Lampe im echten Raum,
+  sonst jemand, der hinter dem Fenster wohnt) zeigt nur einen warmen Schein in der Form seines Glases, ohne Zimmer,
+  Strahlen und geworfenes Licht. Dunkle Fenster und der Tag bleiben, wie das Level sie malt. Der Schein verliert sich
+  zwischen 375 und 500 m (bei mehr als 333 m Weite entsprechend später), Dunst und Nebel liegen darauf.
+- **Ein nahes Fenster ändert sich nicht von selbst:** Ein gerechnetes Zimmer, das man bei Dunkelheit aus weniger als
+  40 m sieht, bleibt beleuchtet oder dunkel, wie man es zuerst sah, auch wenn die Leute dahinter kommen oder gehen.
+  Neu entschieden wird von weiter weg, bei Tageslicht oder nach dem Laden. Ein echter Raum folgt seinen Lampen; eine
+  vorbeigetragene Fackel macht ihn nicht zum bewohnten Zimmer.
+- **Grenzen der Menge:** höchstens 1024 Scheiben und 65536 Ecken in einem Bild; was nicht passt, fällt fern weg.
+  Vorher waren es 192 Scheiben und 16384 Ecken, und beim Überlauf der Ecken fielen Fenster nach ihrer Textur weg,
+  auch nahe.
+
+Geprüft von der KI in Läufen mit Szenenskript (Velaya, Stadt Khorinis, RTX 5070 Ti, 3440 x 1384, Raytracing):
+
+- Im alten Stand lagen an einer Stelle 458 aufgemalte Scheiben innerhalb von 70 m, gezeichnet wurden nur die nächsten
+  192. Die Grenze lag dort bei 43 m, und was dahinter fiel, verschwand ohne Übergang.
+- In einem Lauf von 150 s am Abend hätte die alte Regel bei 30 Scheiben innerhalb von 40 m Licht an- oder
+  ausgeschaltet, weil Leute gingen; mit der neuen änderte sich keine.
+- Kosten bei 70, 120, 200 und 300 m: die Fensterdurchgänge brauchen zusammen etwa 0,2 ms GPU-Zeit, die Bildzeit auf
+  der GPU bleibt gleich (9,6 bis 9,8 ms in der Übersicht, 6,6 bis 6,8 ms in einer Gasse). Auf der CPU wächst die
+  Auswahl der Fenster von höchstens etwa 0,7 ms (70 m) auf höchstens 1,2 ms (300 m) je Bild (mit Messausgaben gemessen).
+- Übergang: dieselbe Ansicht mit 50, 100 und 300 m. Der ferne Schein ist etwas glatter als das Zimmer, ähnlich hell.
+  Ein Springen beim Gehen hat kein Mensch beurteilt.
 
 ## Real glass (`stainedGlass`)
 
@@ -189,7 +221,7 @@ What is faked:
 ## How
 
 - `common/graphics/windowdata.cpp`: at level load, the panes are cut out of the world mesh and the frame meshes.
-- `common/graphics/windowglass.cpp`, `shader/window/`: at most 192 panes near the camera (painted 70 m, glass 140 m).
+- `common/graphics/windowglass.cpp`, `shader/window/`: the panes around the camera (painted `windowRange`, glass 140 m, at most 1024, the nearest first).
   Inside or outside, what lies behind, the floor below and the sun on the pane are found by rays against the level, a few
   panes per frame. One pass adds the light from the lit picture, a second draws the panes before flames, smoke and rays.
 - With ray query the light of a window casts shadows, whatever the shadow method: one ray from each lit surface to its

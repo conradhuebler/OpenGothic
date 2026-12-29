@@ -14,11 +14,12 @@
 
 using namespace Tempest;
 
-static const float  PaintedDist = 7000;  // cm
-static const float  GlassDist   = 14000;
+static const float  GlassDist   = 14000; // cm; painted windows: [PATCHES] windowRange
+static const float  GlowDist    = 50000; // lit windows beyond the range of the rooms
+static const float  HoldDist    = 4000;  // nearer than this a window seen in the dark stays lit or dark
 static const float  PeopleDist  = 800;   // behind a window
 static const float  FigureDist  = 3000;  // from the eye to a window that shows people, and from there to them outside
-static const size_t MaxVertices = 16384;
+static const size_t MaxVertices = 65536;
 static const int    Looks       = 8;     // panes looked at anew per frame
 // windows on inner faces
 static const float  FrameWidth  = 9;     // cm around the glass
@@ -726,12 +727,15 @@ void WindowGlass::chooseLamps(const WorldView& view, const WindowData::Pane& p, 
       return a.lit;
     return (a.pos-at).quadLength() < (b.pos-at).quadLength();
     });
-  b.lit = !near.empty() && near[0].lit;
+  // a torch carried past does not make a lit room
+  b.lit = std::any_of(near.begin(), near.begin()+ptrdiff_t(std::min<size_t>(near.size(),4)),
+                      [](const LightGroup::Near& l) { return l.lit && !l.carried; });
   for(size_t i=0; i<4; ++i)
     b.lamps[i] = i<near.size() ? float(near[i].id) + (near[i].flame ? 0.5f : 0.f) : -1.f;
   }
 
-void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera, float strength, bool painted, bool rooms, bool innerWindows) {
+void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera, float strength, bool painted, bool rooms,
+                         bool innerWindows, float range) {
   paneGpu.clear();
   vert.clear();
   draws.clear();
@@ -772,8 +776,12 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
   struct Item {
     uint32_t id;
     float    dist;
-    float    fade;
+    float    fade; // of the pane as it is near by
+    float    glow; // of the plain glow that takes its place far off
     };
+  // by day no window glows, see night in window_pane.frag
+  const bool  dark    = view.sky().sunLight().dir().y<0.16f;
+  const float farGlow = std::max(GlowDist, 1.5f*range);
   std::vector<Item> items;
   const size_t count = !painted ? data->panes.size() :
                        (roomsUsed && innerWindows ? paneCount() : data->panes.size()+filters+(roomsUsed ? shutters : 0));
@@ -781,14 +789,19 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     auto& p = pane(i);
     if(p.glass ? strength<=0 : !painted)
       continue;
-    const float max  = p.glass ? GlassDist : PaintedDist;
+    const float max  = p.glass ? GlassDist : range;
     const float dist = (p.center-camera).length();
-    if(dist<max)
-      items.push_back({uint32_t(i), dist, std::clamp((max-dist)/(0.25f*max), 0.f, 1.f)});
+    const float fade = std::clamp((max-dist)/(0.25f*max), 0.f, 1.f);
+    // the glass laid over an opening has the real lit room behind it
+    const bool  filter = i>=data->panes.size() && i<data->panes.size()+filters;
+    float       glow   = 0;
+    if(!p.glass && !filter && dark && state[i].kind!=Room)
+      glow = (1.f-fade)*std::clamp((farGlow-dist)/(0.25f*farGlow), 0.f, 1.f);
+    if(fade>0 || glow>0)
+      items.push_back({uint32_t(i), dist, fade, glow});
     }
+  // nearest first: what does not fit is left out from far away
   std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.dist<b.dist; });
-  if(items.size()>MaxPanes)
-    items.resize(MaxPanes);
 
   int looks = Looks;
   for(auto& i:items) {
@@ -799,25 +812,24 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       }
     }
   std::erase_if(items, [this](const Item& i) {
-    return state[i.id].kind<0 || state[i.id].kind==Ignore || isBareHole(i.id);
-    });
-  std::sort(items.begin(), items.end(), [this](const Item& a, const Item& b) {
-    return pane(a.id).texture < pane(b.id).texture;
+    return state[i.id].kind<0 || state[i.id].kind==Ignore || isBareHole(i.id) ||
+           (i.fade<=0 && state[i.id].kind!=Street);
     });
 
-  const Vec3 toSun = view.mainLight().dir();
-  int rays = Looks;
+  const Vec3 toSun    = view.mainLight().dir();
+  int        rays     = Looks;
+  size_t     vertices = 0, used = 0;
   for(auto& it:items) {
     auto& p    = pane(it.id);
     auto& s    = state[it.id];
     auto  kind = Kind(s.kind);
-    if(vert.size()+p.vertexCount>MaxVertices)
+    if(used>=MaxPanes)
       break;
 
     // the sun on the pane: through it into the room one looks at, or mirrored in it
     const bool  through = (kind==Real || kind==Room);
     const float facing  = Vec3::dotProduct(toSun, p.normal)*(through ? -1.f : 1.f);
-    if(kind!=Backlit && ((s.sun<0 && rays>0) || (frame+it.id)%64==0)) {
+    if(kind!=Backlit && it.fade>0 && ((s.sun<0 && rays>0) || (frame+it.id)%64==0)) {
       // the wall of a house is about that thick
       const Vec3 from = p.center + p.normal*(through ? -100.f : 8.f);
       const bool lit  = facing>0.05f && toSun.y>0 && !blocked(world, from, from+toSun*20000.f);
@@ -830,17 +842,40 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       chooseLamps(view, p, kind, *real);
       real->lampsAt = frame;
       }
-    // a real room is lit by its own lamps, a made up one while somebody keeps a fire behind the window
+    // A real room is lit by its own lamps, a made up one while somebody keeps a fire behind the window. People walk about:
+    // a made up room that is watched in the dark stays as it was first seen
+    const bool watched = s.seen!=0 && s.seen+1==frame;
     if(real!=nullptr && kind==Street)
       s.inhabited = real->lit;
-    else if(kind!=Backlit && kind!=Real && ((frame+it.id)%32==0 || s.seen+1!=frame))
+    else if(kind!=Backlit && kind!=Real && (!watched || ((!dark || it.dist>HoldDist) && (frame+it.id)%32==0)))
       s.inhabited = world.fires().isInhabited(p.center, p.normal, PeopleDist);
     const float to = s.inhabited ? 1.f : 0.f;
-    if(s.seen+1!=frame)
+    if(!watched)
       s.lamp = to; // nobody has seen it go on
     else
       s.lamp += std::clamp(to-s.lamp, -dt*0.7f, dt*0.7f);
     s.seen = frame;
+
+    // far off only what is lit is drawn
+    if(it.fade<=0 && s.lamp<=0)
+      continue;
+    if(vertices+p.vertexCount>MaxVertices)
+      break;
+    vertices += p.vertexCount;
+    items[used++] = it;
+    }
+  items.resize(used);
+  std::sort(items.begin(), items.end(), [this](const Item& a, const Item& b) {
+    return pane(a.id).texture < pane(b.id).texture;
+    });
+
+  for(auto& it:items) {
+    auto&   p       = pane(it.id);
+    auto&   s       = state[it.id];
+    auto    kind    = Kind(s.kind);
+    Behind* real    = roomsUsed && s.behind>=0 ? &behind[size_t(s.behind)] : nullptr;
+    const bool  through = (kind==Real || kind==Room);
+    const float facing  = Vec3::dotProduct(toSun, p.normal)*(through ? -1.f : 1.f);
 
     // light that falls out of the pane towards the side one looks at
     Vec3  dir;
@@ -859,7 +894,7 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
       }
     // the sun and the lamps come through an opening by themselves
     const bool filter = it.id>=data->panes.size() && it.id<data->panes.size()+filters;
-    if(filter)
+    if(filter || it.fade<=0)
       mode = 0;
     dir = dir.length()>0 ? Vec3::normalize(dir) : Vec3(0,-1,0);
     // the light is followed down to the floor
@@ -878,7 +913,7 @@ void WindowGlass::update(World& world, const WorldView& view, const Vec3& camera
     g.uv     = Vec4(p.uv.x, p.uv.y, p.uvU.x, p.uvU.y);
     g.uvV    = Vec4(p.uvV.x, p.uvV.y, seed, amp);
     g.light  = Vec4(dir.x, dir.y, dir.z, mode);
-    g.more   = Vec4(reach, 0, 0, 0);
+    g.more   = Vec4(reach, 0, it.glow, 0);
     g.boxLo  = Vec4();
     g.boxHi  = Vec4();
     g.lamps  = Vec4(-1,-1,-1,-1);

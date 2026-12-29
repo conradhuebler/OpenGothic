@@ -33,7 +33,8 @@ darunter und ist grau, solange dieser aus ist.
 | | *Wind und Nässe* | Wind, Bäume im Sturm, nasses Land, Graupel, Dampf |
 | *Landschaft* | *Ferne Lande* | Ferne Lande, Hinüberlaufen (nur im Spielmenü), Fernsicht, Dunst |
 | | *Wiesen und Pflanzen* | erzeugtes Gras und Blumen, ihre Sichtweite, Gras weicht aus |
-| | *Fenster und Fels* | echte Fenster, Buntglas, Relief, Normalmaps, Fels von hinten |
+| | *Fenster* | echte Fenster, Fenster auch innen, Sichtweite der Fenster, Buntglas |
+| | *Relief und Fels* | Relief, Normalmaps, Fels von hinten |
 | *Bild und Leistung* | | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen, Texturen glätten |
 
 - Beide Modstarter haben dieselben Themen als Seiten (Qt) oder Reiter (Python), mit denselben Seiten darin als

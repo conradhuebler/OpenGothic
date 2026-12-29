@@ -246,6 +246,7 @@ class Renderer final {
       int            realFire           = 0;     // [PATCHES] realFire: 0 sprites, 1 volumes, 2 volumes with simulated flow
       float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none
       bool           realWindows        = false; // [PATCHES] realWindows: painted windows behave as windows
+      float          windowRange        = 120.f;  // [PATCHES] windowRange, in m
       bool           realRooms          = true;  // [PATCHES] realRooms: they show the room of the level behind, with ray query
       bool           innerWindows       = false; // [PATCHES] innerWindows: windows on the inside of such walls
       float          sunRays            = 0;     // [PATCHES] sunRays: strength of the rays of light in the haze, 0 for none

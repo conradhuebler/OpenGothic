@@ -2,7 +2,7 @@
 
 An manchen Felswänden steht statt der Textur ein Muster aus senkrechten oder schrägen Streifen, auch im
 Originalspiel. Ursache sind Dreiecke des Levels, deren Texturkoordinaten auf einer Linie liegen: die Textur ändert
-sich in einer Richtung nicht. `[PATCHES] fixSmearedTextures` (an; Menü *Mod-Optionen → Landschaft → Fenster und Fels*,
+sich in einer Richtung nicht. `[PATCHES] fixSmearedTextures` (an; Menü *Mod-Optionen → Landschaft → Relief und Fels*,
 Starter) legt diesen Flächen beim Laden dieselbe Textur neu auf, entlang der Weltachse, die ihrer Normalen am nächsten
 ist. Die Größe richtet sich nach der feineren Richtung der Fläche und nach den übrigen Flächen desselben Materials.
 Geometrie und Kollision bleiben unverändert. Code: `common/graphics/uvfix.cpp`.

@@ -103,6 +103,7 @@ static const ModForce::Key allowed[] = {
   {"realWindows", 0, 1},
   {"realWindowsMode", 0, 1},
   {"innerWindows", 0, 1},
+  {"windowRange", 50, 300},
   {"stainedGlass", 0, 200},
   {"normalMaps", 0, 1},
   {"normalMapStrength", 0, 200},

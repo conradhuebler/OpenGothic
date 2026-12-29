@@ -167,6 +167,7 @@ const QVector<Default>& Options::values() {
     {"skyLight",             0       },
     {"realFire",             0       },
     {"realWindowsMode",      0       },
+    {"windowRange",          120     },
     {"farView",              5       },
     {"distantLandsDetail",   1       },
     {"distantLandsHaze",     100     },
@@ -416,11 +417,14 @@ const QVector<Page>& Options::pages() {
         {"grassThinning", Kind::Range,  T("Ausdünnung fern"), T("Weniger Pflanzen in der Ferne, dafür breiter gezeichnet: mehr ist schneller. 100 % ist üblich, 0 ohne."), nullptr, steps(0,300,25), T(" %")},
         {"grassBend",    Kind::Switch, T("Gras weicht aus"), T("Gras und Büsche biegen sich vor Figuren zur Seite.")},
         }},
-      {T("Fenster und Fels"), {
+      {T("Fenster"), {
         {"realWindows",     Kind::Switch, T("Echte Fenster"), T("Aufgemalte Fenster bekommen Zimmer und leuchten nachts.")},
         {"realWindowsMode", Kind::Range, T("Fensterart"), T("0 gerechnet, 1 Loch mit Scheibe; gilt ab dem nächsten Laden."), "realWindows", {0,1}, T("")},
         {"innerWindows",    Kind::Switch, T("Fenster auch innen"), T("Räume bekommen ein Fenster, wo nur die Fassade eines hat; braucht Raytracing."), "realWindows"},
+        {"windowRange",     Kind::Range, T("Sichtweite der Fenster"), T("Wie weit Fenster ihre Zimmer zeigen; dahinter leuchten bewohnte nur."), "realWindows", steps(50,300,10), T(" m")},
         {"stainedGlass",    Kind::Range, T("Buntglas"), T("Kirchenfenster von Mods leuchten farbig in den Raum; 0 für keine."), nullptr, steps(0,200,10), T(" %")},
+        }},
+      {T("Relief und Fels"), {
         {"bumpMapping", Kind::Switch, T("Relief auf Texturen"), T("Wände und Boden bekommen Tiefe aus ihren Texturen.")},
         {"normalMaps", Kind::Switch, T("Normalmaps"), T("Mehr Details im Licht; braucht ein Texturpaket mit Normalmaps.")},
         {"normalMapStrength", Kind::Range, T("Relieftiefe"), T("Wie tief die Normalmaps wirken."), "normalMaps", steps(0,200,10), T(" %")},

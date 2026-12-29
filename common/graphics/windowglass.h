@@ -27,7 +27,7 @@ class WorldView;
 // The glass is not a caster of shadows, so sunlight passes real glass as it did; its colour is added on top.
 class WindowGlass final {
   public:
-    static constexpr size_t MaxPanes = 192;
+    static constexpr size_t MaxPanes = 1024;
 
     enum Kind : uint8_t {
       Backlit,  // real glass, nothing behind it
@@ -37,7 +37,8 @@ class WindowGlass final {
       Ignore,   // real glass under the open sky: as the level has it
       };
 
-    void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted, bool rooms, bool innerWindows);
+    void update(World& world, const WorldView& view, const Tempest::Vec3& camera, float strength, bool painted, bool rooms, bool innerWindows,
+                float range); // range: how far painted windows have their rooms, cm
     // Which face of a wall is inside, where the names of the frames do not tell
     static std::shared_ptr<const WindowData> fixSides(World& world, std::shared_ptr<const WindowData> data);
     // The windows that are openings ([PATCHES] realWindowsMode 1), chosen while the level loads
@@ -86,7 +87,7 @@ class WindowGlass final {
       Tempest::Vec4 uv;       // uv, uvU
       Tempest::Vec4 uvV;      // uvV, seed, strength
       Tempest::Vec4 light;    // xyz: direction of the light that falls out of the pane, w: its mode
-      Tempest::Vec4 more;     // x: how far the light goes
+      Tempest::Vec4 more;     // x: how far the light goes, y: figures, z: glow of the pane far off
       Tempest::Vec4 boxLo;    // the room behind: x along the wall, y up, z into it; w: cm to the far face of the wall
       Tempest::Vec4 boxHi;    // w: 1 if the level has something real behind the wall
       Tempest::Vec4 lamps;    // ids of the lamps behind the wall, -1 for none

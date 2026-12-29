@@ -415,6 +415,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "realWindows",     0);
   defaults->set("PATCHES", "realRooms",       1);
   defaults->set("PATCHES", "innerWindows",    0);
+  // how far painted windows have their rooms, in m; farther off lit ones only glow
+  defaults->set("PATCHES", "windowRange",   120);
   defaults->set("PATCHES", "realWindowsMode", 0);
   defaults->set("PATCHES", "smoothAnims",     1);
   defaults->set("PATCHES", "footIk",          1);

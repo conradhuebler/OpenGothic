@@ -201,7 +201,8 @@ Much of it is checked in test runs only, not in long play.
   optionally, windows painted on houses get a room behind the pane and light at night where someone lives
   (`realWindows`, off). With ray query, where the house has a room behind that wall, the window shows it, and from that
   room the street (`realRooms`). People, doors and furniture that moves are seen there too, drawn a second time for the
-  window. Checked by the AI in scripted runs, not tested by a person; see
+  window. Rooms are shown up to `windowRange` (120 m); farther off lit windows glow at night (AI-written, not tested
+  by a person). Checked by the AI in scripted runs, not tested by a person; see
   [docs/windows.md](docs/windows.md).
 - **Smooth textures close up:** walls and ground right before the camera no longer break into hard edged blocks
   under *Texture relief*, and magnified textures are filtered smoothly with a fine computed grain (`smoothTextures`,

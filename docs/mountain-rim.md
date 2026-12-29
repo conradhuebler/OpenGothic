@@ -1,7 +1,7 @@
 # Löcher in fernen Bergen 🤖
 
 Die Berge am Rand einer Welt sind oft nur eine dünne Fläche mit einer sichtbaren Seite. Von hinten oder an ihrer Kante
-vorbei sieht man Himmel, wo Fels sein sollte. Zwei Schalter, beide aus (Menü *Mod-Optionen → Landschaft → Fenster und Fels*,
+vorbei sieht man Himmel, wo Fels sein sollte. Zwei Schalter, beide aus (Menü *Mod-Optionen → Landschaft → Relief und Fels*,
 Starter), wirken beim nächsten Laden eines Spielstands. Beides wird nur gezeichnet: keine Kollision, nicht in den
 Strahlen des Raytracings.
 
