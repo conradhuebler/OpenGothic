@@ -38,9 +38,12 @@ int QuestLog::status(std::string_view name) const {
   return -1;
   }
 
-void QuestLog::addEntry(std::string_view name, std::string_view entry) {
+void QuestLog::addEntry(std::string_view name, std::string_view entry, gtime time) {
   if(auto m = find(name)) {
+    m->stamp.resize(m->entry.size());
     m->entry.emplace_back(entry);
+    m->stamp.push_back({++lastNumber,time});
+    m->activity = lastNumber;
     if(!isUnread(name))
       unread.emplace_back(name);
     // "OrderedLogs" (Ninja patch by szapp): the topic with the newest entry is listed first
@@ -60,6 +63,9 @@ void QuestLog::markRead(std::string_view name) const {
 void QuestLog::moveToTop(std::string_view name) {
   for(size_t i=0; i<quests.size(); ++i)
     if(quests[i].name==name) {
+      // without a number yet (no entry recorded) the place in the list says it all
+      if(quests[i].activity!=0 && quests[i].activity!=lastNumber)
+        quests[i].activity = ++lastNumber;
       std::rotate(quests.begin()+ptrdiff_t(i),quests.begin()+ptrdiff_t(i)+1,quests.end());
       return;
       }
@@ -85,9 +91,41 @@ void QuestLog::load(Serialize &fin) {
   fin.read(sz);
   quests.resize(sz);
   unread.clear();
+  lastNumber = 0;
 
   for(auto& i:quests){
+    i.stamp.clear();
+    i.activity = 0;
     fin.read(i.name,reinterpret_cast<uint8_t&>(i.section),reinterpret_cast<uint8_t&>(i.status),i.entry);
+    }
+  }
+
+void QuestLog::saveTimes(Serialize &fout) const {
+  fout.write(lastNumber,uint32_t(quests.size()));
+  for(auto& q:quests) {
+    const uint32_t n = uint32_t(std::min(q.stamp.size(),q.entry.size()));
+    fout.write(q.name,q.activity,n);
+    for(uint32_t i=0; i<n; ++i)
+      fout.write(q.stamp[i].number,q.stamp[i].time);
+    }
+  }
+
+void QuestLog::loadTimes(Serialize &fin) {
+  uint32_t count = 0;
+  fin.read(lastNumber,count);
+  for(uint32_t r=0; r<count; ++r) {
+    std::string name;
+    uint32_t    activity = 0, n = 0;
+    fin.read(name,activity,n);
+    Quest* q = find(name);
+    for(uint32_t i=0; i<n; ++i) {
+      Stamp s;
+      fin.read(s.number,s.time);
+      if(q!=nullptr && i<q->entry.size())
+        q->stamp.push_back(s);
+      }
+    if(q!=nullptr)
+      q->activity = activity;
     }
   }
 

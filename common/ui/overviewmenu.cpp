@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <set>
 
@@ -162,6 +163,7 @@ void OverviewMenu::close() {
   splits.clear();
   hold    = Press();
   putDown = Press();
+  barTab  = T_Count;
   renderer.reset(true);
   if(paused) {
     Gothic::inst().popPause();
@@ -180,6 +182,17 @@ void OverviewMenu::tick() {
     return;
     }
   const uint64_t now = Application::tickCount();
+  const float    k   = 1.f-std::exp(-float(std::min<uint64_t>(now-glided,100))/60.f);
+  glided = now;
+  for(auto& l:lists) {
+    const float to = float(l.detailScroll);
+    if(l.detailShown==to)
+      continue;
+    l.detailShown += (to-l.detailShown)*k;
+    if(std::abs(to-l.detailShown)<1.f)
+      l.detailShown = to;
+    update();
+    }
   if(hold.cls!=size_t(-1)) {
     const auto list = cells();
     if(hold.cell>=list.size() || list[hold.cell].it->clsId()!=hold.cls) {
@@ -366,7 +379,13 @@ void OverviewMenu::toggleMark() {
 void OverviewMenu::refreshQuests() {
   auto&       list = lists[T_Quests];
   const auto* log  = Gothic::inst().questLog();
-  const int   keep = list.sel<list.rows.size() ? list.rows[list.sel].id : -1;
+  const bool  oldest = oldestFirst();
+  std::string keep;
+  if(log!=nullptr && list.sel<list.rows.size()) {
+    const int id = list.rows[list.sel].id;
+    if(id>=0 && size_t(id)<quests.size() && quests[size_t(id)].id<log->questCount())
+      keep = log->quest(quests[size_t(id)].id).name;
+    }
   list.rows.clear();
   quests.clear();
   if(log==nullptr)
@@ -374,8 +393,15 @@ void OverviewMenu::refreshQuests() {
   auto& script = player->world().script();
   // asked for here even if the journal does not show it: at least what was mentioned
   const int mode = std::max(Gothic::settingsGetI("PATCHES","questNeeds"),int(QuestNeeds::Mode::Mentioned));
-  for(size_t i=log->questCount(); i>0; --i) {
-    const auto& q    = log->quest(i-1);
+  // newest first: by the last entry; topics without a recorded one (saves of before) follow in the order of the journal
+  std::vector<size_t> order;
+  for(size_t i=log->questCount(); i>0; --i)
+    order.push_back(i-1);
+  std::stable_sort(order.begin(),order.end(),[log](size_t a, size_t b){ return log->quest(a).activity>log->quest(b).activity; });
+  if(oldest)
+    std::reverse(order.begin(),order.end());
+  for(size_t i:order) {
+    const auto& q    = log->quest(i);
     const bool  note = q.section==QuestLog::Section::Note;
     bool        take = false;
     switch(questTab) {
@@ -387,7 +413,7 @@ void OverviewMenu::refreshQuests() {
     if(!take)
       continue;
     Quest entry;
-    entry.id = i-1;
+    entry.id = i;
     if(questTab==0)
       entry.needs = script.questNeedsText(q,mode);
     Row r;
@@ -401,14 +427,17 @@ void OverviewMenu::refreshQuests() {
     list.rows.push_back(std::move(r));
     }
   if(std::any_of(list.rows.begin(),list.rows.end(),[](const Row& r){ return r.style==Style::New; })) {
-    auto older = std::stable_partition(list.rows.begin(),list.rows.end(),[](const Row& r){ return r.style==Style::New; });
+    // the quests with new entries stand at the newest end of the list
+    auto part = std::stable_partition(list.rows.begin(),list.rows.end(),[oldest](const Row& r){ return (r.style==Style::New)!=oldest; });
+    const ptrdiff_t at = part-list.rows.begin();
     Row head;
     head.style = Style::Title;
-    if(older!=list.rows.end()) {
-      head.text = std::string(UiText::tr("Older"));
-      list.rows.insert(older,head);
+    if(part!=list.rows.begin() && part!=list.rows.end()) {
+      head.text = std::string(UiText::tr(oldest ? "New entries" : "Older"));
+      list.rows.insert(list.rows.begin()+at,head);
       }
-    head.text = std::string(UiText::tr("New entries"));
+    const bool onlyNew = list.rows.front().style==Style::New && list.rows.back().style==Style::New;
+    head.text = std::string(UiText::tr(oldest && !onlyNew ? "Older" : "New entries"));
     list.rows.insert(list.rows.begin(),head);
     }
   if(list.rows.empty()) {
@@ -417,13 +446,23 @@ void OverviewMenu::refreshQuests() {
     r.style = Style::Dim;
     list.rows.push_back(std::move(r));
     }
+  // the newest quest is chosen at first
   list.sel = 0;
-  for(size_t i=list.rows.size(); i>0; --i)
-    if(list.rows[i-1].id>=0)
-      list.sel = i-1;
-  for(size_t i=0; i<list.rows.size(); ++i)
-    if(keep>=0 && list.rows[i].id==keep)
+  bool found = false, chosen = false;
+  for(size_t i=0; i<list.rows.size(); ++i) {
+    const int id = list.rows[i].id;
+    if(id<0)
+      continue;
+    // the first one from the top, or from the bottom if that is the newest end
+    if(!found && (oldest || !chosen)) {
       list.sel = i;
+      chosen   = true;
+      }
+    if(log->quest(quests[size_t(id)].id).name==keep) {
+      list.sel = i;
+      found    = true;
+      }
+    }
   }
 
 void OverviewMenu::refreshCharacter() {
@@ -745,18 +784,44 @@ auto OverviewMenu::detailRows(Tab tab) const -> std::vector<Row> {
       return ret;
     const auto& q = log->quest(quests[size_t(id)].id);
     ret.push_back({q.name,"","",Style::Title,-1});
-    if(log->isMarked(q.name)) {
-      auto& script = player->world().script();
-      std::vector<uint32_t> none;
-      for(auto& i:script.questItems(q,none)) {
-        const int have = int(player->itemCount(i.item));
-        ret.push_back({script.itemName(i.item),"",std::string(string_frm(have,"/",i.count)),have>=i.count ? Style::Good : Style::Bad,-1});
+    auto needs = [&]() {
+      if(log->isMarked(q.name)) {
+        auto& script = player->world().script();
+        std::vector<uint32_t> none;
+        for(auto& i:script.questItems(q,none)) {
+          const int have = int(player->itemCount(i.item));
+          ret.push_back({script.itemName(i.item),"",std::string(string_frm(have,"/",i.count)),have>=i.count ? Style::Good : Style::Bad,-1});
+          }
         }
+      if(!quests[size_t(id)].needs.empty())
+        ret.push_back({quests[size_t(id)].needs,"","",Style::Good,-1});
+      };
+    // the day counts as in the journal of the game
+    auto entry = [&](size_t i) {
+      Row r;
+      r.text    = q.entry[i];
+      r.divider = true;
+      const auto when = q.stampOf(i);
+      if(when.number!=0) {
+        char clock[16] = {};
+        std::snprintf(clock,sizeof(clock),", %d:%02d",int(when.time.hour()),int(when.time.minute()));
+        r.stamp = std::string(UiText::tr("Day "))+std::to_string(when.time.day())+clock;
+        }
+      ret.push_back(std::move(r));
+      };
+    if(oldestFirst()) {
+      for(size_t i=0; i<q.entry.size(); ++i)
+        entry(i);
+      const size_t at = ret.size();
+      needs();
+      if(at<ret.size())
+        ret[at].divider = true;
       }
-    if(!quests[size_t(id)].needs.empty())
-      ret.push_back({quests[size_t(id)].needs,"","",Style::Good,-1});
-    for(size_t i=q.entry.size(); i>0; --i)
-      ret.push_back({q.entry[i-1],"","",Style::Normal,-1});
+    else {
+      needs();
+      for(size_t i=q.entry.size(); i>0; --i)
+        entry(i-1);
+      }
     }
   else if(tab==T_Crafting && size_t(id)<recipes.size()) {
     const auto& r      = recipes[size_t(id)];
@@ -816,6 +881,10 @@ int OverviewMenu::rowHeight(const Row& r, int width) const {
   auto& small = Resources::font(scale*0.9f);
   const int right = r.right.empty() ? 0 : fnt.textSize(r.right).w+fnt.pixelSize();
   int h = std::max(fnt.pixelSize(),fnt.textSize(std::max(1,width-right),r.text).h);
+  if(r.divider)
+    h += int(14*scale);
+  if(!r.stamp.empty())
+    h += small.pixelSize()+int(2*scale);
   if(!r.sub.empty())
     h += std::max(small.pixelSize(),small.textSize(std::max(1,width-int(8*scale)),r.sub).h);
   if(r.style==Style::Title)
@@ -834,6 +903,16 @@ int OverviewMenu::drawRow(Painter& p, const Row& r, int x, int y, int width, boo
     p.setBrush(Color(0.94f,0.77f,0.45f,0.7f));
     p.drawRect(mark.x,mark.y,mark.w,t);
     p.drawRect(mark.x,mark.y+mark.h-t,mark.w,t);
+    }
+  if(r.divider) {
+    p.setBrush(Color(0.94f,0.77f,0.45f,0.45f));
+    p.drawRect(x+width/6,y+int(6*scale),width*2/3,std::max(1,int(scale)));
+    y += int(14*scale);
+    }
+  if(!r.stamp.empty()) {
+    const auto when = Resources::font(scale*0.9f).tinted(color(Style::Head));
+    when.drawText(p,x,y+when.pixelSize(),r.stamp);
+    y += when.pixelSize()+int(2*scale);
     }
   if(r.box>=0) {
     const int  s = Resources::font(scale).pixelSize();
@@ -869,7 +948,8 @@ int OverviewMenu::drawRow(Painter& p, const Row& r, int x, int y, int width, boo
   return h;
   }
 
-void OverviewMenu::paintChips(Painter& p, Tab tab, Rect& area, const std::vector<std::string>& names, size_t current) {
+void OverviewMenu::paintChips(Painter& p, Tab tab, Rect& area, const std::vector<std::string>& names, size_t current,
+                              Hit::Kind kind) {
   auto&     fnt  = Resources::font(scale*0.9f);
   const int padd = int(6*scale);
   const int h    = fnt.pixelSize()+padd;
@@ -891,7 +971,7 @@ void OverviewMenu::paintChips(Painter& p, Tab tab, Rect& area, const std::vector
       p.drawRect(r.x,r.y,r.w,r.h, 0,0,selT->w(),selT->h());
       }
     fnt.tinted(color(i==current ? Style::Head : Style::Normal)).drawText(p,x+padd,y+fnt.pixelSize()+padd/4,names[i]);
-    hits.push_back({r,tab,Hit::Chip,int(i)});
+    hits.push_back({r,tab,kind,int(i)});
     x += w+2;
     }
   const int used = y+h+padd-area.y;
@@ -947,31 +1027,106 @@ void OverviewMenu::paintList(Painter& p, Tab tab, const Rect& area) {
     fnt.tinted(color(Style::Head)).drawText(p,area.x+area.w-fnt.textSize("...").w,area.y,"...");
   }
 
-void OverviewMenu::paintDetail(Painter& p, Tab tab, const Rect& area, const std::vector<Row>& rows) {
+void OverviewMenu::paintScrollBar(Painter& p, const Rect& r, float at, float shown, float total) {
+  const int h = std::clamp(int(float(r.h)*shown/total),std::min(r.h,int(20*scale)),r.h);
+  const int y = r.y+int(float(r.h-h)*std::clamp(at/std::max(1.f,total-shown),0.f,1.f));
+  p.setBrush(Color(0.f,0.f,0.f,0.5f));
+  p.drawRect(r.x,r.y,r.w,r.h);
+  p.setBrush(Color(0.94f,0.77f,0.45f,0.9f));
+  p.drawRect(r.x,y,r.w,h);
+  }
+
+void OverviewMenu::paintDetail(Painter& p, Tab tab, const Rect& a, const std::vector<Row>& rows) {
+  Rect area = a;
   if(area.h<=0)
     return;
   p.setBrush(Color(0.55f,0.47f,0.32f,0.7f));
   p.drawRect(area.x,area.y-int(4*scale),area.w,std::max(1,int(scale)));
   hits.push_back({area,tab,Hit::Detail,0});
-  auto& l = lists[tab];
-  l.detailScroll = std::clamp(l.detailScroll,0,std::max(0,int(rows.size())-1));
-  // long texts scroll line by line, clipped at the border
+  auto&  l     = lists[tab];
+  size_t first = 0;
+  // the name of the quest stays where it is
+  if(!rows.empty() && rows[0].style==Style::Title) {
+    const int h = drawRow(p,rows[0],area.x,area.y,area.w,false);
+    area.y += h;
+    area.h -= h;
+    first   = 1;
+    }
+  if(area.h<=0)
+    return;
+  const int line = std::max(1,Resources::font(scale).pixelSize());
+  const int barW = std::max(4,int(6*scale));
+  int width = area.w, total = 0;
+  auto measure = [&]() {
+    total = 0;
+    for(size_t i=first; i<rows.size(); ++i)
+      total += rowHeight(rows[i],width);
+    };
+  measure();
+  if(total>area.h) {
+    width -= barW+int(8*scale);
+    measure();
+    }
+  l.detailMost = std::max(0,total-area.h);
+  l.detailPage = std::max(line,area.h-line);
+  if(!l.detailPlaced && !rows.empty()) {
+    // opened at the newest end
+    l.detailPlaced = true;
+    l.detailScroll = (tab==T_Quests && oldestFirst()) ? l.detailMost : 0;
+    l.detailShown  = float(l.detailScroll);
+    }
+  l.detailScroll = std::clamp(l.detailScroll,0,l.detailMost);
+  l.detailShown  = std::clamp(l.detailShown,0.f,float(l.detailMost));
   p.pushState();
   p.setScissor(area.x,area.y,area.w,area.h);
-  int y = area.y;
-  auto&     fnt  = Resources::font(scale);
-  const int line = std::max(1,fnt.pixelSize());
-  int total = 0;
-  for(auto& r:rows)
-    total += rowHeight(r,area.w);
-  const int most = std::max(0,(total-area.h+line-1)/line);
-  l.detailScroll = std::clamp(l.detailScroll,0,most);
-  y -= l.detailScroll*line;
-  for(auto& r:rows)
-    y += drawRow(p,r,area.x,y,area.w,false);
+  int y = area.y-int(l.detailShown);
+  for(size_t i=first; i<rows.size() && y<area.y+area.h; ++i) {
+    const int h = rowHeight(rows[i],width);
+    if(y+h>area.y)
+      drawRow(p,rows[i],area.x,y,width,false);
+    y += h;
+    }
   p.popState();
-  if(l.detailScroll<most)
-    fnt.tinted(color(Style::Head)).drawText(p,area.x+area.w-fnt.textSize("...").w,area.y+area.h,"...");
+  if(l.detailMost>0) {
+    const Rect bar(area.x+area.w-barW,area.y,barW,area.h);
+    paintScrollBar(p,bar,l.detailShown,float(area.h),float(total));
+    // easier to hit than to see
+    hits.push_back({Rect(bar.x-barW,bar.y,bar.w+barW*2,bar.h),tab,Hit::Bar,0});
+    }
+  }
+
+void OverviewMenu::scrollDetail(Tab tab, int pixels) {
+  auto& l = lists[tab];
+  l.detailScroll = std::clamp(l.detailScroll+pixels,0,l.detailMost);
+  update();
+  }
+
+// the handle goes where the mouse is
+void OverviewMenu::dragBar(int y) {
+  if(barTab==T_Count || barRect.h<=0)
+    return;
+  auto&       l = lists[barTab];
+  const float v = std::clamp(float(y-barRect.y)/float(barRect.h),0.f,1.f);
+  l.detailScroll = int(v*float(l.detailMost)+0.5f);
+  l.detailShown  = float(l.detailScroll);
+  update();
+  }
+
+bool OverviewMenu::oldestFirst() {
+  return Gothic::settingsGetI("PATCHES","journalOldestFirst")!=0;
+  }
+
+void OverviewMenu::setOrder(bool oldest) {
+  if(oldest==oldestFirst())
+    return;
+  Gothic::settingsSetI("PATCHES","journalOldestFirst",oldest ? 1 : 0);
+  Gothic::flushSettings();
+  auto& l = lists[T_Quests];
+  l.scroll = 0;
+  l.resetDetail();
+  refreshQuests();
+  Feedback::play(Feedback::Effect::Navigate);
+  update();
   }
 
 void OverviewMenu::paintInventory(Painter& p, const Rect& a, bool front) {
@@ -1215,13 +1370,22 @@ void OverviewMenu::paint(Painter& p, bool front) {
       for(auto n:questTabs)
         names.emplace_back(UiText::tr(n));
       paintChips(p,tab,area,names,questTab);
+      paintChips(p,tab,area,{std::string(UiText::tr("Newest first")),std::string(UiText::tr("Oldest first"))},
+                 oldestFirst() ? 1 : 0,Hit::Order);
       }
     else {
       for(auto n:craftTabs)
         names.emplace_back(UiText::tr(n));
       paintChips(p,tab,area,names,craftTab);
       }
-    const int listH = area.h*11/20;
+    int listH = area.h*11/20;
+    if(tab==T_Quests) {
+      // a short list leaves its room to the entries
+      int need = 0;
+      for(auto& r:lists[tab].rows)
+        need += rowHeight(r,area.w);
+      listH = std::min(need,area.h*2/5);
+      }
     paintList(p,tab,Rect(area.x,area.y,area.w,listH));
     paintDetail(p,tab,Rect(area.x,area.y+listH+int(8*scale),area.w,area.h-listH-int(8*scale)),detailRows(tab));
     }
@@ -1232,6 +1396,8 @@ void OverviewMenu::paint(Painter& p, bool front) {
   if(!front) {
     auto&      small = Resources::font(scale*0.9f);
     auto       hint  = UiText::tr("Left/Right: panel   Q/E: filter or turn   Up/Down: select   Enter: use or mark   PgUp/PgDn: read   Esc: close");
+    if(focus==T_Quests)
+      hint = UiText::tr("Left/Right: panel   Q/E: filter   R: order   Up/Down: quest   Enter: mark   PgUp/PgDn, Home/End: read   Esc: close");
     if(focus==T_Inventory)
       hint = UiText::tr("Hold: eat or drink   Click twice: put on   Right: take off or put down (wheel: how many)   X: split   Del: put down   Esc: close");
     if(!notice.empty())
@@ -1289,7 +1455,7 @@ void OverviewMenu::setSub(Tab t, int delta, bool absolute) {
       step(category,categoryCount);
       itemSel    = 0;
       itemScroll = 0;
-      lists[T_Inventory].detailScroll = 0;
+      lists[T_Inventory].resetDetail();
       break;
     case T_Quests:
       step(questTab,4);
@@ -1325,8 +1491,8 @@ void OverviewMenu::moveList(List& l, int delta) {
       break;
       }
   if(at!=int(l.sel)) {
-    l.sel          = size_t(at);
-    l.detailScroll = 0;
+    l.sel = size_t(at);
+    l.resetDetail();
     Feedback::play(Feedback::Effect::Navigate);
     }
   }
@@ -1344,7 +1510,7 @@ void OverviewMenu::move(int dx, int dy) {
     const int next = int(itemSel)+dx+dy*columns;
     if(next>=0 && next<count && next!=int(itemSel)) {
       itemSel = size_t(next);
-      lists[T_Inventory].detailScroll = 0;
+      lists[T_Inventory].resetDetail();
       Feedback::play(Feedback::Effect::Navigate);
       }
     }
@@ -1544,10 +1710,12 @@ void OverviewMenu::keyDownEvent(KeyEvent& e) {
     }
   else if(e.key==KeyEvent::K_Space)
     activate();
-  else if(e.key==KeyEvent::K_PageUp || e.key==KeyEvent::K_PageDown) {
-    lists[focus].detailScroll += e.key==KeyEvent::K_PageDown ? 4 : -4;
-    update();
-    }
+  else if(e.key==KeyEvent::K_PageUp || e.key==KeyEvent::K_PageDown)
+    scrollDetail(focus,(e.key==KeyEvent::K_PageDown ? 1 : -1)*lists[focus].detailPage);
+  else if(e.key==KeyEvent::K_Home || e.key==KeyEvent::K_End)
+    scrollDetail(focus,(e.key==KeyEvent::K_End ? 1 : -1)*lists[focus].detailMost);
+  else if(e.key==KeyEvent::K_R && focus==T_Quests)
+    setOrder(!oldestFirst());
   else if(act==KeyCodec::Forward || e.key==KeyEvent::K_Up)
     move(0,-1);
   else if(act==KeyCodec::Back || e.key==KeyEvent::K_Down)
@@ -1562,7 +1730,7 @@ void OverviewMenu::keyDownEvent(KeyEvent& e) {
     const auto grid = cells();
     if(itemSel<grid.size()) {
       NumberSlots::toggle(*player,NumberSlots::slotOf(e.key),*grid[itemSel].it);
-      lists[T_Inventory].detailScroll = 0;
+      lists[T_Inventory].resetDetail();
       Feedback::play(Feedback::Effect::Confirm);
       }
     }
@@ -1595,7 +1763,7 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
       setFocus(T_Inventory);
       if(cell<grid.size()) {
         itemSel = cell;
-        lists[T_Inventory].detailScroll = 0;
+        lists[T_Inventory].resetDetail();
         if(e.button==MouseEvent::ButtonMid)
           toggleSplit(cell);
         else if(grid[cell].it.isEquipped())
@@ -1625,10 +1793,19 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
       case Hit::Chip:
         setSub(h.tab,h.id,true);
         break;
+      case Hit::Order:
+        setOrder(h.id!=0);
+        break;
+      case Hit::Bar:
+        barTab  = h.tab;
+        barRect = h.rect;
+        dragBar(e.pos().y);
+        break;
       case Hit::Row:
         if(h.tab!=T_Character && size_t(h.id)<lists[h.tab].rows.size() && lists[h.tab].rows[size_t(h.id)].id>=0) {
-          lists[h.tab].sel          = size_t(h.id);
-          lists[h.tab].detailScroll = 0;
+          if(lists[h.tab].sel!=size_t(h.id))
+            lists[h.tab].resetDetail();
+          lists[h.tab].sel = size_t(h.id);
           }
         break;
       case Hit::Mark:
@@ -1643,7 +1820,7 @@ void OverviewMenu::mouseDownEvent(MouseEvent& e) {
         const bool again = itemSel==size_t(h.id);
         const auto grid  = cells();
         itemSel = size_t(h.id);
-        lists[T_Inventory].detailScroll = 0;
+        lists[T_Inventory].resetDetail();
         if(size_t(h.id)>=grid.size())
           break;
         const Item& item = *grid[size_t(h.id)].it;
@@ -1672,6 +1849,7 @@ void OverviewMenu::mouseDragEvent(MouseEvent& e) {
     hold = Press();
     update();
     }
+  dragBar(e.pos().y);
   if(dragX<0)
     return;
   dollAngle += float(e.pos().x-dragX)*0.5f;
@@ -1680,7 +1858,8 @@ void OverviewMenu::mouseDragEvent(MouseEvent& e) {
   }
 
 void OverviewMenu::mouseUpEvent(MouseEvent& e) {
-  dragX = -1;
+  dragX  = -1;
+  barTab = T_Count;
   if(e.button==MouseEvent::ButtonLeft)
     hold = Press();
   if(e.button==MouseEvent::ButtonRight && putDown.cls!=size_t(-1)) {
@@ -1717,11 +1896,11 @@ void OverviewMenu::mouseWheelEvent(MouseEvent& e) {
   hold = Press();
   for(size_t i=hits.size(); i>0; --i) {
     const Hit h = hits[i-1];
-    if(!h.rect.contains(e.pos()) || h.kind==Hit::Chip || h.kind==Hit::Title)
+    if(!h.rect.contains(e.pos()) || h.kind==Hit::Chip || h.kind==Hit::Order || h.kind==Hit::Title)
       continue;
     auto& l = lists[h.tab];
-    if(h.kind==Hit::Detail)
-      l.detailScroll -= steps;
+    if(h.kind==Hit::Detail || h.kind==Hit::Bar)
+      scrollDetail(h.tab,-steps*3*std::max(1,Resources::font(scale).pixelSize()));
     else if(h.tab==T_Inventory) {
       for(int r=0; r<std::abs(steps); ++r) {
         const int next = int(itemSel)+(steps>0 ? -columns : columns);

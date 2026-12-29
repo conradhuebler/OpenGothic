@@ -791,13 +791,31 @@ stehen alle nebeneinander, sonst so viele, wie lesbar passen; die Leiste oben we
   englisch.
 - **Logbuch:** unter jeder laufenden Quest, was noch zu bringen ist (wie `questNeeds`; ist es aus, gilt hier *nur
   Erwähntes*).
+- 🤖 **Ganze Geschichte jeder Quest:** unter der Liste steht der Text der gewählten Quest mit allen Einträgen, durch
+  Abstand und Strich getrennt, lange Texte umbrochen. Er scrollt stufenlos bis zum ältesten Eintrag: Mausrad über dem
+  Text, Bild auf/ab, Pos1/Ende oder den Rollbalken ziehen. Vorher gab es nur Mausrad und Bild auf/ab in Zeilen, ohne
+  Anzeige der Stelle. Die Liste gibt ungenutzte Höhe an den Text ab.
+- 🤖 **Reihenfolge** (`journalOldestFirst`, aus): Knöpfe *Neues zuerst* / *Altes zuerst* oder Taste **R**, gemerkt.
+  Die Einträge bleiben bei ihrer Quest. *Neues zuerst* (wie bisher): die Quest mit dem jüngsten Eintrag steht oben, ihr
+  jüngster Eintrag auch. *Altes zuerst*: beides umgekehrt, Liste und Text öffnen am unteren, also neuesten Ende.
+- 🤖 **Spieltag und Uhrzeit:** jeder ab jetzt geschriebene Eintrag trägt sie (Tag gezählt wie im Logbuch des Spiels).
+  Sie stehen in einem eigenen Eintrag des Spielstands (`game/questtimes`): alte Spielstände laden, ältere Versionen
+  übergehen ihn (speichern sie neu, sind die Zeiten weg). Einträge von vorher haben **keine** Zeit; ihre Reihenfolge
+  in der Quest bleibt, die Quests ohne Zeit folgen hinter denen mit Zeit in der Reihenfolge des Spiel-Logbuchs (mit
+  `orderedLog`: nach dem letzten Eintrag, sonst nach dem Anlegen). Seiten, die eine Mod beim Öffnen neu schreibt
+  (Bestiarium, Steckbriefe), haben ebenfalls keine Zeit. Das klassische Logbuch ist unverändert: es schneidet nichts
+  ab und zeigt keine Zeiten.
+- 🤖 **Gamepad im Logbuch:** Steuerkreuz wählt, A/B bestätigen und schließen, X dreht die Reihenfolge, Y wechselt den
+  Filter, rechter Stick links/rechts liest seitenweise. **Mit keinem Gerät ausprobiert.**
+- Reihenfolge, Zeiten, Speichern und Laden wurden in geskripteten Testläufen mit Bildschirmfotos geprüft, **nicht von
+  einem Menschen**; Tasten und Maus wurden dabei in den Bildschirm eingespeist, nicht gedrückt.
 - **Handwerk, nur Anzeige:** hergestellt wird wie im Spiel an der Station. Die Rezepte kommen aus den kompilierten
   Dialogen des Helden (Bedingung: Station und Talent; Funktion: Zutaten und Ergebnis), in Gothic II Tränke, Runen und
   das Schleifen von Waffen. Kochen und die Schritte an Esse, Amboss und Wassertrog stehen nur in Animationen; sie
   werden aus den Stationen der geladenen Welt und den Ereignissen der Animationen gelesen, ohne Talent und ohne
   Mengen. **Nicht abgeleitet:** Rezepte von Mods mit eigenen Handwerksmenüs, Gebete an Schreinen und Götzen
   (bewusst ausgelassen).
-- **Grenzen:** Maus und Tastatur; Gamepad und Touch bedienen ihn nur eingeschränkt. Eigene Inventar- und
+- **Grenzen:** vor allem Maus und Tastatur; Gamepad (nur die Grundtasten) und Touch bedienen ihn eingeschränkt. Eigene Inventar- und
   Statusfenster von Mods (Skriptbibliotheken) erscheinen hier nicht.
 - **Nicht angesehen:** die Logbuchfarben.
 - **Charakter:** im Feld „Charakter“ steht der Held, wie er gerade ist, mit Rüstung, Kopf und getragenen Waffen.

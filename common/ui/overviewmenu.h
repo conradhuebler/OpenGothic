@@ -76,19 +76,27 @@ class OverviewMenu : public Tempest::Widget {
       Style       style    = Style::Normal;
       int         id       = -1;    // selectable if >=0
       int         box      = -1;    // a box to mark a quest before the text: 0 open, 1 marked
+      std::string stamp    = {};    // small line above: when an entry of the journal was written
+      bool        divider  = false; // gap with a rule above: entries of the journal
       };
 
     struct List {
       std::vector<Row> rows;
       size_t           sel    = 0;  // index of the row
       int              scroll = 0;  // first row shown
-      int              detailScroll = 0;
+      // the text below the list scrolls by pixels and glides to where it was sent
+      int              detailScroll = 0;      // where it goes
+      float            detailShown  = 0;      // where it is
+      int              detailMost   = 0;      // as of the last painted frame
+      int              detailPage   = 0;
+      bool             detailPlaced = false;  // false: a new text, to be put at its newest end
+      void             resetDetail() { detailScroll = 0; detailShown = 0; detailPlaced = false; }
       };
 
     struct Hit {
       Tempest::Rect rect;
       Tab           tab;
-      enum Kind : uint8_t { Title, Chip, Row, Cell, Detail, Area, Mark, Doll } kind;
+      enum Kind : uint8_t { Title, Chip, Row, Cell, Detail, Area, Mark, Doll, Order, Bar } kind;
       int           id = 0;
       };
 
@@ -106,7 +114,14 @@ class OverviewMenu : public Tempest::Widget {
     void paintInventory(Tempest::Painter& p, const Tempest::Rect& area, bool front);
     void paintList  (Tempest::Painter& p, Tab tab, const Tempest::Rect& area);
     void paintDetail(Tempest::Painter& p, Tab tab, const Tempest::Rect& area, const std::vector<Row>& rows);
-    void paintChips (Tempest::Painter& p, Tab tab, Tempest::Rect& area, const std::vector<std::string>& names, size_t current);
+    void paintChips (Tempest::Painter& p, Tab tab, Tempest::Rect& area, const std::vector<std::string>& names, size_t current,
+                     Hit::Kind kind = Hit::Chip);
+    void paintScrollBar(Tempest::Painter& p, const Tempest::Rect& r, float at, float shown, float total);
+    void scrollDetail(Tab tab, int pixels);
+    void dragBar    (int y);
+    // [PATCHES] journalOldestFirst: the order of quests and of their entries
+    static bool oldestFirst();
+    void setOrder   (bool oldest);
     void paintBox   (Tempest::Painter& p, const Tempest::Rect& r, bool focus);
     int  rowHeight  (const Row& r, int width) const;
     auto rowFont    (Style s) const -> const GthFont&;
@@ -197,6 +212,9 @@ class OverviewMenu : public Tempest::Widget {
       };
     Preview                   preview;
     int                       dragX     = -1;
+    Tab                       barTab    = T_Count;  // the scroll bar held by the mouse
+    Tempest::Rect             barRect;
+    uint64_t                  glided    = 0;
 
     struct Quest {
       size_t      id = 0;

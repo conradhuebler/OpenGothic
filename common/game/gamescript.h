@@ -334,6 +334,8 @@ class GameScript final {
     void             loadQuestGathered(Serialize& fin)        { quests.loadGathered(fin); }
     void             saveQuestMarks(Serialize& fout) const { quests.saveMarks(fout); }
     void             loadQuestMarks(Serialize& fin)        { quests.loadMarks(fin); }
+    void             saveQuestTimes(Serialize& fout) const { quests.saveTimes(fout); }
+    void             loadQuestTimes(Serialize& fin)        { quests.loadTimes(fin); }
     /// an item a marked quest is about; "guessed": only its name stands in the entries of the quest
     struct QuestItem {
       uint32_t item    = 0;

@@ -189,7 +189,8 @@ void MainWindow::controllerQuickSlot(size_t slot,bool toggleDraw) {
   }
 
 Context MainWindow::controllerContext() const {
-  if(video.isActive() || rootMenu.isActive() || chapter.isActive() || document.isActive() || console.isActive()) return Context::UI;
+  if(video.isActive() || rootMenu.isActive() || chapter.isActive() || document.isActive() || console.isActive() ||
+     overview.isActive()) return Context::UI;
   if(inventory.isWheelOpen()) return Context::EquipmentWheel;
   if(inventory.isOpen()==InventoryMenu::State::LockPicking) return Context::Interaction;
   if(inventory.isActive()) return Context::Inventory;
@@ -215,8 +216,9 @@ void MainWindow::controllerUiKey(Event::KeyType key,bool repeat,bool touchNaviga
   else if(document.isActive()) target=&document;
   else if(console.isActive()) target=&console;
   else if(dialogs.isActive()) target=&dialogs;
+  else if(overview.isActive()) target=&overview;
   if(target==nullptr) return;
-  if(target!=&rootMenu && (key==Event::K_Left || key==Event::K_Right)) {
+  if(target!=&rootMenu && target!=&overview && (key==Event::K_Left || key==Event::K_Right)) {
     if(repeat || !touchNavigation) return;
     key=key==Event::K_Left ? Event::K_ESCAPE : Event::K_Return;
     }
@@ -230,6 +232,7 @@ void MainWindow::controllerUiKey(Event::KeyType key,bool repeat,bool touchNaviga
   else if(target==&chapter) { if(!repeat) chapter.keyDownEvent(event); }
   else if(target==&document) { if(!repeat) document.keyDownEvent(event); }
   else if(target==&dialogs) dialogs.keyDownEvent(event);
+  else if(target==&overview) overview.keyDownEvent(event);
   else if(target==&console && key==Event::K_ESCAPE) console.close();
   // Console text input remains owned by the keyboard/IME.
   }
@@ -265,6 +268,18 @@ void MainWindow::controllerAction(const GamepadBindings::Event& event) {
     }
   if(context==Context::Inventory) { inventory.controllerAction(int(action),repeat); return; }
   if(context==Context::UI) {
+    if(overview.isActive() && !rootMenu.isActive() && !dialogs.isActive()) {
+      // the combined screen: X turns the order of the journal, Y the filter, the right stick reads
+      Event::KeyType key=Event::K_NoKey;
+      if(action==PadAction::DeleteSave && pressed) key=Event::K_R;
+      if(action==PadAction::RenameSave && pressed) key=Event::K_E;
+      if(action==PadAction::AdjustLeft) key=Event::K_PageUp;
+      if(action==PadAction::AdjustRight) key=Event::K_PageDown;
+      if(key!=Event::K_NoKey) {
+        controllerUiKey(key,repeat);
+        return;
+        }
+      }
     if(rootMenu.isActive() && !video.isActive()) {
       if(action==PadAction::Accept && pressed && rootMenu.overwriteSelectedSave()) return;
       if(action==PadAction::RenameSave && pressed) { rootMenu.renameSelectedSave(); return; }

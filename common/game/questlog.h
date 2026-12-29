@@ -4,6 +4,8 @@
 #include <string>
 #include <cstdint>
 
+#include "gametime.h"
+
 class Serialize;
 
 class QuestLog final {
@@ -22,19 +24,29 @@ class QuestLog final {
       Note    = 1
       };
 
+    // when an entry was written: number counts up over all topics, 0 if not recorded (saves of before, pages of a mod)
+    struct Stamp {
+      uint32_t number = 0;
+      gtime    time;
+      };
+
     struct Quest {
       std::string name;
       Section     section=Section::Mission;
       Status      status =Status::Running;
 
       std::vector<std::string> entry;
+      std::vector<Stamp>       stamp;    // by entry; may be shorter than the entries
+      uint32_t                 activity = 0; // number of the last entry or move to top, 0 if not known
+
+      auto stampOf(size_t i) const -> Stamp { return i<stamp.size() ? stamp[i] : Stamp(); }
       };
 
     Quest& add      (std::string_view name, Section s);
     /// the notes whose name begins so: the pages of a mod are written anew from its scripts
     void   removeNotes(std::string_view prefix);
     void   setStatus(std::string_view name, Status  s);
-    void   addEntry (std::string_view name, std::string_view entry);
+    void   addEntry (std::string_view name, std::string_view entry, gtime time);
     /// the journal shows the newest topic first: LOG_MoveToTop of the mods makes a topic the newest
     void   moveToTop(std::string_view name);
     // "OrderedLogs": a topic is unread from a new entry on until it is opened; not part of the savegame
@@ -56,6 +68,10 @@ class QuestLog final {
 
     void   save(Serialize &fout);
     void   load(Serialize &fin);
+    // an entry of their own in the savegame, as the marks: older builds pass it over
+    bool   hasTimes() const { return lastNumber!=0; }
+    void   saveTimes(Serialize &fout) const;
+    void   loadTimes(Serialize &fin);
 
     /// status of a topic, -1 if there is none (LOG_GetTopicStatus of the mods)
     int    status(std::string_view name) const;
@@ -71,4 +87,5 @@ class QuestLog final {
     mutable std::vector<std::string> marked;
     mutable std::vector<std::string> gathered;
     std::vector<Quest> quests;
+    uint32_t           lastNumber = 0;
   };

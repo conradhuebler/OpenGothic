@@ -4702,7 +4702,7 @@ void GameScript::logMoveToTop(std::string_view topic) {
   }
 
 void GameScript::log_addentry(std::string_view topicName, std::string_view entry) {
-  quests.addEntry(topicName,entry);
+  quests.addEntry(topicName,entry,owner.time());
   }
 
 void GameScript::equipitem(std::shared_ptr<zenkit::INpc> npcRef, int cls) {

@@ -304,6 +304,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   // One screen with inventory, journal, character and crafting; the game waits while it is open
   defaults->set("PATCHES", "allView",          0);
   defaults->set("PATCHES", "allViewPause",     1);
+  defaults->set("PATCHES", "journalOldestFirst", 0);
   // Items of the inventory on the number keys; a filled slot takes the key over from the game and from mods
   defaults->set("PATCHES", "numberSlots",      0);
   // A message once all items a running quest needs are in the inventory
