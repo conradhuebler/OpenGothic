@@ -141,6 +141,9 @@ Much of it is checked in test runs only, not in long play.
   code. The mod starter has "Welt bearbeiten" and a switch to play with or without the edits (AI-written, checked by
   the AI in scripted runs in L'Hiver and by `FarLandsTests`, not tested by a person,
   [docs/welteditor.md](docs/welteditor.md), German).
+  Key `K` shows a map from above: level, far lands, barrier land and the neighbouring levels in different colours,
+  overlaps striped; neighbours are pulled and turned with the mouse, land is removed with box, brush and lasso
+  (AI-written, scripted runs only).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).

@@ -212,11 +212,12 @@ void WorldEditor::mapTick() {
     map.view.h = h();
     map.dirty  = true;
     }
-  if(!map.fitted && d.own!=nullptr)
+  // until the view is set by hand it shows all there is, also what is read later
+  if(!map.fitted && d.own!=nullptr && map.drag==MapState::Drag::None)
     mapFit();
   if(map.dirty)
     mapRender();
-  if(b!=nullptr && (b->isBuilding() || b->builds()!=map.builds || map.work.valid())) {
+  if(b!=nullptr && (b->isBuilding() || b->isStale() || b->builds()!=map.builds || map.work.valid())) {
     setStatus("");
     update(); // the far lands are built from the drawing of the view
     }
@@ -244,13 +245,16 @@ void WorldEditor::mapFit() {
   float x0 = 0, z0 = 0, x1 = 0, z1 = 0;
   if(!map.data.bounds(x0, z0, x1, z1) || w()<=0 || h()<=0)
     return;
-  map.view.w     = w();
-  map.view.h     = h();
-  map.view.x     = (x0+x1)*0.5f;
-  map.view.z     = (z0+z1)*0.5f;
-  map.view.scale = std::max((x1-x0)/float(w()), (z1-z0)/float(std::max(1, h()-60)))*1.04f;
-  map.fitted     = true;
-  map.dirty      = true;
+  LandMap::View v;
+  v.w     = w();
+  v.h     = h();
+  v.x     = (x0+x1)*0.5f;
+  v.z     = (z0+z1)*0.5f;
+  v.scale = std::max((x1-x0)/float(w()), (z1-z0)/float(std::max(1, h()-60)))*1.04f;
+  if(v.x==map.view.x && v.z==map.view.z && v.scale==map.view.scale && v.w==map.view.w && v.h==map.view.h)
+    return;
+  map.view  = v;
+  map.dirty = true;
   }
 
 // the place under the pointer stays under it
@@ -262,6 +266,7 @@ void WorldEditor::mapZoom(float factor, Point at) {
   map.view.toLevel(float(at.x), float(at.y), nx, nz);
   map.view.x += x-nx;
   map.view.z += z-nz;
+  map.fitted  = true;
   map.dirty   = true;
   setStatus("");
   }
@@ -334,6 +339,7 @@ void WorldEditor::mapPress(MouseEvent& e) {
   const float x = map.pressAt[0], z = map.pressAt[1];
   if(e.button==Event::ButtonRight) {
     map.drag      = MapState::Drag::Pan;
+    map.fitted    = true;
     map.viewAt[0] = map.view.x;
     map.viewAt[1] = map.view.z;
     return;
@@ -421,6 +427,7 @@ void WorldEditor::mapPull(Point at) {
     to.yaw       = from.yaw + turn;
     }
   map.moved  = true;
+  map.fitted = true; // the picture stays as it is while and after a land is pulled
   map.shared = -1;
   map.dirty  = true;
   }
@@ -505,6 +512,7 @@ bool WorldEditor::mapKey(KeyEvent& e) {
     case KeyEvent::K_5: land.tool = LandTool::Lasso; return true;
     case KeyEvent::K_6: land.tool = LandTool::Place; return true;
     case KeyEvent::K_F:
+      map.fitted = false;
       mapFit();
       return true;
     case KeyEvent::K_O:
@@ -528,10 +536,10 @@ bool WorldEditor::mapKey(KeyEvent& e) {
       // which one is placed shows in the picture
       map.dirty = true;
       return false;
-    case KeyEvent::K_Left:  if(!placing) { map.view.x -= step; map.dirty = true; } return !placing;
-    case KeyEvent::K_Right: if(!placing) { map.view.x += step; map.dirty = true; } return !placing;
-    case KeyEvent::K_Up:    if(!placing) { map.view.z += step; map.dirty = true; } return !placing;
-    case KeyEvent::K_Down:  if(!placing) { map.view.z -= step; map.dirty = true; } return !placing;
+    case KeyEvent::K_Left:  if(!placing) { map.view.x -= step; map.fitted = true; map.dirty = true; } return !placing;
+    case KeyEvent::K_Right: if(!placing) { map.view.x += step; map.fitted = true; map.dirty = true; } return !placing;
+    case KeyEvent::K_Up:    if(!placing) { map.view.z += step; map.fitted = true; map.dirty = true; } return !placing;
+    case KeyEvent::K_Down:  if(!placing) { map.view.z -= step; map.fitted = true; map.dirty = true; } return !placing;
     default:
       return false;
     }
@@ -772,6 +780,7 @@ bool WorldEditor::mapScript(const std::vector<std::string>& arg) {
     map.dirty      = true;
     }
   else if(cmd=="mapfit") {
+    map.fitted = false;
     mapFit();
     }
   else if(cmd=="mapclick") {

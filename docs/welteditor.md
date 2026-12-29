@@ -353,14 +353,16 @@ Am 29.12.2026, je ein Editorfenster auf einer anderen Arbeitsfläche, Befehle au
 | dieselbe Welt im Spiel | neues Spiel mit dem Ausgabeordner als Überlagerung, Fotomodus | Log: „6 triangles of the level removed, 743 cells of the far lands“, L'Hiver weiter erkannt; Bilder mit und ohne die Überlagerung unten |
 | Dateien der fernen Lande ohne Fenster | `FarLandsTests`, auch mit den drei Welten von L'Hiver und `NEWWORLD.ZEN` des Spiels: Erkennung über drei eigene Stellen, jedes siebte Dreieck entfernt, der Rest unverändert | ok |
 
-Die Befehle der beiden Läufe liegen in `tests/worldedit/land.txt` (gelaufen) und `land2.txt` (**nicht gelaufen**, der
-Spieler spielte gerade: Welt mit gespeicherten Stücken im Editor wieder öffnen, entferntes Gelände zeigen, „Stück“,
-Nachbarn verschieben, hinzufügen, speichern). Diese Wege sind gebaut, aber im Fenster noch nie ausgeführt.
+Die Befehle der beiden Läufe liegen in `tests/worldedit/land.txt` und `land2.txt`. `land2.txt` lief am 29.12.2026
+nach den Läufen der Karte im selben Ausgabeordner, ohne Fehler: Die Welt öffnete sich mit den gespeicherten Stücken
+(71 Dreiecke, 1133 Zellen) und drei Nachbarn; „entferntes Gelände zeigen“; „Stück“ auf die fernen Lande wählte 118 753
+Zellen (ein ganzes Nachbarland); ein Nachbar um 20 m und 1 Grad versetzt, die fernen Lande neu gebaut, Strg+Z stellte
+Lage und „ungespeichert“ zurück; ein weiterer Nachbar hinzugefügt, gespeichert. Beleg ist das Log des Editors.
 
 Offen aus dem gelaufenen Lauf: Nach dem Entfernen eigenen Geländes war das Bild im Editor insgesamt dunkler als
 vorher. Ob das am neu gebauten Gelände liegt (Schatten) oder am Wetter der Ansicht, ist nicht geklärt.
 
-Nicht gelaufen: Odyssee, Ahssûn, Archolos; alles aus `land2.txt`; das Entfernen in
+Nicht gelaufen: Odyssee, Ahssûn, Archolos; das Entfernen in
 Minental und Jharkendar; durch entferntes Gelände gefallen ist niemand (die Kollision entsteht aus demselben Netz wie
 das Bild); der Knopf im Modstarter; Ziehen aus dem Projektbereich; Eigenschaftenfelder; Drehen mit
 dem Ring; im Spiel geprüft wurde nur Khorinis.
@@ -370,6 +372,49 @@ dem Ring; im Spiel geprüft wurde nur Khorinis.
 ![Im Spiel, links ohne und rechts mit den Bearbeitungen: oben ein Loch im Sperrland, unten sechs entfernte Dreiecke der Welt. Die Kamera steht dicht am Fels, die Bilder belegen nur, dass die Stücke fehlen](screenshots/welteditor-gelaende.jpg)
 
 ![Velaya im Editor: Khorinis mit Wegpunkten (blau) und Freepoints (grün)](screenshots/welteditor-velaya.jpg)
+
+### Prüfläufe der Karte
+
+Am 29.12.2026 in L'Hiver, Khorinis (`NEWWORLD.ZEN`), eingehängt wie vom Modstarter, eigener Ausgabeordner. Die
+Ereignisse kamen aus dem Skript über die Behandlung von Maus und Tastatur, nicht von Maus und Tastatur.
+
+| Lauf | Was geschah | Beleg |
+|---|---|---|
+| `tests/worldedit/map.txt`: Karte öffnen | Welt 1745 × 2042 Punkte, ferne Lande, Sperrland, 4322 Stücke Wand, 4163 Wege, beide Nachbarn gelesen; 15,5 ha Land doppelt belegt | Log (`mapinfo`), Bild unten |
+| Ausschnitt | Mausrad zweimal, Ziehen mit der rechten Taste, Pfeiltaste, „alles zeigen“ | Log: Maßstab und Mitte ändern sich |
+| Kasten auf ferne Lande | 607 Zellen gewählt, entfernt (3193 Dreiecke), Strg+Z (0), Strg+Y (607) | Log (`landinfo` nach jedem Schritt) |
+| Lasso | Dreieck aus drei Punkten: 526 Zellen gewählt und entfernt | Log |
+| Pinsel 30 m auf die Welt | 412 Dreiecke entfernt, Meldung „6 way points stand on removed land“; mit `H` 341 davon wieder gewählt und zurückgeholt | Log, Bild unten. Die zweite Auswahl ist kleiner, weil der Klick bei anderem Maßstab um bis zu einen Bildpunkt daneben lag |
+| Klick | ein Dreieck gewählt, zweiter Klick lässt es los | Log |
+| Bild schreiben, Ebenen aus/an, speichern | `karte.png` mit 2102 × 3195 Bildpunkten, 1 m je Bildpunkt; geschrieben wurde nur `NEWWORLD.FARLANDS` | Log, Datei |
+| Hinfliegen | mittlere Taste: Kamera über der Stelle, Karte zu | Log, Bild der Ansicht |
+| `map2.txt`: wieder öffnen | 71 Dreiecke und 1133 Zellen sind wieder entfernt | Log |
+| Nachbar ziehen | Minental um 59 m nach Osten und 38 m nach Norden (gefordert 60 und 40, der Rest ist die Rundung auf Bildpunkte bei 3,5 m je Bildpunkt); ferne Lande danach neu gebaut | Log: Lage vorher und nachher |
+| Nachbar am Griff drehen | 11,9 Grad (gefordert 12), um die Mitte seines Landes | Log |
+| Strg+Z zweimal, Strg+Y | Lage und Winkel wie am Anfang, „ungespeichert“ aus; dann wieder die gezogene Lage | Log |
+| Tasten | Pfeil rechts 10 m, mit Umschalt 1 m, `Pos1` mit Umschalt 0,1 Grad und ohne 1 Grad: Winkel 30,1 Grad | Log |
+| Klick auf einen anderen Nachbarn, Nachbar hinzufügen, speichern | Jharkendar gewählt; `DRAGONISLAND.ZEN` als dritter Nachbar gelesen und gezeichnet | Log, Bild unten |
+| `map3.txt`: wieder öffnen | drei Nachbarn mit den gespeicherten Lagen, dieselben entfernten Stücke | Log |
+| ohne Fenster (`LandMapTests`) | Raster, Wasser, senkrechte Flächen, Hin- und Rückrechnung der Lage; für die drei Welten von L'Hiver und Khorinis des Spiels: Wegpunkte liegen auf Land (Khorinis 3656 von 3658, Jharkendar 1513 von 1555), ein weit weggeschobener Nachbar teilt kein Land mehr, entferntes Land fehlt im Raster | ok |
+
+```sh
+cmake --build build --target LandMapTests
+build/opengothic/LandMapTests NEWWORLD.ZEN karte.ppm "<Gothic>/Data" "<Ordner der Mod>"
+```
+
+Nicht gelaufen: die Bedienung von Hand; „Stück“ und `Leertaste` auf der Karte; Zurückholen ferner Zellen auf der
+Karte; die Karte in anderen Mods und Welten als Khorinis von L'Hiver (ohne Fenster: auch Minental, Jharkendar und
+Khorinis des Spiels); das Spiel mit den auf der Karte verschobenen Nachbarn.
+
+Bekannt: Der Meeresboden außerhalb der Wasserfläche einer Welt wird teils als Land gezeigt (kleine Reste vor
+Jharkendar). Tiefer Boden gilt als Land, sobald dort Wegpunkte liegen: Das Tal von Jharkendar liegt bis zu 32 m unter
+dem Meeresspiegel der Welt.
+
+![Karte von L'Hiver: Khorinis grün, Sperrland orange mit Wand, Kulisse violett, doppelt belegtes Land gestreift](screenshots/welteditor-karte.jpg)
+
+![Nah: entferntes Land der Welt in der Mitte, Wege, Wand des Sperrlands](screenshots/welteditor-karte-nah.jpg)
+
+![Ein dritter Nachbar mit dem Griff zum Drehen](screenshots/welteditor-karte-nachbar.jpg)
 
 ### Skript für Prüfläufe
 
