@@ -571,8 +571,10 @@ Nachtrag: Am Höhleneingang reicht das Licht von draußen jetzt einige Meter wei
 
 ## Feuer brennen nach
 
-Lagerfeuer (draußen und in Höhlen) brennen noch zwei Spielstunden, nachdem der letzte Bewohner weg oder tot ist;
-der Zeitpunkt steht im Spielstand. Stände von vorher kennen ihn nicht. **Nicht getestet.**
+Feuer, die für jemanden brennen (Lagerfeuer, Fackeln, Lampen, auch in Häusern), brennen noch eine Spielstunde voll
+weiter, nachdem der letzte Bewohner tot, bewusstlos oder weg ist. Auch die Tagesruhe (`campfiresRest`) greift in dieser
+Stunde nicht; was vorher nur glomm, glimmt weiter. Straßenlampen und Fackelhalter im Freien gehen am Tag trotzdem aus.
+Der Zeitpunkt steht im Spielstand. **Nicht getestet.**
 
 ## Licht von Zaubern in der Hand (`spellGlow`, an) 🤖
 
@@ -988,7 +990,7 @@ brannten die Höhlenfackeln dort wegen eines Ork-Spähers oben im Sonnenkreis.
 
 Ein Lagerfeuer ohne Kessel und Spieß ruht am Tag (`campfiresRest`) nicht, solange jemand näher als 4 m daran sitzt
 (Grimbalds Feuer in Velaya).
-Nach dem Aufstehen brennt es noch zwei Spielstunden weiter (vorher fiel es sofort in die Ruhe zurück, etwa wenn
+Nach dem Aufstehen brennt es noch eine Spielstunde weiter (vorher fiel es sofort in die Ruhe zurück, etwa wenn
 Orks weggingen; vom Nutzer gemeldet). Nach dem Laden gilt das nur, wenn wieder jemand daran sitzt. **Nicht getestet.**
 
 **Nicht getestet.**

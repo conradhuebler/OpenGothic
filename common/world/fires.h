@@ -13,7 +13,7 @@ class Serialize;
 
 // The fires of a world burn only while somebody is near: [PATCHES] fireRadius, 0 lets them burn always.
 // Flames, their light, glow and sound register here and are put together to fires by their place.
-// Only when a camp fire was last tended is saved: it burns on for a while after its people are gone.
+// Only when a fire was last tended is saved: it burns on for a while after its people are gone.
 class Fires final {
   public:
     explicit Fires(World& world);
@@ -69,8 +69,14 @@ class Fires final {
       int8_t            cooks  = -1; // a kettle or a spit stands at it
       bool              rests  = false; // [PATCHES] campfiresRest: by day only its glow and smoke
       uint64_t          cooked = 0;     // tick up to which the fire the hero has cooked at stays lit
-      int64_t           tended = -1;    // game time at which somebody was last at this camp fire
+      int64_t           tended = -1;    // game time at which somebody last kept this fire lit
       int64_t           sat    = -1;    // game time at which somebody was last sitting at it
+      };
+
+    struct Ember {          // of a fire in a saved game
+      Tempest::Vec3 at;
+      int64_t       tended = 0;
+      bool          rests  = false;
       };
 
     struct Blaze {
@@ -95,7 +101,7 @@ class Fires final {
     std::vector<Fire>  fires;
     std::vector<Part>  pending;
     std::vector<Part>  loose;  // extras with no flame close by
-    std::vector<std::pair<Tempest::Vec3,int64_t>> embers; // of a loaded game: place of a camp fire, when last tended
+    std::vector<Ember> embers; // of a loaded game
     float              radius  = 0;
     bool               lamps   = false; // lampsAtNight
     bool               rest    = false; // campfiresRest

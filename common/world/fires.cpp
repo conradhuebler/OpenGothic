@@ -22,8 +22,10 @@ static const float    heroHold  = 600;  // cm: a fire does not go out while the 
 static const float    rockAbove = 800;  // cm: somebody this far above or below may be behind rock
 static const uint64_t interval  = 500;  // ms between two looks for people
 static const float    fadeTime  = 1500; // ms
-// a camp fire left alone burns down, it does not go out with the last man: two hours of the game
-static const int64_t  burnDown  = gtime(2,0).toInt();
+// a fire left alone does not go out with the last man: it burns on for an hour of the game
+static const int64_t  burnDown  = gtime(1,0).toInt();
+// in the saved time of tending: the fire was only glowing then (campfiresRest)
+static const uint64_t restingBit = uint64_t(1)<<63;
 
 static std::string upper(std::string_view s) {
   std::string ret(s);
@@ -162,18 +164,20 @@ void Fires::apply(const Part& p, const Fire& f) {
   }
 
 void Fires::save(Serialize& fout) const {
-  std::vector<std::pair<Vec3,int64_t>> list;
+  const int64_t gameNow = world.time().toInt();
+  std::vector<Ember> list;
   for(auto& f:fires)
-    if(f.tended>=0)
-      list.emplace_back(place(f.parts[0]), f.tended);
+    if(f.tended>=0 && gameNow-f.tended<burnDown)
+      list.push_back({place(f.parts[0]), f.tended, f.rests});
   // fires nobody has come near since loading are not built yet
   for(auto& e:embers)
-    if(std::none_of(list.begin(), list.end(), [&e](const auto& i) { return (i.first-e.first).quadLength()<=flameJoin*flameJoin; }))
+    if(gameNow-e.tended<burnDown &&
+       std::none_of(list.begin(), list.end(), [&e](const Ember& i) { return (i.at-e.at).quadLength()<=flameJoin*flameJoin; }))
       list.push_back(e);
   fout.setEntry("worlds/",world.name(),"/fires");
   fout.write(uint32_t(list.size()));
   for(auto& i:list)
-    fout.write(i.first, uint64_t(i.second));
+    fout.write(i.at, uint64_t(i.tended) | (i.rests ? restingBit : 0));
   }
 
 void Fires::load(Serialize& fin) {
@@ -187,7 +191,7 @@ void Fires::load(Serialize& fin) {
     Vec3     at;
     uint64_t when = 0;
     fin.read(at, when);
-    embers.emplace_back(at, int64_t(when));
+    embers.push_back({at, int64_t(when & ~restingBit), (when & restingBit)!=0});
     }
   }
 
@@ -251,6 +255,9 @@ void Fires::decide(float r) {
     resolveGuilds();
     world.detectNpc(Vec3(), 1e9f, [&](Npc& npc) {
       if(!isPerson(npc))
+        return;
+      // somebody knocked out keeps no fire
+      if(!npc.isPlayer() && npc.isUnconscious())
         return;
       if(npc.isPlayer()) {
         // the hero lights no fire: a deserted place stays dark. One that burns does not go out next to him
@@ -323,51 +330,49 @@ void Fires::decide(float r) {
       return std::abs(who.y-at.y)>rockAbove && world.physic()->ray(who+Vec3(0,150,0), at+Vec3(0,100,0)).hasCol;
       };
     const float hold  = reach + std::max(300.f, reach*0.2f);
+    const int64_t gameNow = world.time().toInt();
+    if(f.tended<0) {
+      for(auto& e:embers)
+        if((e.at-at).quadLength()<=flameJoin*flameJoin) {
+          f.tended = e.tended;
+          f.rests  = e.rests;
+          }
+      }
     bool        burns = r<=0;
+    bool        manned = false; // somebody keeps it; the hero alone does not
     if(!burns) {
       // a lit fire goes out only farther away than it was lit, else one at the border would flicker
       const float d = (f.burns && !f.fresh) ? hold : reach;
       auto it = std::lower_bound(people.begin(), people.end(), at.x-d, [](const Vec3& a, float x) { return a.x<x; });
-      for(; !burns && it!=people.end() && it->x<=at.x+d; ++it)
-        burns = (*it-at).quadLength()<=d*d && (!chimney || atHome(*it)) && !apart(*it);
+      for(; !manned && it!=people.end() && it->x<=at.x+d; ++it)
+        manned = (*it-at).quadLength()<=d*d && (!chimney || atHome(*it)) && !apart(*it);
+      burns = manned;
       if(!burns && f.burns && !f.fresh && hasHero)
         burns = (hero-at).quadLength()<=heroHold*heroHold;
       }
+    // after the last one is defeated or gone, camp fires, torches and lamps alike burn on for a while
+    const bool lingers = r>0 && !manned && f.tended>=0 && gameNow-f.tended<burnDown;
+    burns |= lingers;
     // the lamps of the streets and the torches in their holders: lit at sunset, out before sunrise. Camp fires
     // have their own rule
     if(lamps && !night && openSky && !campFire &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.lamp; }))
       burns = false;
-    // camp fires out of doors and in caves burn down slowly
-    if(!chimney && campFire) {
-      const int64_t gameNow = world.time().toInt();
-      if(f.tended<0) {
-        for(auto& e:embers)
-          if((e.first-at).quadLength()<=flameJoin*flameJoin)
-            f.tended = e.second;
-        }
-      if(burns && r>0) {
-        // the hero alone does not feed it
-        auto it = std::lower_bound(people.begin(), people.end(), at.x-hold, [](const Vec3& a, float x) { return a.x<x; });
-        for(; it!=people.end() && it->x<=at.x+hold; ++it)
-          if((*it-at).quadLength()<=hold*hold && !apart(*it)) {
-            f.tended = gameNow;
-            break;
-            }
-        }
-      burns |= f.tended>=0 && gameNow-f.tended<burnDown;
-      }
+    if(manned && burns)
+      f.tended = gameNow;
     const bool fried = f.cooked>now;
     burns |= fried;
     bool rests = false;
     if(rest && !night && openSky &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
       // whoever sits down at it wants the blaze, and it burns on for a while after they have got up and gone
-      const int64_t gameNow = world.time().toInt();
       if(std::any_of(sitting.begin(), sitting.end(), [&at](const Vec3& a) { return (a-at).quadLength()<=seatReach*seatReach; }))
         f.sat = gameNow;
       rests = f.cooks==0 && !fried && !(f.sat>=0 && gameNow-f.sat<burnDown);
       }
+    // left alone it stays as it was: what blazed does not sink to the glow of the day, what glowed does not flare up
+    if(rest && lingers && !fried)
+      rests = f.rests;
     if(f.burns==burns && f.rests==rests && !f.fresh)
       continue;
     f.rests = rests;
