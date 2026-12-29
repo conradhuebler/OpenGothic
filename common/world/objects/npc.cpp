@@ -130,6 +130,13 @@ void Npc::GoTo::setFlee() {
 
 
 struct Npc::TransformBack {
+  static size_t monsterIdAivar(Npc& self) {
+    auto* sym = self.owner.script().findSymbol("AIV_MM_REAL_ID");
+    if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::INT)
+      return size_t(-1);
+    return size_t(sym->get_int());
+    }
+
   TransformBack(Npc& self) {
     hnpc        = std::make_shared<zenkit::INpc>(*self.hnpc);
     invent      = std::move(self.invent);
@@ -178,6 +185,11 @@ struct Npc::TransformBack {
     self.hnpc->lp       = lp;
     self.hnpc->level    = level;
     std::memcpy(self.hnpc->aivar,aivar,sizeof(aivar));
+    // The creature has its own id in the aivars (AIV_MM_REAL_ID), set by its instance; it is not the hero's. Left
+    // behind, the scripts keep taking him for that creature (Velaya: the potion for resistance asks for a
+    // transformation into a dragon snapper and was content with one from days before)
+    if(const size_t id = monsterIdAivar(self); id<zenkit::INpc::aivar_count)
+      self.hnpc->aivar[id] = hnpc->aivar[id];
 
     self.invent = std::move(invent);
     std::memcpy(self.talentsSk,talentsSk,sizeof(talentsSk));
@@ -563,8 +575,16 @@ void Npc::saveTrState(Serialize& fout) const {
 void Npc::loadTrState(Serialize& fin) {
   bool hasTr = false;
   fin.read(hasTr);
-  if(hasTr)
+  if(hasTr) {
     transformSpl.reset(new TransformBack(*this, owner.script().getVm(), fin));
+    return;
+    }
+  // savegames made before the id of the creature was given back at the end of a transformation
+  auto* self = owner.script().findSymbol(hnpc->symbol_index());
+  if(self!=nullptr && self->name()=="PC_HERO" && guild()<GIL_SEPERATOR_HUM) {
+    if(const size_t id = TransformBack::monsterIdAivar(*this); id<zenkit::INpc::aivar_count)
+      hnpc->aivar[id] = 0;
+    }
   }
 
 bool Npc::setPosition(float ix, float iy, float iz) {
