@@ -347,11 +347,20 @@ Gothic::Gothic(GameModDescriptor desc) {
   // off: in play it pushed the hero about at doors and objects
   defaults->set("PATCHES", "smoothCollision", 0);
   // The item locator also marks chests and bodies that hold loot
-  defaults->set("PATCHES", "itemLocatorLoot", 0);
+  defaults->set("PATCHES", "itemLocatorLoot", 1);
+  // Its marks: 0 point, 1 point and name, 2 frame, 3 wire ball; size and opacity in percent, range in meters;
+  // colors 0 by kind of item, 1 by free, property and quest
+  defaults->set("PATCHES", "locatorStyle",    1);
+  defaults->set("PATCHES", "locatorColors",   1);
+  defaults->set("PATCHES", "locatorSize",     100);
+  defaults->set("PATCHES", "locatorRange",    20);
+  defaults->set("PATCHES", "locatorOpacity",  100);
+  // The focus says before the action key is pressed that something is somebody's
+  defaults->set("PATCHES", "ownedHint",       1);
   // Quick loot also takes what lies around, and may sit on the right mouse button as well
   defaults->set("PATCHES", "quickLootItems",  1);
   defaults->set("PATCHES", "quickLootMouse",  0);
-  // What quick loot picks up from the ground never counts as theft
+  // Quick loot never takes what would be theft
   defaults->set("PATCHES", "quickLootNoTheft",1);
   // Percent of the usual size of the whole interface: menus, journal, inventory, dialogs and displays
   defaults->set("PATCHES", "interfaceSize",   100);
@@ -624,7 +633,6 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("SAIS", "ShowAmmoType",         2);
   defaults->set("SAIS", "ShowSprite",           1);
   // Marking the items nearby, the keys and defaults of the patch Item Locator
-  defaults->set("ITEMLOCATOR", "radius",        1100.f);
   defaults->set("ITEMLOCATOR", "sphereSize",    20.f);
   defaults->set("KEYS", "keyLocateItems",       "2f00"); // V
   defaults->set("COMPASS", "pixelSize",         150);

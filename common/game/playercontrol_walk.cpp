@@ -11,6 +11,8 @@
 
 #include "game/gamescript.h"
 #include "game/inventory.h"
+#include "game/property.h"
+#include "utils/uitext.h"
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
 #include "world/world.h"
@@ -304,9 +306,15 @@ bool PlayerControl::tickWalkTo(Npc& pl, uint64_t dt) {
     else if(done.body!=nullptr ? done.body->isDead() :
             (!done.mob->isLocked() && !done.mob->needToLockpick(pl))) {
       auto& from = done.body!=nullptr ? const_cast<Inventory&>(done.body->inventory()) : done.mob->inventory();
-      quickLoot(pl,from,target);
+      // asked again: from inside the room a chest may be somebody's that did not look so from outside
+      bool left = done.body==nullptr && Gothic::settingsGetI("PATCHES","quickLootNoTheft")!=0 &&
+                  Property::isOwned(pl,*done.mob);
+      if(!left)
+        quickLoot(pl,from,target);
       if(Gothic::settingsGetI("PATCHES","quickLootItems")!=0)
-        quickLootGround(*w,pl);
+        left |= quickLootGround(*w,pl);
+      if(left)
+        Gothic::inst().onPrint(UiText::tr("Belongs to somebody: left alone"));
       }
     return true;
     }

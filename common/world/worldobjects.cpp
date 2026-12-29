@@ -1039,6 +1039,9 @@ Item* WorldObjects::addItemDyn(size_t itemInstance, const Tempest::Matrix4x4& po
 
   auto* it=ptr.get();
   it->handle().owner = ownerNpc==size_t(-1) ? 0 : int32_t(ownerNpc);
+  // the original marks what somebody let go of; B_AssessTheft then leaves only the owner to object, not the room
+  if(ownerNpc!=size_t(-1))
+    it->handle().flags = static_cast<zenkit::ItemFlag>(uint32_t(it->handle().flags) | ITM_DROPPED);
   itemArr.emplace_back(std::move(ptr));
   items.add(itemArr.back().get());
 

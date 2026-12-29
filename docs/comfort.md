@@ -12,8 +12,9 @@ darunter und ist grau, solange dieser aus ist.
 
 | Thema | Seite | Inhalt |
 |---|---|---|
-| *Spielhilfen und Inventar* | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Gegenstände finden, Questlog, Quest-Gegenstände |
+| *Spielhilfen und Inventar* | *Anzeige* | Oberflächengröße, Leisten, Werte, Kompass, Questlog, Quest-Gegenstände |
 | | *Inventar und Beute* | Quickloot, Inventar, großes Bild |
+| | *Markierungen* | Gegenstände finden (`V`), Art, Farben, Größe, Reichweite, Deckkraft, Eigentum zeigen |
 | | *Sammelbildschirm* | alles auf einem Bildschirm, Meldung „beisammen“, Schnellplätze |
 | | *Speichern* | Autosave, Speicherverbot der Mods |
 | | *Komfort* | Zeitraffer, Schlossknack-Hilfe, gezeichnete Karten, Lehrer-Vorschau |
@@ -83,8 +84,9 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
   *Eigene*). Von Menschen nicht geprüft.
 
 ## Was es gibt
-- **Beute:** Quickloot auf `G` (Leiche, offene Truhe, lose Gegenstände in der Nähe; fremdes Eigentum bleibt liegen,
-  abschaltbar), optional auch rechte Maustaste. Geleerte Leichen erscheinen nicht im Fokus.
+- **Beute:** Quickloot auf `G` (Leiche, unverschlossene Truhe, lose Gegenstände in der Nähe; fremdes Eigentum bleibt
+  liegen, abschaltbar), optional auch rechte Maustaste. Geleerte Leichen erscheinen nicht im Fokus. Siehe
+  *Eigentum und Markierungen* unten.
 - **Abrollen** (`smoothCollision`, aus): Der Held geht bis an ein Hindernis heran und gleitet mit dem Rest des Schritts
   daran entlang, statt sich wegzudrehen. Einzelheiten unten.
 - **Sichtweite** (`drawDistance`, 300 %): Welt und Objekte werden weiter gezeichnet als im Spiel eingestellt. Nicht
@@ -206,9 +208,46 @@ Parierfenster wirkt wie bisher. Status: baut; **nicht getestet**.
   Nicht geprüft: kleine Fenster, Android, Gothic 1, Mauswahl in vergrößerten Dialogen.
 - Von Conrad im Spiel bestätigt (23.12.2026): das große Gegenstandsbild im Inventar funktioniert.
 - Quickloot-Erweiterungen, Beutemarkierung und Inventargröße sind nicht im Spiel bestätigt.
-- Was als fremdes Eigentum gilt (Besitzvermerk oder Raum einer anderen Gilde), ist eine eigene Regel und muss nicht
-  mit den Diebstahlregeln der Skripte übereinstimmen.
+- Die Regel für fremdes Eigentum ist den Skripten von Velaya nachgebaut, nicht aus ihnen aufgerufen. Andere Mods und
+  das Originalspiel können im Einzelfall anders urteilen.
 - Die Funktionen sind eigene Nachbauten, nicht die Union-Plugins.
+
+## Eigentum und Markierungen
+Status: 🤖 KI-geschrieben, mit skriptgesteuerten Läufen geprüft; **von Menschen nicht getestet**.
+
+**Was als fremdes Eigentum gilt** (`common/game/property.cpp`, nach `B_AssessTheft`, `C_IsTakenItemMyPossession` und
+`C_IsUsedMobMyPossession` der Velaya-Skripte):
+
+- Was der Held selbst fallen gelassen hat, ist seins.
+- Gehört ein Gegenstand einer Figur (auch die fallen gelassene Waffe), ist er fremd, solange eine Figur dieser Art
+  lebt und nicht Feind des Helden ist. Bei Bewusstlosen zählt nur die dauerhafte Haltung (oder die der Gilde), nicht
+  die Wut aus dem gerade verlorenen Kampf.
+- Fallen Gelassenes trägt jetzt die Markierung `ITEM_DROPPED` der Skripte. Räume zählen dafür nicht, nur der Besitzer.
+  Ohne die Markierung meldeten die Skripte auch die Waffe eines besiegten Gegners in einem öffentlichen Raum als
+  Diebstahl.
+- Alles andere in einem Raum mit Gilde (auch öffentliche Räume wie Schänken), die nicht die des Helden ist, ist fremd.
+  Ebenso Truhen mit fremdem Besitzer oder fremder Gilde. Räume von Gilden, die den Helden ohnehin bekämpfen
+  (Banditenlager), zählen nicht.
+- Durchsuchen von Toten ist nie Diebstahl. Bewusstlose rührt Quickloot nicht an.
+
+**Quickloot** (`quickLootNoTheft`, an) nimmt nichts Fremdes, weder vom Boden noch aus Truhen, und meldet das einmal je
+Tastendruck. Die **Aktionstaste** nimmt weiterhin alles, was man ansieht; mit *Eigentum zeigen* (`ownedHint`, an) steht
+der Name dann rot mit dem Zusatz „fremdes Eigentum“.
+
+**Markierungen** (`V` halten), Seite *Spielhilfen und Inventar → Markierungen*:
+
+| Schalter | Werte | Vorgabe |
+|---|---|---|
+| `locatorStyle` | 0 Punkt, 1 Punkt mit Namen, 2 Rahmen, 3 Drahtkugel (wie bisher) | 1 |
+| `locatorColors` | 0 nach Art (Farben von ItemMap), 1 nach Besitz: grün frei, rot fremd, gold Quest | 1 |
+| `locatorSize` | 50 bis 300 % | 100 |
+| `locatorRange` | 5 bis 60 m, auch hinter Wänden | 20 |
+| `locatorOpacity` | 20 bis 100 % | 100 |
+| `itemLocatorLoot` | Truhen und Leichen mit Beute | an |
+
+Fremdes steht außerdem als gerade, Freies als über Eck gestelltes Quadrat da. Namen, die sich überdecken würden,
+rücken nach oben; findet einer keinen Platz (oder sind schon 40 da), bleibt nur die Markierung. `locatorRange` ersetzt
+`radius` aus `[ITEMLOCATOR]` (bisher 11 m).
 
 ## Streuung beim freien Zielen (`aimSpread`, 100 %)
 Ohne die Mod Gothic Free Aim landet der Pfeil irgendwo im gezeichneten Kreis ums Fadenkreuz. Der halbe Öffnungswinkel

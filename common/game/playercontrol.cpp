@@ -18,6 +18,8 @@
 #include "ui/dialogmenu.h"
 #include "ui/inventorymenu.h"
 #include "gothic.h"
+#include "game/property.h"
+#include "utils/uitext.h"
 #include "camera.h"
 #include "utils/gamepadbindings.h"
 #include "utils/swiminput.h"
@@ -824,14 +826,20 @@ void PlayerControl::quickLoot() {
   auto focus = currentFocus;
   Inventory* from = nullptr;
   Tempest::Vec3 pos;
+  bool left = false; // somebody's things stayed where they are
   if(focus.npc!=nullptr && focus.npc->isDead()) {
     from = const_cast<Inventory*>(&focus.npc->inventory());
     pos  = focus.npc->position();
     }
   else if(focus.interactive!=nullptr && focus.interactive->isContainer() && !focus.interactive->isLocked() &&
           !focus.interactive->needToLockpick(*pl)) {
-    from = &focus.interactive->inventory();
-    pos  = focus.interactive->position();
+    if(Gothic::settingsGetI("PATCHES","quickLootNoTheft")!=0 && Property::isOwned(*pl,*focus.interactive)) {
+      left = focus.interactive->inventory().iterator(Inventory::T_Ransack).isValid() &&
+             (focus.interactive->position()-pl->position()).length()<=600.f;
+      } else {
+      from = &focus.interactive->inventory();
+      pos  = focus.interactive->position();
+      }
     }
   if(from!=nullptr && (pos-pl->position()).length()<=300.f)
     quickLoot(*pl,*from,focus);
@@ -841,21 +849,24 @@ void PlayerControl::quickLoot() {
     return; // the loose items too, once he is there
 
   if(Gothic::settingsGetI("PATCHES","quickLootItems")!=0)
-    quickLootGround(*w,*pl);
+    left |= quickLootGround(*w,*pl);
+  if(left)
+    Gothic::inst().onPrint(UiText::tr("Belongs to somebody: left alone"));
   }
 
 // What lies around, taken like single pickups: owners notice a theft
-void PlayerControl::quickLootGround(World& w, Npc& pl) {
+bool PlayerControl::quickLootGround(World& w, Npc& pl) {
   static const auto nofocus = 1 << 23; // ITEM_NFOCUS: in use by an npc
   const bool         honest  = Gothic::settingsGetI("PATCHES","quickLootNoTheft")!=0;
   std::vector<Item*> near;
+  bool               left = false;
   w.detectItem(pl.position(),300.f,[&](Item& it) {
     if((it.itemFlag() & nofocus)!=0 || !pl.canSeeItem(it,true))
       return;
-    // somebody's property: marked as such, or lying in a room of a guild other than the hero's
-    if(honest && (it.handle().owner!=0 || it.handle().owner_guild!=0 ||
-                  (w.isPrivateRoom(it.midPosition()) && w.guildOfRoom(pl.portalName())!=int32_t(pl.guild()))))
+    if(honest && Property::isOwned(pl,it)) {
+      left = true;
       return;
+      }
     near.push_back(&it);
     });
   for(auto* i:near) {
@@ -864,6 +875,7 @@ void PlayerControl::quickLootGround(World& w, Npc& pl) {
     if(pl.takeItem(*i,false)!=nullptr)
       inv.addLoot(id,count);
     }
+  return left;
   }
 
 void PlayerControl::quickLoot(Npc& pl, Inventory& from, const Focus& focus) {

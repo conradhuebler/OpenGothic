@@ -48,7 +48,7 @@ PATCHES = {
     "sprint": "Dauerhaftes Rennen, auch Begleiter (rechte Umschalttaste halten)",
     "quickLoot": "Quickloot (Taste G), Beute wird links angezeigt",
     "quickLootItems": "Quickloot nimmt auch lose Gegenstände in der Nähe mit",
-    "quickLootNoTheft": "Quickloot lässt fremdes Eigentum liegen",
+    "quickLootNoTheft": "Quickloot nimmt nie, was jemandem gehört (Boden und Truhen)",
     "quickLootMouse": "Quickloot auch mit der rechten Maustaste",
     "allView": "Sammelbildschirm: Inventar, Logbuch, Charakter und Handwerk auf einem Bildschirm",
     "allViewPause": "Sammelbildschirm: das Spiel wartet, solange er offen ist",
@@ -60,6 +60,7 @@ PATCHES = {
     "stats": "Wichtige Werte immer anzeigen: Uhrzeit, Lernpunkte, Erfahrung, Gold, Munition",
     "itemLocator": "Gegenstände in der Nähe markieren (Taste V halten)",
     "itemLocatorLoot": "Markierung auch für Truhen und Leichen mit Beute",
+    "ownedHint": "Fremdes Eigentum beim Ansehen rot und mit Hinweis",
     "compass": "Kompass oben rechts",
     "muteSmalltalk": "Kein Geplauder: das Gemurmel der Leute untereinander ist still (Spine-Patch 214)",
     "autosave": "Automatisch speichern (eigene Spielstände, in der Schnellladen-Zeile mit links/rechts)",
@@ -125,7 +126,7 @@ PATCHES = {
 
 # Off until switched on
 OPTIONAL = {"muteSmalltalk", "distantLandsBarrier", "allView", "questReady", "numberSlots", "generatedMap", "splash", "bloom", "dof", "dofGameplay", "sharpen", "weather", "clouds3d", "bumpMapping", "waveSwim",
-            "itemLocatorLoot", "quickLootMouse", "windAllTrees",
+            "quickLootMouse", "windAllTrees",
             "smoothCollision", "freeAimAll", "realWindows", "innerWindows", "cloudsSkipHidden", "cloudsCoarse",
             "pathShortcuts", "skipUnseenWalk", "rimBackFaces", "rimSlopes", "fireDamage", "walkToUse", "barterTrade", "traderPurse",
             "localFog"}
@@ -154,15 +155,18 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
           "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
-          "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50}
+          "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50,
+          # the marks of the things nearby: kind, colors, size and opacity in percent, range in meters
+          "locatorStyle": 1, "locatorColors": 1, "locatorSize": 100, "locatorRange": 20, "locatorOpacity": 100}
 
 # The window has the topics of the game menu as tabs, their pages as headings, in the same order and with the same names
 GROUPS = {
     "Spielhilfen und Inventar": {
-        "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "itemLocator", "itemLocatorLoot", "orderedLog",
-                    "logColor", "questNeeds"],
+        "Anzeige": ["interfaceSize", "xpBar", "stats", "compass", "orderedLog", "logColor", "questNeeds"],
         "Inventar und Beute": ["quickLoot", "quickLootItems", "quickLootNoTheft", "quickLootMouse", "advInventory",
                                "inventoryScale", "invMaxColumns", "itemPreview", "itemPreviewSize"],
+        "Markierungen": ["itemLocator", "itemLocatorLoot", "locatorStyle", "locatorColors", "locatorSize",
+                         "locatorRange", "locatorOpacity", "ownedHint"],
         "Sammelbildschirm": ["allView", "allViewPause", "questReady", "numberSlots"],
         "Speichern": ["autosave", "autosaveMinutes", "autosaveSlots", "autosaveEvents", "saveLock"],
         "Komfort": ["speedFreak",
@@ -212,7 +216,9 @@ GROUPS = {
 # The names of the options, as in the game menu and the Qt starter
 TITLES = {
     "interfaceSize": "Oberflächengröße", "xpBar": "Erfahrungsleiste", "stats": "Werte anzeigen", "compass": "Kompass",
-    "itemLocator": "Gegenstände finden", "itemLocatorLoot": "Auch Beute", "orderedLog": "Questlog sortieren",
+    "itemLocator": "Gegenstände finden", "itemLocatorLoot": "Auch Beute", "ownedHint": "Eigentum zeigen",
+    "locatorStyle": "Art der Markierung", "locatorColors": "Farben", "locatorSize": "Größe", "locatorRange": "Reichweite",
+    "locatorOpacity": "Deckkraft", "orderedLog": "Questlog sortieren",
     "logColor": "Farbe für Neues", "questNeeds": "Quest-Gegenstände", "quickLoot": "Quickloot", "muteSmalltalk": "Kein Geplauder",
     "quickLootItems": "Auch lose Sachen", "quickLootNoTheft": "Fremdes lassen", "quickLootMouse": "Rechte Maustaste",
     "advInventory": "Inventar-Reiter", "inventoryScale": "Inventargröße", "invMaxColumns": "Inventarspalten",
@@ -849,6 +855,11 @@ def window(cfg):
              "invMaxColumns": ("Inventarspalten:", 3, 15, 1, ""),
              "itemPreviewSize": ("Großes Bild, Anteil der Höhe:", 20, 90, 5, " %"),
              "questNeeds": ("Quest-Gegenstände (0 aus, 1 nur Erwähntes, 2 alles):", 0, 2, 1, ""),
+             "locatorStyle": ("Markierung (0 Punkt, 1 Name, 2 Rahmen, 3 Kugel):", 0, 3, 1, ""),
+             "locatorColors": ("Farben (0 nach Art, 1 nach Besitz):", 0, 1, 1, ""),
+             "locatorSize": ("", 50, 300, 25, " %"),
+             "locatorRange": ("", 5, 60, 5, " m"),
+             "locatorOpacity": ("", 20, 100, 10, " %"),
              "realFire": ("Echtes Feuer (0 Original, 1 Volumen, 2 mit Strömung):", 0, 2, 1, ""),
              "realWindowsMode": ("Echte Fenster, Art (0 gerechnet, 1 Loch mit Scheibe):", 0, 1, 1, ""),
              "farView": ("Fernsicht (0 aus, 1 bis 4: 1/2/4/8 km, 5 alles):", 0, 5, 1, ""),
