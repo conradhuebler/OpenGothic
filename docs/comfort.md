@@ -1063,7 +1063,7 @@ Waffe lassen sich wie bisher nicht parieren. *Mod-Optionen → Nahkampf*. **Nich
 
 ## Schlossknacken: aktuelle Stelle
 
-Die Hilfe (`pickLockHelper`) zeigt alle bekannten Drehungen; die in diesem Anlauf schon geschafften sind grün (die
+Die Hilfe (`pickLockHelper`) zeigt alle bekannten Drehungen; die in diesem Anlauf schon geschafften sind gelb, die offenen grau, in größerer Schrift mit Schatten (die
 eckigen Klammern davor haben im Spiel nicht funktioniert, vom Nutzer gesehen). **Nicht im Spiel getestet.**
 
 ## Waffe und Zauber im Gespräch (`drawInTalk`, an) 🤖

@@ -446,7 +446,8 @@ void DialogMenu::paintScreenTexts(Painter& p) {
   for(size_t i=0;i<pscreen.size();++i){
     auto& sc   = pscreen[i];
     auto  fnt  = *sc.font;
-    fnt.setScale(Gothic::interfaceScale(this));
+    // the framed rows are read at a glance over a moving picture: larger than other texts
+    fnt.setScale(Gothic::interfaceScale(this)*(sc.framed ? 1.7f : 1.f));
 
     auto  sz   = fnt.textSize(sc.txt);
 
@@ -468,11 +469,19 @@ void DialogMenu::paintScreenTexts(Painter& p) {
       p.setBrush(Color(0.f,0.f,0.f,0.7f));
       p.drawRect(x-pad, y-sz.h-pad/2, sz.w+2*pad, sz.h+pad*3/2);
       }
-    fnt.drawText(p, x, y, sc.txt);
-    if(sc.marked>0) {
-      const auto done = fnt.tinted(Color(0.3f,1.f,0.3f,1.f));
-      done.drawText(p, x, y, std::string_view(sc.txt).substr(0,sc.marked));
+    if(!sc.framed) {
+      fnt.drawText(p, x, y, sc.txt);
+      continue;
       }
+    // a shadow for the thin letters; what is done stands out in yellow against the rest in grey
+    const int  off    = std::max(2,fnt.pixelSize()/8);
+    const auto shadow = fnt.tinted(Color(0.f,0.f,0.f,1.f));
+    shadow.drawText(p, x+off, y+off, sc.txt);
+    const std::string_view txt  = sc.txt;
+    const size_t           done = std::min(sc.marked,txt.size());
+    const auto             head = txt.substr(0,done);
+    fnt.tinted(Color(1.f,0.85f,0.1f,1.f)).drawText(p, x, y, head);
+    fnt.tinted(Color(0.55f,0.55f,0.55f,1.f)).drawText(p, x+fnt.textSize(head).w, y, txt.substr(done));
     }
   }
 
