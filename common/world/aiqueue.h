@@ -54,6 +54,8 @@ class AiQueue {
       uint32_t             completed = 0;
       };
     auto     take() -> Saved;
+    /// takes every AI_StartState out of the queue
+    void     dropStartStates();
     uint32_t syncDone() const { return syncCompleted; }
     void     restore(Saved&& s);
 

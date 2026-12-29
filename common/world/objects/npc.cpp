@@ -3740,7 +3740,14 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         auto& r = currentRoutine();
         end = r.callback.isValid() ? endTime(r) : gtime::endOfTime();
         }
+      // The state the script asks for wins over one that the end of the talk asks for: ZS_Talk_End sends a character who
+      // does not like the hero in his room to watch him, which would replace the new state before it has begun. In
+      // Velaya the ceremony of Lord Andre was lost that way when the hero stood in the town hall
+      const bool endsTalk = act.i0!=0 && aiState.started && aiState.funcIni==owner.script().talkState() &&
+                            act.func!=aiState.funcIni;
       if(startState(act.func,act.s0,end,act.i0==0)) {
+        if(endsTalk)
+          aiQueue.dropStartStates();
         setOther(act.target);
         setVictim(act.victim);
         }

@@ -183,11 +183,17 @@ auch in keinem Testlauf.** Gilt für alle Spiele und Mods.
 - **Alte Spielstände:** Beim Laden wird die Kennung des Helden (`PC_HERO`, nicht verwandelt) auf 0 gesetzt. Ein schon
   zu früh erhaltener Bonus bleibt.
 
-## Kniefall bei der Erhebung in den Adel 🤖
+## Die Zeremonie bei der Erhebung in den Adel 🤖
 
-Gemeldet am 29.12.2026: „Skriptfehler bei der Adlig-Nennung“. **Nicht von einem Menschen getestet; ob das der gemeldete
-Fehler ist, ist offen.** In einem Testlauf ab dem Spielstand lief die Zeremonie bis zum Gespräch durch, ohne
-Skriptfehler im Protokoll. Gefunden: Velaya stand nach dem Niederknien sofort wieder auf, weil die Steuerung sie auch
-während der Kamerafahrt in die Ruhehaltung setzte. Jetzt bleibt eine sitzende oder kniende Haltung, solange die Kamera
-einer Szene die Steuerung sperrt.
+Gemeldet am 29.12.2026: „Skriptfehler bei der Adlig-Nennung“, einmal lief die Zeremonie, einmal fiel sie aus. **Nicht von
+einem Menschen getestet.**
 
+- **Zeremonie fiel aus.** Nach der letzten Erfolgsmeldung endet das Gespräch und Andre wechselt in den Zustand der
+  Zeremonie (`ZS_DO`). Das Ende des Gesprächszustands (`ZS_Talk_End`) verlangt selbst einen Zustand, wenn der Held in
+  einem Raum steht, der Andre etwas angeht (Rathaus): „den Spieler beobachten“. Das ersetzte die Zeremonie, bevor sie
+  begann. Stand der Held außerhalb des Raums, lief sie. Jetzt gilt der Zustand, den das Skript mit `AI_StartState`
+  verlangt (gilt für alle Spiele und Mods, nur für das Ende eines Gesprächs). Das Wegklicken der Sätze war nicht die
+  Ursache: Mit übersprungenen Sätzen lief sie in Testläufen ebenso.
+- **Kniefall.** Velaya stand nach dem Niederknien sofort wieder auf, weil die Steuerung sie auch während der Kamerafahrt
+  in die Ruhehaltung setzte. Jetzt bleibt eine sitzende oder kniende Haltung, solange die Kamera einer Szene die
+  Steuerung sperrt.
