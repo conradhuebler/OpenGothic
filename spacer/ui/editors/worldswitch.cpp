@@ -87,7 +87,7 @@ auto WorldEditor::worldsRows() const -> std::vector<WorldsRow> {
   add(WorldsRow::Ways, "ways and way points (map and view)", d.showWays);
   add(WorldsRow::Stripes, "stripes where two lands lie (map)", d.showStripes);
   add(WorldsRow::All, "show all");
-  add(WorldsRow::Stack, "stacked view (X; V and B set the spacing)", d.stacked);
+  add(WorldsRow::Stack, "3D view: the lands one above the other (X; V and B set the spacing)", d.stacked);
   return ret;
   }
 
@@ -153,8 +153,10 @@ bool WorldEditor::worldsKey(KeyEvent& e) {
     map.data.spacing = std::clamp(e.key==KeyEvent::K_V ? std::max(map.data.spacing, 4000.f)*1.25f : map.data.spacing/1.25f, 0.f, 400000.f);
     if(map.data.spacing<4000.f)
       map.data.spacing = 0;
-    worlds.spaced = true;
-    map.dirty = true;
+    worlds.spaced   = true;
+    map3.linesDirty = true;
+    if(!map3.fitted)
+      map3dFit();
     return true;
     }
   if(!worlds.open)
@@ -282,15 +284,9 @@ void WorldEditor::layersPrune() {
 void WorldEditor::stackShow(bool on) {
   if(on && !map.on)
     mapShow(true);
-  if(map.data.stacked==on)
-    return;
-  map.data.stacked = on;
-  map.drag         = MapState::Drag::None;
-  map.lasso.clear();
-  map.fitted = false;
-  map.dirty  = true;
-  setStatus("");
-  update();
+  if(on)
+    map3dEnter(); else
+    map3dLeave();
   }
 
 void WorldEditor::mouseDoubleClickEvent(MouseEvent& e) {
@@ -412,7 +408,9 @@ void WorldEditor::resume() {
     }
   if(on!=0) {
     mapShow(true);
-    d.stacked = stack!=0;
+    d.stacked      = stack!=0;
+    map3.fitted    = false;
+    map3.meshDirty = true;
     if(at!=0 && !d.stacked) {
       map.view.x     = x;
       map.view.z     = z;

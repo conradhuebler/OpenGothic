@@ -1,0 +1,10 @@
+# L'Hiver, Khorinis in the game: the barrier land of the Valley of Mines where tests/worldedit/cut.txt cut it (south
+# east, around 49900 -66300) and towards Jharkendar (76600 62500), once without and once with the output folder of
+# the editor as an overlay. view <name> @ x y z of the eye @ x y z of the target
+time 12 0
+weather 0
+hero NW_XARDAS_TO_OW_13 0 0 0
+view cut1_hoch @ 50000 7000 -58000 @ 50000 0 -67000
+view cut2_flach @ 47000 2500 -62000 @ 51000 500 -67500
+view cut3_oben @ 50000 9000 -66000 @ 50000 0 -66400
+view cut4_nordost @ 74000 6000 58000 @ 76600 0 62500

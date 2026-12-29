@@ -88,7 +88,7 @@ sind dort deshalb vermutlich erst in einem neuen Spiel zu sehen (nicht geprüft;
 | C | Weg zwischen dem ausgewählten und dem davor ausgewählten Wegpunkt setzen oder entfernen |
 | M | Marken ein/aus |
 | T / K | Geländemodus / Karte (Abschnitte „Ferne Lande und Gelände entfernen“, „Karte“) |
-| G / X | Liste der Welten und Ebenen / gestapelte Ansicht (Abschnitt „Welt wechseln, Ebenen, gestapelte Ansicht“) |
+| G / X | Liste der Welten und Ebenen / 3D-Ansicht der Länder (Abschnitt „Welt wechseln, Ebenen, 3D-Ansicht“) |
 | Strg+Z / Strg+Y | rückgängig / wiederholen |
 | Strg+S | speichern |
 | Strg+L | Suche im Objektbaum; Doppelklick dort fliegt zum Objekt |
@@ -128,6 +128,7 @@ ab). Die unsichtbare Wand vor dem Sperrland wird nicht gezeigt; der Editor flieg
 | `4` | Stück: alles, was mit der getroffenen Stelle zusammenhängt (Welt: über gemeinsame Ecken und mit demselben Material; ferne Lande: zusammenhängende Zellen) |
 | `Entf` | das Gewählte entfernen |
 | `H` | entferntes Gelände zeigen (rote Umrisse); dann wählen die Werkzeuge nur Entferntes |
+| `U`, dann `I` / `J` | fernes Land wählen, das auf Land der offenen Welt liegt; `I` nimmt einen Rand dazu (2,5 m je Druck, mit `Umschalt` 10 m), `J` nimmt ihn zurück (Abschnitt „Doppeltes Land wegschneiden“) |
 | `R` | das Gewählte zurückholen (vorher `H`) |
 | `L` | worauf die Werkzeuge wirken: Welt und ferne Lande, nur Welt, nur ferne Lande |
 | `Esc` | Auswahl leeren |
@@ -255,12 +256,13 @@ Hektar). Die Zeile unten nennt, was unter dem Mauszeiger liegt, mit Koordinaten 
 | Mausrad | zoomen, die Stelle unter dem Zeiger bleibt stehen |
 | rechte Maustaste ziehen, Pfeiltasten | Ausschnitt verschieben (Pfeiltasten nur, solange kein Nachbar gewählt ist) |
 | `F` | alles zeigen |
-| mittlere Maustaste, `Leertaste` | die Kamera der Ansicht fliegt über die Stelle unter dem Zeiger, die Karte schließt sich |
+| mittlere Maustaste ziehen | die Karte kippt in die 3D-Ansicht und dreht sich (Abschnitt „Welt wechseln, Ebenen, 3D-Ansicht“). Ein Klick ohne Ziehen tut nichts mehr; früher sprang die Kamera damit in die Welt |
+| `Leertaste` | die Kamera der Ansicht fliegt über die Stelle unter dem Zeiger, die Karte schließt sich |
 | `1` bis `4` | Klick, Pinsel, Kasten, Stück wie im Geländemodus; sie wirken von oben gesehen und in jeder Höhe |
 | `5` | Lasso: mit gedrückter linker Taste eine Fläche umfahren |
 | `6` | Nachbarn setzen: Klick auf das Land eines Nachbarn wählt ihn, Ziehen verschiebt ihn. Am gelben Griff nördlich seiner Mitte ziehen dreht ihn um die Mitte seines Landes |
 | `N`, Pfeiltasten, `Bild auf`/`Bild ab`, `Pos1`/`Ende`, `Einfg`, Rücktaste | Nachbarn wie im Geländemodus (10 m, 1 m Höhe, 1 Grad). Mit `Umschalt` ein Zehntel davon: 1 m, 10 cm, 0,1 Grad |
-| `Entf`, `R`, `H`, `L`, `Esc`, Strg+Z / Strg+Y, Strg+S | wie im Geländemodus |
+| `Entf`, `R`, `H`, `L`, `U`/`I`/`J`, `Esc`, Strg+Z / Strg+Y, Strg+S | wie im Geländemodus |
 | `O` | die Nachbarwelten selbst (grau) und die Streifen ein/aus |
 | `W` | Wege ein/aus |
 | `E` | die ganze Karte als Bild `karte-<WELT>.png` in den Arbeitsordner des Editors schreiben (längste Seite höchstens 4096 Bildpunkte) |
@@ -280,7 +282,7 @@ Hektar). Die Zeile unten nennt, was unter dem Mauszeiger liegt, mit Koordinaten 
 - Nicht gezeigt werden Objekte (Bäume außerhalb des Geländes, Häuser als Objekte, Truhen). Höhlen und Innenräume
   liegen unter dem, was von oben zu sehen ist.
 
-## Welt wechseln, Ebenen, gestapelte Ansicht
+## Welt wechseln, Ebenen, 3D-Ansicht
 
 Status: 🤖 KI-geschrieben. Im Editorfenster mit einem geskripteten Lauf in L'Hiver geprüft (Tabelle unten). **Von keinem
 Menschen getestet**, Maus und Tastatur hat niemand in der Hand gehabt.
@@ -304,7 +306,7 @@ Oben rechts in der Ansicht und in der Karte steht der Knopf **„Worlds and laye
   von der alten Welt bleibt nichts in Zwischenspeichern. Der Wechsel dauert so lange wie ein Start (nicht
   gemessen). Das Fenster entsteht neu; es ist maximiert, wohin es kommt, entscheidet der Fenstermanager. Prozess,
   `console.log` und `log.txt` laufen weiter, der Modstarter sieht also weiter einen laufenden Editor.
-- Karte an/aus, Liste offen, die Ebenen (ohne die einzelnen Nachbarn) und der Abstand der gestapelten Ansicht gelten
+- Karte an/aus, Liste offen, die Ebenen (ohne die einzelnen Nachbarn) und der Abstand der Länder in der 3D-Ansicht gelten
   nach dem Wechsel weiter. Rückgängig-Schritte gelten nicht weiter.
 - Das Fenster über das Kreuz zu schließen fragt weiterhin **nicht** nach ungespeicherten Änderungen (wie bisher).
 
@@ -332,19 +334,66 @@ all“ alles):
 - Das mit `E` geschriebene Bild zeigt die Karte, wie sie gerade eingestellt ist.
 - Sperrland wieder einzublenden baut es neu (ein bis drei Sekunden).
 
-**Gestapelte Ansicht** (Taste `X`, auch aus der Ansicht; `V` vergrößert und `B` verkleinert den Abstand, `X` verlässt
-sie): Die Länder liegen als Platten übereinander, schräg von Süden gesehen: unten die offene Welt, darüber das
-Sperrland, darüber jeder Nachbar. So sieht man, wo zwei auf demselben Fleck liegen:
+**3D-Ansicht** (Taste `X`, auch aus der Ansicht; oder in der Karte die **mittlere Maustaste ziehen**; `X` führt zurück
+in die flache Karte). Sie ersetzt die frühere gestapelte Ansicht, die nur ein schräges Bild mit festem Blickwinkel war.
 
-- Auf **jeder** Platte ist rot gestreift, wo eine andere Platte Land auf demselben Grund hat (Sperrland zählt nur gegen
-  die offene Welt, es ist selbst Land eines Nachbarn).
-- Helle Lote gehen von den Ecken jedes Landes hinunter auf den Grund der Welt, darunter liegt sein Schatten. Durch die
-  oberen Platten scheint die Welt darunter leicht durch.
-- Es ist ein Bild aus den Rastern der Karte, kein Flug im Renderer des Spiels: Die Platten sind flach (das Relief
-  ist nur schattiert), der Blickwinkel ist fest (von Süden, 37 Grad über dem Boden), die Kulisse der fernen Lande fehlt.
-- Nur ansehen: Mausrad, rechte Taste und `F` wie in der Karte; die linke Taste wählt und verschiebt hier nichts, ein
-  Doppelklick auf die Platte eines Nachbarn öffnet ihn. Die Höhen, in denen die Nachbarn wirklich liegen, bleiben
-  unberührt.
+Die Länder stehen als Gelände mit Relief im Raum und lassen sich frei drehen: unten die offene Welt mit ihrem Wasser,
+darüber das Sperrland, darüber jeder Nachbar, jedes um denselben Abstand höher als das vorige. So sieht man, wo zwei
+im Grundriss auf demselben Fleck liegen.
+
+| Eingabe | Wirkung |
+|---|---|
+| mittlere **oder** linke Maustaste ziehen | drehen: waagerecht rundherum (volle 360 Grad), senkrecht kippen von senkrecht von oben (90 Grad) bis fast waagerecht (4 Grad) |
+| rechte Maustaste ziehen, oder `Umschalt` + mittlere Taste | verschieben; die gegriffene Stelle bleibt unter dem Zeiger |
+| Mausrad | zoomen auf die Stelle unter dem Zeiger |
+| Pfeiltasten | drehen (15 Grad) und kippen (7,5 Grad); mit `Umschalt` verschieben. `Bild auf`/`Bild ab` zoomen |
+| `7` / `8` / `9` | von oben (Norden oben) / von Süden / von Osten |
+| `0` / `F` | zurücksetzen (von Süden, 38 Grad, alles im Bild) / alles zeigen, ohne den Blickwinkel zu ändern |
+| `V` / `B` | Abstand der Länder größer / kleiner; ganz unten (Abstand 0) liegen alle auf ihrer wirklichen Höhe |
+| Doppelklick auf das Land eines Nachbarn | öffnet diese Welt (wie in der Karte) |
+| `Leertaste` | die Kamera der Ansicht fliegt über die Stelle unter dem Zeiger, die Karte schließt sich |
+| `G` | Liste der Welten und Ebenen: ein- und ausblenden wirkt sofort |
+| `X` / `K` | zurück in die flache Karte (sie zeigt dann, worauf die Kamera sah) / zurück in die Ansicht |
+
+- **Rot gestreift** ist auf jedem Land, wo ein anderes Land auf demselben Grund liegt (magenta: zwei Nachbarn; das
+  Sperrland zählt nur gegen die offene Welt, es ist selbst Land eines Nachbarn).
+- **Rahmen und Lote:** Um jedes angehobene Land steht ein Rahmen: sein Umriss in seiner Höhe, derselbe Umriss auf
+  dem Grund der offenen Welt und vier Lote dazwischen. Senkrecht darunter liegt dunkel sein Schatten.
+- Die Farben sind die der Karte, das Relief ist von Nordwesten beleuchtet. Unten links zeigt ein Kreuz, wo Norden ist.
+  Die Namen stehen an den Ländern, ein weißer Stab steht an der Kamera der Ansicht.
+- **Nur ansehen.** Wählen, Entfernen und Nachbarn verschieben geht in der flachen Karte (`X`); die Tasten der Werkzeuge
+  tun in der 3D-Ansicht nichts. Die Höhen, in denen die Nachbarn wirklich liegen, bleiben unberührt.
+- Gezeichnet wird aus den Höhenrastern der Karte (je Land höchstens etwa 500 000 Punkte), nicht aus den Netzen der
+  Welten: Überhänge, Höhlen, Objekte und die Kulisse der fernen Lande fehlen, Wege und die Wand der Sperre auch.
+- Wer in der Karte die mittlere Taste zieht, sieht zuerst denselben Ausschnitt von oben und kippt ihn dann; dabei
+  rücken die Länder auf den eingestellten Abstand auseinander.
+
+![3D-Ansicht in L'Hiver, von Südwesten: unten Khorinis mit seinem Meer, darüber das Sperrland (orange), das Minental und Jharkendar; rot gestreift, wo zwei Länder auf demselben Fleck liegen](screenshots/welteditor-3d.jpg)
+
+![Links alle Länder auf ihrer wirklichen Höhe (Abstand 0), rechts von Osten gesehen](screenshots/welteditor-3d-ansichten.jpg)
+
+**Geprüft am 29.12.2026** (`tests/worldedit/map3d.txt`, ein Lauf in L'Hiver, Khorinis, eigener Ausgabeordner; alle
+Eingaben aus dem Skript über die Behandlung von Maus und Tastatur, Bilder aus mehreren Blickwinkeln angesehen).
+Status: 🤖 KI-geschrieben, **von keinem Menschen getestet**.
+
+| Was | Ergebnis | Beleg |
+|---|---|---|
+| mittlere Taste in der Karte, ohne Ziehen | Karte bleibt offen, Kamera der Ansicht bleibt stehen | Log |
+| mittlere Taste ziehen | 3D-Ansicht an, 55 Grad gekippt; vier Länder (259 000, 56 000, 108 000 und 52 000 Punkte) | Log, Bild |
+| drehen | 90 Grad, dann 225 Grad; mit der linken Taste bis 4 Grad über dem Boden | Log, Bilder |
+| `7`, `8`, `9`, `0` | von oben, von Süden, von Osten, zurückgesetzt | Log, Bilder |
+| Mausrad, rechte Taste, `Umschalt` + mittlere Taste | die Stelle unter dem Zeiger ist nach dem Zoomen und nach dem Verschieben dieselbe; hin und zurück verschoben steht die Kamera wieder wie vorher | Log (`map3dpick`, `map3dinfo`) |
+| `V`, `B` | Abstand 850 m, 1328 m, 0 m, wieder 373 m | Log, Bilder |
+| Minental ausblenden, „only“ Jharkendar, „show all“ | drei statt vier Länder gezeichnet, dann wieder vier | Log, Bilder |
+| Pfeiltasten, `Umschalt` + Pfeil | 30 Grad gedreht, 7,5 Grad gekippt, verschoben | Log |
+| `X` hin und zurück | die flache Karte zeigt die Stelle, auf die die Kamera sah | Log, Bild |
+| `Leertaste` | Karte zu, Kamera der Ansicht über der Stelle | Log, Bild |
+| Doppelklick auf Land der offenen Welt / auf das Minental | nichts / das Minental öffnet sich, wieder in der 3D-Ansicht | Log, Bild |
+
+Nicht geprüft: die echte Maus und Tastatur von Hand (auch nicht, ob sich das Drehen flüssig anfühlt und ob die
+Drehrichtung angenehm ist); andere Mods; Welten mit sehr vielen Nachbarn; Geräte ohne 32-Bit-Tiefenpuffer.
+
+Die folgende Tabelle stammt vom Lauf der früheren gestapelten Ansicht; die Zeile dazu gilt für das alte Bild.
 
 **Geprüft am 29.12.2026** (`tests/worldedit/switch.txt`, ein Lauf mit sechs Wechseln Khorinis ↔ Minental in L'Hiver,
 eigener Ausgabeordner, Ereignisse aus dem Skript über die Behandlung von Maus und Tastatur):
@@ -374,7 +423,57 @@ der Welt im Speicher; bei sehr vielen Änderungen an den fernen Landen wächst d
 
 ![Liste der Welten und Ebenen, das Minental ausgeblendet](screenshots/welteditor-welten.jpg)
 
-![Gestapelte Ansicht: unten Khorinis mit dem Sperrland, darüber Minental und Jharkendar; rot gestreift, wo zwei Länder auf demselben Fleck liegen](screenshots/welteditor-gestapelt.jpg)
+## Doppeltes Land wegschneiden
+
+Status: 🤖 KI-geschrieben. Im Editorfenster und im Spiel mit geskripteten Läufen in L'Hiver geprüft (unten). **Von
+keinem Menschen getestet.**
+
+Taste `U` im Geländemodus (`T`) oder in der Karte wählt alles **ferne Land** (Kulisse und Sperrland), das dort liegt, wo
+die offene Welt selbst Land hat. `I` nimmt einen Rand um das Land der Welt dazu (2,5 m je Druck, mit `Umschalt` 10 m,
+höchstens 500 m), `J` nimmt ihn zurück.
+
+- **Erst Vorschau, dann Schnitt:** `U` entfernt nichts. Das Gewählte ist gelb (Karte) oder umrandet (Ansicht), die
+  Statuszeile nennt Zellen, Fläche und Rand. `Entf` schneidet, `Esc` lässt los, Strg+Z macht den Schnitt rückgängig.
+- **Nur was gezeichnet wird:** Entfernt werden Zellen der fernen Lande wie beim Entfernen von Hand; sie stehen nach
+  Strg+S als `far`-Zeilen in `<WELT>.FARLANDS`. Das Gelände der offenen Welt wird von dieser Taste nie gewählt, die
+  Nachbarwelt selbst bleibt, wie sie ist.
+- Ein Dreieck gehört zu der Zelle (2,5 m), in der seine Mitte liegt. Große Dreiecke, die nur mit einer Ecke auf das Land
+  der Welt reichen, bleiben deshalb bei Rand 0 stehen; mit `I` kommen sie dazu.
+
+**Was das Spiel schon vorher ausgeblendet hat** (L'Hiver, Khorinis; siehe [distant-lands.md](distant-lands.md),
+„Wer gewinnt, wo zwei Länder denselben Boden haben“):
+
+- Die offene Welt gewinnt immer. Die Kulisse der Nachbarn endet an ihrem Land und hält in L'Hiver 100 m Abstand zu
+  ihrem Land und 250 m zu ihren Wegen; das Sperrland endet an der Wand.
+- Wo zwei Nachbarn denselben Boden haben, steht in der Kulisse nur einer (ein gemeinsames Feld).
+- Die **roten Streifen** in Karte und 3D-Ansicht zeigen, wo die *Welten* übereinander liegen (in Khorinis 15,5 ha), nicht,
+  was doppelt *gezeichnet* wird. Doppelt gezeichnet waren in Khorinis vor dem Schnitt 0,5 ha (800 Zellen, davon 797
+  Sperrland): der Saum, mit dem das Sperrland an das Land der Welt anschließt.
+
+**Was der Schnitt in L'Hiver bringt: wenig, und er öffnet eine Fuge.** Mit 5 m Rand entfernt (1143 Zellen), zeigt das
+Spiel an der Nahtstelle einen gezackten Spalt, durch den das Meer zu sehen ist (Bild unten, rechts). Das Sperrland
+schloss dort vorher an den Fels der Welt an. Für L'Hiver ist der Schnitt also keine Verbesserung; gedacht ist er für
+Nachbarn, die von Hand so gesetzt wurden, dass ihr Land sichtbar durch das der Welt stößt.
+
+**Nicht gebaut:** bei zwei Nachbarn, die einander überdecken, zu wählen, welcher bleibt. Die Zellen gelten für alles
+ferne Land an einer Stelle; welcher Nachbar dort gezeichnet wird, entscheidet weiter der Bau der Kulisse.
+
+**Geprüft am 29.12.2026** (`tests/worldedit/cut.txt` im Editor, `tests/worldedit/cut-spiel.txt` im Spiel, je einmal
+ohne und mit dem Ausgabeordner als Überlagerung):
+
+| Was | Ergebnis | Beleg |
+|---|---|---|
+| `U` | 800 Zellen gewählt (0,50 ha), nichts entfernt | Log, Bild |
+| `I` viermal, `J` zweimal | 948, 1143, 1458, 1759 Zellen bei 2,5 bis 10 m; zurück auf 1143 bei 5 m | Log |
+| entfernen, Strg+Z, Strg+Y | 1143 Zellen entfernt (3000 Dreiecke), 0, wieder 1143; kein Dreieck der Welt | Log (`landinfo`) |
+| `U` danach | findet nichts mehr | Log |
+| speichern | nur `NEWWORLD.FARLANDS` geschrieben | Log, Datei |
+| im Spiel | „0 triangles of the level removed, 1143 cells of the far lands“; an der Stelle (49900, -66300) fehlt der Saum des Sperrlands, dahinter Meer | Log, vier Bildpaare |
+
+Nicht geprüft: ein größerer Rand im Spiel; andere Welten und Mods; ob der Spalt vom Boden aus zu sehen ist (die Bilder
+sind von oben aufgenommen); von Hand.
+
+![Im Spiel, links vor und rechts nach dem Schnitt mit 5 m Rand: der Saum des Sperrlands fehlt, das Meer scheint durch](screenshots/welteditor-schnitt.jpg)
 
 ## Was nicht geht
 
@@ -540,12 +639,14 @@ heißt das Fenster „OpenGothic-Test Spacer“.
 | `mapclick x y [right\|mid]`, `mapdrag x0 y0 x1 y1 [right]`, `mapwheel x y <±120>`, `mapmouse x y` | Maus auf der Karte in Bildpunkten, über die Behandlung der echten Maus |
 | `mapclickat x z [mid]`, `mapdragat x0 z0 x1 z1`, `maplasso x z x z x z …` | dasselbe an Orten der Welt (cm) |
 | `mapgrip <Grad>` | am Griff des gewählten Nachbarn ziehen, gegen den Uhrzeigersinn |
-| `mapkey K\|5\|6\|F\|O\|W\|E\|Space\|Left\|Right\|Up\|Down`, `mapkey Shift down\|up` | Tasten der Karte; `Shift down` hält Umschalt für die folgenden Tasten |
+| `mapkey K\|5\|6\|F\|O\|W\|E\|Space\|Left\|Right\|Up\|Down\|7\|8\|9\|0\|PgUp\|PgDn`, `mapkey Shift down\|up` | Tasten der Karte; `Shift down` hält Umschalt für die folgenden Tasten |
 | `landtool lasso\|place` | die beiden Werkzeuge, die es nur auf der Karte gibt |
 | `mapexport [Datei.png]`, `mapwhat x z`, `mapinfo` | Bild der ganzen Karte schreiben; was an einem Ort liegt und der Stand der Karte ins Log |
 | `switch <WELT.ZEN> [save\|discard\|cancel]`, `answer yes\|no\|cancel` | Welt wechseln; ohne das letzte Wort fragt der Editor bei ungespeicherten Änderungen, `answer` beantwortet die offene Frage. Das Skript läuft nach dem Wechsel weiter |
 | `worldsbutton`, `worldskey G\|X\|V\|B\|Up\|Down\|Enter\|Esc`, `worldsrow <Anfang der Zeile>`, `worldsonly <Anfang der Zeile>` | Knopf, Tasten und Zeilen der Liste über die Behandlung von Maus und Tastatur |
 | `mapdblclickat x z`, `worldsinfo` | Doppelklick an einem Ort der Karte; offene Welt, Liste, Ebenen und „ungespeichert“ ins Log |
+| `map3dinfo`, `map3dpick x y`, `map3dwhere <Land> x z`, `map3ddblclick <Land> x z` | 3D-Ansicht: Kamera und Länder ins Log; was unter einem Bildpunkt liegt; wo ein Ort eines Landes gezeichnet ist; Doppelklick dorthin (Land 0 die Welt, 1 das Sperrland, ab 2 die Nachbarn). `mapdrag … mid` dreht |
+| `landkey U\|I\|J` | doppeltes fernes Land wählen, Rand größer und kleiner |
 | `shot <Datei.png>` | Bild des ganzen Fensters |
 | `quit` | beenden |
 

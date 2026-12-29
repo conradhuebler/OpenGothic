@@ -151,6 +151,8 @@ add_shader(gizmo.vert hud/gizmo.vert)
 add_shader(gizmo.frag hud/gizmo.frag)
 add_shader(gizmo_guide.vert hud/gizmo_guide.vert)
 add_shader(gizmo_guide.frag hud/gizmo_guide.frag)
+add_shader(map3d.vert hud/map3d.vert)
+add_shader(map3d.frag hud/map3d.frag)
 
 add_shader(light_imposter.vert hud/light_imposter.vert)
 add_shader(light_imposter.frag hud/light_imposter.frag)

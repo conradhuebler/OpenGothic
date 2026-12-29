@@ -1,0 +1,66 @@
+# Far land cut where the level has land (docs/welteditor.md, "Doppeltes Land wegschneiden"), in L'Hiver, Khorinis:
+# chosen with U, wider and narrower, removed, undone, redone, saved
+wait 5000
+cam 29000 9000 -48000 40 180
+wait 6000
+farwait
+shot shots/c0-view-before.png
+wait 600
+map on
+wait 1000
+mapwait
+mapview 29000 -60000 60
+wait 800
+mapwait
+shot shots/c1-map-before.png
+wait 600
+landinfo
+landkey U
+wait 800
+landinfo
+shot shots/c2-chosen-0m.png
+wait 600
+landkey I
+landkey I
+landkey I
+landkey I
+wait 800
+landinfo
+shot shots/c3-chosen-10m.png
+wait 600
+landkey J
+landkey J
+wait 500
+landinfo
+landremove
+wait 500
+farwait
+mapwait
+landinfo
+worldsinfo
+shot shots/c4-map-cut.png
+wait 600
+undo
+wait 500
+farwait
+landinfo
+redo
+wait 500
+farwait
+mapwait
+landinfo
+# a second time finds nothing more
+landkey U
+wait 500
+landinfo
+landkey Esc
+save
+wait 1500
+worldsinfo
+map off
+wait 3000
+farwait
+wait 1000
+shot shots/c5-view-after.png
+wait 800
+quit

@@ -77,10 +77,11 @@ class LandMap final {
     // view only (the list of worlds and layers of the editor): what is hidden is neither shown nor found by what()
     bool                        showOwn = true, showNear = true, showFar = true, showWall = true, showSea = true,
                                 showStripes = true;
-    // view only: the lands as plates one above the other, seen at a slant from the south: the level lowest, then the
-    // near land of the barrier, then each neighbour. Shows at a glance where two of them lie on the same ground
+    // view only: the lands in space, each lifted above the one before (the 3D view of the editor, map3d.cpp): the
+    // level lowest, then the near land of the barrier, then each neighbour. Shows where two of them lie on the
+    // same ground
     bool                        stacked = false;
-    float                       spacing = 40000.f; // cm between two plates
+    float                       spacing = 40000.f; // cm between two plates; 0: every land at its real height
     int                         active     = -1; // the neighbour that is being placed
 
     // `scale`: cm per pixel; x, z: the place in the middle of the picture. North is up
@@ -108,15 +109,26 @@ class LandMap final {
     bool isFarShown(float x, float z, bool near) const;
     bool isAnyHidden() const;
 
-    // The plates of the stacked view: 0 the level, 1 the near land of the barrier, 2+k neighbour k
+    // The plates of the 3D view: 0 the level, 1 the near land of the barrier, 2+k neighbour k
     int  plates() const { return int(around.size())+2; }
-    bool plateHas(int plate, float x, float z) const;
-    // where a place on a plate is drawn, and back: the topmost plate with land under a pixel, or -1
-    void toPixelStacked(const View& v, int plate, float x, float z, float& px, float& py) const;
-    int  pickStacked(const View& v, float px, float py, float& x, float& z) const;
-    // the place a pixel shows on the ground of the level (plate 0), in either view
+    // the grid of a plate, null if it is hidden or not there
+    auto plateGrid(int plate) const -> const Grid*;
+    // top of the land of a plate at a place of the level, where it really lies; NoLand if it has none there
+    float plateHeight(int plate, float x, float z) const;
+    bool plateHas(int plate, float x, float z) const { return plateHeight(plate, x, z)>NoLand; }
+    // height of the sea of a plate, where it really lies
+    float plateSea(int plate) const;
+    // A plate as triangles in the frame of its grid, the colours of the map with its relief shaded. Alpha of a colour:
+    // 255 where the level has land on the same ground too, 128 where another neighbour has, else 0. The level comes
+    // with its water. At most about `most` points
+    struct Vertex3 final {
+      float    pos[3] = {};
+      uint32_t color  = 0; // 0xAABBGGRR
+      };
+    void mesh(int plate, std::vector<Vertex3>& vbo, std::vector<uint32_t>& ibo, size_t most = 500000) const;
+    // the place a pixel of the flat map shows
     void toGround(const View& v, float px, float py, float& x, float& z) const;
-    // the view that shows all there is in a picture of w*h pixels, in either view
+    // the view that shows all there is in a picture of w*h pixels
     bool fit(int w, int h, View& out) const;
     // ha of land of the level that a neighbour has land on too
     float shared() const;

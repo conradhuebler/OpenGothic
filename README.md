@@ -141,6 +141,10 @@ Much of it is checked in test runs only, not in long play.
   code. The mod starter has "Welt bearbeiten" and a switch to play with or without the edits (AI-written, checked by
   the AI in scripted runs in L'Hiver and by `FarLandsTests`, not tested by a person,
   [docs/welteditor.md](docs/welteditor.md), German).
+  Key `X`, or pulling the middle mouse button on the map, shows the lands in 3D, one above the other with adjustable
+  spacing, turned freely with the mouse (view only). Key `U` chooses the far land that lies on land of the level
+  itself, as a preview before it is cut from what is drawn (both AI-written, checked by the AI in scripted runs in
+  L'Hiver, not tested by a person).
   Key `K` shows a map from above: level, far lands, barrier land and the neighbouring levels in different colours,
   overlaps striped; neighbours are pulled and turned with the mouse, land is removed with box, brush and lasso
   (AI-written, scripted runs only).

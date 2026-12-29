@@ -1080,7 +1080,7 @@ void WorldEditor::setStatus(std::string_view text) {
     status = (vob.vob_name.empty() && vob.visual!=nullptr ? vob.visual->name : vob.vob_name) + buf;
     } else {
     status = "RMB+WASD fly | LMB select | 1 move 2 rotate | Del | Ctrl+D copy | F free point | P way point | "
-             "C connect way points | M markers | T land | K map | G worlds and layers | X stacked | Ctrl+S save | Ctrl+Z/Y";
+             "C connect way points | M markers | T land | K map | G worlds and layers | X 3D view of the lands | Ctrl+S save | Ctrl+Z/Y";
     }
   update();
   }
@@ -1445,16 +1445,19 @@ void WorldEditor::update3d(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_
   if(!hasFocus() && !needToUpdate())
     return;
 
+  bool view = true;
   if(map.on) {
     // the map hides the view; it is drawn only as long as the far lands need it: they are built from its drawing
     auto* far = level->backdrop();
-    if(far==nullptr || !(far->isStale() || far->isBuilding() || far->builds()==0))
-      return;
+    view = far!=nullptr && (far->isStale() || far->isBuilding() || far->builds()==0);
     }
-
-  const auto minutes  = int32_t(std::round(std::clamp(viewportSettings.timeOfDay, 0.f, 24.f) * 60.f)) % (24 * 60);
-  const auto gameTime = gtime(minutes / 60, minutes % 60);
-  renderer.draw(sceneImage, cmd, cmdId, level->view(), camera, gameTime, viewportTicks);
+  if(view) {
+    const auto minutes  = int32_t(std::round(std::clamp(viewportSettings.timeOfDay, 0.f, 24.f) * 60.f)) % (24 * 60);
+    const auto gameTime = gtime(minutes / 60, minutes % 60);
+    renderer.draw(sceneImage, cmd, cmdId, level->view(), camera, gameTime, viewportTicks);
+    }
+  if(map.on && map.data.stacked)
+    map3dDraw(cmd);
   }
 
 void WorldEditor::tickCamera(uint64_t dt) {

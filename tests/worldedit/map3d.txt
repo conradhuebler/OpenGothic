@@ -1,0 +1,208 @@
+# The 3D view of the map in L'Hiver (docs/welteditor.md, "3D-Ansicht"): the middle button on the flat map, turning,
+# moving and zooming through the handlers of the mouse, the keys, lands apart, layers hidden, a double click on a land
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 6000
+farwait
+map on
+wait 1000
+mapwait
+mapfit
+wait 800
+shot shots/m0-flat.png
+wait 600
+# the middle button without pulling: the map stays, the fly camera stays
+mapclick 1200 600 mid
+wait 300
+map3dinfo
+worldsinfo
+mapinfo
+# pulled: the map tilts into space
+mapdrag 1200 600 1200 380 mid
+wait 800
+mapwait
+wait 500
+map3dinfo
+shot shots/m1-tilted.png
+wait 600
+# around: a quarter, and on
+mapdrag 1200 600 1500 600 mid
+wait 500
+map3dinfo
+shot shots/m2-turned-90.png
+wait 600
+mapdrag 1200 600 1650 680 mid
+wait 500
+map3dinfo
+shot shots/m3-turned-225-lower.png
+wait 600
+# the left button turns too; all the way down
+mapdrag 1200 400 1400 900
+mapdrag 1200 400 1200 900
+wait 500
+map3dinfo
+shot shots/m4-near-horizontal.png
+wait 600
+# from above, from south, from east, reset
+mapkey 7
+wait 500
+map3dinfo
+shot shots/m5-top.png
+wait 600
+mapkey 8
+wait 500
+shot shots/m6-south.png
+wait 600
+mapkey 9
+wait 500
+map3dinfo
+shot shots/m7-east.png
+wait 600
+mapkey 0
+wait 500
+map3dinfo
+shot shots/m8-reset.png
+wait 600
+# what lies under the pointer, the wheel zooms to it, the right button moves
+map3dwhere 2 42650 -74610
+map3dpick 1200 600
+mapwheel 1200 600 120
+mapwheel 1200 600 120
+mapwheel 1200 600 120
+wait 400
+map3dpick 1200 600
+map3dinfo
+shot shots/m9-zoomed.png
+wait 600
+mapdrag 1200 600 900 500 right
+wait 400
+map3dpick 900 500
+map3dinfo
+mapkey Shift down
+mapdrag 900 500 1200 600 mid
+mapkey Shift up
+wait 400
+map3dpick 1200 600
+map3dinfo
+mapkey 0
+wait 400
+# lands further apart, then at their real height
+worldskey V
+worldskey V
+wait 600
+map3dinfo
+shot shots/n1-wide.png
+wait 600
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+worldskey B
+wait 600
+map3dinfo
+shot shots/n2-real-height.png
+wait 600
+mapkey 8
+wait 400
+shot shots/n3-real-height-south.png
+wait 600
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+worldskey V
+mapkey 0
+wait 600
+map3dinfo
+# a land hidden and shown, the list open
+worldsrow neighbour OLDWORLD.ZEN
+wait 800
+mapwait
+worldsinfo
+map3dinfo
+shot shots/n4-oldworld-hidden.png
+wait 600
+worldsrow show all
+wait 800
+mapwait
+worldsonly neighbour ADDONWORLD.ZEN
+wait 800
+mapwait
+shot shots/n5-only-addonworld.png
+wait 600
+worldsrow show all
+worldskey G
+wait 800
+mapwait
+# keys: around and down, moved
+mapkey Left
+mapkey Left
+mapkey Down
+mapkey Shift down
+mapkey Right
+mapkey Shift up
+wait 400
+map3dinfo
+shot shots/n6-keys.png
+wait 600
+# back to the flat map: it shows what the camera looked at; and into space again with X
+worldskey X
+wait 800
+mapwait
+mapinfo
+shot shots/n7-flat-again.png
+wait 600
+worldskey X
+wait 800
+mapwait
+map3dinfo
+# Space: the fly camera over the place under the pointer, the map closes
+mapmouse 1200 600
+map3dpick 1200 600
+mapkey Space
+wait 1500
+worldsinfo
+shot shots/n8-space-view.png
+wait 600
+# X from the view; a double click on the level opens nothing, one on the Valley of Mines opens it
+worldskey X
+wait 1500
+mapwait
+mapkey 7
+wait 500
+map3ddblclick 0 10000 5000
+wait 500
+worldsinfo
+mapkey 0
+wait 500
+map3ddblclick 2 42650 -74610
+wait 9000
+worldsinfo
+map3dinfo
+mapwait
+wait 800
+shot shots/n9-oldworld-3d.png
+wait 800
+quit

@@ -1,4 +1,4 @@
-# Worlds, layers and the stacked view of the editor in L'Hiver (docs/welteditor.md): the list, layers hidden and what
+# Worlds, layers and the 3D view (then still the stacked picture) of the editor in L'Hiver (docs/welteditor.md): the list, layers hidden and what
 # the tools then take, the stacked view; then Khorinis <-> Valley of Mines several times with unsaved changes
 wait 5000
 cam 43000 6000 -66000 35 200

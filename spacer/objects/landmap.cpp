@@ -356,55 +356,134 @@ bool LandMap::isFarShown(float x, float z, bool isNear) const {
   return !any;
   }
 
-// the plates are seen from the south, 37 degrees above the ground
-static const float StackFlat = 0.6f, StackUp = 0.8f;
-
-bool LandMap::plateHas(int plate, float x, float z) const {
+const LandMap::Grid* LandMap::plateGrid(int plate) const {
   if(plate==0)
-    return own!=nullptr && showOwn && own->isLand(own->at(x,z));
+    return showOwn ? own.get() : nullptr;
   if(plate==1)
-    return near!=nullptr && near->isLand(near->at(x,z)) && isFarShown(x, z, true);
+    return showNear ? near.get() : nullptr;
   const size_t k = size_t(plate-2);
-  if(k>=around.size() || around[k].grid==nullptr || around[k].hidden)
-    return false;
-  float lx = 0, lz = 0;
-  around[k].toOwn(x, z, lx, lz);
-  return around[k].grid->isLand(around[k].grid->at(lx,lz));
+  if(plate<0 || k>=around.size() || around[k].hidden)
+    return nullptr;
+  return around[k].grid.get();
   }
 
-void LandMap::toPixelStacked(const View& v, int plate, float x, float z, float& px, float& py) const {
-  px = (x-v.x)/v.scale + float(v.w)*0.5f;
-  py = float(v.h)*0.5f - ((z-v.z)*StackFlat + float(plate)*spacing*StackUp)/v.scale;
-  }
-
-int LandMap::pickStacked(const View& v, float px, float py, float& x, float& z) const {
-  x = v.x + (px-float(v.w)*0.5f)*v.scale;
-  for(int plate=plates()-1; plate>=0; --plate) {
-    z = v.z + ((float(v.h)*0.5f-py)*v.scale - float(plate)*spacing*StackUp)/StackFlat;
-    if(plateHas(plate, x, z))
-      return plate;
+float LandMap::plateHeight(int plate, float x, float z) const {
+  const Grid* g = plateGrid(plate);
+  if(g==nullptr)
+    return NoLand;
+  if(plate<=1) {
+    const long i = g->at(x,z);
+    if(!g->isLand(i) || (plate==1 && !isFarShown(x, z, true)))
+      return NoLand;
+    return g->y[size_t(i)];
     }
-  return -1;
+  auto& n  = around[size_t(plate-2)];
+  float lx = 0, lz = 0;
+  n.toOwn(x, z, lx, lz);
+  const long i = g->at(lx,lz);
+  return g->isLand(i) ? g->y[size_t(i)]+n.place.offset[1] : NoLand;
+  }
+
+float LandMap::plateSea(int plate) const {
+  const float level = own!=nullptr ? own->sea : 0.f;
+  if(plate<2 || size_t(plate-2)>=around.size())
+    return level;
+  auto& n = around[size_t(plate-2)];
+  return (n.grid!=nullptr && n.grid->sea>NoLand ? n.grid->sea : level)+n.place.offset[1];
+  }
+
+void LandMap::mesh(int plate, std::vector<Vertex3>& vbo, std::vector<uint32_t>& ibo, size_t most) const {
+  vbo.clear();
+  ibo.clear();
+  const Grid* g = plateGrid(plate);
+  if(g==nullptr || g->isEmpty())
+    return;
+  const int   step  = std::max(1, int(std::ceil(std::sqrt(double(g->w)*double(g->h)/double(std::max<size_t>(most, 1024))))));
+  const int   nx    = (g->w-1)/step+1, nz = (g->h-1)/step+1;
+  const int   count = plates();
+  const bool  check = plate==1 && isAnyHidden();
+  const float sea   = own!=nullptr ? own->sea : g->sea;
+  const Neighbour* n = plate>=2 ? &around[size_t(plate-2)] : nullptr;
+  std::vector<uint32_t> id(size_t(nx)*size_t(nz), uint32_t(-1));
+  for(int jz=0; jz<nz; ++jz)
+    for(int jx=0; jx<nx; ++jx) {
+      const long  i  = long(jx*step)+long(jz*step)*long(g->w);
+      const float lx = g->x0+(float(jx*step)+0.5f)*g->cell, lz = g->z0+(float(jz*step)+0.5f)*g->cell;
+      float       x  = lx, z = lz;
+      if(n!=nullptr)
+        n->toLevel(lx, lz, x, z);
+      bool land  = g->isLand(i);
+      if(land && check && !isFarShown(x, z, true))
+        land = false;
+      const bool water = !land && plate==0 && showSea && g->isWater(i);
+      if(!land && !water)
+        continue;
+      // which of the other plates have land on the same ground. The barrier is land of a neighbour and counts
+      // against the level only
+      int  others = 0;
+      bool level  = plate==0;
+      for(int k=0; k<count; ++k)
+        if(k!=plate && !(k==1 && plate>=2) && !(plate==1 && k>=2) && plateHas(k, x, z)) {
+          ++others;
+          level = level || k==0;
+          }
+      Vertex3 v;
+      Rgb     c;
+      v.pos[0] = lx;
+      v.pos[2] = lz;
+      if(water) {
+        const float top = g->water[size_t(i)]>NoLand ? g->water[size_t(i)] : g->sea;
+        v.pos[1] = top;
+        c        = top>g->sea+300.f ? Lake : Sea;
+        // the shadow of the plates straight above
+        if(others>0)
+          c = c*0.6f;
+        others = 0;
+        } else {
+        const float y = g->y[size_t(i)];
+        const float t = std::clamp((y-(plate>=2 ? g->sea : sea))/15000.f, 0.f, 1.f);
+        v.pos[1] = y;
+        if(plate==0)
+          c = Rgb(g->color[size_t(i)]).mix(Green, 0.62f)*(g->shade(i)*(0.8f+0.45f*t));
+        else if(plate==1)
+          c = Rgb(g->color[size_t(i)]).mix(Orange, 0.6f)*(g->shade(i)*(0.85f+0.45f*t));
+        else
+          c = Rgb(g->color.empty() ? 0xFF808080u : g->color[size_t(i)]).mix(plate-2==active ? Yellow : Grey, 0.4f)*(g->shade(i)*(0.85f+0.4f*t));
+        }
+      const uint32_t mark = (others>0 && showStripes) ? (level ? 255u : 128u) : 0u;
+      v.color = (c.pack()&0x00FFFFFFu) | (mark<<24);
+      id[size_t(jx)+size_t(jz)*size_t(nx)] = uint32_t(vbo.size());
+      vbo.push_back(v);
+      }
+  for(int jz=0; jz+1<nz; ++jz)
+    for(int jx=0; jx+1<nx; ++jx) {
+      const uint32_t a = id[size_t(jx)+size_t(jz)*size_t(nx)],   b = id[size_t(jx+1)+size_t(jz)*size_t(nx)];
+      const uint32_t c = id[size_t(jx)+size_t(jz+1)*size_t(nx)], d = id[size_t(jx+1)+size_t(jz+1)*size_t(nx)];
+      const int      have = (a!=uint32_t(-1) ? 1 : 0)+(b!=uint32_t(-1) ? 1 : 0)+(c!=uint32_t(-1) ? 1 : 0)+(d!=uint32_t(-1) ? 1 : 0);
+      if(have==4) {
+        ibo.insert(ibo.end(), {a, c, b, b, c, d});
+        }
+      else if(have==3) {
+        for(uint32_t i:{a, c, b, d})
+          if(i!=uint32_t(-1))
+            ibo.push_back(i);
+        }
+      }
   }
 
 void LandMap::toGround(const View& v, float px, float py, float& x, float& z) const {
-  x = v.x + (px-float(v.w)*0.5f)*v.scale;
-  z = v.z + (float(v.h)*0.5f-py)*v.scale/(stacked ? StackFlat : 1.f);
+  v.toLevel(px, py, x, z);
   }
 
 bool LandMap::fit(int w, int h, View& out) const {
   float x0 = 0, z0 = 0, x1 = 0, z1 = 0;
   if(!bounds(x0, z0, x1, z1) || w<=0 || h<=0)
     return false;
-  // on the screen, in cm: the lowest plate and the highest one
-  const float flat = stacked ? StackFlat : 1.f;
-  const float top  = stacked ? float(plates()-1)*spacing*StackUp : 0.f;
-  const float y0   = z0*flat, y1 = z1*flat+top;
   out.w     = w;
   out.h     = h;
   out.x     = (x0+x1)*0.5f;
-  out.z     = (y0+y1)*0.5f/flat;
-  out.scale = std::max((x1-x0)/float(w), (y1-y0)/float(std::max(1, h-60)))*1.04f;
+  out.z     = (z0+z1)*0.5f;
+  out.scale = std::max((x1-x0)/float(w), (z1-z0)/float(std::max(1, h-60)))*1.04f;
   return true;
   }
 
@@ -490,79 +569,6 @@ void LandMap::render(const View& v, uint32_t* out) const {
   const float ownSea    = own!=nullptr ? own->sea : NoLand;
   const bool  anyHidden = isAnyHidden();
   const Rgb   noSea(30, 30, 34);
-
-  if(stacked) {
-    const int count = plates();
-    parallel(v.h, [&](int rowBegin, int rowEnd) {
-      for(int py=rowBegin; py<rowEnd; ++py)
-        for(int px=0; px<v.w; ++px) {
-          float     x = 0, z = 0;
-          const int plate = pickStacked(v, float(px)+0.5f, float(py)+0.5f, x, z);
-          Rgb       c     = noSea;
-          if(plate<0) {
-            // the sea of the level as the ground everything stands over
-            const float z0 = v.z + (float(v.h)*0.5f-(float(py)+0.5f))*v.scale/StackFlat;
-            if(showSea && showOwn && own!=nullptr && own->isWater(own->at(x,z0)))
-              c = Sea;
-            // the shadow of the plates straight below them
-            for(int k=1; k<count; ++k)
-              if(plateHas(k, x, z0)) {
-                c = c*0.6f;
-                break;
-                }
-            out[size_t(px)+size_t(py)*size_t(v.w)] = c.pack();
-            continue;
-            }
-          if(plate==0) {
-            const long i = own->at(x,z);
-            c = Rgb(own->color[size_t(i)]).mix(Green, 0.62f)*own->shade(i);
-            }
-          else if(plate==1) {
-            const long i = near->at(x,z);
-            c = Rgb(near->color[size_t(i)]).mix(Orange, 0.6f)*near->shade(i);
-            }
-          else {
-            auto& n = around[size_t(plate-2)];
-            float lx = 0, lz = 0;
-            n.toOwn(x, z, lx, lz);
-            const long i = n.grid->at(lx,lz);
-            c = Rgb(n.grid->color.empty() ? 0xFF808080u : n.grid->color[size_t(i)]).mix(plate-2==active ? Yellow : Grey, 0.45f)*n.grid->shade(i);
-            }
-          // marked on each plate: another one has land on the same ground. The barrier is land of a neighbour and
-          // counts against the level only
-          int others = 0;
-          for(int k=0; k<count; ++k)
-            if(k!=plate && !(k==1 && plate>=2) && !(plate==1 && k>=2) && plateHas(k, x, z))
-              ++others;
-          if(others>0 && showStripes && (((px+py)>>2)&1)!=0)
-            c = c.mix(plate==0 || plateHas(0, x, z) ? Red : Magenta, 0.75f);
-          // the plates above let a little of the level below show through, so it is not lost under them
-          if(plate>0 && showOwn && own!=nullptr) {
-            const float z0 = v.z + (float(v.h)*0.5f-(float(py)+0.5f))*v.scale/StackFlat;
-            const long  i  = own->at(x,z0);
-            if(own->isLand(i))
-              c = c.mix(Rgb(own->color[size_t(i)]).mix(Green, 0.62f)*own->shade(i), 0.3f);
-            }
-          out[size_t(px)+size_t(py)*size_t(v.w)] = c.pack();
-          }
-      });
-    // plumb lines from the corners of each land down to the ground of the level
-    for(int plate=1; plate<count; ++plate) {
-      const Grid* g = plate==1 ? near.get() : around[size_t(plate-2)].grid.get();
-      if(g==nullptr || g->land[0]>=g->land[2] || (plate==1 ? !showNear : around[size_t(plate-2)].hidden))
-        continue;
-      for(int i=0; i<4; ++i) {
-        float x = g->land[(i&1)!=0 ? 2 : 0], z = g->land[(i&2)!=0 ? 3 : 1];
-        if(plate>=2)
-          around[size_t(plate-2)].toLevel(x, z, x, z);
-        float ax = 0, ay = 0, bx = 0, by = 0;
-        toPixelStacked(v, plate, x, z, ax, ay);
-        toPixelStacked(v, 0, x, z, bx, by);
-        line(out, v.w, v.h, ax, ay, bx, by, 0xFFC8C8C8u, false);
-        }
-      }
-    return;
-    }
 
   parallel(v.h, [&](int rowBegin, int rowEnd) {
     for(int py=rowBegin; py<rowEnd; ++py) {
