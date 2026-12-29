@@ -169,3 +169,25 @@ getestet, auch nicht in einem Testlauf.** Alle Änderungen gelten für alle Spie
   Verlangsamung ohne Sichtfeld. `Wld_StopEffect` beendet weiterhin alle Bildschirmeffekte derselben Art.
 
 Am 27.12. vom Nutzer im Spiel gesehen: „Trank hat geklappt“.
+
+## Der Widerstandstrank wirkt erst nach Verwandlung und Rückverwandlung 🤖
+
+Gemeldet am 29.12.2026: Beim zweiten Trank kam der Schutz sofort. **Nicht von einem Menschen getestet, die Verwandlung
+auch in keinem Testlauf.** Gilt für alle Spiele und Mods.
+
+- **Ablauf laut Mod** (`USEITPO_CONST_ARMOR`, `VEL_SCHLEIFE_025`): 120 s Zeit, sich in einen Drachensnapper zu
+  verwandeln (`AIVAR[AIV_MM_REAL_ID]` = `ID_DRAGONSNAPPER`), dann zurück; erst danach +10 auf alle Schutzwerte.
+- **Ursache:** Beim Rückverwandeln behielt die Engine die `AIVAR` der Kreatur, also auch ihre Kennung. Der Held galt
+  für die Skripte weiter als Drachensnapper, auch beim Aussehen für Feinde und Zauber (`C_NpcIsEvil`,
+  `C_CanNpcCollideWithSpell`). Jetzt kommt die eigene Kennung zurück.
+- **Alte Spielstände:** Beim Laden wird die Kennung des Helden (`PC_HERO`, nicht verwandelt) auf 0 gesetzt. Ein schon
+  zu früh erhaltener Bonus bleibt.
+
+## Kniefall bei der Erhebung in den Adel 🤖
+
+Gemeldet am 29.12.2026: „Skriptfehler bei der Adlig-Nennung“. **Nicht von einem Menschen getestet; ob das der gemeldete
+Fehler ist, ist offen.** In einem Testlauf ab dem Spielstand lief die Zeremonie bis zum Gespräch durch, ohne
+Skriptfehler im Protokoll. Gefunden: Velaya stand nach dem Niederknien sofort wieder auf, weil die Steuerung sie auch
+während der Kamerafahrt in die Ruhehaltung setzte. Jetzt bleibt eine sitzende oder kniende Haltung, solange die Kamera
+einer Szene die Steuerung sperrt.
+

@@ -1581,6 +1581,13 @@ void PlayerControl::implMove(uint64_t dt) {
     return;
     }
 
+  // a camera of a cutscene holds the pose the scene gave the hero: the idle of this tick would stand him up again
+  // (Velaya kneels to be made a noble and stood up at once)
+  if(bs==BS_SIT && w->isCutsceneLock()) {
+    runAngleDest = 0;
+    return;
+    }
+
   // in a talk with [PATCHES] drawInTalk only as above: not while the choices are shown
   if(!inTalk && pl.canSwitchWeapon() && tickWeaponSwitch(pl))
     return;
