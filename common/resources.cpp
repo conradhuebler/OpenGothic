@@ -1,4 +1,5 @@
 #include "resources.h"
+#include "graphics/farlands.h"
 
 #include "graphics/mesh/foliage.h"
 #include "graphics/mesh/shipkit.h"
@@ -380,6 +381,7 @@ void Resources::mountVdfs(const std::vector<std::u16string>& vdfs) {
       }
     }
   inst->assetIndex.build(inst->gothicAssets);
+  loadFarLands();
   }
 
 void Resources::mountWork(const std::filesystem::path& path) {
@@ -387,6 +389,52 @@ void Resources::mountWork(const std::filesystem::path& path) {
   inst->gothicAssets.mkdir("/_work");
   inst->gothicAssets.mount_host(path, "/_work", zenkit::VfsOverwriteBehavior::NONE);
   inst->assetIndex.build(inst->gothicAssets);
+  loadFarLands();
+  }
+
+// Files of the far lands the player made with the editor (docs/welteditor.md) lie in an overlay; they go before the
+// shipped ones
+void Resources::loadFarLands() {
+  inst->worldCache.reset();
+  std::vector<FarLands::Family>       list;
+  std::vector<const zenkit::VfsNode*> stack = {&inst->gothicAssets.root()};
+  std::vector<const zenkit::VfsNode*> files;
+  while(!stack.empty()) {
+    auto* node = stack.back();
+    stack.pop_back();
+    for(auto& i:node->children()) {
+      if(i.type()==zenkit::VfsNodeType::DIRECTORY)
+        stack.push_back(&i);
+      else if(FileExt::hasExt(i.name(),FarLands::Extension))
+        files.push_back(&i);
+      }
+    }
+  // the same file may be there loose and in the archive the editor packs: the index says which one counts
+  std::sort(files.begin(),files.end(),[](const zenkit::VfsNode* a, const zenkit::VfsNode* b) { return a->name()<b->name(); });
+  for(auto* i:files) {
+    if(inst->assetIndex.find(i->name())!=i)
+      continue;
+    try {
+      auto        read = i->open_read();
+      read->seek(0,zenkit::Whence::END);
+      std::string text(size_t(read->tell()),'\0');
+      read->seek(0,zenkit::Whence::BEG);
+      read->read(text.data(),text.size());
+      FarLands::Family f;
+      std::string      error;
+      if(FarLands::Family::parse(text,f,&error)) {
+        f.source = i->name();
+        Log::i("far lands: \"",i->name(),"\" of the overlays: ",f.name,", ",f.levels.size()," levels");
+        list.push_back(std::move(f));
+        } else {
+        Log::e("far lands: \"",i->name(),"\": ",error);
+        }
+      }
+    catch(const std::exception& e) {
+      Log::e("far lands: \"",i->name(),"\": ",e.what());
+      }
+    }
+  FarLands::setUser(std::move(list));
   }
 
 void Resources::unloadAll() {
@@ -631,6 +679,23 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     } else {
     time.step("load/world-cache-read");
     }
+
+  // Land removed by hand (docs/welteditor.md): out of the mesh before anything is made from it, so it is neither
+  // drawn nor walked on and casts no shadow; the cache file keeps the level as it is
+  {
+    std::string stem(name);
+    if(auto at = stem.find('.'); at!=std::string::npos)
+      stem.resize(at);
+    const auto found = FarLands::find(stem,&data->world.world_mesh);
+    if(found.edit!=nullptr && !found.edit->edit.empty()) {
+      data->landEdit = std::make_shared<const LandEdit>(found.edit->edit);
+      std::string error;
+      const auto  removed = data->landEdit->apply(data->world.world_mesh,&error);
+      if(!error.empty())
+        Log::e("land edit of \"",name,"\": ",error);
+      Log::i("land edit of \"",name,"\": ",removed," triangles of the level removed, ",data->landEdit->far.size()," cells of the far lands");
+      }
+  }
 
   // before the threads below read the mesh, after the cache file, which keeps the level as it is
   data->unsmear = unsmear;

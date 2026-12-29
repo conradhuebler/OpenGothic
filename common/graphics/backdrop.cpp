@@ -31,7 +31,7 @@ static std::string stemOf(std::string_view name) {
   }
 
 std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea,
-                                         std::vector<float> walked) {
+                                         std::vector<float> walked, std::shared_ptr<const LandEdit> edit, bool editable) {
   const std::string stem = stemOf(world);
 
   // Gothic.ini, else the ini of the mod, else what is built in
@@ -88,6 +88,8 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   ret->walked = std::move(walked);
   ret->level   = std::move(level);
   ret->openSea = openSea;
+  ret->edit     = std::move(edit);
+  ret->editable = editable;
   // the colour of the haze: Gothic.ini [HAZE] or the mod's [OPENGOTHIC_HAZE] name the dust of a level in percent
   std::string dust(Gothic::settingsGetS("HAZE",stem));
   if(dust.empty())
@@ -103,9 +105,10 @@ Backdrop::~Backdrop() {
   }
 
 void Backdrop::start(int wanted, bool wantedBarrier) {
-  if((wanted!=detail || wantedBarrier!=barrier) && !work.valid()) {
+  if((wanted!=detail || wantedBarrier!=barrier || dirty) && !work.valid()) {
     detail  = wanted;
     barrier = wantedBarrier;
+    dirty   = false;
     auto source = level!=nullptr ? level : levelLater.lock();
     if(source==nullptr) {
       Log::i("distant lands: the level is no longer in memory, the new detail applies after loading");
@@ -136,7 +139,7 @@ void Backdrop::load() {
 bool Backdrop::ready(int wanted, bool wantedBarrier) {
   start(wanted,wantedBarrier);
   if(work.valid() && work.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
-    if(level!=nullptr) {
+    if(level!=nullptr && !editable) {
       levelLater = level;
       level.reset();
       }
@@ -150,6 +153,99 @@ bool Backdrop::ready(int wanted, bool wantedBarrier) {
   if(pending!=nullptr)
     upload();
   return !ibo.isEmpty();
+  }
+
+void Backdrop::setEdit(std::shared_ptr<const LandEdit> e) {
+  edit = std::move(e);
+  if(kept==nullptr || isBuilding())
+    return; // being built: upload() takes the new one
+  std::vector<uint32_t> left;
+  if(edit!=nullptr)
+    edit->applyFar(*kept,left); else
+    left = kept->indices;
+  Resources::device().waitIdle();
+  ibo = left.empty() ? IndexBuffer<uint32_t>() : Resources::ibo(left.data(), left.size());
+  if(keptNear!=nullptr) {
+    nearLand = std::make_unique<BarrierMesh::Result>(*keptNear);
+    if(edit!=nullptr)
+      edit->applyNear(*nearLand);
+    }
+  }
+
+void Backdrop::setLevel(std::shared_ptr<const zenkit::Mesh> l) {
+  level = std::move(l);
+  dirty = true;
+  }
+
+void Backdrop::setNeighbours(std::vector<BackdropMesh::Neighbour> l, BackdropMesh::Bay b) {
+  std::erase_if(l, [](const Neighbour& n) { return Resources::vdfsIndex().find(n.zen)==nullptr; });
+  list   = std::move(l);
+  bay    = b;
+  island = nullptr;
+  dirty  = true;
+  }
+
+static bool hitTriangle(const float s[3], const float d[3], const float a[3], const float b[3], const float c[3], float& t) {
+  const float e1[3] = {b[0]-a[0], b[1]-a[1], b[2]-a[2]}, e2[3] = {c[0]-a[0], c[1]-a[1], c[2]-a[2]};
+  const float p[3]  = {d[1]*e2[2]-d[2]*e2[1], d[2]*e2[0]-d[0]*e2[2], d[0]*e2[1]-d[1]*e2[0]};
+  const float det   = e1[0]*p[0]+e1[1]*p[1]+e1[2]*p[2];
+  if(std::fabs(det)<1e-9f)
+    return false;
+  const float inv  = 1.f/det;
+  const float tv[3] = {s[0]-a[0], s[1]-a[1], s[2]-a[2]};
+  const float u    = (tv[0]*p[0]+tv[1]*p[1]+tv[2]*p[2])*inv;
+  if(u<0.f || u>1.f)
+    return false;
+  const float q[3] = {tv[1]*e1[2]-tv[2]*e1[1], tv[2]*e1[0]-tv[0]*e1[2], tv[0]*e1[1]-tv[1]*e1[0]};
+  const float v    = (d[0]*q[0]+d[1]*q[1]+d[2]*q[2])*inv;
+  if(v<0.f || u+v>1.f)
+    return false;
+  const float at = (e2[0]*q[0]+e2[1]*q[1]+e2[2]*q[2])*inv;
+  if(at<=0.f || at>=t)
+    return false;
+  t = at;
+  return true;
+  }
+
+void Backdrop::eachFar(const std::function<void(const FarTriangle&)>& fn) const {
+  FarTriangle t;
+  auto give = [&]() {
+    t.cell = LandEdit::keyAt((t.pos[0][0]+t.pos[1][0]+t.pos[2][0])/3.f, (t.pos[0][2]+t.pos[1][2]+t.pos[2][2])/3.f);
+    fn(t);
+    };
+  if(kept!=nullptr)
+    for(size_t i=std::min(kept->ownIndices,kept->indices.size()); i+2<kept->indices.size(); i+=3) {
+      for(size_t k=0; k<3; ++k)
+        std::memcpy(t.pos[k], kept->vertices[kept->indices[i+k]].pos, sizeof(float)*3);
+      give();
+      }
+  if(keptNear!=nullptr) {
+    auto& m = keptNear->land;
+    for(size_t i=0; i+2<m.polygons.vertex_indices.size(); i+=3) {
+      for(size_t k=0; k<3; ++k) {
+        const auto& v = m.vertices[m.polygons.vertex_indices[i+k]];
+        t.pos[k][0] = v.x;
+        t.pos[k][1] = v.y;
+        t.pos[k][2] = v.z;
+        }
+      give();
+      }
+    }
+  }
+
+bool Backdrop::pick(const float src[3], const float dir[3], bool removedToo, float& maxT, FarTriangle& out) const {
+  bool found = false;
+  eachFar([&](const FarTriangle& t) {
+    float at = maxT;
+    if(!hitTriangle(src,dir,t.pos[0],t.pos[1],t.pos[2],at))
+      return;
+    if(!removedToo && edit!=nullptr && edit->isFarRemoved(t.cell))
+      return;
+    maxT  = at;
+    out   = t;
+    found = true;
+    });
+  return found;
   }
 
 // The textures come a few per frame, then all goes to the graphics card at once
@@ -166,8 +262,19 @@ void Backdrop::upload() {
     }
   own      = std::move(pending->own);
   ownDust  = pending->dust;
+  if(editable)
+    keptNear = std::make_unique<BarrierMesh::Result>(pending->near);
   nearLand = std::make_unique<BarrierMesh::Result>(std::move(pending->near));
-  if(!data.indices.empty()) {
+  if(edit!=nullptr)
+    edit->applyNear(*nearLand);
+  // pieces of the far lands removed by hand are left out of what is drawn
+  std::vector<uint32_t> left;
+  if(edit!=nullptr && !edit->far.empty() && !data.indices.empty()) {
+    const auto removed = edit->applyFar(data,left);
+    Log::i("distant lands of ", world, ": ", removed, " triangles removed by hand");
+    }
+  const auto& indices = (edit!=nullptr && !edit->far.empty()) ? left : data.indices;
+  if(!indices.empty()) {
     if(textured) {
       // a texture that is nowhere to be found leaves the average colour of the material
       BackdropMesh::dropTextures(data, [this](uint32_t id) { return id<loaded.size() && loaded[id]!=nullptr; });
@@ -180,8 +287,10 @@ void Backdrop::upload() {
       }
     ownCount = data.ownIndices;
     vbo    = Resources::vbo(data.vertices.data(), data.vertices.size());
-    ibo    = Resources::ibo(data.indices .data(), data.indices .size());
+    ibo    = Resources::ibo(indices.data(), indices.size());
     }
+  if(editable)
+    kept = std::make_unique<BackdropMesh::Data>(std::move(data));
   pending.reset();
   }
 

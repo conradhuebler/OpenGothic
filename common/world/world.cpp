@@ -192,7 +192,7 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
             }
           }
       wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
-                                        data->coast->reachesEdge(), std::move(walked)));
+                                        data->coast->reachesEdge(), std::move(walked), data->landEdit));
       }
     // built beside the rest of the loading, so it is there with the world; switched on later, it comes while playing
     const bool lands = Gothic::settingsGetI("PATCHES","distantLands")!=0 && Gothic::settingsGetI("PATCHES","farView")>0;

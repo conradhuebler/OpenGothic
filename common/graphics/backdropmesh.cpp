@@ -1,5 +1,6 @@
 #include "backdropmesh.h"
 #include "barriermesh.h"
+#include "farlands.h"
 
 #include <zenkit/World.hh>
 
@@ -201,193 +202,25 @@ bool BackdropMesh::Footprint::covers(float x, float z) const {
   return own(int(std::lround(x/cell)), int(std::lround(z/cell)));
   }
 
-// Where the worlds of the game lie, seen from Khorinis, see docs/distant-lands.md. The Valley of Mines: the two level
-// changes of the ore trail on one spot, the two seas on one height, turned 15 degrees to the left as seen from the pass.
-// Jharkendar: the dialogues of the game put it beyond the mountains in the northeast of Khorinis (+x east, +z north).
-// For the game it lies there, unturned, its pirate coast to the open sea, on no land of Khorinis. Odyssee's worlds have it
-// in their own coordinates (MODADDONWORLD, at zero).
-namespace {
-
-struct Known final {
-  const char*         stem;
-  int                 family;       // the worlds of one game see each other
-  BackdropMesh::Place place;
-  float               island[2][2]; // spots with land, so a world of a mod under the same name is told apart
-  BackdropMesh::Bay   bay;
-  float               only[3] = {}; // a spot with ground at this height (x, y, z) that only this edition of the world has
-  bool                edition = false;
-  };
-
-// the water off the quays of Khorinis, south of the harbour
-constexpr BackdropMesh::Bay Harbour = {{{-14000, -56000, 22000}}};
-// L'Hiver: the sea with islands the mod laid around the tongue of land behind the ore trail, where its coast way
-// runs, and the foot of the cliffs between that and the harbour. Not the water off the quays: there lies the coast the
-// mod gave the Valley in its northwest, 350 m south of them, and one swims over to it (docs/crossing.md). With near
-// land as a barrier none of them stays
-constexpr BackdropMesh::Bay SeaLHiver = {{{20000, -64000, 24000}, {4000, -37000, 16000}}, 25000, 0};
-// and in all its lands the neighbours keep 250 m off the ways: the lands are laid into each other
-constexpr BackdropMesh::Bay KeptOffLHiver = {{}, 25000};
-
-// L'Hiver Edition (Spine 201) keeps the names of the game's worlds but adds land: Khorinis runs 260 m further south
-// behind the ore trail, down to a sea with islands, and the Valley of Mines got a coast with islands in its northwest; a
-// third way (the coast way) joins the two at sea level. The lands lie against each other, no strait between
-// (eine-welt/werkzeug/lhiver_fuge.py): the Valley turned by the weighted mean of what the walking directions at the
-// three changes of level say (ore trail and mine 1, coast way 0.1) and moved by the weighted fit of the three pairs of
-// points; Jharkendar moved towards Khorinis until the rims meet. The three changes do not fit one place
-// (docs/distant-lands.md), so 16 ha of Khorinis and the Valley lie on each other. The level one stands in is whole;
-// seen from the third, the Valley keeps that ground, as the more compact of the two, then Khorinis: the order of
-// these rows. Heights from the seas (-667, -4028, -2151). Told by ground that only L'Hiver has; these rows come first.
-constexpr Known known[] = {
-  {"OLDWORLD",      2, {{ 42650, 3361, -74610}, 29}, {{-30103, 34428}, {  6930, 42036}}, KeptOffLHiver, {-30103, -2321, 34428}, true},
-  {"NEWWORLD",      2, {{     0,    0,      0},  0}, {{ 29059,-57681}, { 82640, 29946}}, SeaLHiver,     { 29059,   116,-57681}, true},
-  {"ADDONWORLD",    2, {{ 91419, 1484,  95058},  0}, {{-28121, 23623}, {  4703, -2188}}, KeptOffLHiver, {-28121, -1543, 23623}, true},
-  {"NEWWORLD",      0, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
-  {"OLDWORLD",      0, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
-  {"ADDONWORLD",    0, {{ 92938, 1424,  97148},  0}, {{  4703, -2188}, {  4703, -2188}}},
-  {"MODNEWWORLD",   1, {{     0,    0,      0},  0}, {{ 30696,-46102}, { 82640, 29946}}, Harbour},
-  {"MODOLDWORLD",   1, {{ 34882, 3330, -88499}, 15}, {{  6930, 42036}, {  5613, 25887}}},
-  {"MODADDONWORLD", 1, {{     0,    0,      0},  0}, {{101686, 46667}, {132197, 26963}}},
-  };
-
-// where `other` lies, seen from `from`
-BackdropMesh::Place seenFrom(const Known& from, const Known& other) {
-  BackdropMesh::Place back;
-  back.yaw = -from.place.yaw;
-  float p[3];
-  for(int i=0; i<3; ++i)
-    p[i] = other.place.offset[i]-from.place.offset[i];
-  back.apply(p);
-  BackdropMesh::Place ret;
-  for(int i=0; i<3; ++i)
-    ret.offset[i] = p[i];
-  ret.yaw = other.place.yaw-from.place.yaw;
-  return ret;
-  }
-}
-
-namespace {
-// Where each world of the game has its highest points, one per cell of a raster of 6 by 6 over it, in cm
-struct Print final {
-  const char* stem;
-  int         count;
-  float       at[36][3];
-  };
-
-constexpr Print prints[] = {
-  {"NEWWORLD", 34, {{-39707,-702,-58755}, {-6344,-259,-68676}, {11405,11177,-60558}, {33922,5339,-53625},
-    {-35891,-702,-32662}, {-12418,1057,-41957}, {17398,7355,-40577}, {29883,8878,-25170},
-    {73499,8415,-27580}, {82433,9594,-26173}, {-34892,795,-881}, {-10029,6599,-15253},
-    {19008,7586,-19408}, {29605,10094,-15450}, {61959,6855,-20912}, {86307,10105,-19658},
-    {-34642,124,7447}, {-20481,2073,4698}, {12809,7258,24427}, {43502,10133,26733},
-    {63864,10338,28121}, {83474,8447,23233}, {-30743,1693,59424}, {-29598,1894,59757},
-    {20537,4181,32678}, {32005,13866,42996}, {70682,14934,52859}, {83173,17599,52208},
-    {-30808,946,61775}, {-23513,3472,61549}, {5485,-702,81508}, {26396,-702,83431},
-    {72337,7011,62414}, {81721,11248,64121}}},
-  {"OLDWORLD", 35, {{-49500,10500,-41000}, {-41193,10960,-47134}, {11186,20014,-45070}, {17403,19502,-45775},
-    {47787,7724,-42803}, {85965,-4027,-47400}, {-55497,18600,-29260}, {-45512,14706,-27250},
-    {13400,16400,-38000}, {17750,16016,-38395}, {57563,6048,-38150}, {82965,-4027,-30900},
-    {-59238,16564,-10092}, {-40903,8083,-15712}, {-4741,5910,-2710}, {18382,3351,-13630},
-    {48557,474,-2323}, {96465,-4027,-11500}, {-65691,15253,4024}, {-44799,14300,24200},
-    {13078,11259,22651}, {16800,7800,24600}, {48391,-713,3822}, {101465,-4027,23500},
-    {-49351,15800,34552}, {-16271,14671,45149}, {-10625,16240,40018}, {23412,10822,46000},
-    {69365,-4027,42900}, {80365,-4027,44900}, {-26961,13476,47121}, {14171,13106,49233},
-    {16886,14291,50985}, {66365,-4027,59400}, {91365,-4027,46900}}},
-  {"ADDONWORLD", 31, {{-95239,-2124,-22043}, {-65949,-2124,-23521}, {-42986,-2124,-15306}, {-27434,2992,-15138},
-    {7868,3006,-34692}, {26473,1381,-19645}, {-94859,-2124,1367}, {-66749,14,7515},
-    {-38808,3005,-1093}, {-9664,5531,6197}, {-5218,9632,8413}, {33601,4236,8142},
-    {-104775,-2124,25625}, {-66341,-772,10379}, {-52098,-96,19430}, {-18030,3773,10654},
-    {-5582,10312,9743}, {33801,4175,8749}, {-92446,-2124,55423}, {-66023,-2124,45907},
-    {-39299,-2028,53129}, {-22828,974,36067}, {692,1649,32262}, {25943,-2965,35790},
-    {-91613,-2124,77480}, {-75519,-2124,75370}, {-37278,-343,57029}, {-31848,423,56968},
-    {-5607,-2124,61236}, {-66614,-2124,90403}, {-56651,-2124,88668}}},
-  };
-}
-
+// Which levels lie around a level and where comes from files (FarLands, scripts/farlands), see docs/distant-lands.md
 std::string BackdropMesh::builtOn(const zenkit::Mesh& level) {
-  // a level that shares three of four of them is that land
-  auto cell = [](float x, float y, float z) {
-    return std::array<long,3>{std::lround(x/10.f), std::lround(y/10.f), std::lround(z/10.f)};
-    };
-  std::map<std::array<long,3>,bool> have;
-  for(auto& p:prints)
-    for(int i=0; i<p.count; ++i)
-      have[cell(p.at[i][0],p.at[i][1],p.at[i][2])] = false;
-  float lo[2] = {1e9f,1e9f}, hi[2] = {-1e9f,-1e9f};
-  for(auto& v:level.vertices) {
-    lo[0] = std::min(lo[0],v.x);
-    hi[0] = std::max(hi[0],v.x);
-    lo[1] = std::min(lo[1],v.z);
-    hi[1] = std::max(hi[1],v.z);
-    auto at = have.find(cell(v.x,v.y,v.z));
-    if(at!=have.end())
-      at->second = true;
-    }
-  for(auto& p:prints) {
-    int   hit = 0;
-    float a[2] = {1e9f,1e9f}, b[2] = {-1e9f,-1e9f};
-    for(int i=0; i<p.count; ++i) {
-      hit += have[cell(p.at[i][0],p.at[i][1],p.at[i][2])] ? 1 : 0;
-      a[0] = std::min(a[0],p.at[i][0]);
-      b[0] = std::max(b[0],p.at[i][0]);
-      a[1] = std::min(a[1],p.at[i][2]);
-      b[1] = std::max(b[1],p.at[i][2]);
-      }
-    if(4*hit>=3*p.count && hi[0]-lo[0]<2.f*(b[0]-a[0]) && hi[1]-lo[1]<2.f*(b[1]-a[1]))
-      return p.stem;
-    }
-  return "";
+  return FarLands::builtOn(level);
   }
-
-namespace {
-// whether the level has ground (no water) over the spot within 3 m of its height
-bool groundAt(const zenkit::Mesh& mesh, const float at[3]) {
-  const size_t tris = mesh.polygons.material_indices.size();
-  for(size_t i=0; i<tris; ++i) {
-    const auto* id = &mesh.polygons.vertex_indices[i*3];
-    const auto& a  = mesh.vertices[id[0]];
-    const auto& b  = mesh.vertices[id[1]];
-    const auto& c  = mesh.vertices[id[2]];
-    if(std::min({a.x,b.x,c.x})>at[0] || std::max({a.x,b.x,c.x})<at[0] ||
-       std::min({a.z,b.z,c.z})>at[2] || std::max({a.z,b.z,c.z})<at[2])
-      continue;
-    const float d = (b.z-c.z)*(a.x-c.x) + (c.x-b.x)*(a.z-c.z);
-    if(std::fabs(d)<1e-3f)
-      continue;
-    const float u = ((b.z-c.z)*(at[0]-c.x) + (c.x-b.x)*(at[2]-c.z))/d;
-    const float v = ((c.z-a.z)*(at[0]-c.x) + (a.x-c.x)*(at[2]-c.z))/d;
-    if(u<0 || v<0 || u+v>1)
-      continue;
-    const float y = u*a.y + v*b.y + (1.f-u-v)*c.y;
-    if(std::fabs(y-at[1])>300.f)
-      continue;
-    const auto kind = kindOf(mesh.materials[mesh.polygons.material_indices[i]]);
-    if(kind==Kind::Land || kind==Kind::Built)
-      return true;
-    }
-  return false;
-  }
-}
 
 std::vector<BackdropMesh::Neighbour> BackdropMesh::ofGame(const std::string& stem, const float (*&island)[2], Bay& bay,
                                                           const zenkit::Mesh* level, const char** edition) {
-  std::vector<Neighbour> ret;
   island = nullptr;
   bay    = Bay();
-  for(auto& from:known) {
-    if(stem!=from.stem)
-      continue;
-    if(from.edition && (level==nullptr || !groundAt(*level,from.only)))
-      continue;
-    island = from.island;
-    bay    = from.bay;
-    for(auto& other:known)
-      if(other.family==from.family && &other!=&from)
-        ret.push_back({std::string(other.stem)+".ZEN", seenFrom(from,other), from.edition});
-    if(from.edition && edition!=nullptr)
-      *edition = "L'Hiver Edition";
-    break;
-    }
-  return ret;
+  const auto found = FarLands::find(stem,level);
+  if(found.place==nullptr)
+    return {};
+  if(found.place->lands>0)
+    island = found.place->island;
+  bay = found.place->bay;
+  // an edition of the game's levels under their names, told by ground only it has
+  if(!found.place->ground.empty() && edition!=nullptr)
+    *edition = found.family->name.c_str();
+  return found.neighbours();
   }
 
 float BackdropMesh::dustOf(const zenkit::Mesh& mesh, const ColorOf& colorOf) {

@@ -1,0 +1,20 @@
+# Far lands of Odyssee (its MOD* levels): which levels lie around a level and where (docs/distant-lands.md).
+# Coordinates and file names only, in cm; x east, y up, z north. Read by common/graphics/farlands.cpp.
+OpenGothic far lands 1
+family Odyssee
+
+level MODNEWWORLD
+  place 0 0 0 0
+  land 30696 -46102
+  land 82640 29946
+  sea -14000 -56000 22000
+
+level MODOLDWORLD
+  place 34882 3330 -88499 15
+  land 6930 42036
+  land 5613 25887
+
+level MODADDONWORLD
+  place 0 0 0 0
+  land 101686 46667
+  land 132197 26963
