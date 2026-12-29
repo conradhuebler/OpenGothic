@@ -7,7 +7,7 @@ Der Editor öffnet eine Welt (`.ZEN`) des Spiels oder einer Mod, zeigt sie mit d
 („Vobs“: alles, was in einer Welt steht und nicht zum Gelände gehört) und Wegpunkte bearbeiten. Er baut auf dem
 Editor-Gerüst `spacer/` von OpenGothic auf (Oberfläche, Objektbaum, Eigenschaften, Verschieben und Drehen stammen von
 dort). Dieser Zweig ergänzt: Start unter Linux, Speichern, Kopieren, Wegnetz, Marken für unsichtbare Objekte, die
-fernen Lande in der Ansicht, Gelände entfernen und der Start aus dem Modstarter.
+fernen Lande in der Ansicht, Gelände entfernen, eine Karte von oben und der Start aus dem Modstarter.
 
 ## Starten
 
@@ -87,6 +87,7 @@ sind dort deshalb vermutlich erst in einem neuen Spiel zu sehen (nicht geprüft;
 | P | neuer Wegpunkt unter dem Mauszeiger; ist ein Wegpunkt ausgewählt, wird der neue mit ihm verbunden |
 | C | Weg zwischen dem ausgewählten und dem davor ausgewählten Wegpunkt setzen oder entfernen |
 | M | Marken ein/aus |
+| T / K | Geländemodus / Karte (Abschnitte „Ferne Lande und Gelände entfernen“, „Karte“) |
 | Strg+Z / Strg+Y | rückgängig / wiederholen |
 | Strg+S | speichern |
 | Strg+L | Suche im Objektbaum; Doppelklick dort fliegt zum Objekt |
@@ -119,6 +120,7 @@ ab). Die unsichtbare Wand vor dem Sperrland wird nicht gezeigt; der Editor flieg
 | Eingabe | Wirkung |
 |---|---|
 | `T` | Geländemodus an/aus; im Modus wählt die linke Maustaste Gelände statt Objekte |
+| `K` | Karte: dieselben Werkzeuge von oben, dazu Lasso und Nachbarn mit der Maus setzen (Abschnitt „Karte“) |
 | `1` | Klick: ein Dreieck der Welt oder eine Zelle der fernen Lande; ein zweiter Klick wählt es wieder ab |
 | `2` | Pinsel: alles im Umkreis um die getroffene Stelle, auch beim Ziehen; `Bild auf`/`Bild ab` ändert den Radius (1 bis 200 m) |
 | `3` | Kasten: drücken an einer Ecke, loslassen an der anderen; alles dazwischen, von oben gesehen, in jeder Höhe |
@@ -214,6 +216,68 @@ level NEWWORLD                  # Dateiname der Welt ohne .ZEN
 - **Geprüft:** `FarLandsTests` vergleicht die mitgelieferten Dateien mit der früheren Tabelle: gleiche Nachbarn, Lagen
   (Bit für Bit), Kreise, Erkennungsstellen und Gipfel für alle neun Einträge. `tests/barrier` gibt für Khorinis von
   L'Hiver dieselben Abstände wie vorher (39 m zum nächsten Weg, 25 m zum nächsten Land).
+
+## Karte
+
+Status: 🤖 KI-geschrieben. Im Editorfenster mit geskripteten Läufen in L'Hiver geprüft und ohne Fenster mit
+`LandMapTests` (Tabelle „Prüfläufe der Karte“). **Von keinem Menschen getestet**, die Maus hat niemand in der Hand
+gehabt.
+
+Taste `K` wechselt zwischen der Ansicht und der Karte: alles von oben, Norden ist oben. Die Karte zeigt, was in der
+Ansicht nur aus großer Höhe zu überblicken ist, und in ihr lassen sich Nachbarwelten mit der Maus verschieben und
+drehen und Land auswählen und entfernen. Gespeichert wird wie sonst mit Strg+S in dieselbe Datei `<WELT>.FARLANDS`.
+
+**Was die Farben bedeuten** (die Legende steht oben links in der Karte):
+
+| Farbe | Bedeutung |
+|---|---|
+| grün, mit Relief | das Land der offenen Welt, eingefärbt nach seinen Texturen (Wald dunkel, Wege und Häuser heller) |
+| hellblau / dunkelblau | Wasser der Welt (Meer, Seen, Flüsse) / offenes Meer außerhalb |
+| orange | Sperrland: das nahe Land eines Nachbarn, das mit `distantLandsBarrier` als echtes Gelände dasteht |
+| rote Linie | die unsichtbare Wand vor dem Sperrland |
+| violett | ferne Lande, wie sie als Kulisse gezeichnet werden |
+| grau | die Nachbarwelt selbst, wo sie wirklich liegt, aber nichts von ihr gezeichnet wird (Taste `O` blendet das aus) |
+| rot gestreift | zwei Länder auf demselben Fleck: Land der Welt und Land eines Nachbarn. Magenta gestreift: zwei Nachbarn übereinander |
+| rot gepunktet | entferntes Land (der Welt oder der fernen Lande) |
+| gelb | ausgewählt |
+| helle Linien, Punkte | Wege und, nah herangezoomt, Wegpunkte (Taste `W`) |
+| weißer Pfeil | die Kamera der Ansicht und ihre Blickrichtung |
+
+Unten links stehen der Maßstab und die Fläche, auf der Land der Welt und Land eines Nachbarn übereinander liegen (in
+Hektar). Die Zeile unten nennt, was unter dem Mauszeiger liegt, mit Koordinaten in cm.
+
+**Bedienung der Karte:**
+
+| Eingabe | Wirkung |
+|---|---|
+| `K` | Karte an/aus |
+| Mausrad | zoomen, die Stelle unter dem Zeiger bleibt stehen |
+| rechte Maustaste ziehen, Pfeiltasten | Ausschnitt verschieben (Pfeiltasten nur, solange kein Nachbar gewählt ist) |
+| `F` | alles zeigen |
+| mittlere Maustaste, `Leertaste` | die Kamera der Ansicht fliegt über die Stelle unter dem Zeiger, die Karte schließt sich |
+| `1` bis `4` | Klick, Pinsel, Kasten, Stück wie im Geländemodus; sie wirken von oben gesehen und in jeder Höhe |
+| `5` | Lasso: mit gedrückter linker Taste eine Fläche umfahren |
+| `6` | Nachbarn setzen: Klick auf das Land eines Nachbarn wählt ihn, Ziehen verschiebt ihn. Am gelben Griff nördlich seiner Mitte ziehen dreht ihn um die Mitte seines Landes |
+| `N`, Pfeiltasten, `Bild auf`/`Bild ab`, `Pos1`/`Ende`, `Einfg`, Rücktaste | Nachbarn wie im Geländemodus (10 m, 1 m Höhe, 1 Grad). Mit `Umschalt` ein Zehntel davon: 1 m, 10 cm, 0,1 Grad |
+| `Entf`, `R`, `H`, `L`, `Esc`, Strg+Z / Strg+Y, Strg+S | wie im Geländemodus |
+| `O` | die Nachbarwelten selbst (grau) und die Streifen ein/aus |
+| `W` | Wege ein/aus |
+| `E` | die ganze Karte als Bild `karte-<WELT>.png` in den Arbeitsordner des Editors schreiben (längste Seite höchstens 4096 Bildpunkte) |
+
+- **Worauf die Werkzeuge wirken,** bestimmt `L`: Welt und ferne Lande zugleich, nur Welt oder nur ferne Lande. Kasten,
+  Lasso und Pinsel nehmen auf der Karte alles der gewählten Art, dessen Mitte in der Fläche liegt. Wer nur ferne Lande
+  entfernen will, stellt vorher mit `L` auf „far lands“, sonst geht Land der Welt mit.
+- **Einen Nachbarn ziehen:** Solange die Taste gedrückt ist, folgt die graue Nachbarwelt dem Zeiger und die Streifen
+  zeigen sofort, wo sie mit der Welt zusammenstößt. Erst beim Loslassen werden die fernen Lande neu gebaut (ein bis
+  drei Sekunden); so lange fehlen Kulisse und Sperrland in der Karte. Jedes Ziehen ist ein Schritt für Strg+Z.
+- **Drehen mit den Tasten** dreht um die Mitte des Landes, sobald die Karte den Nachbarn eingelesen hat (einmal je
+  Sitzung, einige Sekunden); vorher um den Ursprung der Nachbarwelt.
+- **Entfernte Zellen liegen fest im Raum,** auch auf der Karte: Wer einen Nachbarn danach verschiebt, entfernt an
+  derselben Stelle anderes Land.
+- Die Karte rechnet auf einem Raster (die Welt mit 1 m, bei sehr großen Welten gröber; ferne Lande mit 2,5 m). Stark
+  vergrößert wird sie körnig. Für einzelne Dreiecke ist die Ansicht genauer.
+- Nicht gezeigt werden Objekte (Bäume außerhalb des Geländes, Häuser als Objekte, Truhen). Höhlen und Innenräume
+  liegen unter dem, was von oben zu sehen ist.
 
 ## Was nicht geht
 
@@ -330,6 +394,13 @@ heißt das Fenster „OpenGothic-Test Spacer“.
 | `landremove`, `landrestore`, `landclear` | wie `Entf`, `R`, `Esc` |
 | `landpick x y` / `landpick x y z`, `landinfo` | was unter einer Stelle liegt; Zahlen der Auswahl, des Entfernten und die Nachbarn ins Log |
 | `faradd <WELT.ZEN> x y z Winkel`, `farplace <Nr> dx dy dz dWinkel`, `fardel <Nr>`, `farwait` | Nachbarn setzen, verschieben, wegnehmen; warten, bis die fernen Lande gebaut sind |
+| `map on\|off`, `mapview x z <cm je Bildpunkt>`, `mapfit`, `mapwait` | Karte öffnen, Ausschnitt setzen, alles zeigen; warten, bis Nachbarn gelesen und ferne Lande gebaut sind |
+| `mapclick x y [right\|mid]`, `mapdrag x0 y0 x1 y1 [right]`, `mapwheel x y <±120>`, `mapmouse x y` | Maus auf der Karte in Bildpunkten, über die Behandlung der echten Maus |
+| `mapclickat x z [mid]`, `mapdragat x0 z0 x1 z1`, `maplasso x z x z x z …` | dasselbe an Orten der Welt (cm) |
+| `mapgrip <Grad>` | am Griff des gewählten Nachbarn ziehen, gegen den Uhrzeigersinn |
+| `mapkey K\|5\|6\|F\|O\|W\|E\|Space\|Left\|Right\|Up\|Down`, `mapkey Shift down\|up` | Tasten der Karte; `Shift down` hält Umschalt für die folgenden Tasten |
+| `landtool lasso\|place` | die beiden Werkzeuge, die es nur auf der Karte gibt |
+| `mapexport [Datei.png]`, `mapwhat x z`, `mapinfo` | Bild der ganzen Karte schreiben; was an einem Ort liegt und der Stand der Karte ins Log |
 | `shot <Datei.png>` | Bild des ganzen Fensters |
 | `quit` | beenden |
 

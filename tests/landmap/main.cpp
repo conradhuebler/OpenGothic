@@ -9,8 +9,10 @@
 #include <zenkit/Vfs.hh>
 #include <zenkit/World.hh>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
@@ -37,6 +39,14 @@ static uint32_t colorOf(const zenkit::Material& m) {
       }
     }
   return 0xFF000000u | m.color.r | (uint32_t(m.color.g)<<8) | (uint32_t(m.color.b)<<16);
+  }
+
+static float lowestWay(const zenkit::World& world) {
+  float ret = 1e30f;
+  if(world.way_net!=nullptr)
+    for(auto& p:world.way_net->points)
+      ret = std::min(ret, p->position.y);
+  return ret;
   }
 
 static bool load(const std::string& zen, zenkit::World& world) {
@@ -130,7 +140,7 @@ int main(int argc, const char** argv) {
   const auto  found = FarLands::find(stem, &mesh);
 
   LandMap map;
-  map.own = std::make_shared<LandMap::Grid>(LandMap::ofMesh(mesh, colorOf));
+  map.own = std::make_shared<LandMap::Grid>(LandMap::ofMesh(mesh, colorOf, nullptr, false, lowestWay(world)));
   auto& own = *map.own;
   std::printf("%s: %dx%d points of %.0f cm, sea at %.0f, %zu with land%s%s\n", argv[1], own.w, own.h, double(own.cell), double(own.sea),
               landPoints(own), found.family!=nullptr ? ", far lands of " : "", found.family!=nullptr ? found.family->name.c_str() : "");
@@ -152,6 +162,25 @@ int main(int argc, const char** argv) {
     for(auto& e:world.way_net->edges)
       map.ways.insert(map.ways.end(), {e.first->position.x, e.first->position.z, e.second->position.x, e.second->position.z});
     std::printf("  %zu of %zu way points on land of the level\n", on, world.way_net->points.size());
+    if(std::getenv("LANDMAP_WHY")!=nullptr) {
+      size_t none = 0, wet = 0, deep = 0, floor = 0;
+      for(auto& p:world.way_net->points) {
+        const long i = own.at(p->position.x, p->position.z);
+        if(own.isLand(i))
+          continue;
+        if(!own.has(i))
+          ++none;
+        else if(own.water[size_t(i)]>own.y[size_t(i)]) {
+          ++wet;
+          if(own.water[size_t(i)]>p->position.y+100.f)
+            ++deep;
+          }
+        else
+          ++floor;
+        }
+      std::printf("  not on land: %zu without ground, %zu under water (%zu of them more than 1 m under it), %zu on the floor of the sea\n",
+                  none, wet, deep, floor);
+      }
     CHECK(world.way_net->points.empty() || on*10>=world.way_net->points.size()*8);
     }
 
@@ -161,7 +190,7 @@ int main(int argc, const char** argv) {
     to.zen   = n.zen;
     to.place = n.place;
     if(load(n.zen, other))
-      to.grid = std::make_shared<LandMap::Grid>(LandMap::ofMesh(other.world_mesh, colorOf));
+      to.grid = std::make_shared<LandMap::Grid>(LandMap::ofMesh(other.world_mesh, colorOf, nullptr, false, lowestWay(other)));
     std::printf("  neighbour %s at %.0f %.0f %.0f, %.0f degrees: %s\n", n.zen.c_str(), double(n.place.offset[0]), double(n.place.offset[1]),
                 double(n.place.offset[2]), double(n.place.yaw), to.grid!=nullptr ? "read" : "NOT FOUND");
     map.around.push_back(to);
@@ -199,7 +228,7 @@ int main(int argc, const char** argv) {
       ids.push_back(uint32_t(i));
     }
   edit.setOwn(ids, true);
-  const auto left = LandMap::ofMesh(mesh, colorOf, &edit, false), gone = LandMap::ofMesh(mesh, colorOf, &edit, true);
+  const auto left = LandMap::ofMesh(mesh, colorOf, &edit, false, lowestWay(world)), gone = LandMap::ofMesh(mesh, colorOf, &edit, true);
   const auto mask = LandMap::ofTriangles(mesh, ids, own);
   size_t     both = 0, masked = 0, removed = 0;
   for(long i=0; i<long(own.w)*long(own.h); ++i) {

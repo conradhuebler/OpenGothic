@@ -112,7 +112,11 @@ void WorldEditor::mapTick() {
   if(map.landSerial!=level->landSerial() || d.own==nullptr) {
     const auto& edit = level->land();
     if(d.own==nullptr || edit.own!=d.edit.own) {
-      d.own     = std::make_shared<LandMap::Grid>(LandMap::ofMesh(level->mesh(), Backdrop::colorOf, &edit, false));
+      float lowest = 1e30f;
+      if(auto* net = level->wayNet())
+        for(size_t i=0; i<net->size(); ++i)
+          lowest = std::min(lowest, (*net)[i].position().y);
+      d.own     = std::make_shared<LandMap::Grid>(LandMap::ofMesh(level->mesh(), Backdrop::colorOf, &edit, false, lowest));
       d.removed = edit.own.empty() ? nullptr
                                    : std::make_shared<LandMap::Grid>(LandMap::ofMesh(level->mesh(), Backdrop::colorOf, &edit, true));
       }
@@ -144,7 +148,8 @@ void WorldEditor::mapTick() {
     if(auto* near = b->builtNear()) {
       if(!near->land.polygons.material_indices.empty()) {
         auto grid = std::make_shared<LandMap::Grid>(LandMap::ofMesh(near->land, Backdrop::colorOf));
-        grid->sea = sea;
+        grid->sea        = sea;
+        grid->floorBelow = sea+BackdropMesh::SeaMargin*0.5f;
         grid->close();
         d.near    = grid;
         }
@@ -174,7 +179,11 @@ void WorldEditor::mapTick() {
           auto          read = node->open_read();
           zenkit::World world;
           world.load(read.get(), zenkit::GameVersion::GOTHIC_2);
-          auto grid = std::make_shared<LandMap::Grid>(LandMap::ofMesh(world.world_mesh, Backdrop::colorOf));
+          float lowest = 1e30f;
+          if(world.way_net!=nullptr)
+            for(auto& p:world.way_net->points)
+              lowest = std::min(lowest, p->position.y);
+          auto grid = std::make_shared<LandMap::Grid>(LandMap::ofMesh(world.world_mesh, Backdrop::colorOf, nullptr, false, lowest));
           // the middle of its land: what it is turned about
           if(grid->land[0]<grid->land[2]) {
             ret.centre[0] = (grid->land[0]+grid->land[2])*0.5f;

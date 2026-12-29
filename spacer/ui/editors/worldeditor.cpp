@@ -14,6 +14,7 @@
 #include <cmath>
 
 #include "game/gametime.h"
+#include "graphics/backdrop.h"
 #include "ui/controls/filtermenu.h"
 #include "ui/controls/searchline.h"
 #include "ui/property/propertydelegate.h"
@@ -1417,6 +1418,13 @@ void WorldEditor::update3d(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_
 
   if(!hasFocus() && !needToUpdate())
     return;
+
+  if(map.on) {
+    // the map hides the view; it is drawn only as long as the far lands need it: they are built from its drawing
+    auto* far = level->backdrop();
+    if(far==nullptr || !(far->isStale() || far->isBuilding() || far->builds()==0))
+      return;
+    }
 
   const auto minutes  = int32_t(std::round(std::clamp(viewportSettings.timeOfDay, 0.f, 24.f) * 60.f)) % (24 * 60);
   const auto gameTime = gtime(minutes / 60, minutes % 60);

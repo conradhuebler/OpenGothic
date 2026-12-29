@@ -27,6 +27,7 @@ class LandMap final {
       std::vector<float>    y;     // top of the land, NoLand where there is none
       std::vector<float>    water; // top of the water, may be empty
       std::vector<uint32_t> color; // 0xAABBGGRR of the land on top, may be empty
+      float                 floorBelow = NoLand; // bare ground lower than this is the floor of the sea, not land
       float                 land[4] = {}; // x0, z0, x1, z1 of its land, after close(); empty if x0>x1
 
       bool   isEmpty() const { return w<=0 || h<=0; }
@@ -36,7 +37,7 @@ class LandMap final {
       // index of the point a place falls on, or -1
       long   at(float x, float z) const;
       bool   has(long i) const { return i>=0 && y[size_t(i)]>NoLand; }
-      // land on top: not under water, and above the sea of its level
+      // land on top: not under water and not the floor of the sea beyond the water of the level
       bool   isLand(long i) const;
       bool   isWater(long i) const;
       // 0..1.4, lit from the north west
@@ -45,7 +46,10 @@ class LandMap final {
 
     using ColorOf = std::function<uint32_t(const zenkit::Material&)>;
     // A level seen from above. With `edit`: without the triangles removed by hand, or with `removedOnly` only those
-    static Grid ofMesh(const zenkit::Mesh& mesh, const ColorOf& colorOf, const LandEdit* edit = nullptr, bool removedOnly = false);
+    // `lowestWay`: height of the lowest way point. Bare ground below the sea is its floor, where the water of the
+    // level does not reach over it; but not where one walks: a valley may lie below the sea (Jharkendar, 32 m)
+    static Grid ofMesh(const zenkit::Mesh& mesh, const ColorOf& colorOf, const LandEdit* edit = nullptr, bool removedOnly = false,
+                       float lowestWay = 1e30f);
     // Some triangles of a mesh, on the points of `like`: heights only
     static Grid ofTriangles(const zenkit::Mesh& mesh, const std::vector<uint32_t>& ids, const Grid& like);
     // The far lands as they were built, without the stand-in of the level itself and without trees

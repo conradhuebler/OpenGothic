@@ -159,16 +159,13 @@ bool LandMap::Grid::isLand(long i) const {
     return false;
   if(!water.empty() && water[size_t(i)]>land)
     return false;
-  return sea<=NoLand || land>sea+BackdropMesh::SeaMargin;
+  return land>=floorBelow;
   }
 
 bool LandMap::Grid::isWater(long i) const {
-  if(i<0)
+  if(i<0 || water.empty())
     return false;
-  if(!water.empty() && water[size_t(i)]>NoLand && water[size_t(i)]>y[size_t(i)])
-    return true;
-  // sea floor the water of the level does not reach over
-  return y[size_t(i)]>NoLand && sea>NoLand && y[size_t(i)]<=sea+BackdropMesh::SeaMargin;
+  return (water[size_t(i)]>NoLand && water[size_t(i)]>y[size_t(i)]) || (y[size_t(i)]>NoLand && y[size_t(i)]<floorBelow);
   }
 
 float LandMap::Grid::shade(long i) const {
@@ -187,7 +184,8 @@ float LandMap::Grid::shade(long i) const {
   return std::clamp(0.35f+0.95f*dot, 0.3f, 1.4f);
   }
 
-LandMap::Grid LandMap::ofMesh(const zenkit::Mesh& mesh, const ColorOf& colorOf, const LandEdit* edit, bool removedOnly) {
+LandMap::Grid LandMap::ofMesh(const zenkit::Mesh& mesh, const ColorOf& colorOf, const LandEdit* edit, bool removedOnly,
+                              float lowestWay) {
   Grid  ret;
   float lo[2], hi[2];
   ::bounds(mesh, lo, hi);
@@ -195,6 +193,8 @@ LandMap::Grid LandMap::ofMesh(const zenkit::Mesh& mesh, const ColorOf& colorOf, 
     return ret;
   ret.init(lo[0], lo[1], hi[0], hi[1], cellFor(lo,hi,100.f), !removedOnly, !removedOnly);
   ret.sea = BackdropMesh::footprint(mesh).seaLevel;
+  if(ret.sea>NoLand && !removedOnly)
+    ret.floorBelow = std::min(ret.sea+BackdropMesh::SeaMargin, lowestWay-1000.f);
 
   std::vector<uint32_t>           colors(mesh.materials.size(), 0);
   std::vector<BackdropMesh::Kind> kinds(mesh.materials.size());
@@ -265,6 +265,9 @@ LandMap::Grid LandMap::ofFar(const BackdropMesh::Data& data, float sea) {
     return ret;
   ret.init(lo[0], lo[1], hi[0], hi[1], cellFor(lo,hi,LandEdit::Cell), true, false);
   ret.sea = sea;
+  // what stands out of the sea of the level
+  if(sea>NoLand)
+    ret.floorBelow = sea+BackdropMesh::SeaMargin*0.5f;
   for(size_t i=first; i+2<last; i+=3) {
     float p[3][3];
     for(size_t k=0; k<3; ++k)

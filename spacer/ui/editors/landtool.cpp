@@ -472,6 +472,17 @@ void WorldEditor::landPlace(float dx, float dy, float dz, float dyaw) {
   p.offset[0] += dx;
   p.offset[1] += dy;
   p.offset[2] += dz;
+  if(auto at = map.read.find(list[size_t(land.neighbour)].zen); dyaw!=0.f && at!=map.read.end() && at->second.grid!=nullptr) {
+    // about the middle of its land, as the grip on the map does. Known once the map has read the neighbour; before
+    // that it turns about the origin of its level
+    float pivot[3] = {at->second.centre[0], 0, at->second.centre[1]};
+    p.apply(pivot);
+    const float a = dyaw*3.14159265f/180.f;
+    const float c = std::cos(a), s = std::sin(a);
+    const float x = p.offset[0]-pivot[0], z = p.offset[2]-pivot[2];
+    p.offset[0] = pivot[0] + x*c - z*s;
+    p.offset[2] = pivot[2] + x*s + z*c;
+    }
   p.yaw       += dyaw;
   timeline.push(*level, new CmdPlace(before, std::move(list)), false);
   invalidateTab();
