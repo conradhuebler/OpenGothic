@@ -54,6 +54,8 @@ class Backdrop final {
     void  setNeighbours(std::vector<BackdropMesh::Neighbour> list, BackdropMesh::Bay bay);
     auto  bayOf() const -> const BackdropMesh::Bay& { return bay; }
     bool  isBuilding() const { return work.valid() || pending!=nullptr; }
+    // changed, and the next drawing starts the work
+    bool  isStale() const { return dirty; }
     // A triangle of far or near land, by the cell its centre lies in
     struct FarTriangle final {
       float    pos[3][3] = {};
@@ -63,6 +65,13 @@ class Backdrop final {
     bool  pick(const float src[3], const float dir[3], bool removedToo, float& maxT, FarTriangle& out) const;
     // all of them, for `fn` to choose from
     void  eachFar(const std::function<void(const FarTriangle&)>& fn) const;
+    // For the map of the editor: what was built, with the removed pieces in it, or null; `builds` counts up with
+    // each build, so the map knows when to draw anew
+    auto  builtFar()  const -> const BackdropMesh::Data*  { return kept.get(); }
+    auto  builtNear() const -> const BarrierMesh::Result* { return keptNear.get(); }
+    auto  builds()    const -> uint32_t { return buildCount; }
+    // colour of a material, 0xAABBGGRR, from the header of its texture
+    static uint32_t colorOf(const zenkit::Material& m);
 
     // [PATCHES] walkAcross
     auto&  neighbours() const { return list; }
@@ -106,6 +115,7 @@ class Backdrop final {
     bool                                        barrier  = false;
     bool                                        dirty    = false;
     bool                                        editable = false;
+    uint32_t                                    buildCount = 0;
     std::shared_ptr<const LandEdit>             edit;
     std::unique_ptr<BackdropMesh::Data>         kept;     // editable: what was built, with the removed pieces
     std::unique_ptr<BarrierMesh::Result>        keptNear;

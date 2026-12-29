@@ -2,6 +2,10 @@
 
 #include <Tempest/Fence>
 #include <Tempest/Shortcut>
+#include <Tempest/Texture2d>
+
+#include <future>
+#include <unordered_map>
 
 #include "ui/editors/baseeditor.h"
 #include "ui/dragdrop.h"
@@ -9,6 +13,7 @@
 
 #include "graphics/renderer.h"
 #include "objects/worldedit.h"
+#include "objects/landmap.h"
 #include "utils/keycodec.h"
 #include "command.h"
 #include "camera.h"
@@ -47,6 +52,7 @@ class WorldEditor: public BaseEditor,
     void mouseUpEvent  (Tempest::MouseEvent& e) override;
     void mouseDragEvent(Tempest::MouseEvent& e) override;
     void mouseMoveEvent(Tempest::MouseEvent& e) override;
+    void mouseWheelEvent(Tempest::MouseEvent& e) override;
 
     void moveDropOver (DropOverEvent& ev) override;
     void moveDropLeave(DropOverEvent& ev) override;
@@ -115,7 +121,7 @@ class WorldEditor: public BaseEditor,
     auto mouseHit() -> Tempest::Vec3;
 
     // ---- land: pieces of the level and of the far lands removed by hand (landtool.cpp) ----
-    enum class LandTool  : uint8_t { Click, Brush, Box, Patch };
+    enum class LandTool  : uint8_t { Click, Brush, Box, Patch, Lasso, Place }; // the last two on the map only
     enum class LandLayer : uint8_t { Both, Own, Far };
     struct LandHit {
       bool          hit  = false;
@@ -157,8 +163,63 @@ class WorldEditor: public BaseEditor,
     void drawLand(Tempest::Painter& p);
     auto landStatus() const -> std::string;
     bool landScript(const std::vector<std::string>& arg);
+    // everything `in` holds of, seen from above: triangles of the level and cells of the far lands, as `L` says
+    void landRegion(float x0, float z0, float x1, float z1, const std::function<bool(float,float)>& in);
 
     LandState land;
+
+    // ---- the map: all of it seen from above (mapmode.cpp) ----
+    struct MapState {
+      enum class Drag : uint8_t { None, Pan, Tool, Move, Turn };
+      struct Read {
+        std::shared_ptr<const LandMap::Grid> grid;
+        float                                centre[2] = {};
+        };
+      bool                  on        = false;
+      bool                  landWasOn = false;
+      LandMap               data;
+      LandMap::View         view;      // in pixels of the widget
+      Tempest::Texture2d    image;
+      LandMap::View         imageView; // what the picture shows
+      bool                  fitted    = false;
+      bool                  dirty     = true;  // draw the picture anew
+      bool                  chosenDirty = true;
+      uint32_t              landSerial  = uint32_t(-1);
+      uint32_t              builds      = uint32_t(-1);
+      Drag                  drag        = Drag::None;
+      Tempest::Point        press, pointer;
+      float                 pressAt[2]  = {};
+      float                 viewAt[2]   = {};
+      std::vector<BackdropMesh::Neighbour> before; // of a neighbour that is pulled
+      float                 pivot[2]    = {};
+      float                 angle0      = 0;
+      bool                  moved       = false;
+      std::vector<float>    lasso;      // x, z of its corners
+      std::unordered_map<std::string,Read> read; // the neighbours, in their own frames
+      std::string           reading;
+      std::future<Read>     work;
+      float                 shared      = -1;  // ha
+      bool                  shift       = false;
+      };
+    void mapShow(bool on);
+    void mapTick();
+    void mapNeighbours();
+    void mapRender();
+    void mapFit();
+    void mapZoom(float factor, Tempest::Point at);
+    void mapJump(float x, float z);
+    bool mapExport(std::string_view file);
+    bool mapKey(Tempest::KeyEvent& e);
+    void mapPress(Tempest::MouseEvent& e);
+    void mapDrag(Tempest::MouseEvent& e);
+    void mapRelease(Tempest::MouseEvent& e);
+    bool mapHandle(Tempest::Point& centre, Tempest::Point& grip) const;
+    void mapPull(Tempest::Point at);
+    void drawMap(Tempest::Painter& p);
+    auto mapStatus() const -> std::string;
+    bool mapScript(const std::vector<std::string>& arg);
+
+    MapState map;
 
     struct Marker;
     static bool hasMarker(const WorldEdit::Vob& v);

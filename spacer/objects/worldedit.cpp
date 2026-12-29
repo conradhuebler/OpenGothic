@@ -587,6 +587,7 @@ void WorldEdit::setLand(const LandEdit& e) {
   const bool far = e.far!=edit.far;
   edit        = e;
   landChanged = true;
+  ++serial;
   auto shared = std::make_shared<const LandEdit>(edit);
   if(own) {
     // drawn anew; what the level collides with in the editor stays as it was loaded
@@ -604,6 +605,7 @@ void WorldEdit::setNeighbours(std::vector<BackdropMesh::Neighbour> list) {
   around      = std::move(list);
   ownPlaces   = true;
   landChanged = true;
+  ++serial;
   if(auto* b = backdrop())
     b->setNeighbours(around, bay);
   }

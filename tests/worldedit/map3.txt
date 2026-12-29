@@ -1,0 +1,13 @@
+# After map2.txt: what was saved is there again
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 6000
+farwait
+landinfo
+map on
+wait 1000
+mapwait
+mapinfo
+shot shots/map9.png
+wait 500
+quit

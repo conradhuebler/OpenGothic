@@ -1,0 +1,61 @@
+# After map.txt: the level opens with what was saved; neighbours are pulled and turned on the map, with keys in
+# coarse and fine steps, undone, one is added, all is saved (docs/welteditor.md)
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 6000
+farwait
+landinfo
+map on
+wait 1000
+mapwait
+mapinfo
+shot shots/map6.png
+wait 500
+# pull the Valley of Mines 60 m east and 40 m north
+landtool place
+mapdragat 42650 -74610 48650 -70610
+mapinfo
+wait 300
+mapwait
+landinfo
+shot shots/map7.png
+wait 500
+# turn it by its grip, 12 degrees counter clockwise
+mapgrip 12
+wait 300
+mapwait
+landinfo
+undo
+undo
+wait 300
+mapwait
+landinfo
+redo
+wait 300
+mapwait
+landinfo
+# keys: 10 m east, with Shift 1 m east, 1 degree, with Shift a tenth
+landkey Right
+mapkey Shift down
+landkey Right
+landkey Home
+mapkey Shift up
+landkey Home
+wait 300
+mapwait
+landinfo
+# a second neighbour is chosen by a click on its land
+mapclickat 91419 95058
+mapinfo
+faradd DRAGONISLAND.ZEN 150000 0 -150000 10
+wait 300
+mapwait
+mapinfo
+landinfo
+mapfit
+wait 600
+shot shots/map8.png
+wait 500
+save
+wait 800
+quit

@@ -14,6 +14,7 @@
 #include <cmath>
 
 #include "game/gametime.h"
+#include "graphics/backdrop.h"
 #include "ui/controls/filtermenu.h"
 #include "ui/controls/searchline.h"
 #include "ui/property/propertydelegate.h"
@@ -618,6 +619,8 @@ void WorldEditor::processKeyboard(Tempest::KeyEvent& e) {
     ctrl[KeyCodec::Back] = dw;
   if(e.key==KeyEvent::K_D)
     ctrl[KeyCodec::Right] = dw;
+  if(e.key==KeyEvent::K_LShift || e.key==KeyEvent::K_RShift)
+    map.shift = dw;
   }
 
 void WorldEditor::keyDownEvent(Tempest::KeyEvent& e) {
@@ -627,6 +630,18 @@ void WorldEditor::keyDownEvent(Tempest::KeyEvent& e) {
 
 void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
   processKeyboard(e);
+  if(state==State::T_Idle && level!=nullptr && e.key==KeyEvent::K_K) {
+    mapShow(!map.on);
+    return;
+    }
+  if(map.on && level!=nullptr) {
+    // the map has its own keys and those of the land tools; the others belong to the view
+    if(!mapKey(e))
+      landKey(e);
+    setStatus("");
+    update();
+    return;
+    }
   if(state==State::T_Idle && level!=nullptr && landKey(e)) {
     setStatus("");
     update();
@@ -659,6 +674,11 @@ void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
   }
 
 void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
+  if(map.on && level!=nullptr) {
+    mapPress(e);
+    update();
+    return;
+    }
   cameraAnim = Anim();
   mpos       = e.pos();
   mouse      = e.pos();
@@ -693,6 +713,10 @@ void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
   }
 
 void WorldEditor::mouseUpEvent(Tempest::MouseEvent& e) {
+  if(map.on && level!=nullptr) {
+    mapRelease(e);
+    return;
+    }
   if(land.pressed)
     landRelease(e.pos());
   state = State::T_Idle;
@@ -700,6 +724,10 @@ void WorldEditor::mouseUpEvent(Tempest::MouseEvent& e) {
   }
 
 void WorldEditor::mouseDragEvent(Tempest::MouseEvent& e) {
+  if(map.on && level!=nullptr) {
+    mapDrag(e);
+    return;
+    }
   const auto dp = (e.pos()-mpos);
   mpos  = e.pos();
   mouse = e.pos();
@@ -734,7 +762,20 @@ void WorldEditor::mouseDragEvent(Tempest::MouseEvent& e) {
 
 void WorldEditor::mouseMoveEvent(Tempest::MouseEvent& e) {
   mouse = e.pos();
+  if(map.on && level!=nullptr) {
+    map.pointer = e.pos();
+    setStatus("");
+    return;
+    }
   BaseEditor::mouseMoveEvent(e);
+  }
+
+void WorldEditor::mouseWheelEvent(Tempest::MouseEvent& e) {
+  if(map.on && level!=nullptr && e.delta!=0) {
+    mapZoom(e.delta>0 ? 1.f/1.25f : 1.25f, e.pos());
+    return;
+    }
+  e.ignore();
   }
 
 void WorldEditor::moveDropOver(DropOverEvent& ev) {
@@ -859,6 +900,10 @@ void WorldEditor::dropDone(DropOverEvent& ev) {
 
 void WorldEditor::paintEvent(PaintEvent& e) {
   Painter p(e);
+  if(map.on && level!=nullptr) {
+    drawMap(p);
+    return;
+    }
   p.setBrush(textureCast<Texture2d&>(sceneImage));
   p.drawRect(0, 0, w(), h(),
              0, 0, sceneImage.w(), sceneImage.h());
@@ -997,7 +1042,10 @@ void WorldEditor::setStatus(std::string_view text) {
     update();
     return;
     }
-  if(land.on) {
+  if(map.on) {
+    status = mapStatus();
+    }
+  else if(land.on) {
     status = landStatus();
     }
   else if(selVob!=nullptr && selVob->get()!=nullptr) {
@@ -1008,7 +1056,7 @@ void WorldEditor::setStatus(std::string_view text) {
     status = (vob.vob_name.empty() && vob.visual!=nullptr ? vob.visual->name : vob.vob_name) + buf;
     } else {
     status = "RMB+WASD fly | LMB select | 1 move 2 rotate | Del | Ctrl+D copy | F free point | P way point | "
-             "C connect way points | M markers | T land | Ctrl+S save | Ctrl+Z/Y";
+             "C connect way points | M markers | T land | K map | Ctrl+S save | Ctrl+Z/Y";
     }
   update();
   }
@@ -1173,6 +1221,8 @@ void WorldEditor::scriptCommand(std::string_view line) {
   const auto& cmd = arg[0];
   if(cmd=="wait") {
     scriptWait = Application::tickCount() + uint64_t(num(1));
+    }
+  else if(mapScript(arg)) {
     }
   else if(landScript(arg)) {
     }
@@ -1369,6 +1419,13 @@ void WorldEditor::update3d(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_
   if(!hasFocus() && !needToUpdate())
     return;
 
+  if(map.on) {
+    // the map hides the view; it is drawn only as long as the far lands need it: they are built from its drawing
+    auto* far = level->backdrop();
+    if(far==nullptr || !(far->isStale() || far->isBuilding() || far->builds()==0))
+      return;
+    }
+
   const auto minutes  = int32_t(std::round(std::clamp(viewportSettings.timeOfDay, 0.f, 24.f) * 60.f)) % (24 * 60);
   const auto gameTime = gtime(minutes / 60, minutes % 60);
   renderer.draw(sceneImage, cmd, cmdId, level->view(), camera, gameTime, viewportTicks);
@@ -1414,6 +1471,8 @@ void WorldEditor::focusCameraOnVob() {
 void WorldEditor::tick() {
   if(level!=nullptr)
     level->tickLand();
+  if(map.on)
+    mapTick();
   scriptTick();
   const auto now = Application::tickCount();
   if(viewportSettings.animationEnabled && level!=nullptr) {

@@ -1,0 +1,87 @@
+# The map of the editor in L'Hiver, Khorinis (docs/welteditor.md): open it, look around, choose land with box, lasso,
+# brush and click, remove it, undo, export the picture, fly to a place, save
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 6000
+farwait
+landinfo
+map on
+wait 1000
+mapwait
+mapinfo
+shot shots/map1.png
+wait 500
+mapwhat 29059 -57681
+mapwhat 42650 -74610
+mapwhat 57194 -100848
+mapwhat 150000 0
+# zoom with the wheel at the middle, pan with the right button and with the arrow keys
+mapwheel 600 400 120
+mapwheel 600 400 120
+mapdrag 600 400 500 300 right
+mapkey Left
+mapinfo
+mapfit
+# far land: a box, removed, undone, redone
+landlayer far
+landtool box
+mapdragat 54000 -104000 60000 -98000
+landinfo
+landremove
+landinfo
+undo
+landinfo
+redo
+landinfo
+# a lasso around a triangle of far land
+landtool lasso
+maplasso 62000 -112000 70000 -112000 66000 -104000
+landinfo
+landremove
+# own land: brush of 30 m at a place on the level, removed; then chosen again from the removed and put back
+landlayer own
+landtool brush
+landradius 3000
+mapclickat 29059 -57681
+landinfo
+landremove
+landinfo
+mapwhat 29059 -57681
+mapview 29059 -57681 40
+wait 600
+shot shots/map2.png
+wait 500
+landshow 1
+mapclickat 29059 -57681
+landinfo
+landrestore
+landinfo
+landshow 0
+# a single click takes a triangle, a second click lets it go
+landtool click
+mapclickat 29059 -57681
+landinfo
+mapclickat 29059 -57681
+landinfo
+mapfit
+wait 600
+shot shots/map3.png
+wait 500
+mapexport shots/karte.png
+# the layers off and on
+mapkey O
+mapkey W
+wait 400
+shot shots/map4.png
+wait 500
+mapkey O
+mapkey W
+save
+wait 800
+# fly to a place: the middle button
+mapclickat 29059 -57681 mid
+wait 3000
+mapinfo
+shot shots/map5.png
+wait 500
+quit
