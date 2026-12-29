@@ -289,7 +289,14 @@ Am 29.12.2026, je ein Editorfenster auf einer anderen Arbeitsfläche, Befehle au
 | dieselbe Welt im Spiel | neues Spiel mit dem Ausgabeordner als Überlagerung, Fotomodus | Log: „6 triangles of the level removed, 743 cells of the far lands“, L'Hiver weiter erkannt; Bilder mit und ohne die Überlagerung unten |
 | Dateien der fernen Lande ohne Fenster | `FarLandsTests`, auch mit den drei Welten von L'Hiver und `NEWWORLD.ZEN` des Spiels: Erkennung über drei eigene Stellen, jedes siebte Dreieck entfernt, der Rest unverändert | ok |
 
-Nicht gelaufen: Odyssee, Ahssûn, Archolos; Nachbarn verschieben im Fenster; „Stück“ im Fenster; das Entfernen in
+Die Befehle der beiden Läufe liegen in `tests/worldedit/land.txt` (gelaufen) und `land2.txt` (**nicht gelaufen**, der
+Spieler spielte gerade: Welt mit gespeicherten Stücken im Editor wieder öffnen, entferntes Gelände zeigen, „Stück“,
+Nachbarn verschieben, hinzufügen, speichern). Diese Wege sind gebaut, aber im Fenster noch nie ausgeführt.
+
+Offen aus dem gelaufenen Lauf: Nach dem Entfernen eigenen Geländes war das Bild im Editor insgesamt dunkler als
+vorher. Ob das am neu gebauten Gelände liegt (Schatten) oder am Wetter der Ansicht, ist nicht geklärt.
+
+Nicht gelaufen: Odyssee, Ahssûn, Archolos; alles aus `land2.txt`; das Entfernen in
 Minental und Jharkendar; durch entferntes Gelände gefallen ist niemand (die Kollision entsteht aus demselben Netz wie
 das Bild); der Knopf im Modstarter; Ziehen aus dem Projektbereich; Eigenschaftenfelder; Drehen mit
 dem Ring; im Spiel geprüft wurde nur Khorinis.
