@@ -28,6 +28,11 @@ WorldView::WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::s
   pfxGroup.resetTicks();
   }
 
+void WorldView::setLandscape(const PackedMesh& wmesh) {
+  Resources::device().waitIdle();
+  land.rebuild(visuals,wmesh);
+  }
+
 WorldView::~WorldView() {
   // cmd buffers must not be in use
   Resources::device().waitIdle();

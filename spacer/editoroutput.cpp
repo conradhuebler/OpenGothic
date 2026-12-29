@@ -58,9 +58,29 @@ auto EditorOutput::save(WorldEdit& world) -> std::filesystem::path {
   for(auto& c:name)
     c = char(std::toupper(static_cast<unsigned char>(c)));
   const auto zen = worlds/name;
-  world.save(zen);
+  // The level's file only when its objects were changed: removed land and the far lands go into a file of their own,
+  // and the game reads the level as the mod has it
+  const bool onlyLand = world.isLandChanged() && !world.isVobsChanged();
+  if(!onlyLand)
+    world.save(zen);
+  const auto far  = worlds/world.farLandsFile();
+  const auto text = world.farLandsText();
+  if(text.empty()) {
+    std::filesystem::remove(far, ec);
+    } else {
+    auto tmp = far;
+    tmp += ".tmp";
+    {
+    std::ofstream out(tmp, std::ios::binary);
+    out << text;
+    if(!out.good())
+      throw std::runtime_error("unable to write " + far.string());
+    }
+    std::filesystem::rename(tmp, far);
+    }
+  world.setSaved();
   pack(worlds);
-  return zen;
+  return onlyLand && !text.empty() ? far : zen;
   }
 
 void EditorOutput::pack(const std::filesystem::path& worlds) {

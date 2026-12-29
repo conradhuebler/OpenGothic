@@ -114,6 +114,52 @@ class WorldEditor: public BaseEditor,
     void insertPoint(bool wayPoint, Tempest::Vec3 pos, std::string_view name = "");
     auto mouseHit() -> Tempest::Vec3;
 
+    // ---- land: pieces of the level and of the far lands removed by hand (landtool.cpp) ----
+    enum class LandTool  : uint8_t { Click, Brush, Box, Patch };
+    enum class LandLayer : uint8_t { Both, Own, Far };
+    struct LandHit {
+      bool          hit  = false;
+      bool          own  = false;
+      uint32_t      triangle = 0;
+      uint64_t      cell = 0;
+      Tempest::Vec3 pos;
+      };
+    struct LandState {
+      bool                  on          = false;
+      LandTool              tool        = LandTool::Click;
+      LandLayer             layer       = LandLayer::Both;
+      float                 radius      = 500.f;
+      bool                  showRemoved = false;
+      std::vector<uint32_t> selOwn;   // sorted
+      std::vector<uint64_t> selFar;   // sorted
+      std::vector<Tempest::Vec3> selLines, removedLines; // triangles to outline, three points each
+      bool                  pressed     = false;
+      LandHit               boxFrom;
+      int                   neighbour   = -1;
+      };
+    auto landPick(Tempest::Point mpos) -> LandHit;
+    auto landPick(Tempest::Vec3 from, Tempest::Vec3 to) -> LandHit;
+    void landPress(Tempest::Point mpos);
+    void landDrag (Tempest::Point mpos);
+    void landRelease(Tempest::Point mpos);
+    void landBrush(const LandHit& at);
+    void landPatch(const LandHit& at);
+    void landBox(Tempest::Vec3 a, Tempest::Vec3 b);
+    void landAdd(std::vector<uint32_t> own, std::vector<uint64_t> far, bool toggle = false);
+    void landApply(bool removed);
+    void landClear();
+    void landOutlines();
+    void landChanged();
+    bool landKey(Tempest::KeyEvent& e);
+    void landPlace(float dx, float dy, float dz, float dyaw);
+    void landAddNeighbour(std::string_view zen = "");
+    void landDropNeighbour();
+    void drawLand(Tempest::Painter& p);
+    auto landStatus() const -> std::string;
+    bool landScript(const std::vector<std::string>& arg);
+
+    LandState land;
+
     struct Marker;
     static bool hasMarker(const WorldEdit::Vob& v);
     void collectMarkers(WorldEdit::Vob& v, std::vector<Marker>& out) const;

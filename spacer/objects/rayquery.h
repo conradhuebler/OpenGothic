@@ -12,6 +12,8 @@ class RayQuery {
     void proceed(WorldEdit& world);
 
     WorldEdit::Vob* vob() const { return hitVob; }
+    Tempest::Vec3   from() const { return src; }
+    Tempest::Vec3   to()   const { return dst; }
     Tempest::Vec3   hitPos() const;
     Tempest::Vec3   surfacePos() const { return surfacePoint; }
     Tempest::Vec3   surfaceNormal() const { return surfaceNorm; }

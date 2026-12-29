@@ -687,6 +687,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     if(auto at = stem.find('.'); at!=std::string::npos)
       stem.resize(at);
     const auto found = FarLands::find(stem,&data->world.world_mesh);
+    data->farLands = found;
     if(found.edit!=nullptr && !found.edit->edit.empty()) {
       data->landEdit = std::make_shared<const LandEdit>(found.edit->edit);
       std::string error;

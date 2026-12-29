@@ -12,6 +12,16 @@ using namespace Tempest;
 
 Landscape::Landscape(VisualObjects& visual, const PackedMesh &packed)
   :mesh(packed) {
+  build(visual,packed);
+  }
+
+void Landscape::rebuild(VisualObjects& visual, const PackedMesh& packed) {
+  blocks.clear();
+  mesh = StaticMesh(packed);
+  build(visual,packed);
+  }
+
+void Landscape::build(VisualObjects& visual, const PackedMesh& packed) {
   auto& device = Resources::device();
 
   meshletDesc = Resources::ssbo(packed.meshletBounds.data(), packed.meshletBounds.size()*sizeof(packed.meshletBounds[0]));

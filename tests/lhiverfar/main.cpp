@@ -5,7 +5,7 @@
 // itself grey, the stand-ins of the neighbours brown (brighter with height), nothing where they are hidden.
 // Build (ZenKit as built by the engine):
 //   g++ -std=c++20 -O2 -DZKNO_REM=1 -D_ZKEXPORT=1 -D_ZK_WITH_MMAP=1 -I lib/ZenKit/include -I common/graphics \
-//     tests/lhiverfar/main.cpp common/graphics/backdropmesh.cpp build/lib/ZenKit/libzenkit.a \
+//     tests/lhiverfar/main.cpp common/graphics/backdropmesh.cpp common/graphics/barriermesh.cpp common/graphics/farlands.cpp -I build/farlands build/lib/ZenKit/libzenkit.a \
 //     build/lib/ZenKit/vendor/libsquish/libsquish.a -o build/lhiverfar -pthread
 #include "backdropmesh.h"
 

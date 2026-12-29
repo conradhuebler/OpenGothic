@@ -24,6 +24,8 @@ static const char* Usage =
   "  opengothic-modstarter add-spine <dir>      add a Spine \"mods\" folder\n"
   "  opengothic-modstarter preset [low|medium|high]\n"
   "                                             show or set the quality preset\n"
+  "  opengothic-modstarter levels <key>         the levels the level editor can open for a mod\n"
+  "  opengothic-modstarter edit-args <key> [LEVEL.ZEN]  the command that opens a level in the level editor\n"
   "  opengothic-modstarter freeze               play with a copy of the current build, unaffected by later builds\n"
   "  opengothic-modstarter gaps [key]           what the mods asked for and did not get while playing\n"
   "  opengothic-modstarter graphics <key>       what other installed mods have for this one (trees, models, textures)\n"
@@ -129,6 +131,29 @@ static int command(const QStringList& args) {
   if(name=="freeze") {
     QString message;
     return Starter::freeze(cfg,Config::ownEngine(),message) ? (print("eingefroren: "+message), 0) : fail(message);
+    }
+  if(name=="edit-args" && args.size()>1) {
+    // what the button "Welt bearbeiten" would start, for scripts and tests
+    for(auto& mod:Mods::find(cfg))
+      if(mod.key==args[1]) {
+        const auto launch = Starter::prepareEditor(cfg,mod,args.value(2));
+        if(!launch.error.isEmpty())
+          return fail(launch.error);
+        print(launch.program);
+        for(auto& i:launch.arguments)
+          print(i);
+        return 0;
+        }
+    return fail("unknown mod: "+args[1]);
+    }
+  if(name=="levels" && args.size()>1) {
+    for(auto& mod:Mods::find(cfg))
+      if(mod.key==args[1]) {
+        for(auto& i:Starter::levels(cfg,mod))
+          print(i);
+        return 0;
+        }
+    return fail("unknown mod: "+args[1]);
     }
   if(name=="start" && args.size()>1)
     return start(cfg,args[1],args.mid(2));

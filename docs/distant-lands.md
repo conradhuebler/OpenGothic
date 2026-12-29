@@ -29,6 +29,11 @@ Die Auswahl geht nach Namen und kann in Mods etwas durchlassen oder zu viel wegl
 
 ## Wo sie liegen
 
+Die Angaben dieses Abschnitts stehen seit dem 29.12.2026 nicht mehr im Quelltext, sondern in Textdateien
+(`scripts/farlands/*.farlands`, in die Engine eingebaut). Aufbau, Vorrang und wie eine weitere Mod einen Eintrag
+bekommt: [welteditor.md](welteditor.md), „Die Datei der fernen Lande“. Dort steht auch, wie man Stücke der fernen
+Lande und des eigenen Geländes von Hand entfernt. `BackdropMesh::ofGame` liest daraus.
+
 Angaben von Khorinis aus gesehen, in cm; die Sicht von den anderen Welten aus rechnet die Engine daraus
 (`BackdropMesh::ofGame`). Der Winkel dreht die Nachbarwelt um die Senkrechte durch ihren Nullpunkt, von oben gesehen
 (Norden oben) gegen den Uhrzeigersinn; danach wird verschoben.

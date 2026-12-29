@@ -31,7 +31,8 @@ static std::string stemOf(std::string_view name) {
   }
 
 std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea,
-                                         std::vector<float> walked, std::shared_ptr<const LandEdit> edit, bool editable) {
+                                         std::vector<float> walked, std::shared_ptr<const LandEdit> edit, bool editable,
+                                         const FarLands::Match* found) {
   const std::string stem = stemOf(world);
 
   // Gothic.ini, else the ini of the mod, else what is built in
@@ -44,7 +45,15 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
   const float          (*spots)[2]  = nullptr;
   BackdropMesh::Bay     bay;
   const char* edition = nullptr;
-  auto builtIn = BackdropMesh::ofGame(stem,spots,bay,level.get(),&edition);
+  std::vector<Neighbour> builtIn;
+  if(found!=nullptr && found->place!=nullptr) {
+    builtIn = found->neighbours();
+    spots   = found->place->lands>0 ? found->place->island : nullptr;
+    bay     = found->place->bay;
+    edition = found->place->ground.empty() ? nullptr : found->family->name.c_str();
+    } else {
+    builtIn = BackdropMesh::ofGame(stem,spots,bay,level.get(),&edition);
+    }
   if(edition!=nullptr)
     Log::i("distant lands: ", stem, " is the one of ", edition);
   if(text.empty() && builtIn.empty() && level!=nullptr) {

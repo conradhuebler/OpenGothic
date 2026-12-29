@@ -134,6 +134,13 @@ Much of it is checked in test runs only, not in long play.
   it; objects and way points can be moved, turned, copied, deleted and added, and the level is saved into a folder of
   its own that the game takes as an overlay (`scripts/welteditor.py`; AI-written, checked by the AI in scripted runs of
   the editor and by a round trip test, not tested by a person, [docs/welteditor.md](docs/welteditor.md), German).
+- **Far lands and removing terrain in the level editor:** the editor shows the far lands as the game does; pieces of
+  them and of the level's own terrain can be removed and put back (click, brush, box, connected patch, undo), and
+  neighbours placed. All of it goes into a text file per level that the game applies on load, the mod's files stay
+  untouched. Which levels lie around which now comes from such files (`scripts/farlands`) instead of a table in the
+  code. The mod starter has "Welt bearbeiten" and a switch to play with or without the edits (AI-written, checked by
+  the AI in scripted runs in L'Hiver and by `FarLandsTests`, not tested by a person,
+  [docs/welteditor.md](docs/welteditor.md), German).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).

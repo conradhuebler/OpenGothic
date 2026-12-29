@@ -706,6 +706,42 @@ def backup_saves(work, keep=30):
         old.unlink()
 
 
+def edit_folder(cfg, mod):
+    """Where the level editor writes for a mod (docs/welteditor.md), never into the game or the mod."""
+    return Path(cfg["workdir"]) / "welteditor" / mod.key / "overlay"
+
+
+def has_edits(cfg, mod):
+    return (edit_folder(cfg, mod) / "Data" / "welteditor.vdf").is_file()
+
+
+def plays_edits(cfg, mod):
+    """On unless switched off; counts once something was saved with the editor."""
+    return bool(cfg.get("edits", {}).get(mod.key, True))
+
+
+def set_edits(cfg, mod, on):
+    edits = cfg.setdefault("edits", {})
+    # on is the default and leaves no entry, as in the starter with the window
+    if on:
+        edits.pop(mod.key, None)
+    else:
+        edits[mod.key] = False
+    if not edits:
+        cfg.pop("edits")
+    save_config(cfg)
+
+
+def editor_binary(cfg):
+    """The level editor that belongs to the engine: beside it, else the build of the repository."""
+    if os.environ.get("OPENGOTHIC_SPACER"):
+        return Path(os.environ["OPENGOTHIC_SPACER"])
+    beside = Path(cfg["binary"]).parent / "Spacer"
+    if beside.is_file():
+        return beside
+    return Path(__file__).resolve().parent.parent / "build" / "opengothic" / "Spacer"
+
+
 def freeze(cfg):
     """Copy the build of the repository aside and let the starter use the copy."""
     source = Path(__file__).resolve().parent.parent
@@ -716,6 +752,17 @@ def freeze(cfg):
     if target.exists():
         os.replace(target, stable / "Gothic2Notr.previous")
     shutil.copy2(built, target)
+    # the level editor and the files of the far lands belong to this build and go with it
+    if (built.parent / "Spacer").is_file():
+        shutil.copy2(built.parent / "Spacer", stable / "Spacer.new")
+        os.replace(stable / "Spacer.new", stable / "Spacer")
+    lands = sorted((source / "scripts" / "farlands").glob("*.farlands"))
+    if lands:
+        (stable / "farlands").mkdir(exist_ok=True)
+        for old in (stable / "farlands").glob("*.farlands"):
+            old.unlink()
+        for file in lands:
+            shutil.copy2(file, stable / "farlands" / file.name)
     commit = subprocess.run(["git", "-C", str(source), "log", "-1", "--format=%h %s"],
                             capture_output=True, text=True).stdout.strip()
     (stable / "VERSION").write_text(commit + "\n")
@@ -760,6 +807,9 @@ def start(cfg, mod, extra=()):
         args += ["-overlay", str(folder)]
     for folder in [*mod.under, *([mod.overlay] if mod.overlay else [])]:
         args += ["-overlay", str(folder)]
+    # what the level editor changed goes on top
+    if plays_edits(cfg, mod) and has_edits(cfg, mod):
+        args += ["-overlay", str(edit_folder(cfg, mod))]
     if mod.ini:
         args.append(f"-game:{mod.ini}")
     args += extra
@@ -802,8 +852,11 @@ def window(cfg):
     options = QtWidgets.QHBoxLayout()
     in_window = QtWidgets.QCheckBox("Im Fenster")
     marvin = QtWidgets.QCheckBox("Marvin-Modus (Konsole)")
+    with_edits = QtWidgets.QCheckBox("Mit den Bearbeitungen spielen")
+    with_edits.setToolTip("Was der Welteditor für diese Mod gespeichert hat. Aus: wie die Mod es mitbringt.")
     options.addWidget(in_window)
     options.addWidget(marvin)
+    options.addWidget(with_edits)
     options.addStretch()
     options.addWidget(QtWidgets.QLabel("Qualität:"))
     quality = QtWidgets.QComboBox()
@@ -1241,6 +1294,38 @@ def window(cfg):
     button("Spielstände/Log", open_folder)
     button("Fehlliste", show_gaps)
     buttons.addStretch()
+    def show_edits(*_):
+        item = table.currentItem()
+        mod = item.data(0, QtCore.Qt.UserRole) if item else None
+        edited = mod is not None and has_edits(cfg, mod)
+        with_edits.setEnabled(edited)
+        with_edits.setChecked(edited and plays_edits(cfg, mod))
+
+    def switch_edits(on):
+        item = table.currentItem()
+        if item is not None:
+            set_edits(cfg, item.data(0, QtCore.Qt.UserRole), on)
+
+    def edit_level():
+        item = table.currentItem()
+        if item is None:
+            return
+        import welteditor
+        mod = item.data(0, QtCore.Qt.UserRole)
+        saved = edit_folder(cfg, mod) / "_work" / "Data" / "Worlds"
+        names = ["Startwelt der Mod"] + sorted({p.stem.upper() + ".ZEN" for p in saved.glob("*") if p.suffix.upper() in (".ZEN", ".FARLANDS")})
+        name, ok = QtWidgets.QInputDialog.getItem(win, "Welt bearbeiten", "Welche Welt soll der Welteditor öffnen?", names, 0, True)
+        if not ok or not name.strip():
+            return
+        try:
+            welteditor.edit(cfg, mod, None if name == names[0] else name.strip())
+        except SystemExit as error:
+            QtWidgets.QMessageBox.critical(win, "Welteditor", str(error))
+
+    with_edits.clicked.connect(switch_edits)
+    table.currentItemChanged.connect(show_edits)
+    show_edits()
+    button("Welt bearbeiten …", edit_level)
     button("Starten", play)
     table.itemDoubleClicked.connect(lambda *_: play())
     refresh()

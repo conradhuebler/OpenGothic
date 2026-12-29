@@ -12,6 +12,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
+#include <QInputDialog>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QShortcut>
@@ -232,6 +233,19 @@ QWidget* ModsPage::makeDetails() {
   checks->addWidget(window);
   checks->addWidget(devmode);
   rows->addRow(tr("Beim Start:"),checks);
+  auto world = new QHBoxLayout();
+  editor = new QPushButton(tr("Welt bearbeiten …"));
+  edits  = new QCheckBox(tr("Mit den Bearbeitungen spielen"));
+  editor->setToolTip(tr("Öffnet eine Welt dieser Mod im Welteditor: Objekte, Wegpunkte, Gelände und ferne Lande. Gespeichert wird in den Arbeitsordner, nie in das Spiel oder die Mod."));
+  edits ->setToolTip(tr("Aus: Das Spiel startet so, wie die Mod es mitbringt. Die Bearbeitungen bleiben erhalten."));
+  world->addWidget(editor);
+  world->addWidget(edits,1);
+  rows->addRow(tr("Welteditor:"),world);
+  connect(editor,&QPushButton::clicked,this,&ModsPage::editLevel);
+  connect(edits,&QCheckBox::clicked,this,[this](bool on) {
+    if(auto mod = current())
+      this->store.change([&](Config& cfg) { cfg.setEdits(mod->key,on); });
+    });
   options->addRow(form);
   box->addWidget(headline(tr("Nur für diese Mod"),1.0));
   box->addWidget(options);
@@ -454,6 +468,26 @@ void ModsPage::sync() {
   lastSave->setChecked(store.local().value(mod->key+"/lastSave").toBool());
   window  ->setChecked(store.local().value(mod->key+"/window").toBool());
   devmode ->setChecked(store.local().value(mod->key+"/devmode").toBool());
+  // the switch counts once something was saved with the editor
+  const bool edited = Starter::hasEdits(store.config(),*mod);
+  edits ->setEnabled(edited);
+  edits ->setChecked(edited && store.config().edits(mod->key));
+  editor->setEnabled(!store.isRunning());
+  }
+
+void ModsPage::editLevel() {
+  auto mod = current();
+  if(mod==nullptr)
+    return;
+  const auto first = tr("Startwelt der Mod");
+  QStringList names = {first};
+  names += Starter::levels(store.config(),*mod);
+  bool       ok   = false;
+  const auto name = QInputDialog::getItem(this,tr("Welt bearbeiten"),tr("Welche Welt von „%1“ soll der Welteditor öffnen?").arg(mod->title),
+                                          names,0,true,&ok).trimmed();
+  if(!ok || name.isEmpty())
+    return;
+  store.edit(Mod(*mod),name==first ? QString() : name);
   }
 
 void ModsPage::play() {

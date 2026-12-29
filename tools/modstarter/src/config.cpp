@@ -224,6 +224,42 @@ QString Config::engine() const {
   return binary.isEmpty() ? ownEngine() : binary;
   }
 
+bool Config::edits(const QString& mod) const {
+  return other["edits"].toObject()[mod].toBool(true);
+  }
+
+void Config::setEdits(const QString& mod, bool on) {
+  auto all = other["edits"].toObject();
+  // on is the default and leaves no entry, as in scripts/modstarter.py
+  if(on)
+    all.remove(mod); else
+    all[mod] = false;
+  if(all.isEmpty())
+    other.remove("edits"); else
+    other["edits"] = all;
+  }
+
+QString Config::editor() const {
+  if(const auto env = qEnvironmentVariable("OPENGOTHIC_SPACER"); !env.isEmpty())
+    return env;
+  // beside the engine: the frozen copy or the build
+  const auto engine = this->engine();
+  if(!engine.isEmpty())
+    if(const QFileInfo beside(QFileInfo(engine).dir().filePath("Spacer")); beside.isFile())
+      return beside.filePath();
+  // the starter itself may be a link into the build
+  for(const auto& start:{QCoreApplication::applicationDirPath(), QFileInfo(QCoreApplication::applicationFilePath()).canonicalPath()}) {
+    QDir dir(start);
+    if(QFileInfo(dir.filePath("Spacer")).isFile())
+      return dir.filePath("Spacer");
+    do {
+      if(QFileInfo(dir.filePath("build/opengothic/Spacer")).isFile())
+        return dir.filePath("build/opengothic/Spacer");
+      } while(dir.cdUp());
+    }
+  return "";
+  }
+
 QString Config::ownEngine() {
   QDir dir(QCoreApplication::applicationDirPath());
   if(QFileInfo(dir.filePath("Gothic2Notr")).isFile())

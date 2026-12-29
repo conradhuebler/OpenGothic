@@ -28,10 +28,11 @@ class Backdrop final {
     // for levels under the open sky
     // `walked`: x, z of the way points of the level, which neighbours laid into it are kept off
     // `edit`: pieces removed by hand; cells of the far lands in it are not drawn. `editable`: for the editor, which
-    // changes them while it shows the lands; the built lands are kept in memory then
+    // changes them while it shows the lands; the built lands are kept in memory then. `found`: the entry of the level
+    // in the files of the far lands, looked up while its mesh was whole: ground that tells it apart may be removed
     static std::unique_ptr<Backdrop> make(std::string_view world, std::shared_ptr<const zenkit::Mesh> level, bool openSea,
                                           std::vector<float> walked = {}, std::shared_ptr<const LandEdit> edit = nullptr,
-                                          bool editable = false);
+                                          bool editable = false, const FarLands::Match* found = nullptr);
     ~Backdrop();
 
     // Starts the work on the first call and again when `detail` changes (-1: no neighbours, 0 low, 1 high); true once
