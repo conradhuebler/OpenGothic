@@ -25,6 +25,10 @@
 #include "editorwindow.h"
 #include "resources.h"
 #include "utils/fileext.h"
+#include "editoroutput.h"
+
+#include <fstream>
+#include <unordered_set>
 
 #include <zenkit/vobs/Misc.hh>
 #include <zenkit/vobs/MovableObject.hh>
@@ -463,6 +467,8 @@ WorldEditor::WorldEditor() {
   onDelete = Shortcut(*this, Event::M_NoModifier, Event::K_Delete);
 #endif
   onDelete.onActivated.bind(this, &WorldEditor::deleteVob);
+  onDuplicate = Shortcut(*this, Event::M_Command, Event::K_D);
+  onDuplicate.onActivated.bind(this, &WorldEditor::duplicateVob);
 
   timer.timeout.bind(this, &WorldEditor::tick);
   lastTimerTick = Application::tickCount();
@@ -494,6 +500,16 @@ bool WorldEditor::load(ProjectItem& it) {
     camera.setAngles(camera.spin());
 
     vobTree->setWorld(*level);
+    setStatus("");
+
+    if(const char* file = std::getenv("OG_SPACER_SCRIPT")) {
+      std::ifstream in(file);
+      for(std::string line; std::getline(in, line);)
+        if(!line.empty() && line[0]!='#')
+          script.push_back(line);
+      scriptPos  = 0;
+      scriptWait = 0;
+      }
 
     return true;
     }
@@ -609,6 +625,20 @@ void WorldEditor::keyDownEvent(Tempest::KeyEvent& e) {
 
 void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
   processKeyboard(e);
+  if(state==State::T_Idle && level!=nullptr) {
+    if(e.key==KeyEvent::K_M) {
+      showMarkers = !showMarkers;
+      }
+    else if(e.key==KeyEvent::K_C) {
+      connectWay();
+      }
+    else if(e.key==KeyEvent::K_F) {
+      insertPoint(false, mouseHit());
+      }
+    else if(e.key==KeyEvent::K_P) {
+      insertPoint(true, mouseHit());
+      }
+    }
   if(e.key==KeyEvent::K_1) {
     gizmoMode = GizmoMode::Drag;
     }
@@ -624,6 +654,7 @@ void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
 void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
   cameraAnim = Anim();
   mpos       = e.pos();
+  mouse      = e.pos();
   state      = State::T_Idle;
 
   if(e.button==Tempest::Event::ButtonLeft) {
@@ -638,7 +669,9 @@ void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
       rotateVob(mpos, *selVob, state, true);
       }
     else {
-      if(auto vob = rayQuery(mpos).vob())
+      if(auto vob = pickMarker(mpos))
+        selectVob(vob);
+      else if(auto vob = rayQuery(mpos).vob())
         selectVob(vob);
       }
     }
@@ -656,7 +689,8 @@ void WorldEditor::mouseUpEvent(Tempest::MouseEvent& e) {
 
 void WorldEditor::mouseDragEvent(Tempest::MouseEvent& e) {
   const auto dp = (e.pos()-mpos);
-  mpos = e.pos();
+  mpos  = e.pos();
+  mouse = e.pos();
 
   if(state==State::T_WASD) {
     PointF dpScaled = PointF(dp.x, dp.y);
@@ -681,6 +715,11 @@ void WorldEditor::mouseDragEvent(Tempest::MouseEvent& e) {
       rotateVob(mpos, *selVob, state);
       }
     }
+  }
+
+void WorldEditor::mouseMoveEvent(Tempest::MouseEvent& e) {
+  mouse = e.pos();
+  BaseEditor::mouseMoveEvent(e);
   }
 
 void WorldEditor::moveDropOver(DropOverEvent& ev) {
@@ -808,6 +847,480 @@ void WorldEditor::paintEvent(PaintEvent& e) {
   p.setBrush(textureCast<Texture2d&>(sceneImage));
   p.drawRect(0, 0, w(), h(),
              0, 0, sceneImage.w(), sceneImage.h());
+  if(level==nullptr)
+    return;
+  if(showMarkers)
+    drawMarkers(p);
+
+  auto font = Assets::inst().fntSmall;
+  p.setFont(font);
+  const int th = font.textSize(status).h;
+  p.setBrush(Color(0, 0, 0, 0.55f));
+  p.drawRect(0, h()-th-10, w(), th+10);
+  p.setBrush(Color(1, 1, 1, 1));
+  p.drawText(8, h()-6, status);
+  }
+
+struct WorldEditor::Marker {
+  WorldEdit::Vob* vob;
+  Vec3            pos;
+  };
+
+bool WorldEditor::hasMarker(const WorldEdit::Vob& v) {
+  if(v.kind()==WorldEdit::Vob::WayPoint)
+    return true;
+  if(v.kind()!=WorldEdit::Vob::Object || v.get()==nullptr)
+    return false;
+  // what has no shape of its own: free points, start points, sounds, triggers, zones
+  const auto& vob = *v.get();
+  if(vob.type==zenkit::VirtualObjectType::zCVobLight || vob.type==zenkit::VirtualObjectType::zCVobLevelCompo ||
+     vob.type==zenkit::VirtualObjectType::oCItem)
+    return false;
+  return vob.visual==nullptr || vob.visual->name.empty() || !vob.show_visual;
+  }
+
+void WorldEditor::collectMarkers(WorldEdit::Vob& v, std::vector<Marker>& out) const {
+  static const float range = 6000;
+  if(hasMarker(v)) {
+    const auto pos = v.position();
+    if((pos-camera.originLwc()).quadLength()<range*range || &v==selVob)
+      out.push_back({&v, pos});
+    }
+  for(size_t i=0; i<v.size(); ++i)
+    collectMarkers(v[i], out);
+  }
+
+static bool toScreen(const Matrix4x4& vp, Vec3 pos, Size size, Point& out) {
+  const Vec4 p = vp * Vec4(pos.x, pos.y, pos.z, 1.f);
+  if(p.w<=1.f)
+    return false;
+  out.x = int((p.x/p.w*0.5f+0.5f)*float(size.w));
+  out.y = int((p.y/p.w*0.5f+0.5f)*float(size.h));
+  return true;
+  }
+
+WorldEdit::Vob* WorldEditor::pickMarker(Tempest::Point mpos) {
+  if(!showMarkers || level==nullptr)
+    return nullptr;
+  std::vector<Marker> markers;
+  collectMarkers(level->root(), markers);
+
+  WorldEdit::Vob* ret  = nullptr;
+  int             best = 12*12;
+  for(auto& m:markers) {
+    Point at;
+    if(!toScreen(camera.viewProj(), m.pos, size(), at))
+      continue;
+    const int d = (at.x-mpos.x)*(at.x-mpos.x) + (at.y-mpos.y)*(at.y-mpos.y);
+    if(d<best) {
+      best = d;
+      ret  = m.vob;
+      }
+    }
+  return ret;
+  }
+
+void WorldEditor::drawMarkers(Painter& p) {
+  std::vector<Marker> markers;
+  collectMarkers(level->root(), markers);
+
+  const auto vp  = camera.viewProj();
+  const auto cam = camera.originLwc();
+
+  // ways first, the points go on top
+  std::unordered_set<const WorldEdit::Vob*> near;
+  for(auto& m:markers)
+    if(m.vob->kind()==WorldEdit::Vob::WayPoint)
+      near.insert(m.vob);
+  p.setPen(Pen(Color(0.3f, 0.7f, 1.f, 0.9f), PaintDevice::Alpha, 2.f));
+  for(auto& [a,b]:level->ways()) {
+    if(near.count(a)==0 || near.count(b)==0)
+      continue;
+    Point pa, pb;
+    if(toScreen(vp, a->position(), size(), pa) && toScreen(vp, b->position(), size(), pb))
+      p.drawLine(pa, pb);
+    }
+
+  auto font = Assets::inst().fntSmall;
+  p.setFont(font);
+  for(auto& m:markers) {
+    Point at;
+    if(!toScreen(vp, m.pos, size(), at))
+      continue;
+    if(at.x<-50 || at.y<-50 || at.x>w()+50 || at.y>h()+50)
+      continue;
+    const auto type = m.vob->get()->type;
+    Color      cl   = Color(0.75f, 0.75f, 0.75f, 1.f);
+    if(m.vob->kind()==WorldEdit::Vob::WayPoint)
+      cl = Color(0.3f, 0.7f, 1.f, 1.f);
+    else if(type==zenkit::VirtualObjectType::zCVobSpot)
+      cl = Color(0.3f, 1.f, 0.4f, 1.f);
+    else if(type==zenkit::VirtualObjectType::zCVobStartpoint)
+      cl = Color(1.f, 0.9f, 0.2f, 1.f);
+    const bool sel = m.vob==selVob;
+    const int  sz  = sel ? 6 : 4;
+    p.setBrush(Color(0, 0, 0, 1));
+    p.drawRect(at.x-sz-1, at.y-sz-1, 2*sz+2, 2*sz+2);
+    p.setBrush(sel ? Color(1.f, 0.5f, 0.1f, 1.f) : cl);
+    p.drawRect(at.x-sz, at.y-sz, 2*sz, 2*sz);
+
+    static const float nameRange = 2000;
+    const auto&        name      = m.vob->get()->vob_name;
+    if(!name.empty() && (sel || (m.pos-cam).quadLength()<nameRange*nameRange)) {
+      p.setBrush(Color(0, 0, 0, 1));
+      p.drawText(at.x+sz+5, at.y+5, name);
+      p.setBrush(cl);
+      p.drawText(at.x+sz+4, at.y+4, name);
+      }
+    }
+  }
+
+void WorldEditor::setStatus(std::string_view text) {
+  if(!text.empty()) {
+    status = text;
+    update();
+    return;
+    }
+  if(selVob!=nullptr && selVob->get()!=nullptr) {
+    const auto pos = selVob->position();
+    char buf[64] = {};
+    std::snprintf(buf, sizeof(buf), "  (%.0f, %.0f, %.0f)", pos.x, pos.y, pos.z);
+    const auto& vob = *selVob->get();
+    status = (vob.vob_name.empty() && vob.visual!=nullptr ? vob.visual->name : vob.vob_name) + buf;
+    } else {
+    status = "RMB+WASD fly | LMB select | 1 move 2 rotate | Del | Ctrl+D copy | F free point | P way point | "
+             "C connect way points | M markers | Ctrl+S save | Ctrl+Z/Y";
+    }
+  update();
+  }
+
+void WorldEditor::save() {
+  if(level==nullptr)
+    return;
+  try {
+    const auto file = EditorOutput::save(*level);
+    timeline.setSaveMarker();
+    invalidateTab();
+    Log::i("saved: ", file.string());
+    setStatus("saved: " + file.string());
+    }
+  catch(const std::exception& e) {
+    Log::e("not saved: ", e.what());
+    setStatus(std::string("NOT SAVED: ") + e.what());
+    }
+  }
+
+Vec3 WorldEditor::mouseHit() {
+  return rayQuery(mouse).hitPos();
+  }
+
+void WorldEditor::duplicateVob() {
+  if(level==nullptr || selVob==nullptr || selVob->get()==nullptr || selVob->kind()==WorldEdit::Vob::WayGroup)
+    return;
+  auto* parent = level->parentOf(selVob);
+  if(parent==nullptr)
+    return;
+  std::unique_ptr<WorldEdit::Vob> copy;
+  try {
+    copy = selVob->clone();
+    }
+  catch(const std::exception& e) {
+    setStatus(std::string("not copied: ") + e.what());
+    return;
+    }
+  auto& vob = const_cast<zenkit::VirtualObject&>(*copy->get());
+  // the copy stands a step aside, or it could not be told from the original
+  copy->setPosition(selVob->position() + Vec3(100, 0, 0));
+  if(selVob->kind()==WorldEdit::Vob::WayPoint || vob.type==zenkit::VirtualObjectType::zCVobSpot)
+    vob.vob_name = level->uniqueName(vob.vob_name);
+
+  auto ptr = copy.get();
+  timeline.push(*level, new CmdNewVob(copy.release(), parent));
+  vobTree->updateView();
+  invalidateTab();
+  selectVob(ptr);
+  }
+
+void WorldEditor::connectWay() {
+  if(selVob==nullptr || prevWay==nullptr || selVob==prevWay || selVob->kind()!=WorldEdit::Vob::WayPoint ||
+     !level->isValidVob(prevWay)) {
+    setStatus("connect: select one way point, then the other, then C");
+    return;
+    }
+  const bool connected = !level->hasWay(selVob, prevWay);
+  timeline.push(*level, new CmdSetWay(selVob, prevWay, connected));
+  invalidateTab();
+  setStatus(std::string(connected ? "way added: " : "way removed: ") + prevWay->get()->vob_name + " - " +
+            selVob->get()->vob_name);
+  }
+
+void WorldEditor::insertPoint(bool wayPoint, Vec3 pos, std::string_view name) {
+  WorldEdit::Vob* parent = nullptr;
+  std::unique_ptr<WorldEdit::Vob> vob;
+  if(wayPoint) {
+    if(selVob!=nullptr && selVob->kind()==WorldEdit::Vob::WayPoint) {
+      // goes on from the selected point: same properties, next name, joined by a way
+      vob = selVob->clone();
+      } else {
+      auto v = std::make_shared<zenkit::VirtualObject>();
+      v->type        = zenkit::VirtualObjectType::zCVob;
+      v->vob_name    = "WP_NEW";
+      v->show_visual = false;
+      vob = std::make_unique<WorldEdit::Vob>(v);
+      vob->markWayPoint();
+      }
+    parent = level->wayNet();
+    } else {
+    // the class written into the level comes from the C++ class, not from the type field
+    std::shared_ptr<zenkit::VirtualObject> v = std::make_shared<zenkit::VSpot>();
+    v->type        = zenkit::VirtualObjectType::zCVobSpot;
+    v->vob_name    = "FP_NEW";
+    v->show_visual = false;
+    vob = std::make_unique<WorldEdit::Vob>(v);
+    }
+  auto& obj = const_cast<zenkit::VirtualObject&>(*vob->get());
+  obj.vob_name = name.empty() ? level->uniqueName(obj.vob_name) : std::string(name);
+  obj.cd_static  = false;
+  obj.cd_dynamic = false;
+  // points stand at hip height in the levels of the game, not on the ground
+  vob->setPosition(pos + Vec3(0, wayPoint ? 100.f : 20.f, 0));
+
+  auto ptr  = vob.get();
+  auto from = (wayPoint && selVob!=nullptr && selVob->kind()==WorldEdit::Vob::WayPoint) ? selVob : nullptr;
+  timeline.push(*level, new CmdNewVob(vob.release(), parent));
+  if(from!=nullptr)
+    timeline.push(*level, new CmdSetWay(from, ptr, true));
+  vobTree->updateView();
+  invalidateTab();
+  selectVob(ptr);
+  }
+
+WorldEdit::Vob* WorldEditor::findByName(WorldEdit::Vob& node, std::string_view name) {
+  if(node.get()!=nullptr && node.get()->vob_name==name)
+    return &node;
+  for(size_t i=0; i<node.size(); ++i)
+    if(auto v = findByName(node[i], name))
+      return v;
+  return nullptr;
+  }
+
+static void nearestVob(WorldEdit::Vob& node, Vec3 at, WorldEdit::Vob*& best, float& dist) {
+  if(node.get()!=nullptr && node.kind()==WorldEdit::Vob::Object && node.get()->visual!=nullptr) {
+    const float d = (node.position()-at).quadLength();
+    if(d<dist) {
+      dist = d;
+      best = &node;
+      }
+    }
+  for(size_t i=0; i<node.size(); ++i)
+    nearestVob(node[i], at, best, dist);
+  }
+
+static size_t countVobs(const WorldEdit::Vob& node) {
+  size_t n = 1;
+  for(size_t i=0; i<node.size(); ++i)
+    n += countVobs(node[i]);
+  return n;
+  }
+
+void WorldEditor::scriptTick() {
+  if(scriptPos>=script.size() || level==nullptr)
+    return;
+  update(); // frames keep coming while a script runs
+  const auto now = Application::tickCount();
+  if(now<scriptWait || EditorWindow::isShotPending())
+    return;
+  const auto line = script[scriptPos++];
+  Log::i("script: ", line);
+  try {
+    scriptCommand(line);
+    }
+  catch(const std::exception& e) {
+    Log::e("script: ", e.what());
+    }
+  }
+
+void WorldEditor::scriptCommand(std::string_view line) {
+  std::vector<std::string> arg;
+  for(size_t start = 0; start<line.size();) {
+    size_t end = std::min(line.find(' ', start), line.size());
+    if(end>start)
+      arg.emplace_back(line.substr(start, end-start));
+    start = end+1;
+    }
+  if(arg.empty())
+    return;
+  auto num = [&arg](size_t i) { return i<arg.size() ? float(std::atof(arg[i].c_str())) : 0.f; };
+  const auto& cmd = arg[0];
+  if(cmd=="wait") {
+    scriptWait = Application::tickCount() + uint64_t(num(1));
+    }
+  else if(cmd=="cam") {
+    cameraAnim = Anim();
+    camera.setPosition(Vec3(num(1), num(2), num(3)));
+    camera.setSpin(PointF(num(4), num(5)));
+    camera.setAngles(camera.spin());
+    }
+  else if(cmd=="look" && arg.size()>1) {
+    // stands back from the named object and looks at it
+    if(auto v = findByName(level->root(), arg[1])) {
+      const float dist = arg.size()>2 ? num(2) : 600.f;
+      camera.setSpin(PointF(25.f, num(3)));
+      camera.setAngles(camera.spin());
+      // back along the view the camera really has, as the double click in the object tree does
+      auto inverseView = camera.view();
+      inverseView.inverse();
+      Vec3 from(0.f);
+      Vec3 forward(0.f, 0.f, 1.f);
+      inverseView.project(from);
+      inverseView.project(forward);
+      forward = Vec3::normalize(forward-from);
+      camera.setPosition(v->position()-forward*dist);
+      } else {
+      Log::e("script: no object named ", arg[1]);
+      }
+    }
+  else if(cmd=="select" && arg.size()>1) {
+    auto v = findByName(level->root(), arg[1]);
+    if(v==nullptr)
+      Log::e("script: no object named ", arg[1]);
+    selectVob(v);
+    }
+  else if(cmd=="selectat") {
+    // the object nearest to a place, for the many that have no name of their own
+    WorldEdit::Vob* best = nullptr;
+    float           dist = 300*300;
+    nearestVob(level->root(), Vec3(num(1), num(2), num(3)), best, dist);
+    if(best==nullptr)
+      Log::e("script: no object there");
+    selectVob(best);
+    }
+  else if(cmd=="move" && selVob!=nullptr) {
+    timeline.push(*level, new CmdMoveVob(selVob, selVob->position()+Vec3(num(1), num(2), num(3))));
+    }
+  else if(cmd=="turn" && selVob!=nullptr) {
+    auto rot = selVob->rotation();
+    auto r   = Matrix4x4(rot[0][0], rot[0][1], rot[0][2], 0,
+                         rot[1][0], rot[1][1], rot[1][2], 0,
+                         rot[2][0], rot[2][1], rot[2][2], 0,
+                         0, 0, 0, 1);
+    auto mat = Matrix4x4::mkIdentity();
+    mat.rotateOY(num(1));
+    r.mul(mat);
+    auto rt = zenkit::Mat3(r[0][0], r[0][1], r[0][2],
+                           r[1][0], r[1][1], r[1][2],
+                           r[2][0], r[2][1], r[2][2]);
+    timeline.push(*level, new CmdRotateVob(selVob, rt.transpose()));
+    }
+  else if(cmd=="copy") {
+    duplicateVob();
+    }
+  else if(cmd=="delete") {
+    deleteVob();
+    }
+  else if(cmd=="connect") {
+    connectWay();
+    }
+  else if(cmd=="freepoint" || cmd=="waypoint") {
+    insertPoint(cmd=="waypoint", Vec3(num(2), num(3), num(4)) - Vec3(0, cmd=="waypoint" ? 100.f : 20.f, 0),
+                arg.size()>1 ? arg[1] : "");
+    }
+  else if(cmd=="mouse") {
+    MouseEvent e(int(num(1)), int(num(2)));
+    mouseMoveEvent(e);
+    }
+  else if(cmd=="click" || (cmd=="clickon" && arg.size()>1)) {
+    // the handlers the real mouse reaches, without touching the pointer of the desktop
+    Point at(int(num(1)), int(num(2)));
+    if(cmd=="clickon") {
+      auto v = findByName(level->root(), arg[1]);
+      if(v==nullptr || !toScreen(camera.viewProj(), v->position(), size(), at)) {
+        Log::e("script: not on screen: ", arg[1]);
+        return;
+        }
+      }
+    Log::i("script: click at ", at.x, " ", at.y);
+    MouseEvent move(at.x, at.y);
+    mouseMoveEvent(move);
+    MouseEvent down(at.x, at.y, Event::ButtonLeft, Event::M_NoModifier, 0, 0, Event::MouseDown);
+    mouseDownEvent(down);
+    MouseEvent up(at.x, at.y, Event::ButtonLeft, Event::M_NoModifier, 0, 0, Event::MouseUp);
+    mouseUpEvent(up);
+    }
+  else if(cmd=="gizmodrag" && selVob!=nullptr) {
+    // presses on an arrow of the move tool and pulls along it: gizmodrag <axis 0..2> <pixels>
+    const int   axis   = int(num(1));
+    const auto  origin = selVob->position();
+    const Vec4  clip   = camera.viewProj() * Vec4(origin.x, origin.y, origin.z, 1.f);
+    const float scale  = clip.w/1000.f;
+    Vec3        dir    = Vec3(axis==0 ? 1.f : 0.f, axis==1 ? 1.f : 0.f, axis==2 ? 1.f : 0.f);
+    Point       a, b;
+    if(!toScreen(camera.viewProj(), origin+dir*(100.f*scale), size(), a) ||
+       !toScreen(camera.viewProj(), origin+dir*(190.f*scale), size(), b)) {
+      Log::e("script: tool not on screen");
+      return;
+      }
+    const float len = std::sqrt(float((b.x-a.x)*(b.x-a.x) + (b.y-a.y)*(b.y-a.y)));
+    if(len<1.f) {
+      Log::e("script: arrow points at the camera");
+      return;
+      }
+    MouseEvent down(a.x, a.y, Event::ButtonLeft, Event::M_NoModifier, 0, 0, Event::MouseDown);
+    mouseDownEvent(down);
+    Log::i("script: pressed at ", a.x, " ", a.y, ", tool ", state>=State::T_DragX && state<=State::T_DragZ ? "taken" : "missed");
+    for(int i=1; i<=5; ++i) {
+      const float k = num(2)*float(i)/5.f/len;
+      MouseEvent drag(a.x+int(float(b.x-a.x)*k), a.y+int(float(b.y-a.y)*k), Event::ButtonLeft, Event::M_NoModifier, 0, 0,
+                      Event::MouseDrag);
+      mouseDragEvent(drag);
+      }
+    MouseEvent up(a.x, a.y, Event::ButtonLeft, Event::M_NoModifier, 0, 0, Event::MouseUp);
+    mouseUpEvent(up);
+    }
+  else if(cmd=="key" && arg.size()>1) {
+    static const std::pair<const char*,Event::KeyType> keys[] = {
+      {"F", Event::K_F}, {"P", Event::K_P}, {"C", Event::K_C}, {"M", Event::K_M}, {"1", Event::K_1}, {"2", Event::K_2},
+      };
+    for(auto& [name,key]:keys) {
+      if(arg[1]!=name)
+        continue;
+      KeyEvent down(key, Event::M_NoModifier, Event::KeyDown);
+      keyDownEvent(down);
+      KeyEvent up(key, Event::M_NoModifier, Event::KeyUp);
+      keyUpEvent(up);
+      }
+    }
+  else if(cmd=="undo") {
+    undo();
+    }
+  else if(cmd=="redo") {
+    redo();
+    }
+  else if(cmd=="save") {
+    save();
+    }
+  else if(cmd=="info") {
+    size_t ways = 0;
+    for(auto& [a,b]:level->ways())
+      if(level->isValidVob(a) && level->isValidVob(b))
+        ++ways;
+    Log::i("script: info objects=", countVobs(level->root())-2-level->wayNet()->size(), " waypoints=",
+           level->wayNet()->size(), " ways=", ways, " unsaved=", hasUnsavedChanges() ? 1 : 0, " selected=",
+           selVob!=nullptr && selVob->get()!=nullptr ? status : std::string("-"));
+    }
+  else if(cmd=="shot" && arg.size()>1) {
+    EditorWindow::requestShot(arg[1]);
+    }
+  else if(cmd=="quit") {
+    SystemApi::exit();
+    }
+  else {
+    Log::e("script: unknown or not applicable: ", line);
+    }
+  propertyDelegate->update();
+  vobTree->updateView();
+  setStatus("");
+  update();
   }
 
 void WorldEditor::resizeEvent(SizeEvent& e) {
@@ -878,6 +1391,7 @@ void WorldEditor::focusCameraOnVob() {
   }
 
 void WorldEditor::tick() {
+  scriptTick();
   const auto now = Application::tickCount();
   if(viewportSettings.animationEnabled && level!=nullptr) {
     viewportTicks += now - lastTimerTick;
@@ -1080,7 +1594,7 @@ void WorldEditor::rotateVob(Tempest::Point mpos, WorldEdit::Vob& vob, State st, 
   }
 
 void WorldEditor::deleteVob() {
-  if(selVob!=nullptr) {
+  if(selVob!=nullptr && selVob->kind()!=WorldEdit::Vob::WayGroup) {
     timeline.push(*level, new CmdDeleteVob(selVob));
     invalidateTab();
     vobTree->updateView();
@@ -1092,7 +1606,10 @@ void WorldEditor::deleteVob() {
 void WorldEditor::selectVob(WorldEdit::Vob* vob) {
   if(selVob!=vob)
     cameraAnim = Anim();
+  if(selVob!=vob && selVob!=nullptr && selVob->kind()==WorldEdit::Vob::WayPoint)
+    prevWay = selVob;
   selVob = vob;
+  setStatus("");
   vobTree->setVob(selVob);
   propertyDelegate->setVob(selVob);
   update();

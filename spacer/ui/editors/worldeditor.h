@@ -28,6 +28,7 @@ class WorldEditor: public BaseEditor,
     ~WorldEditor() override;
 
     void focusVobSearch();
+    void save() override;
 
   protected:
     std::string_view title() const override;
@@ -45,6 +46,7 @@ class WorldEditor: public BaseEditor,
     void mouseDownEvent(Tempest::MouseEvent& e) override;
     void mouseUpEvent  (Tempest::MouseEvent& e) override;
     void mouseDragEvent(Tempest::MouseEvent& e) override;
+    void mouseMoveEvent(Tempest::MouseEvent& e) override;
 
     void moveDropOver (DropOverEvent& ev) override;
     void moveDropLeave(DropOverEvent& ev) override;
@@ -107,6 +109,21 @@ class WorldEditor: public BaseEditor,
     bool dragVob(Tempest::Point mpos, WorldEdit::Vob& vob, State st, bool init = false);
     void rotateVob(Tempest::Point mpos, WorldEdit::Vob& vob, State st, bool init = false);
     void deleteVob();
+    void duplicateVob();
+    void connectWay();
+    void insertPoint(bool wayPoint, Tempest::Vec3 pos, std::string_view name = "");
+    auto mouseHit() -> Tempest::Vec3;
+
+    struct Marker;
+    static bool hasMarker(const WorldEdit::Vob& v);
+    void collectMarkers(WorldEdit::Vob& v, std::vector<Marker>& out) const;
+    auto pickMarker(Tempest::Point mpos) -> WorldEdit::Vob*;
+    void drawMarkers(Tempest::Painter& p);
+    void setStatus(std::string_view text);
+
+    void scriptTick();
+    void scriptCommand(std::string_view line);
+    auto findByName(WorldEdit::Vob& node, std::string_view name) -> WorldEdit::Vob*;
     void selectVob(WorldEdit::Vob* vob);
     void setVobProperty(std::unique_ptr<Command::Action<WorldEdit>>& cmd, bool commit);
     void drawGizmo     (Tempest::Encoder<Tempest::CommandBuffer>& cmd) const;
@@ -114,6 +131,7 @@ class WorldEditor: public BaseEditor,
     void drawLightsHud(Tempest::Encoder<Tempest::CommandBuffer>& cmd) const;
 
     Tempest::Shortcut          onDelete;
+    Tempest::Shortcut          onDuplicate;
     struct GizmoState {
       Tempest::Vec3      pos0;
       Tempest::Vec3      ang0;
@@ -146,6 +164,15 @@ class WorldEditor: public BaseEditor,
     Command::UndoStack<WorldEdit> timeline;
 
     WorldEdit::Vob*        selVob           = nullptr;
+    WorldEdit::Vob*        prevWay          = nullptr; // the way point selected before this one, for connecting
+    bool                   showMarkers      = true;
+    std::string            status;
+    Tempest::Point         mouse            = {};
+
+    // Test runs without a hand on the mouse: one command per line (docs/welteditor.md)
+    std::vector<std::string> script;
+    size_t                   scriptPos  = 0;
+    uint64_t                 scriptWait = 0;
     VobTreeView*           vobTree          = nullptr;
     SearchLine*            vobSearch        = nullptr;
     PropertyDelegate*      propertyDelegate = nullptr;

@@ -25,6 +25,10 @@ class ProjectMgr {
     bool         hasVisibleProject() const;
     void         unloadAll();
     bool         addProject(const std::filesystem::path& proj);
+    // The game and mod of the command line, mounted the way the game mounts them
+    bool         addCommandLineProject();
+    // -w, else the level the mod starts in, else Khorinis
+    std::string  startLevel() const;
 
     size_t       vdfCount() const;
     ProjectItem  vdf(size_t id);
@@ -44,6 +48,7 @@ class ProjectMgr {
     static std::shared_ptr<ProjectItem::Data> mkIndexSounds(const ProjectItem::Data& root);
     std::shared_ptr<ProjectItem::Data> mkIndexLightPresets(ProjectItem asset);
     std::shared_ptr<ProjectItem::Data> mkIndexScripts(const GameModDescriptor& d, std::string_view root);
+    void indexProject();
     void addScriptSources(std::shared_ptr<ProjectItem::Data> out, std::string_view root, std::string_view path);
 
     static void mkIndexSounds(const ProjectItem::Data& node, ProjectItem::Data& index);

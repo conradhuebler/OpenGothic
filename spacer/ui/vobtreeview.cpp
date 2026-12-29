@@ -31,6 +31,9 @@ void VobTreeView::setWorld(WorldEdit& w) {
   selected = nullptr;
   collapsed.clear();
   filteredCollapsed.clear();
+  // some thousand way points
+  if(w.wayNet()!=nullptr)
+    collapsed.insert(w.wayNet());
   verticalBar.setValue(0);
   horizontalBar.setValue(0);
   verticalWheelRemainder   = 0;
@@ -494,6 +497,10 @@ std::string_view VobTreeView::Row::className() const {
   const auto* object = vob->get();
   if(object==nullptr)
     return {};
+  if(vob->kind()==WorldEdit::Vob::WayPoint)
+    return "zCWaypoint";
+  if(vob->kind()==WorldEdit::Vob::WayGroup)
+    return "zCWayNet";
   const auto* cls = VobReflection::find(object->type);
   return cls!=nullptr ? cls->name : "Unknown Vob";
   }

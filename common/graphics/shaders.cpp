@@ -150,7 +150,7 @@ Shaders::Shaders() {
 #if !defined(__ANDROID__)
   // the material pipelines differ, so the menu choice applies after a restart
   const int32_t taa = CommandLine::inst().taa();
-  motionVectors = taa>=0 ? taa>0 : Gothic::settingsGetI("ENGINE","antiAliasing")>=3;
+  motionVectors = taa>=0 ? taa>0 : (Gothic::hasInst() && Gothic::settingsGetI("ENGINE","antiAliasing")>=3);
 #endif
   setupOptions();
   compileKeyShaders();

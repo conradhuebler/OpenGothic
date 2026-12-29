@@ -24,6 +24,7 @@
 #include "build.h"
 #include "commandline.h"
 #include "editorsettings.h"
+#include "editoroutput.h"
 #include "ui/uistyle.h"
 #include "workers/dataworker.h"
 #include "project/projectmgr.h"
@@ -125,6 +126,11 @@ int main(int argc,const char** argv) {
   Workers::setThreadName("Main thread");
 
   CommandLine          cmd{argc,argv};
+  for(int i=1; i+1<argc; ++i)
+    if(std::string_view(argv[i])=="-out")
+      EditorOutput::setRoot(argv[i+1]);
+  if(EditorOutput::root().empty())
+    EditorOutput::setRoot(std::filesystem::current_path()/"overlay");
   auto                 api     = mkApi(cmd);
   const auto           gpuName = selectDevice(*api);
   CrashLog::setGpu(gpuName);

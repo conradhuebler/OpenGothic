@@ -1,5 +1,6 @@
 // Round trip of a level through ZenKit, the way the editor saves: load, save, load, save.
 //   WorldEditTests <Data dir or mod archive>[,<more>...] <WORLD.ZEN or path> [out.zen]
+//   WorldEditTests --diff <sources> <WORLD.ZEN> <edited.zen>   lists what an edit changed
 // Passes when the level read back holds the same mesh, BSP tree, portals, lightmaps, objects and way net as the
 // one read from the game, and when the same holds for a second generation.
 #include <zenkit/Archive.hh>
@@ -8,6 +9,7 @@
 #include <zenkit/Vfs.hh>
 #include <zenkit/World.hh>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -61,21 +63,36 @@ static std::vector<std::byte> saveVob(const VirtualObject& v) {
   auto o  = Write::to(&out);
   auto ar = WriteArchive::to(o.get(), ArchiveFormat::BINARY);
   ar->write_object("%", &v, GameVersion::GOTHIC_2);
+  // the archive starts with a header that holds the time of day
+  static const char end[] = "\nEND\n";
+  auto at = std::search(out.begin(), out.end(), reinterpret_cast<const std::byte*>(end),
+                        reinterpret_cast<const std::byte*>(end)+sizeof(end)-1);
+  if(at!=out.end())
+    out.erase(out.begin(), at);
   return out;
   }
 
-static void compare(const World& a, const World& b) {
+static void compareObjects(const World& a, const World& b, size_t& na, size_t& wp, size_t& edges);
+
+static void compare(const World& a, const World& b, bool objects = true) {
   auto& ma = a.world_mesh;
   auto& mb = b.world_mesh;
   check(sameBytes(ma.vertices, mb.vertices), "mesh vertices");
   check(ma.features.size()==mb.features.size(), "mesh vertex features (count)");
-  bool feat = ma.features.size()==mb.features.size();
+  // bit by bit: levels of mods hold normals that are not numbers, and those never compare equal as numbers
+  bool   feat = ma.features.size()==mb.features.size();
+  size_t nans = 0;
   for(size_t i=0; feat && i<ma.features.size(); ++i) {
     auto& x = ma.features[i];
     auto& y = mb.features[i];
-    feat = x.texture==y.texture && x.light==y.light && x.normal==y.normal;
+    feat = std::memcmp(&x.texture, &y.texture, sizeof(x.texture))==0 && x.light==y.light &&
+           std::memcmp(&x.normal, &y.normal, sizeof(x.normal))==0;
+    if(x.normal.x!=x.normal.x || x.texture.x!=x.texture.x)
+      ++nans;
     }
   check(feat, "mesh vertex features (uv, light, normal)");
+  if(nans>0)
+    std::printf("  %zu vertex features of the level are not numbers; they are kept as they are\n", nans);
   check(ma.geometry.size()==mb.geometry.size(), "mesh polygons (count)");
   check(sameBytes(ma.polygon_vertex_indices, mb.polygon_vertex_indices), "mesh polygon vertex indices");
   check(sameBytes(ma.polygon_feature_indices, mb.polygon_feature_indices), "mesh polygon feature indices");
@@ -137,8 +154,19 @@ static void compare(const World& a, const World& b) {
           sameBytes(ba.sectors[i].portal_polygon_indices, bb.sectors[i].portal_polygon_indices);
   check(sec, "bsp sectors (names, nodes, portals)");
 
+  size_t na = 0, wp = 0, edges = 0;
+  if(objects)
+    compareObjects(a, b, na, wp, edges);
+  std::printf("  %zu polygons (%zu portal), %zu materials, %zu lightmaps, %zu bsp nodes, %zu sectors",
+              ma.geometry.size(), portals, ma.materials.size(), ma.lightmaps.size(), ba.nodes.size(), ba.sectors.size());
+  if(objects)
+    std::printf(", %zu objects, %zu way points, %zu ways", na, wp, edges);
+  std::printf("\n");
+  }
+
+static void compareObjects(const World& a, const World& b, size_t& na, size_t& wp, size_t& edges) {
   std::map<int,size_t> ta, tb;
-  size_t               na = 0, nb = 0;
+  size_t               nb = 0;
   countVobs(a.world_vobs, ta, na);
   countVobs(b.world_vobs, tb, nb);
   check(na==nb, "objects (count)");
@@ -170,7 +198,6 @@ static void compare(const World& a, const World& b) {
   check(differ==0, "objects (all written properties)");
 
   check((a.way_net==nullptr)==(b.way_net==nullptr), "way net present");
-  size_t wp = 0, edges = 0;
   if(a.way_net!=nullptr && b.way_net!=nullptr) {
     auto& wa = *a.way_net;
     auto& wb = *b.way_net;
@@ -188,16 +215,84 @@ static void compare(const World& a, const World& b) {
       edge = wa.edges[i].first->name==wb.edges[i].first->name && wa.edges[i].second->name==wb.edges[i].second->name;
     check(edge, "ways (end points)");
     }
+  }
 
-  std::printf("  %zu polygons (%zu portal), %zu materials, %zu lightmaps, %zu bsp nodes, %zu sectors, %zu objects, "
-              "%zu way points, %zu ways\n",
-              ma.geometry.size(), portals, ma.materials.size(), ma.lightmaps.size(), ba.nodes.size(), ba.sectors.size(),
-              na, wp, edges);
+static auto wayKey(const std::string& a, const std::string& b) -> std::pair<std::string,std::string> {
+  return a<b ? std::make_pair(a, b) : std::make_pair(b, a);
+  }
+
+static std::string keyOf(const VirtualObject& v) {
+  char buf[512];
+  std::snprintf(buf, sizeof(buf), "class %d '%s' %s at %.1f %.1f %.1f", int(v.type), v.vob_name.c_str(),
+                v.visual!=nullptr ? v.visual->name.c_str() : "-", v.position.x, v.position.y, v.position.z);
+  return buf;
+  }
+
+// What an edit changed: the level of the game against the level the editor wrote
+static void diff(const World& a, const World& b) {
+  std::printf(" mesh and BSP tree, which the editor must not change\n");
+  compare(a, b, false);
+
+  std::vector<const VirtualObject*> fa, fb;
+  flatten(a.world_vobs, fa);
+  flatten(b.world_vobs, fb);
+  std::map<std::string,int> keys;
+  for(auto v:fa) {
+    auto bytes = saveVob(*v);
+    ++keys[keyOf(*v) + " #" + std::to_string(std::hash<std::string_view>()({reinterpret_cast<const char*>(bytes.data()), bytes.size()}))];
+    }
+  for(auto v:fb) {
+    auto bytes = saveVob(*v);
+    --keys[keyOf(*v) + " #" + std::to_string(std::hash<std::string_view>()({reinterpret_cast<const char*>(bytes.data()), bytes.size()}))];
+    }
+  std::printf(" objects: %zu before, %zu after\n", fa.size(), fb.size());
+  size_t shown = 0;
+  for(auto& [k,n]:keys) {
+    if(n==0 || ++shown>40)
+      continue;
+    std::printf("  %s %s\n", n>0 ? "-" : "+", k.substr(0, k.rfind(" #")).c_str());
+    }
+
+  std::map<std::string,const WayPoint*> pa, pb;
+  for(auto& p:a.way_net->points)
+    pa[p->name] = p.get();
+  for(auto& p:b.way_net->points)
+    pb[p->name] = p.get();
+  std::printf(" way points: %zu before, %zu after\n", pa.size(), pb.size());
+  for(auto& [n,p]:pa) {
+    auto it = pb.find(n);
+    if(it==pb.end())
+      std::printf("  - %s\n", n.c_str());
+    else if(!(it->second->position==p->position) || !(it->second->direction==p->direction))
+      std::printf("  ~ %s moved to %.1f %.1f %.1f\n", n.c_str(), it->second->position.x, it->second->position.y,
+                  it->second->position.z);
+    else if(it->second->water_depth!=p->water_depth || it->second->under_water!=p->under_water)
+      std::printf("  ~ %s other water values\n", n.c_str());
+    }
+  for(auto& [n,p]:pb)
+    if(pa.find(n)==pa.end())
+      std::printf("  + %s at %.1f %.1f %.1f\n", n.c_str(), p->position.x, p->position.y, p->position.z);
+
+  std::map<std::pair<std::string,std::string>,int> ways;
+  for(auto& [l,r]:a.way_net->edges)
+    ++ways[wayKey(l->name, r->name)];
+  for(auto& [l,r]:b.way_net->edges)
+    --ways[wayKey(l->name, r->name)];
+  std::printf(" ways: %zu before, %zu after\n", a.way_net->edges.size(), b.way_net->edges.size());
+  for(auto& [k,n]:ways)
+    if(n!=0)
+      std::printf("  %s %s - %s\n", n>0 ? "-" : "+", k.first.c_str(), k.second.c_str());
   }
 
 int main(int argc, char** argv) {
-  if(argc<3) {
-    std::fprintf(stderr, "usage: WorldEditTests <Data dir or archive>[,<more>] <WORLD.ZEN or path> [out.zen]\n");
+  const bool diffMode = argc>1 && std::string_view(argv[1])=="--diff";
+  if(diffMode) {
+    --argc;
+    ++argv;
+    }
+  if(argc<3 || (diffMode && argc<4)) {
+    std::fprintf(stderr, "usage: WorldEditTests <Data dir or archive>[,<more>] <WORLD.ZEN or path> [out.zen]\n"
+                         "       WorldEditTests --diff <Data dir or archive>[,<more>] <WORLD.ZEN> <edited.zen>\n");
     return 2;
     }
   Logger::set(LogLevel::WARNING, [](LogLevel, const char* cat, const char* msg) {
@@ -243,6 +338,14 @@ int main(int argc, char** argv) {
   World a;
   a.load(rd.get(), GameVersion::GOTHIC_2);
   const int loadWarnings = warnings;
+  if(diffMode) {
+    World e;
+    auto  in = Read::from(std::filesystem::path(argv[3]));
+    e.load(in.get(), GameVersion::GOTHIC_2);
+    diff(a, e);
+    std::printf(failures==0 ? "  mesh and BSP tree unchanged\n" : "  %d checks failed\n", failures);
+    return failures==0 ? 0 : 1;
+    }
 
   auto s1 = save(a, ArchiveFormat::BINARY);
   World b;

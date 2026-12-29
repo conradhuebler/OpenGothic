@@ -18,6 +18,8 @@ class RootView : public Tempest::Widget {
 
     void onNewFile();
     void onSave();
+    void openCommandLineProject();
+    void openStartLevel();
     void onUndo();
     void onRedo();
     bool onOpenProject();
