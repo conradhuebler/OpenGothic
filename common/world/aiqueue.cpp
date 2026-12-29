@@ -126,6 +126,10 @@ auto AiQueue::take() -> Saved {
   return s;
   }
 
+void AiQueue::dropStartStates() {
+  std::erase_if(aiActions,[](const AiAction& a){ return a.act==AI_StartState; });
+  }
+
 void AiQueue::restore(Saved&& s) {
   for(auto& i:aiActions)
     s.actions.push_back(std::move(i));
