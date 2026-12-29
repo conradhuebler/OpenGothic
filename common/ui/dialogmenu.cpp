@@ -431,11 +431,14 @@ void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const
   update();
   }
 
-void DialogMenu::printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font) {
+void DialogMenu::printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font, size_t marked) {
   printScreen(msg,x,y,time,font);
   for(auto& sc:pscreen)
     if(sc.x==x && sc.y==y)
+      {
       sc.framed = true;
+      sc.marked = marked;
+      }
   }
 
 void DialogMenu::paintScreenTexts(Painter& p) {
@@ -466,6 +469,10 @@ void DialogMenu::paintScreenTexts(Painter& p) {
       p.drawRect(x-pad, y-sz.h-pad/2, sz.w+2*pad, sz.h+pad*3/2);
       }
     fnt.drawText(p, x, y, sc.txt);
+    if(sc.marked>0) {
+      const auto done = fnt.tinted(Color(0.3f,1.f,0.3f,1.f));
+      done.drawText(p, x, y, std::string_view(sc.txt).substr(0,sc.marked));
+      }
     }
   }
 

@@ -49,7 +49,8 @@ class DialogMenu : public Tempest::Widget {
     // the texts placed on the screen; also drawn over the inventory
     void paintScreenTexts(Tempest::Painter& p);
     // the same with a dark box behind the text, for lines that must be read over any picture
-    void printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font);
+    // marked: so many signs from the start of the text stand out in green
+    void printScreenFramed(std::string_view msg, int x, int y, int time, const GthFont &font, size_t marked);
     void drawMsg    (Tempest::Painter& p, int offsetY);
 
     void keyDownEvent   (Tempest::KeyEvent&   event) override;
@@ -130,6 +131,7 @@ class DialogMenu : public Tempest::Widget {
       int            x=-1;
       int            y=-1;
       bool           framed=false;
+      size_t         marked=0;
       };
 
     bool onStart(Npc& pl,Npc& other,bool important=false);

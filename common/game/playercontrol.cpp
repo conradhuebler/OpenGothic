@@ -803,17 +803,16 @@ void PlayerControl::tickPickLockHelp(Npc& pl) {
   // have no arrows, so they are drawn with their signs
   const auto  code = inter->pickLockCode();
   std::string known;
+  size_t      done = 0; // signs of the turns made at this go, drawn in green: the fonts of the game have no brackets
   for(size_t i=0; i<pickLockBest && i<code.size(); ++i) {
-    const std::string_view turn = std::toupper(uint8_t(code[i]))=='L' ? "<-" : "->";
-    // in brackets what has been turned at this go: none at the start, two after the second right turn
+    known += std::toupper(uint8_t(code[i]))=='L' ? "<-    " : "->    ";
     if(i<pickLockProgress)
-      known += std::string(string_frm("[",turn,"]   ")); else
-      known += std::string(string_frm(" ",turn,"    "));
+      done = known.size();
     }
   while(!known.empty() && known.back()==' ')
     known.pop_back();
   // printed anew every tick, so it vanishes a second after the hero leaves the lock
-  Gothic::inst().onPrintFramed(known,40,8,1,Resources::font(1.f));
+  Gothic::inst().onPrintFramed(known,40,8,1,Resources::font(1.f),std::min(done,known.size()));
   }
 
 void PlayerControl::quickLoot() {
