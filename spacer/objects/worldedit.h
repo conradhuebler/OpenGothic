@@ -113,6 +113,8 @@ class WorldEdit {
     void       setNeighbours(std::vector<BackdropMesh::Neighbour> list);
     // near land of a neighbour that was built or changed meanwhile; once a frame
     void       tickLand();
+    // counts up whenever removed land or the neighbours change
+    auto       landSerial() const -> uint32_t { return serial; }
     // What the game reads: the entry of this level, or an empty text if nothing is removed or placed by hand
     auto       farLandsText() const -> std::string;
     auto       farLandsFile() const -> std::string;
@@ -153,6 +155,7 @@ class WorldEdit {
     int                                  lands       = 0;
     float                                island[2][2] = {};
     bool                                 vobsChanged = false, landChanged = false;
+    uint32_t                             serial      = 0;
     std::unique_ptr<ProtoMesh>           nearProto;
     MeshObjects::Mesh                    nearLand;
     std::vector<MeshObjects::Mesh>       nearTrees;

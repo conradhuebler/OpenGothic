@@ -1,0 +1,96 @@
+#pragma once
+
+#include <zenkit/Mesh.hh>
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "graphics/backdropmesh.h"
+#include "graphics/barriermesh.h"
+#include "graphics/farlands.h"
+
+// The map of the editor (docs/welteditor.md, "Karte"): the level, the far lands as they are drawn, the near land of
+// the barrier and the neighbouring levels where they really lie, each as heights on a grid seen from above, and a
+// picture of any part of them. The neighbours keep their own grid and are laid into the picture by their place, so one
+// can be pulled about without building anything anew. No engine types in here.
+class LandMap final {
+  public:
+    static constexpr float NoLand = -1e9f;
+
+    struct Grid final {
+      float                 x0 = 0, z0 = 0, cell = 250.f;
+      int                   w = 0, h = 0;
+      float                 sea = NoLand;
+      std::vector<float>    y;     // top of the land, NoLand where there is none
+      std::vector<float>    water; // top of the water, may be empty
+      std::vector<uint32_t> color; // 0xAABBGGRR of the land on top, may be empty
+      float                 land[4] = {}; // x0, z0, x1, z1 of its land, after close(); empty if x0>x1
+
+      bool   isEmpty() const { return w<=0 || h<=0; }
+      void   init(float minX, float minZ, float maxX, float maxZ, float cell, bool withColor, bool withWater);
+      void   add(const float p[3][3], uint32_t color, bool water);
+      void   close();
+      // index of the point a place falls on, or -1
+      long   at(float x, float z) const;
+      bool   has(long i) const { return i>=0 && y[size_t(i)]>NoLand; }
+      // land on top: not under water, and above the sea of its level
+      bool   isLand(long i) const;
+      bool   isWater(long i) const;
+      // 0..1.4, lit from the north west
+      float  shade(long i) const;
+      };
+
+    using ColorOf = std::function<uint32_t(const zenkit::Material&)>;
+    // A level seen from above. With `edit`: without the triangles removed by hand, or with `removedOnly` only those
+    static Grid ofMesh(const zenkit::Mesh& mesh, const ColorOf& colorOf, const LandEdit* edit = nullptr, bool removedOnly = false);
+    // Some triangles of a mesh, on the points of `like`: heights only
+    static Grid ofTriangles(const zenkit::Mesh& mesh, const std::vector<uint32_t>& ids, const Grid& like);
+    // The far lands as they were built, without the stand-in of the level itself and without trees
+    static Grid ofFar(const BackdropMesh::Data& data, float sea);
+
+    struct Neighbour final {
+      std::string                 zen;
+      BackdropMesh::Place         place;
+      std::shared_ptr<const Grid> grid;      // in its own frame; null while it is read
+      float                       centre[2] = {}; // of its land, in its own frame: what it is turned about
+
+      void toOwn(float x, float z, float& lx, float& lz) const;
+      void toLevel(float lx, float lz, float& x, float& z) const;
+      };
+
+    std::shared_ptr<const Grid> own, removed, chosen, far, near;
+    std::vector<Neighbour>      around;
+    std::vector<float>          wall;   // of the barrier: x, z, x, z of each piece
+    std::vector<float>          ways;   // x, z, x, z of each way
+    std::vector<float>          points; // x, z of each way point
+    LandEdit                    edit;       // what is removed
+    std::vector<uint64_t>       chosenFar;  // sorted
+    bool                        showAround = true, showWays = true;
+    int                         active     = -1; // the neighbour that is being placed
+
+    // `scale`: cm per pixel; x, z: the place in the middle of the picture. North is up
+    struct View final {
+      float x = 0, z = 0, scale = 1000.f;
+      int   w = 0, h = 0;
+
+      void  toLevel(float px, float py, float& lx, float& lz) const;
+      void  toPixel(float lx, float lz, float& px, float& py) const;
+      };
+    // w*h pixels, 0xAABBGGRR, the first row is the north edge
+    void render(const View& v, uint32_t* out) const;
+    bool bounds(float& x0, float& z0, float& x1, float& z1) const;
+
+    // What lies at a place
+    struct Spot final {
+      bool  own = false, water = false, far = false, near = false, farRemoved = false, ownRemoved = false;
+      int   neighbour = -1; // the first one that has land there
+      int   lands     = 0;  // how many lands lie there: the level's and those of the neighbours
+      float y         = NoLand;
+      };
+    auto what(float x, float z) const -> Spot;
+    // ha of land of the level that a neighbour has land on too
+    float shared() const;
+  };

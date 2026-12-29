@@ -300,11 +300,12 @@ void Backdrop::upload() {
     }
   if(editable)
     kept = std::make_unique<BackdropMesh::Data>(std::move(data));
+  ++buildCount;
   pending.reset();
   }
 
 // colour of a material from the header of its texture
-static uint32_t colorOf(const zenkit::Material& m) {
+uint32_t Backdrop::colorOf(const zenkit::Material& m) {
   std::string name = m.texture;
   if(auto at = name.rfind('.'); at!=std::string::npos)
     name.resize(at);

@@ -175,6 +175,9 @@ void WorldEditor::landPress(Point mpos) {
     case LandTool::Patch:
       landPatch(hit);
       break;
+    case LandTool::Lasso:
+    case LandTool::Place:
+      break;
     }
   setStatus("");
   }
@@ -248,6 +251,27 @@ void WorldEditor::landBox(Vec3 a, Vec3 b) {
       });
     }
   landAdd({}, std::move(cells));
+  }
+
+void WorldEditor::landRegion(float x0, float z0, float x1, float z1, const std::function<bool(float,float)>& in) {
+  std::vector<uint32_t> ids;
+  std::vector<uint64_t> cells;
+  auto&                 edit = level->land();
+  auto within = [&](Vec3 c) { return x0<=c.x && c.x<=x1 && z0<=c.z && c.z<=z1 && in(c.x,c.z); };
+  if(land.layer!=LandLayer::Far) {
+    auto&        mesh = level->mesh();
+    const size_t tris = mesh.polygons.material_indices.size();
+    for(size_t i=0; i<tris; ++i)
+      if(within(centreOf(mesh,i)) && edit.isOwnRemoved(uint32_t(i))==land.showRemoved)
+        ids.push_back(uint32_t(i));
+    }
+  if(auto* far = level->backdrop(); far!=nullptr && land.layer!=LandLayer::Own) {
+    far->eachFar([&](const Backdrop::FarTriangle& f) {
+      if(within(centreOf(f)) && edit.isFarRemoved(f.cell)==land.showRemoved)
+        cells.push_back(f.cell);
+      });
+    }
+  landAdd(std::move(ids), std::move(cells));
   }
 
 // Own land: what hangs together with the triangle over shared corners and has its material. Far land: the cells that
@@ -353,6 +377,7 @@ void WorldEditor::landChanged() {
 
 void WorldEditor::landOutlines() {
   static const size_t limit = 200000*3;
+  map.chosenDirty = true;
   land.selLines.clear();
   land.removedLines.clear();
   if(level==nullptr)
@@ -512,6 +537,8 @@ bool WorldEditor::landKey(KeyEvent& e) {
   if(!land.on)
     return false;
   const bool placing = land.neighbour>=0 && size_t(land.neighbour)<level->neighbours().size();
+  // with Shift a tenth of the step
+  const float fine   = map.shift || (e.modifier&Event::M_Shift)!=0 ? 0.1f : 1.f;
   switch(e.key) {
     case KeyEvent::K_1: land.tool = LandTool::Click; return true;
     case KeyEvent::K_2: land.tool = LandTool::Brush; return true;
@@ -545,32 +572,32 @@ bool WorldEditor::landKey(KeyEvent& e) {
       return true;
     case KeyEvent::K_PageUp:
       if(placing)
-        landPlace(0,100,0,0); else
+        landPlace(0,100*fine,0,0); else
         land.radius = std::min(land.radius*1.25f, 20000.f);
       return true;
     case KeyEvent::K_PageDown:
       if(placing)
-        landPlace(0,-100,0,0); else
+        landPlace(0,-100*fine,0,0); else
         land.radius = std::max(land.radius/1.25f, 100.f);
       return true;
-    case KeyEvent::K_Left:  if(placing) landPlace(-1000,0,0,0); return placing;
-    case KeyEvent::K_Right: if(placing) landPlace( 1000,0,0,0); return placing;
-    case KeyEvent::K_Up:    if(placing) landPlace(0,0, 1000,0); return placing;
-    case KeyEvent::K_Down:  if(placing) landPlace(0,0,-1000,0); return placing;
-    case KeyEvent::K_Home:  if(placing) landPlace(0,0,0, 1);    return placing;
-    case KeyEvent::K_End:   if(placing) landPlace(0,0,0,-1);    return placing;
+    case KeyEvent::K_Left:  if(placing) landPlace(-1000*fine,0,0,0); return placing;
+    case KeyEvent::K_Right: if(placing) landPlace( 1000*fine,0,0,0); return placing;
+    case KeyEvent::K_Up:    if(placing) landPlace(0,0, 1000*fine,0); return placing;
+    case KeyEvent::K_Down:  if(placing) landPlace(0,0,-1000*fine,0); return placing;
+    case KeyEvent::K_Home:  if(placing) landPlace(0,0,0, fine);    return placing;
+    case KeyEvent::K_End:   if(placing) landPlace(0,0,0,-fine);    return placing;
     default:
       return false;
     }
   }
 
 auto WorldEditor::landStatus() const -> std::string {
-  static const char* tools[]  = {"click", "brush", "box", "patch"};
+  static const char* tools[]  = {"click", "brush", "box", "patch", "lasso", "place"};
   static const char* layers[] = {"level+far", "level", "far lands"};
   auto& edit = level->land();
   char  buf[512] = {};
   std::snprintf(buf, sizeof(buf), "LAND %s%s | %s | chosen %zu+%zu | removed %zu triangles, %zu far cells | "
-                "1 click 2 brush %.0f m (PgUp/PgDn) 3 box 4 patch | Del remove, R put back, H removed, L what, Esc, T leave",
+                "1 click 2 brush %.0f m (PgUp/PgDn) 3 box 4 patch | Del remove, R put back, H removed, L what, Esc, T leave, K map",
                 tools[int(land.tool)], land.showRemoved ? " (removed land)" : "", layers[int(land.layer)],
                 land.selOwn.size(), land.selFar.size(), edit.own.size(), edit.far.size(), double(land.radius/100.f));
   std::string ret = buf;
@@ -641,7 +668,10 @@ bool WorldEditor::landScript(const std::vector<std::string>& arg) {
         }
     }
   else if(cmd=="landtool" && arg.size()>1) {
-    land.tool = arg[1]=="brush" ? LandTool::Brush : (arg[1]=="box" ? LandTool::Box : (arg[1]=="patch" ? LandTool::Patch : LandTool::Click));
+    static const char* names[] = {"click", "brush", "box", "patch", "lasso", "place"};
+    for(size_t i=0; i<std::size(names); ++i)
+      if(arg[1]==names[i] && (map.on || i<4))
+        land.tool = LandTool(i);
     }
   else if(cmd=="landlayer" && arg.size()>1) {
     land.layer = arg[1]=="own" ? LandLayer::Own : (arg[1]=="far" ? LandLayer::Far : LandLayer::Both);
