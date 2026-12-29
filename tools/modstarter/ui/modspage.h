@@ -32,6 +32,7 @@ class ModsPage : public QWidget {
     void     showMod();
     void     showGraphics();
     void     play();
+    void     editLevel();
     // The one selected, nullptr if there is none
     const Mod* current() const;
 
@@ -51,6 +52,8 @@ class ModsPage : public QWidget {
     QCheckBox*      window   = nullptr;
     QCheckBox*      devmode  = nullptr;
     QCheckBox*      lastSave = nullptr;
+    QCheckBox*      edits    = nullptr; // play with what the level editor changed
+    QPushButton*    editor   = nullptr;
     QWidget*        graphics = nullptr; // rebuilt for every mod
     QVBoxLayout*    graphicsBox = nullptr;
   };

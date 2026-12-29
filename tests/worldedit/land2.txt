@@ -1,0 +1,32 @@
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 7000
+farwait
+landinfo
+shot shots/d0.png
+land on
+landshow 1
+wait 500
+shot shots/d1.png
+landshow 0
+landlayer far
+landtool patch
+landat 50000 0 -80000
+landinfo
+landclear
+landkey N
+farplace 0 2000 0 0 1
+wait 1500
+farwait
+landinfo
+undo
+wait 1500
+farwait
+landinfo
+faradd DRAGONISLAND.ZEN 0 0 -150000 10
+wait 1500
+farwait
+landinfo
+save
+wait 800
+quit

@@ -1,0 +1,49 @@
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 7000
+farwait
+shot shots/c0.png
+land on
+landlayer far
+landtool brush
+landradius 4000
+landat 47500 0 -73000
+landinfo
+landremove
+wait 1500
+landinfo
+shot shots/c1.png
+undo
+wait 800
+landinfo
+redo
+landlayer own
+landradius 1500
+landat 40975 1200 -70060
+landremove
+wait 3000
+farwait
+landinfo
+landlayer far
+landtool click
+landat 50000 0 -80000
+landremove
+landshow 1
+landat 50000 0 -80000
+landrestore
+landshow 0
+landtool box
+landat 49000 0 -79000 49600 0 -78400
+landremove
+landlayer both
+landkey 2
+landdrag 600 500 700 520
+landinfo
+landkey Esc
+landinfo
+wait 500
+shot shots/c2.png
+save
+landinfo
+wait 800
+quit

@@ -14,6 +14,7 @@ class CmdSetProperty final : public Command::Action<WorldEdit> {
 
   private:
     void redo(WorldEdit& subj) override {
+      subj.touchVobs();
       if(field.exchange(*vob.orig, value))
         vob.initView(subj);
       }

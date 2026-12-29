@@ -3,6 +3,9 @@
 #include <Tempest/Log>
 #include <future>
 #include <cassert>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <zenkit/World.hh>
 #include <zenkit/vobs/Misc.hh>
 #include <zenkit/Archive.hh>
@@ -13,7 +16,10 @@
 #include "graphics/mesh/skeleton.h"
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/worldview.h"
+#include "graphics/backdrop.h"
+#include "graphics/coastmap.h"
 #include "physics/dynamicworld.h"
+#include "physics/physicmeshshape.h"
 #include "physics/physicmesh.h"
 #include "project/projectmgr.h"
 #include "utils/fileext.h"
@@ -321,7 +327,36 @@ WorldEdit::WorldEdit(std::string_view wname) : wname(wname) {
   auto buf = entry->open_read();
   world.load(buf.get(), zenkit::GameVersion::GOTHIC_2);
 
-  auto& worldMesh = world.world_mesh;
+  // What the files of the far lands say of this level, the player's own first: removed pieces and neighbours
+  std::string stem(wname);
+  if(auto at = stem.find('.'); at!=std::string::npos)
+    stem.resize(at);
+  const auto found = FarLands::find(stem, &world.world_mesh);
+  if(found.edit!=nullptr)
+    edit = found.edit->edit;
+  if(!edit.own.empty() && (edit.polygons!=world.world_mesh.polygons.material_indices.size() ||
+                           edit.vertices!=world.world_mesh.vertices.size())) {
+    Log::e("land edit: the removed triangles were marked in another mesh of ", wname, ", they are dropped");
+    edit.own.clear();
+    }
+  edit.polygons = uint32_t(world.world_mesh.polygons.material_indices.size());
+  edit.vertices = uint32_t(world.world_mesh.vertices.size());
+  around = found.neighbours();
+  if(found.place!=nullptr) {
+    bay    = found.place->bay;
+    hasBay = found.place->hasBay;
+    lands  = found.place->lands;
+    std::memcpy(island, found.place->island, sizeof(island));
+    ground = found.place->ground;
+    }
+  ownPlaces = found.user!=nullptr && found.user->hasPlacement();
+  // spots of its own, so the entry written for this level is not taken for another of the same name
+  for(auto& g:FarLands::identify(world.world_mesh))
+    if(std::find(ground.begin(), ground.end(), g)==ground.end() && ground.size()<6)
+      ground.push_back(g);
+
+  const auto shown = shownMesh();
+  auto&      worldMesh = *shown;
 
   auto wdynamicFut = std::async(std::launch::async, [&]() {
     Workers::setThreadName("Loading: BVH thread");
@@ -330,7 +365,30 @@ WorldEdit::WorldEdit(std::string_view wname) : wname(wname) {
   auto wviewFut = std::async(std::launch::async, [&]() {
     Workers::setThreadName("Loading: PackedMesh thread");
     PackedMesh vmesh(worldMesh,PackedMesh::PK_VisualLnd);
-    return std::unique_ptr<WorldView>(new WorldView(vmesh, wname));
+    // with the coast the open sea is drawn around the level, as in the game
+    auto coast = std::make_shared<const CoastMap>(worldMesh);
+    auto view  = std::unique_ptr<WorldView>(new WorldView(vmesh, wname, coast));
+    if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR) {
+      // the far lands, as World does it
+      std::vector<float> walked;
+      if(world.way_net!=nullptr) {
+        for(auto& p:world.way_net->points) {
+          walked.push_back(p->position.x);
+          walked.push_back(p->position.z);
+          }
+        for(auto& e:world.way_net->edges) {
+          const auto a = e.first->position, b = e.second->position;
+          const int  n = int(std::hypot(b.x-a.x, b.z-a.z)/500.f);
+          for(int i=1; i<=n; ++i) {
+            walked.push_back(a.x + (b.x-a.x)*float(i)/float(n+1));
+            walked.push_back(a.z + (b.z-a.z)*float(i)/float(n+1));
+            }
+          }
+        }
+      view->setBackdrop(Backdrop::make(wname, shown, coast->reachesEdge(), std::move(walked),
+                                       std::make_shared<const LandEdit>(edit), true, &found));
+      }
+    return view;
     });
 
   load(rootVob, world.world_vobs);
@@ -489,6 +547,131 @@ WorldEdit::Vob* WorldEdit::parentOf(Vob& node, const Vob* v) {
   }
 
 WorldEdit::~WorldEdit() {
+  // views into wview go before it
+  nearTrees.clear();
+  nearLand = MeshObjects::Mesh();
+  if(nearProto!=nullptr) {
+    Resources::device().waitIdle();
+    nearProto.reset();
+    }
+  }
+
+// The mesh that is shown and built from: the level's without what was removed, and without what only its file needs
+auto WorldEdit::shownMesh() const -> std::shared_ptr<zenkit::Mesh> {
+  auto  ret = std::make_shared<zenkit::Mesh>();
+  auto& src = world.world_mesh;
+  ret->name      = src.name;
+  ret->bbox      = src.bbox;
+  ret->obb       = src.obb;
+  ret->materials = src.materials;
+  ret->alpha_test = src.alpha_test;
+  ret->vertices  = src.vertices;
+  ret->features  = src.features;
+  ret->polygons  = src.polygons;
+  // light maps are not drawn; without them every triangle says so
+  for(auto& i:ret->polygons.lightmap_indices)
+    i = -1;
+  std::string error;
+  edit.apply(*ret, &error);
+  if(!error.empty())
+    Log::e("land edit: ", error);
+  return ret;
+  }
+
+Backdrop* WorldEdit::backdrop() {
+  return wview!=nullptr ? wview->backdrop() : nullptr;
+  }
+
+void WorldEdit::setLand(const LandEdit& e) {
+  const bool own = e.own!=edit.own;
+  const bool far = e.far!=edit.far;
+  edit        = e;
+  landChanged = true;
+  auto shared = std::make_shared<const LandEdit>(edit);
+  if(own) {
+    // drawn anew; what the level collides with in the editor stays as it was loaded
+    const auto shown = shownMesh();
+    PackedMesh vmesh(*shown,PackedMesh::PK_VisualLnd);
+    wview->setLandscape(vmesh);
+    if(auto* b = backdrop())
+      b->setLevel(shown);
+    }
+  if(auto* b = backdrop(); b!=nullptr && (far || own))
+    b->setEdit(shared);
+  }
+
+void WorldEdit::setNeighbours(std::vector<BackdropMesh::Neighbour> list) {
+  around      = std::move(list);
+  ownPlaces   = true;
+  landChanged = true;
+  if(auto* b = backdrop())
+    b->setNeighbours(around, bay);
+  }
+
+void WorldEdit::tickLand() {
+  auto* b = backdrop();
+  if(b==nullptr)
+    return;
+  if(auto near = b->takeNearLand())
+    applyNear(*near);
+  }
+
+// as World::applyNearLand, without the wall: the editor flies
+void WorldEdit::applyNear(BarrierMesh::Result& near) {
+  nearTrees.clear();
+  nearLand = MeshObjects::Mesh();
+  if(nearProto!=nullptr) {
+    Resources::device().waitIdle();
+    nearProto.reset();
+    }
+  if(!near.land.polygons.material_indices.empty()) {
+    nearProto.reset(new ProtoMesh(PackedMesh(near.land,PackedMesh::PK_Visual), nullptr, "BARRIER"));
+    nearLand = wview->addStaticView(nearProto.get(),true);
+    nearLand.setObjMatrix(Tempest::Matrix4x4::mkIdentity());
+    }
+  for(auto& o:near.objects) {
+    const auto* proto = Resources::loadMesh(o.visual);
+    if(proto==nullptr || std::fabs(o.pos[1]+proto->bbox()[0].y-o.ground)>400.f)
+      continue;
+    auto tree = wview->addStaticView(proto,true);
+    tree.setObjMatrix(Tempest::Matrix4x4(o.rot[0], o.rot[3], o.rot[6], o.pos[0],
+                                         o.rot[1], o.rot[4], o.rot[7], o.pos[1],
+                                         o.rot[2], o.rot[5], o.rot[8], o.pos[2],
+                                         0,        0,        0,        1));
+    nearTrees.push_back(std::move(tree));
+    }
+  }
+
+auto WorldEdit::farLandsFile() const -> std::string {
+  std::string stem(wname);
+  if(auto at = stem.find('.'); at!=std::string::npos)
+    stem.resize(at);
+  for(auto& c:stem)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  return stem + "." + FarLands::Extension;
+  }
+
+auto WorldEdit::farLandsText() const -> std::string {
+  if(edit.empty() && !ownPlaces)
+    return "";
+  FarLands::Family f;
+  std::string      stem = farLandsFile();
+  stem.resize(stem.find('.'));
+  f.name = stem + " (Welteditor)";
+  f.levels.emplace_back();
+  auto& l  = f.levels.back();
+  l.world  = stem;
+  l.ground = ground;
+  l.edit   = edit;
+  if(ownPlaces) {
+    l.neighbours    = around;
+    l.hasNeighbours = true;
+    l.bay           = bay;
+    l.hasBay        = hasBay;
+    l.lands         = lands;
+    std::memcpy(l.island, island, sizeof(island));
+    }
+  return f.text();
   }
 
 void WorldEdit::load(Vob& out, std::vector<std::shared_ptr<zenkit::VirtualObject>>& child) {
@@ -520,6 +703,7 @@ CmdNewVob::CmdNewVob(WorldEdit::Vob* vob, WorldEdit::Vob* parent):vob(vob), pare
   }
 
 void CmdNewVob::redo(WorldEdit& subj) {
+  subj.touchVobs();
   stash->initView(subj);
   if(parent==nullptr)
     parent = &subj.root();
@@ -530,14 +714,17 @@ CmdSetWay::CmdSetWay(const WorldEdit::Vob* a, const WorldEdit::Vob* b, bool conn
   }
 
 void CmdSetWay::redo(WorldEdit& subj) {
+  subj.touchVobs();
   subj.setWay(a, b, connected);
   }
 
 void CmdSetWay::undo(WorldEdit& subj) {
+  subj.touchVobs();
   subj.setWay(a, b, !connected);
   }
 
 void CmdNewVob::undo(WorldEdit& subj) {
+  subj.touchVobs();
   stash = parent->release(parent->size()-1);
   stash->clearView();
   }
@@ -547,6 +734,7 @@ CmdDeleteVob::CmdDeleteVob(WorldEdit::Vob* vob):vob(vob) {
   }
 
 void CmdDeleteVob::redo(WorldEdit& subj) {
+  subj.touchVobs();
   parent = findParent(subj.root(), vob);
   assert(parent!=nullptr);
   for(size_t i=0; i<parent->size(); ++i) {
@@ -560,6 +748,7 @@ void CmdDeleteVob::redo(WorldEdit& subj) {
   }
 
 void CmdDeleteVob::undo(WorldEdit& subj) {
+  subj.touchVobs();
   stash->initView(subj);
   parent->insert(index, std::move(stash));
   }
@@ -580,10 +769,12 @@ CmdMoveVob::CmdMoveVob(WorldEdit::Vob* vob, Vec3 pos) : vob(vob), pos(pos) {
   }
 
 void CmdMoveVob::redo(WorldEdit& subj) {
+  subj.touchVobs();
   vob->setPosition(pos);
   }
 
 void CmdMoveVob::undo(WorldEdit& subj) {
+  subj.touchVobs();
   vob->setPosition(orig);
   }
 
@@ -602,10 +793,12 @@ CmdRotateVob::CmdRotateVob(WorldEdit::Vob* vob, zenkit::Mat3 ang) : vob(vob), an
   }
 
 void CmdRotateVob::redo(WorldEdit& subj) {
+  subj.touchVobs();
   vob->setRotation(ang);
   }
 
 void CmdRotateVob::undo(WorldEdit& subj) {
+  subj.touchVobs();
   vob->setRotation(orig);
   }
 

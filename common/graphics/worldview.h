@@ -90,6 +90,8 @@ class WorldView {
     void setGrassBend(const Tempest::Vec4* p, size_t count) { sGlobal.setGrassBend(p,count); }
     void setLowFog(float ground, float clouds, const Tempest::Vec2& drift) { sGlobal.setLowFog(ground,clouds,drift); }
     // [PATCHES] distantLands, null without neighbouring lands
+    // the editor: the level's land anew, as after pieces of it were removed
+    void      setLandscape(const PackedMesh& wmesh);
     void      setBackdrop(std::unique_ptr<Backdrop> b) { distant = std::move(b); }
     Backdrop* backdrop() const { return distant.get(); }
 

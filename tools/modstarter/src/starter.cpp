@@ -207,9 +207,118 @@ Launch Starter::prepare(Config& cfg, const Mod& mod, const QStringList& extra) {
     ret.arguments += {"-overlay", folder};
   if(!mod.overlay.isEmpty())
     ret.arguments += {"-overlay", mod.overlay};
+  // what the level editor changed goes on top
+  if(cfg.edits(mod.key) && hasEdits(cfg,mod))
+    ret.arguments += {"-overlay", editFolder(cfg,mod)};
   if(!mod.ini.isEmpty())
     ret.arguments += "-game:"+mod.ini;
   ret.arguments += extra;
+  return ret;
+  }
+
+QString Starter::editFolder(const Config& cfg, const Mod& mod) {
+  return QDir(cfg.workdir).filePath("welteditor/"+mod.key+"/overlay");
+  }
+
+bool Starter::hasEdits(const Config& cfg, const Mod& mod) {
+  return QFileInfo(editFolder(cfg,mod)+"/Data/welteditor.vdf").isFile();
+  }
+
+// The names of the levels in an archive of the game; nothing for one that is packed another way
+static void levelsOf(const QString& archive, QStringList& out) {
+  QFile file(archive);
+  if(!file.open(QIODevice::ReadOnly))
+    return;
+  // comment 256, signature 16, then entries, files, time, size of the data, offset of the catalogue, size of an entry
+  const auto head = file.read(296);
+  if(head.size()<296)
+    return;
+  const auto word = [&head](int at) {
+    return quint32(quint8(head[at])) | quint32(quint8(head[at+1]))<<8 | quint32(quint8(head[at+2]))<<16 | quint32(quint8(head[at+3]))<<24;
+    };
+  const quint32 count = word(272), offset = word(288), size = word(292);
+  if(size!=80 || count>200000 || !file.seek(offset))
+    return;
+  const auto catalogue = file.read(qint64(count)*80);
+  for(qint64 i=0; i+80<=catalogue.size(); i+=80) {
+    const auto name = QString::fromLatin1(catalogue.mid(i,64)).trimmed().toUpper();
+    if(name.endsWith(".ZEN") && !out.contains(name))
+      out += name;
+    }
+  }
+
+QStringList Starter::levels(const Config& cfg, const Mod& mod) {
+  QStringList edited, ret;
+  for(auto& i:QDir(editFolder(cfg,mod)+"/_work/Data/Worlds").entryInfoList({"*.ZEN","*.FARLANDS"},QDir::Files,QDir::Name)) {
+    const auto name = i.completeBaseName().toUpper()+".ZEN";
+    if(!edited.contains(name))
+      edited += name;
+    }
+  QStringList folders = mod.under;
+  if(!mod.overlay.isEmpty())
+    folders += mod.overlay;
+  QStringList ofMod, ofGame;
+  for(auto& folder:folders) {
+    const auto data = Files::child(folder,{"Data"});
+    for(auto& dir:{data, Files::child(data,{"modvdf"})})
+      if(!dir.isEmpty())
+        for(auto& i:QDir(dir).entryInfoList({"*.mod","*.vdf"},QDir::Files,QDir::Name))
+          levelsOf(i.filePath(),ofMod);
+    }
+  if(const auto data = Files::child(mod.game,{"Data"}); !data.isEmpty())
+    for(auto& i:QDir(data).entryInfoList({"*.vdf"},QDir::Files,QDir::Name))
+      levelsOf(i.filePath(),ofGame);
+  ofMod.sort();
+  ofGame.sort();
+  for(auto& list:{edited,ofMod,ofGame})
+    for(auto& i:list)
+      if(!ret.contains(i))
+        ret += i;
+  return ret;
+  }
+
+Launch Starter::prepareEditor(const Config& cfg, const Mod& mod, const QString& level) {
+  Launch ret;
+  ret.program = cfg.editor();
+  if(ret.program.isEmpty())
+    ret.error = tr("Der Welteditor (Programm „Spacer“) wurde nicht gefunden. Er liegt neben der Engine: bei einer eingefrorenen Engine nach erneutem Einfrieren, sonst nach „cmake --build build --target Spacer“.");
+  else if(!QFileInfo(ret.program).isExecutable())
+    ret.error = tr("Die Datei des Welteditors ist nicht ausführbar:\n%1").arg(ret.program);
+  else if(!Mods::isGame(mod.game))
+    ret.error = tr("In diesem Ordner liegt keine Gothic-Installation (der Unterordner „Data“ fehlt):\n%1").arg(mod.game);
+  else if(!mod.overlay.isEmpty() && !QFileInfo(mod.overlay).isDir())
+    ret.error = tr("Der Ordner der Mod ist nicht mehr da:\n%1").arg(mod.overlay);
+  if(!ret.error.isEmpty())
+    return ret;
+
+  const auto out = editFolder(cfg,mod);
+  ret.folder = QFileInfo(out).path();
+  ret.log    = ret.folder+"/console.log";
+  if(!QDir().mkpath(out)) {
+    ret.error = tr("Der Arbeitsordner lässt sich nicht anlegen:\n%1").arg(out);
+    return ret;
+    }
+  // the editor shows the level with the settings the mod is played with: a copy, the game's own file stays as it is
+  if(const auto ini = workFolder(cfg,mod)+"/Gothic.ini"; QFileInfo(ini).isFile()) {
+    QFile::remove(ret.folder+"/Gothic.ini");
+    Files::copyFile(ini,ret.folder+"/Gothic.ini");
+    }
+
+  ret.arguments = {"-g", mod.game};
+  for(auto& i:Options::patchFiles())
+    if(const auto folder = mod.forced.value(QString(i.key).toLower(),cfg.patch(i.key) ? "1" : "0")!="0" ? patchFolder(cfg,i.key) : QString(); !folder.isEmpty())
+      ret.arguments += {"-overlay", folder};
+  for(auto& folder:mod.under)
+    ret.arguments += {"-overlay", folder};
+  if(!mod.overlay.isEmpty())
+    ret.arguments += {"-overlay", mod.overlay};
+  // the last overlay wins: levels edited earlier open as they were saved
+  ret.arguments += {"-overlay", out};
+  if(!mod.ini.isEmpty())
+    ret.arguments += "-game:"+mod.ini;
+  if(!level.isEmpty())
+    ret.arguments += {"-w", level};
+  ret.arguments += {"-out", out};
   return ret;
   }
 
@@ -340,6 +449,26 @@ bool Starter::freeze(Config& cfg, const QString& engine, QString& message) {
     message = tr("Die Engine lässt sich nicht kopieren nach:\n%1").arg(target);
     return false;
     }
+
+  // the level editor and the files of the far lands belong to this build and go with it; both may be missing
+  const auto from = QFileInfo(engine).dir();
+  if(const auto editor = from.filePath("Spacer"); QFileInfo(editor).isFile()) {
+    QFile::remove(stable+"/Spacer.new");
+    if(Files::copyFile(editor,stable+"/Spacer.new")) {
+      QFile::remove(stable+"/Spacer");
+      QFile::rename(stable+"/Spacer.new",stable+"/Spacer");
+      }
+    }
+  for(const auto& lands:{from.filePath("farlands"), from.filePath("../../scripts/farlands")})
+    if(const auto files = QDir(lands).entryInfoList({"*.farlands"},QDir::Files); !files.isEmpty()) {
+      QDir target(stable+"/farlands");
+      target.mkpath(".");
+      for(auto& old:target.entryInfoList({"*.farlands"},QDir::Files))
+        QFile::remove(old.filePath());
+      for(auto& i:files)
+        Files::copyFile(i.filePath(),target.filePath(i.fileName()));
+      break;
+      }
 
   QProcess git;
   git.start("git",{"-C",QFileInfo(engine).path(),"log","-1","--format=%h %s"});

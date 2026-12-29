@@ -30,6 +30,8 @@ class Store : public QObject {
     void freeze(const QString& engine);
 
     void start(const Mod& mod);
+    // The level editor for a level of the mod; empty: the one the mod starts in
+    void edit(const Mod& mod, const QString& level);
     bool isRunning(const QString& key) const { return games.contains(key); }
     bool isRunning() const { return !games.isEmpty(); }
 

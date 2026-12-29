@@ -582,6 +582,7 @@ BaseEditor::BaseTool* WorldEditor::createToolpanel(ToolWindow::Tool tool) {
 
 void WorldEditor::undo() {
   timeline.undo(*level);
+  landChanged();
   vobTree->updateView();
   if(selVob!=nullptr && !level->isValidVob(selVob)) {
     selectVob(nullptr);
@@ -593,6 +594,7 @@ void WorldEditor::undo() {
 
 void WorldEditor::redo() {
   timeline.redo(*level);
+  landChanged();
   vobTree->updateView();
   if(selVob!=nullptr && !level->isValidVob(selVob)) {
     selectVob(nullptr);
@@ -625,6 +627,11 @@ void WorldEditor::keyDownEvent(Tempest::KeyEvent& e) {
 
 void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
   processKeyboard(e);
+  if(state==State::T_Idle && level!=nullptr && landKey(e)) {
+    setStatus("");
+    update();
+    return;
+    }
   if(state==State::T_Idle && level!=nullptr) {
     if(e.key==KeyEvent::K_M) {
       showMarkers = !showMarkers;
@@ -657,7 +664,10 @@ void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
   mouse      = e.pos();
   state      = State::T_Idle;
 
-  if(e.button==Tempest::Event::ButtonLeft) {
+  if(e.button==Tempest::Event::ButtonLeft && land.on && level!=nullptr) {
+    landPress(mpos);
+    }
+  else if(e.button==Tempest::Event::ButtonLeft) {
     const int giz = gizmoQuery(mpos);
     if(0<=giz && giz<6 && gizmoMode==GizmoMode::Drag) {
       const auto drag = State(uint32_t(State::T_DragX) + giz);
@@ -683,6 +693,8 @@ void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
   }
 
 void WorldEditor::mouseUpEvent(Tempest::MouseEvent& e) {
+  if(land.pressed)
+    landRelease(e.pos());
   state = State::T_Idle;
   update();
   }
@@ -692,7 +704,10 @@ void WorldEditor::mouseDragEvent(Tempest::MouseEvent& e) {
   mpos  = e.pos();
   mouse = e.pos();
 
-  if(state==State::T_WASD) {
+  if(land.pressed) {
+    landDrag(mpos);
+    }
+  else if(state==State::T_WASD) {
     PointF dpScaled = PointF(dp.x, dp.y);
     dpScaled.x/=float(w());
     dpScaled.y/=float(h());
@@ -851,6 +866,7 @@ void WorldEditor::paintEvent(PaintEvent& e) {
     return;
   if(showMarkers)
     drawMarkers(p);
+  drawLand(p);
 
   auto font = Assets::inst().fntSmall;
   p.setFont(font);
@@ -981,7 +997,10 @@ void WorldEditor::setStatus(std::string_view text) {
     update();
     return;
     }
-  if(selVob!=nullptr && selVob->get()!=nullptr) {
+  if(land.on) {
+    status = landStatus();
+    }
+  else if(selVob!=nullptr && selVob->get()!=nullptr) {
     const auto pos = selVob->position();
     char buf[64] = {};
     std::snprintf(buf, sizeof(buf), "  (%.0f, %.0f, %.0f)", pos.x, pos.y, pos.z);
@@ -989,7 +1008,7 @@ void WorldEditor::setStatus(std::string_view text) {
     status = (vob.vob_name.empty() && vob.visual!=nullptr ? vob.visual->name : vob.vob_name) + buf;
     } else {
     status = "RMB+WASD fly | LMB select | 1 move 2 rotate | Del | Ctrl+D copy | F free point | P way point | "
-             "C connect way points | M markers | Ctrl+S save | Ctrl+Z/Y";
+             "C connect way points | M markers | T land | Ctrl+S save | Ctrl+Z/Y";
     }
   update();
   }
@@ -1154,6 +1173,8 @@ void WorldEditor::scriptCommand(std::string_view line) {
   const auto& cmd = arg[0];
   if(cmd=="wait") {
     scriptWait = Application::tickCount() + uint64_t(num(1));
+    }
+  else if(landScript(arg)) {
     }
   else if(cmd=="cam") {
     cameraAnim = Anim();
@@ -1391,6 +1412,8 @@ void WorldEditor::focusCameraOnVob() {
   }
 
 void WorldEditor::tick() {
+  if(level!=nullptr)
+    level->tickLand();
   scriptTick();
   const auto now = Application::tickCount();
   if(viewportSettings.animationEnabled && level!=nullptr) {
@@ -1594,6 +1617,10 @@ void WorldEditor::rotateVob(Tempest::Point mpos, WorldEdit::Vob& vob, State st, 
   }
 
 void WorldEditor::deleteVob() {
+  if(land.on) {
+    landApply(true);
+    return;
+    }
   if(selVob!=nullptr && selVob->kind()!=WorldEdit::Vob::WayGroup) {
     timeline.push(*level, new CmdDeleteVob(selVob));
     invalidateTab();

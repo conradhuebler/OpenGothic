@@ -6,7 +6,7 @@
 // ways yellow, the barrier green (brighter with height), the wall red. With BARRIER_RAW=<file> all triangles, for a picture without the game.
 // Build (ZenKit as built by the engine):
 //   g++ -std=c++20 -O2 -DZKNO_REM=1 -D_ZKEXPORT=1 -D_ZK_WITH_MMAP=1 -I lib/ZenKit/include -I common/graphics \
-//     tests/barrier/main.cpp common/graphics/backdropmesh.cpp common/graphics/barriermesh.cpp \
+//     tests/barrier/main.cpp common/graphics/backdropmesh.cpp common/graphics/barriermesh.cpp common/graphics/farlands.cpp -I build/farlands \
 //     build/lib/ZenKit/libzenkit.a build/lib/ZenKit/vendor/libsquish/libsquish.a -o build/barrier -pthread
 #include "backdropmesh.h"
 #include "barriermesh.h"

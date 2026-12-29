@@ -13,6 +13,7 @@
 #include "graphics/windowdata.h"
 #include "graphics/worldmap.h"
 #include "physics/dynamicworld.h"
+#include "graphics/farlands.h"
 
 // Original level data only. Never retain a GameSession, renderer, NPC or script VM here.
 struct WorldData {
@@ -34,6 +35,8 @@ struct WorldData {
   std::shared_ptr<const MeadowMap> meadow;
   std::shared_ptr<const WindowData> windows;
   std::shared_ptr<const WorldMap> map;
+  FarLands::Match farLands; // the entry of the level in the files of the far lands, found while its mesh was whole
+  std::shared_ptr<const LandEdit> landEdit; // land removed by hand, taken out of world.world_mesh already; or null
   std::shared_ptr<SkyVisJob> skyVis; // [PATCHES] skyLight; none while that is off
   size_t cacheBytes = 0;
   };

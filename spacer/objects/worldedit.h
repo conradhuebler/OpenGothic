@@ -15,9 +15,12 @@
 #include "graphics/objvisual.h"
 #include "world/objects/pfxemitter.h"
 #include "command.h"
+#include "graphics/farlands.h"
+#include "graphics/mesh/protomesh.h"
 
 class DynamicWorld;
 class WorldView;
+class Backdrop;
 
 class WorldEdit {
   public:
@@ -98,6 +101,26 @@ class WorldEdit {
     // Writes the level with its mesh, BSP tree, objects and way net into a new file
     void       save(const std::filesystem::path& zen);
 
+    // ---- land removed by hand and the far lands (docs/welteditor.md) ----
+    // the level's mesh as its file has it: removed triangles are counted in it
+    auto       mesh() const -> const zenkit::Mesh& { return world.world_mesh; }
+    auto       land() const -> const LandEdit& { return edit; }
+    // other pieces removed: shown at once. The level's file stays as it is
+    void       setLand(const LandEdit& e);
+    auto       backdrop() -> Backdrop*;
+    // which levels lie around this one, as seen from it; changing them makes the entry of this level its own
+    auto       neighbours() const -> const std::vector<BackdropMesh::Neighbour>& { return around; }
+    void       setNeighbours(std::vector<BackdropMesh::Neighbour> list);
+    // near land of a neighbour that was built or changed meanwhile; once a frame
+    void       tickLand();
+    // What the game reads: the entry of this level, or an empty text if nothing is removed or placed by hand
+    auto       farLandsText() const -> std::string;
+    auto       farLandsFile() const -> std::string;
+    void       touchVobs() { vobsChanged = true; }
+    bool       isVobsChanged() const { return vobsChanged; }
+    bool       isLandChanged() const { return landChanged; }
+    void       setSaved() { vobsChanged = false; landChanged = false; }
+
     using Way = std::pair<const Vob*,const Vob*>;
     Vob*       wayNet() { return wayGroup; }
     auto       ways() const -> const std::vector<Way>& { return wayEdges; }
@@ -117,6 +140,22 @@ class WorldEdit {
     zenkit::World                 world;
     Vob*                          wayGroup = nullptr;
     std::vector<Way>              wayEdges;
+
+    void applyNear(BarrierMesh::Result& near);
+    auto shownMesh() const -> std::shared_ptr<zenkit::Mesh>;
+
+    LandEdit                             edit;
+    std::vector<BackdropMesh::Neighbour> around;
+    BackdropMesh::Bay                    bay;
+    bool                                 hasBay      = false;
+    bool                                 ownPlaces   = false; // the neighbours were set by hand
+    std::vector<std::array<float,3>>     ground;              // spots that tell this level apart
+    int                                  lands       = 0;
+    float                                island[2][2] = {};
+    bool                                 vobsChanged = false, landChanged = false;
+    std::unique_ptr<ProtoMesh>           nearProto;
+    MeshObjects::Mesh                    nearLand;
+    std::vector<MeshObjects::Mesh>       nearTrees;
 
     std::unique_ptr<DynamicWorld> physics;
     std::unique_ptr<WorldView>    wview;
@@ -191,4 +230,36 @@ class CmdRotateVob : public Command::Action<WorldEdit> {
 
     WorldEdit::Vob* vob = nullptr;
     zenkit::Mat3    ang, orig;
+  };
+
+// Pieces of land removed or put back
+class CmdLand : public Command::Action<WorldEdit> {
+  public:
+    CmdLand(const LandEdit& before, LandEdit after) : before(before), after(std::move(after)) {}
+
+  private:
+    void redo(WorldEdit& subj) override { subj.setLand(after); }
+    void undo(WorldEdit& subj) override { subj.setLand(before); }
+
+    LandEdit before, after;
+  };
+
+// A neighbour moved, turned, added or taken away
+class CmdPlace : public Command::Action<WorldEdit> {
+  public:
+    CmdPlace(std::vector<BackdropMesh::Neighbour> before, std::vector<BackdropMesh::Neighbour> after)
+      : before(std::move(before)), after(std::move(after)) {}
+
+  private:
+    void redo(WorldEdit& subj) override { subj.setNeighbours(after); }
+    void undo(WorldEdit& subj) override { subj.setNeighbours(before); }
+    bool merge(const Action& next) override {
+      if(auto p = dynamic_cast<const CmdPlace*>(&next); p!=nullptr && p->after.size()==after.size()) {
+        after = p->after;
+        return true;
+        }
+      return false;
+      }
+
+    std::vector<BackdropMesh::Neighbour> before, after;
   };

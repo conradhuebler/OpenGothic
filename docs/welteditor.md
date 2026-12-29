@@ -6,7 +6,8 @@ Status: 🤖 KI-geschrieben. Gebaut, mit geskripteten Läufen im Editorfenster u
 Der Editor öffnet eine Welt (`.ZEN`) des Spiels oder einer Mod, zeigt sie mit dem Renderer des Spiels und lässt Objekte
 („Vobs“: alles, was in einer Welt steht und nicht zum Gelände gehört) und Wegpunkte bearbeiten. Er baut auf dem
 Editor-Gerüst `spacer/` von OpenGothic auf (Oberfläche, Objektbaum, Eigenschaften, Verschieben und Drehen stammen von
-dort). Dieser Zweig ergänzt: Start unter Linux, Speichern, Kopieren, Wegnetz, Marken für unsichtbare Objekte.
+dort). Dieser Zweig ergänzt: Start unter Linux, Speichern, Kopieren, Wegnetz, Marken für unsichtbare Objekte, die
+fernen Lande in der Ansicht, Gelände entfernen und der Start aus dem Modstarter.
 
 ## Starten
 
@@ -27,12 +28,39 @@ python3 scripts/welteditor.py play velaya           # die Mod mit den bearbeitet
 - Einen Dateidialog gibt es unter Linux nicht (der des Gerüsts ist nur für Windows und macOS geschrieben), daher der
   Start über die Kommandozeile.
 
+### Aus dem Modstarter
+
+Status: 🤖 KI-geschrieben, die Knöpfe hat kein Mensch gedrückt (geprüft sind die Befehlszeile, die der Knopf startet,
+und die Tests des Starters).
+
+- **„Welt bearbeiten …“** auf der Seite der Mod (Bereich „Nur für diese Mod“): fragt nach der Welt (Startwelt der Mod,
+  schon bearbeitete Welten, dann alle Welten aus den Archiven der Mod und des Spiels; ein Name lässt sich auch
+  eintippen) und startet den Editor mit denselben Überlagerungen wie das Spiel.
+- **„Mit den Bearbeitungen spielen“** daneben: an, sobald etwas gespeichert ist. Das gewöhnliche „Starten“ hängt dann
+  den Ausgabeordner des Editors als letzte Überlagerung an. Aus: Das Spiel startet, wie die Mod es mitbringt; die
+  Bearbeitungen bleiben liegen. Der Schalter steht in der gemeinsamen Konfiguration (`"edits"`), gilt also für beide
+  Starter.
+- Der Editor startet nicht, solange ein Spiel aus dem Starter läuft, und umgekehrt.
+- **Welches Programm:** `Spacer` neben der Engine, die der Starter benutzt (`stable/Spacer` nach dem Einfrieren, sonst
+  `build/opengothic/Spacer`), sonst das aus dem Quellbaum, in den der Starter verlinkt ist; `OPENGOTHIC_SPACER` geht
+  vor. **Das Einfrieren kopiert jetzt auch `Spacer` und `scripts/farlands`** nach `stable/`. Die bisherige eingefrorene
+  Kopie hat noch keinen Editor: einmal neu einfrieren oder den Editor im Quellbaum bauen.
+- Der Editor bekommt eine Kopie der `Gothic.ini`, mit der die Mod gespielt wird, und zeigt die Welt mit deren
+  Einstellungen (ferne Lande, Sperre, Fernsicht). Die `Gothic.ini` des Spiels wird nicht angefasst.
+- Im Python-Starter (`scripts/modstarter.py`): derselbe Knopf und derselbe Schalter, die Liste nennt nur die schon
+  bearbeiteten Welten. `welteditor.py play-original <Schlüssel>` startet ohne die Bearbeitungen.
+- Die neuen Texte des Qt-Starters sind noch nicht ins Englische übersetzt.
+
 ## Wohin gespeichert wird
 
 **Nie in das Spiel und nie in die Mod.** Strg+S schreibt in den Ausgabeordner, bei `welteditor.py` ist das
 `<Arbeitsordner>/welteditor/<Schlüssel>/overlay/`:
 
-- `_work/Data/Worlds/<WELT>.ZEN`: die Welt als lose Datei, zum Weiterverarbeiten mit eigenen Werkzeugen.
+- `_work/Data/Worlds/<WELT>.ZEN`: die Welt als lose Datei, zum Weiterverarbeiten mit eigenen Werkzeugen. Sie wird nur
+  geschrieben, wenn Objekte oder Wegpunkte geändert wurden. Wer nur Gelände entfernt oder ferne Lande ändert, spielt
+  weiter mit der Welt der Mod.
+- `_work/Data/Worlds/<WELT>.FARLANDS`: entferntes Gelände und die fernen Lande dieser Welt (Abschnitt „Gelände
+  entfernen“). Reiner Text, lässt sich von Hand ändern.
 - `Data/welteditor.vdf`: dieselben Welten als Archiv mit Datum 2037. Nötig, weil eine Welt gleichen Namens in einem
   Archiv des Spiels oder der Mod sonst vor der losen Datei gewinnt.
 - `welteditor.txt`: Kennzeichen. Der Editor schreibt nur in einen leeren Ordner oder einen mit diesem Kennzeichen, und
@@ -76,19 +104,131 @@ sind dort deshalb vermutlich erst in einem neuen Spiel zu sehen (nicht geprüft;
   (`Wld_InsertNpc`). Ein „Spawnpunkt“ ist also ein Wegpunkt oder Freepoint, dessen Name im Skript steht.
 - Die Zeile unten zeigt Name und Lage des ausgewählten Objekts (in cm) oder das Ergebnis des Speicherns.
 
+## Ferne Lande und Gelände entfernen
+
+Status: 🤖 KI-geschrieben. Im Editorfenster und im Spiel mit geskripteten Läufen in L'Hiver geprüft (Tabelle unten).
+**Von keinem Menschen getestet**, die Maus hat niemand in der Hand gehabt.
+
+**Was man sieht.** Der Editor zeigt eine Außenwelt wie das Spiel: das offene Meer, die Nachbarwelten als Kulisse, das
+nahe Nachbarland als Sperre (wenn `distantLandsBarrier` an ist) und das eigene Land jenseits der Sichtweite. Es gelten
+die Einstellungen der `Gothic.ini` im Arbeitsordner des Editors (der Modstarter legt dort eine Kopie der gespielten
+ab). Die unsichtbare Wand vor dem Sperrland wird nicht gezeigt; der Editor fliegt hindurch.
+
+**Der Geländemodus** (Taste `T`, die Zeile unten zeigt den Stand):
+
+| Eingabe | Wirkung |
+|---|---|
+| `T` | Geländemodus an/aus; im Modus wählt die linke Maustaste Gelände statt Objekte |
+| `1` | Klick: ein Dreieck der Welt oder eine Zelle der fernen Lande; ein zweiter Klick wählt es wieder ab |
+| `2` | Pinsel: alles im Umkreis um die getroffene Stelle, auch beim Ziehen; `Bild auf`/`Bild ab` ändert den Radius (1 bis 200 m) |
+| `3` | Kasten: drücken an einer Ecke, loslassen an der anderen; alles dazwischen, von oben gesehen, in jeder Höhe |
+| `4` | Stück: alles, was mit der getroffenen Stelle zusammenhängt (Welt: über gemeinsame Ecken und mit demselben Material; ferne Lande: zusammenhängende Zellen) |
+| `Entf` | das Gewählte entfernen |
+| `H` | entferntes Gelände zeigen (rote Umrisse); dann wählen die Werkzeuge nur Entferntes |
+| `R` | das Gewählte zurückholen (vorher `H`) |
+| `L` | worauf die Werkzeuge wirken: Welt und ferne Lande, nur Welt, nur ferne Lande |
+| `Esc` | Auswahl leeren |
+| Strg+Z / Strg+Y | Entfernen und Zurückholen rückgängig / wiederholen |
+| Strg+S | speichern |
+
+- Gewähltes hat gelbe Umrisse. Pinsel, Kasten und Stück wirken auf die Art Land, die zuerst getroffen wurde.
+- **Ferne Lande werden zellenweise entfernt**, nicht dreieckweise: Eine Zelle ist 2,5 m mal 2,5 m groß und reicht durch
+  alle Höhen. Ein Dreieck der Kulisse oder des Sperrlands verschwindet, wenn seine Mitte in einer entfernten Zelle
+  liegt, mit dem Körper darunter und den Bäumen darauf. So gilt dieselbe Angabe für beide Detailstufen und mit und
+  ohne Sperre. Bäume, die über eine Zellgrenze reichen, können halb stehen bleiben.
+- **„Stück“ ist nicht begrenzt:** Bei einem durchgehenden Material oder einem ganzen Nachbarland wählt es sehr viel.
+  Vor `Entf` zeigt die Zeile unten, wie viel gewählt ist; Strg+Z nimmt es zurück.
+
+**Was das Spiel daraus macht.** Die Welt der Mod bleibt unverändert; das Spiel lässt die Stücke beim Laden weg.
+
+| Was | Folge |
+|---|---|
+| Entferntes Gelände der Welt | wird nicht gezeichnet, hat keine Kollision, wirft keinen Schatten. Es fehlt auch in allem, was aus dem Gelände berechnet wird: Gras und Blumen, Küstenlinie und Brandung, Dächer (Regen), Wasserfälle, Karte, Himmelslicht, Ersatzland jenseits der Sichtweite |
+| Wegpunkte, Freepoints, Objekte darauf | **bleiben, wo sie sind.** NPCs, die dorthin laufen, fallen. Der Editor meldet beim Entfernen, wie viele Wegpunkte über entferntem Gelände stehen; verschieben oder löschen muss man sie selbst |
+| Ferne Lande, wo eigenes Land entfernt wurde | rücken nach: Die Kulisse endet am eigenen Land. Wo es fehlt, steht dort das Nachbarland, wenn es dort welches hat (im Editor nach etwa einer Sekunde). Auch das lässt sich entfernen |
+| Entfernte Zellen der fernen Lande | Kulisse, Sperrland und dessen Bäume werden dort nicht gezeichnet; dahinter sieht man Meer oder Himmel |
+| Unsichtbare Wand vor dem Sperrland | **bleibt stehen**, auch wo das Land dahinter entfernt ist: Sie folgt den Wegen der Welt, nicht dem Bild |
+| Räume und Portale (BSP-Baum) | unverändert. Ein entfernter Boden eines Innenraums lässt den Raum bestehen |
+| Zwischenspeicher | Das Himmelslicht (`[PATCHES] skyLight`) wird nach einer Änderung am eigenen Gelände einmal neu berechnet (Khorinis: gut 30 s beim ersten Laden). Die Kopie einer Text-Welt in `cache/` bleibt gültig. Eine schon gezeichnete Karte in `cache/map-*.png` kann den alten Stand zeigen: löschen |
+| Spielstände | merken sich nichts vom Gelände; die Änderung gilt auch in alten Spielständen |
+| Originalspiel | liest die Datei nicht |
+
+- **Die Dreiecke der Welt sind nach ihrer Nummer vermerkt**, zusammen mit der Zahl der Dreiecke und Punkte der Welt.
+  Passt die Zahl nicht (andere Fassung der Mod), bleibt das eigene Gelände ganz und das Log nennt den Grund; die
+  fernen Lande sind nach Ort vermerkt und gelten weiter.
+- **Im Editor** verschwindet entferntes Gelände sofort aus dem Bild. Die Kollision des Editors (Objekte absetzen,
+  Mauszeiger auf dem Boden) kennt es bis zum nächsten Öffnen der Welt weiter.
+
+### Nachbarn setzen und verschieben
+
+Im Geländemodus: `N` wählt reihum einen Nachbarn (die Zeile unten nennt ihn mit Lage und Winkel), die Pfeiltasten
+verschieben ihn um 10 m, `Bild auf`/`Bild ab` um 1 m in der Höhe, `Pos1`/`Ende` drehen um 1 Grad, `Einfg` setzt die
+nächste noch nicht verwendete Welt der Mod als Nachbarn an den Nullpunkt, die Rücktaste nimmt den gewählten weg. Nach
+jeder Änderung werden die fernen Lande neu gebaut (ein bis drei Sekunden).
+
+- Damit bekommt **eine Mod ohne eingebauten Eintrag** ferne Lande: Nachbarn einfügen, hinschieben, speichern.
+- Sobald man die Nachbarn einer Welt ändert, gilt für diese Welt die eigene Liste statt der mitgelieferten. Der Blick
+  aus der Nachbarwelt zurück ändert sich nicht mit; dort stellt man ihn eigens ein.
+- Schritte von 10 m und 1 Grad sind grob. Feiner geht es in der Datei (`neighbour`-Zeilen).
+- Entfernte Zellen liegen fest im Raum. Wer einen Nachbarn danach verschiebt, entfernt an derselben Stelle anderes Land.
+
+### Die Datei der fernen Lande
+
+Welche Welten um eine Welt liegen und wo, stand bisher als Tabelle im Quelltext. Jetzt steht es in Textdateien, eine
+je Spiel oder Mod: `scripts/farlands/gothic2.farlands`, `odyssee.farlands`, `lhiver.farlands`. Sie enthalten nur
+Koordinaten und Dateinamen, nichts vom Spiel. Die Engine hat sie eingebaut (beim Bauen aus dem Ordner gelesen); ein
+Ordner `farlands` neben dem Programm oder der in `OPENGOTHIC_FARLANDS` genannte ersetzt die eingebauten. Dateien des
+Spielers (`*.FARLANDS` in einer Überlagerung, also die des Editors) gehen vor.
+
+```text
+OpenGothic far lands 1
+family L'Hiver Edition          # eine Datei, eine Gruppe von Welten, die einander sehen
+keeps 1                         # wo zwei Nachbarn denselben Boden haben, behält ihn der zuerst genannte
+
+level NEWWORLD                  # Dateiname der Welt ohne .ZEN
+  place 0 0 0 0                 # Lage x y z und Winkel im gemeinsamen Rahmen der Gruppe
+  ground 29059 116 -57681       # Boden an dieser Stelle auf dieser Höhe (3 m genau): Erkennungszeichen
+  land 29059 -57681             # Land über dem Meer an dieser Stelle (bis zu zwei)
+  sea 20000 -64000 24000        # Kreis offener See: x z Radius (bis zu drei)
+  keepoff 25000                 # Abstand der Kulisse zu den Wegen
+  open 0                        # wie viele Kreise mit Sperre offen bleiben
+  neighbour OLDWORLD.ZEN 42650 3361 -74610 29 keeps   # Nachbar von hier aus gesehen, statt der Gruppe
+  peak 11405 11177 -60558       # Gipfel: eine Welt anderen Namens mit drei Vierteln davon steht auf diesem Land
+  mesh 498906 287181            # entferntes Gelände: Dreiecke und Punkte der Welt, in der gezählt wurde
+  own 466633-466634 466636      # Nummern der entfernten Dreiecke
+  far -316 196..198             # entfernte Zellen der fernen Lande: Zeile z, dann x von..bis (Zellen von 250 cm)
+```
+
+- **Welche Welt gemeint ist,** entscheidet der Dateiname der Welt und, wenn `ground`-Zeilen da sind, der Boden an
+  diesen Stellen. So werden Mods unterschieden, die Namen des Spiels behalten (L'Hiver). Einträge mit `ground` werden
+  zuerst geprüft. Der Editor schreibt für jede Welt drei eigene Stellen dazu.
+- **Schichten:** Entfernte Stücke kommen aus der Datei des Spielers, sonst aus der mitgelieferten. Nachbarn und Lagen
+  kommen aus der Datei des Spielers nur, wenn sie dort stehen, sonst aus der mitgelieferten. Eine mitgelieferte Datei
+  darf also selbst `own`- und `far`-Zeilen haben („bei L'Hiver fehlen diese Inseln“); der Editor übernimmt sie beim
+  ersten Bearbeiten in die Datei des Spielers.
+- **Eine neue Mod unterstützen:** die Welt im Editor öffnen, Nachbarn setzen, Störendes entfernen, speichern. Die
+  Datei `<WELT>.FARLANDS` aus dem Ausgabeordner ist der Eintrag; nach `scripts/farlands/<mod>.farlands` kopiert (Name
+  der Gruppe anpassen) wird er beim nächsten Bauen mitgeliefert. Mehrere Welten einer Mod kommen als mehrere
+  `level`-Abschnitte in eine Datei.
+- `[BACKDROP]` in der `Gothic.ini` und `[OPENGOTHIC_BACKDROP]` in der `.ini` einer Mod gehen weiter vor (docs/distant-lands.md).
+- **Geprüft:** `FarLandsTests` vergleicht die mitgelieferten Dateien mit der früheren Tabelle: gleiche Nachbarn, Lagen
+  (Bit für Bit), Kreise, Erkennungsstellen und Gipfel für alle neun Einträge. `tests/barrier` gibt für Khorinis von
+  L'Hiver dieselben Abstände wie vorher (39 m zum nächsten Weg, 25 m zum nächsten Land).
+
 ## Was nicht geht
 
 - **Skalieren:** Ein Objekt hat im Format der Welt nur Lage und Drehung, keinen Maßstab. Der Knopf „3“ des Gerüsts
   hat deshalb keine Wirkung.
-- **Gelände, Portale, Lichtkarten:** werden gezeigt und unverändert mitgespeichert, aber nicht bearbeitet. Eine neue
-  Welt lässt sich nicht anlegen.
+- **Gelände verändern, Portale, Lichtkarten:** Gelände lässt sich nur entfernen und zurückholen, nicht verschieben,
+  ergänzen oder umfärben. Eine neue Welt lässt sich nicht anlegen.
+- **Ferne Lande ergänzen oder verformen:** nur entfernen, und Nachbarn als Ganzes verschieben und drehen.
 - **Lichtkarten und statisches Licht** werden nach dem Verschieben eines Objekts nicht neu berechnet. OpenGothic
   rechnet sein Licht zur Laufzeit; das Originalspiel würde das alte zeigen.
 - **Mehrfachauswahl**, Ausrichten am Boden, Raster.
 - **Im Editor spielen** und alles, was erst im Spiel entsteht: NPCs, Tagesabläufe, Auslöser in Aktion.
 - **Gothic 1:** Die Welt wird immer im Format von Gothic II gelesen und geschrieben.
-- Die Ansicht nutzt den Renderer des Spiels mit dessen Voreinstellungen, nicht mit den Einstellungen aus der
-  `Gothic.ini` einer Mod.
+- Die Ansicht nutzt den Renderer des Spiels mit der `Gothic.ini` im Arbeitsordner des Editors. Beim Start aus dem
+  Modstarter oder mit `welteditor.py` ist das eine Kopie der gespielten; beim direkten Start gelten die Voreinstellungen.
 
 ## Was ZenKit beim Speichern kann
 
@@ -144,8 +284,26 @@ Am 29.12.2026, je ein Editorfenster auf einer anderen Arbeitsfläche, Befehle au
 | Eingaben | Klick auf Marke wählt den Wegpunkt; Ziehen am Pfeil verschiebt ihn; Taste C setzt und entfernt einen Weg; F und P legen Punkte unter den Mauszeiger; Klick ins Gelände hebt die Auswahl auf; M blendet Marken aus | Log des Editors; die Ereignisse kamen aus dem Skript, nicht von Maus und Tastatur |
 | Hin und zurück ohne Fenster | die vier Welten von Gothic II (beide Fassungen von `NEWWORLD.ZEN`), `VELAYA.ZEN`, `EINEWELT.ZEN`, `FB1643.ZEN`, `FB1643_RIM.ZEN` | `WorldEditTests`: ok |
 
-Nicht gelaufen: Odyssee, L'Hiver, Ahssûn, Archolos; Ziehen aus dem Projektbereich; Eigenschaftenfelder; Drehen mit
+| L'Hiver, Khorinis: ferne Lande im Editor (29.12.2026) | wie vom Modstarter eingehängt, `Gothic.ini` der Mod kopiert: Kulisse (635 599 Dreiecke), Sperrland (83 755 + 169 000), offenes Meer | Log und Bild unten |
+| L'Hiver: Gelände entfernen im Editor | Pinsel 40 m auf das Sperrland (734 Zellen, 2934 Dreiecke weg), rückgängig (0), wiederholt; Pinsel 15 m auf die Welt (6 Dreiecke); Klick auf eine ferne Zelle, mit `H` wieder gewählt und zurückgeholt; Kasten (9 Zellen); Ziehen mit dem Pinsel und Tasten `2`, `Esc` über die Behandlung von Maus und Tastatur; gespeichert | Log: Zahlen nach jedem Schritt; geschrieben wurde nur `NEWWORLD.FARLANDS`, keine `.ZEN` |
+| dieselbe Welt im Spiel | neues Spiel mit dem Ausgabeordner als Überlagerung, Fotomodus | Log: „6 triangles of the level removed, 743 cells of the far lands“, L'Hiver weiter erkannt; Bilder mit und ohne die Überlagerung unten |
+| Dateien der fernen Lande ohne Fenster | `FarLandsTests`, auch mit den drei Welten von L'Hiver und `NEWWORLD.ZEN` des Spiels: Erkennung über drei eigene Stellen, jedes siebte Dreieck entfernt, der Rest unverändert | ok |
+
+Die Befehle der beiden Läufe liegen in `tests/worldedit/land.txt` (gelaufen) und `land2.txt` (**nicht gelaufen**, der
+Spieler spielte gerade: Welt mit gespeicherten Stücken im Editor wieder öffnen, entferntes Gelände zeigen, „Stück“,
+Nachbarn verschieben, hinzufügen, speichern). Diese Wege sind gebaut, aber im Fenster noch nie ausgeführt.
+
+Offen aus dem gelaufenen Lauf: Nach dem Entfernen eigenen Geländes war das Bild im Editor insgesamt dunkler als
+vorher. Ob das am neu gebauten Gelände liegt (Schatten) oder am Wetter der Ansicht, ist nicht geklärt.
+
+Nicht gelaufen: Odyssee, Ahssûn, Archolos; alles aus `land2.txt`; das Entfernen in
+Minental und Jharkendar; durch entferntes Gelände gefallen ist niemand (die Kollision entsteht aus demselben Netz wie
+das Bild); der Knopf im Modstarter; Ziehen aus dem Projektbereich; Eigenschaftenfelder; Drehen mit
 dem Ring; im Spiel geprüft wurde nur Khorinis.
+
+![L'Hiver im Editor: Khorinis mit offenem Meer und dem Sperrland des Minentals (links)](screenshots/welteditor-fernelande.jpg)
+
+![Im Spiel, links ohne und rechts mit den Bearbeitungen: oben ein Loch im Sperrland, unten sechs entfernte Dreiecke der Welt. Die Kamera steht dicht am Fels, die Bilder belegen nur, dass die Stücke fehlen](screenshots/welteditor-gelaende.jpg)
 
 ![Velaya im Editor: Khorinis mit Wegpunkten (blau) und Freepoints (grün)](screenshots/welteditor-velaya.jpg)
 
@@ -166,6 +324,12 @@ heißt das Fenster „OpenGothic-Test Spacer“.
 | `gizmodrag <Achse 0–2> <Pixel>` | am Pfeil des Verschiebe-Werkzeugs ziehen |
 | `mouse x y`, `key F\|P\|C\|M\|1\|2` | Mauszeiger setzen, Taste drücken |
 | `info` | Zahl der Objekte, Wegpunkte, Wege und Auswahl ins Log |
+| `land on\|off`, `landtool click\|brush\|box\|patch`, `landlayer both\|own\|far`, `landradius <cm>`, `landshow 0\|1` | Geländemodus und seine Schalter |
+| `landat x y z [x y z]` | das Werkzeug an einem Ort der Welt, von oben; mit zweitem Ort der Kasten dazwischen |
+| `landclick x y`, `landdrag x0 y0 x1 y1`, `landkey <Taste>` | Klick, Ziehen und Tasten des Geländemodus über die Behandlung von Maus und Tastatur |
+| `landremove`, `landrestore`, `landclear` | wie `Entf`, `R`, `Esc` |
+| `landpick x y` / `landpick x y z`, `landinfo` | was unter einer Stelle liegt; Zahlen der Auswahl, des Entfernten und die Nachbarn ins Log |
+| `faradd <WELT.ZEN> x y z Winkel`, `farplace <Nr> dx dy dz dWinkel`, `fardel <Nr>`, `farwait` | Nachbarn setzen, verschieben, wegnehmen; warten, bis die fernen Lande gebaut sind |
 | `shot <Datei.png>` | Bild des ganzen Fensters |
 | `quit` | beenden |
 
@@ -178,6 +342,7 @@ Aufwand grob, für eine KI-Sitzung mit Prüfläufen:
 | Bedienung | Mehrfachauswahl, am Boden ausrichten, Raster, Dateidialog, Auswahl hervorheben, Marken hinter Wänden ausblenden | klein, je ein halber Tag |
 | Skriptbezug | Wegpunkte und Freepoints zeigen, welche NPCs die Skripte dorthin setzen; fehlende Namen melden; neue Punkte als `Wld_InsertNpc`-Zeile ausgeben | mittel, 1–2 Tage |
 | Spielen im Editor | die Welt mit Skripten starten, ohne den Editor zu verlassen | mittel bis groß: der Editor zeichnet heute eine Welt ohne laufendes Spiel |
+| Ferne Lande feiner | Wand der Sperre mit entfernen oder zeigen, Schritte beim Verschieben einstellbar, Kreise offener See im Fenster setzen, „Stück“ begrenzen | klein bis mittel |
 | Gelände bearbeiten | Flächen verschieben, Material ändern, Meshes einfügen. Danach müssen BSP-Baum, Räume und Portale neu gebaut werden; ZenKit baut keinen BSP-Baum | groß, 1–2 Wochen; der Weg der eigenen Mods (ein Blatt für alles, `eine-welt/werkzeug/merge.cpp`) ginge schneller, verliert aber Innenräume |
 | Neue Welt | aus einem Mesh (`.3DS`/glTF) eine Welt mit Material, BSP und leerem Wegnetz erzeugen | mittel, 2–4 Tage, auf demselben Weg wie die eigenen Mods |
 | Licht | Lichtkarten und statisches Licht neu rechnen, damit die Welt auch im Original stimmt | groß, nur nötig für das Originalspiel |

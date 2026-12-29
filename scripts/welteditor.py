@@ -4,13 +4,16 @@
   welteditor.py list                       the games and mods, with their keys
   welteditor.py edit <key> [LEVEL.ZEN]     open a level in the editor (default: the level the mod starts in)
   welteditor.py play <key> [options]       start the mod with the edited levels on top
+  welteditor.py play-original <key> [options]  start it as the mod has it; the edits stay
   welteditor.py folder <key>               print the folder the editor writes into
   welteditor.py args <key>                 print the options that mount the mod, one per line
 
 The editor writes into <work folder>/welteditor/<key>/overlay only, never into the game or the mod.
-Environment: OPENGOTHIC_SPACER names the editor binary (default: build/opengothic/Spacer next to this script).
+Environment: OPENGOTHIC_SPACER names the editor binary (default: the one beside the engine of the mod starter, else
+build/opengothic/Spacer of this repository).
 """
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -31,7 +34,7 @@ def editor_running():
 
 
 def work_folder(cfg, mod):
-    return Path(cfg["workdir"]) / "welteditor" / mod.key
+    return modstarter.edit_folder(cfg, mod).parent
 
 
 def game_args(cfg, mod):
@@ -45,8 +48,7 @@ def game_args(cfg, mod):
 
 
 def edit(cfg, mod, level=None, extra=()):
-    binary = Path(os.environ.get("OPENGOTHIC_SPACER",
-                                 Path(__file__).resolve().parent.parent / "build" / "opengothic" / "Spacer"))
+    binary = modstarter.editor_binary(cfg)
     if not binary.is_file():
         sys.exit(f"editor not found: {binary} (build the target Spacer or set OPENGOTHIC_SPACER)")
     if game_running() or editor_running():
@@ -54,6 +56,10 @@ def edit(cfg, mod, level=None, extra=()):
     work = work_folder(cfg, mod)
     out = work / "overlay"
     out.mkdir(parents=True, exist_ok=True)
+    # the editor shows the level with the settings the mod is played with: a copy, the game's own file stays as it is
+    played = Path(cfg["workdir"]) / mod.key / "Gothic.ini"
+    if played.is_file():
+        shutil.copyfile(played, work / "Gothic.ini")
     args = [str(binary), *game_args(cfg, mod)]
     # the last overlay wins: levels edited earlier open as they were saved
     args += ["-overlay", str(out)]
@@ -66,11 +72,13 @@ def edit(cfg, mod, level=None, extra=()):
         return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT)
 
 
-def play(cfg, mod, extra=()):
+def play(cfg, mod, extra=(), edits=True):
     out = work_folder(cfg, mod) / "overlay"
-    if not (out / "Data" / "welteditor.vdf").is_file():
+    if edits and not modstarter.has_edits(cfg, mod):
         sys.exit(f"nothing saved yet in {out}")
-    return modstarter.start(cfg, mod, ["-overlay", str(out), *extra])
+    # the mod starter puts the folder on top itself while the switch is on
+    modstarter.set_edits(cfg, mod, edits)
+    return modstarter.start(cfg, mod, list(extra))
 
 
 def main(argv):
@@ -95,6 +103,8 @@ def main(argv):
         return edit(cfg, mod, level, rest[2:] if level else rest[1:]).wait()
     if command == "play":
         return play(cfg, mod, rest[1:]).wait()
+    if command == "play-original":
+        return play(cfg, mod, rest[1:], edits=False).wait()
     if command == "args":
         ini = [f"-game:{mod.ini}"] if mod.ini else []
         print("\n".join([*game_args(cfg, mod), *ini]))

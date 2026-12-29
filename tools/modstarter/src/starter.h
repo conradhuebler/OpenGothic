@@ -22,6 +22,14 @@ namespace Starter {
   QString     workFolder(const Config& cfg, const Mod& mod);
   // Back up the savegames, write Gothic.ini and put the command line together
   Launch      prepare(Config& cfg, const Mod& mod, const QStringList& extra);
+  // The level editor (docs/welteditor.md): it writes into editFolder only, never into the game or the mod
+  QString     editFolder(const Config& cfg, const Mod& mod);
+  bool        hasEdits(const Config& cfg, const Mod& mod);
+  // Levels to offer: those edited already, those of the mod and of the game, by the names in their archives
+  QStringList levels(const Config& cfg, const Mod& mod);
+  // `level` empty: the one the mod starts in
+  Launch      prepareEditor(const Config& cfg, const Mod& mod, const QString& level);
+
   // Take over what was changed in the game since the last start, the latest change wins
   bool        adoptSettings(Config& cfg);
 

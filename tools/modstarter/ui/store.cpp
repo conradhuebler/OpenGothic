@@ -64,6 +64,10 @@ void Store::freeze(const QString& engine) {
 void Store::start(const Mod& mod) {
   if(isRunning(mod.key))
     return;
+  if(isRunning("welteditor/"+mod.key)) {
+    emit failed(tr("Start fehlgeschlagen"),tr("Der Welteditor dieser Mod läuft noch. Erst speichern und schließen."));
+    return;
+    }
   sync();
   QStringList extra;
   if(app.value(mod.key+"/window").toBool())
@@ -96,6 +100,43 @@ void Store::start(const Mod& mod) {
       finished(mod,process,tr("Die Engine ließ sich nicht starten: %1").arg(process->errorString()));
     });
   games[mod.key] = process;
+  process->start(launch.program,launch.arguments);
+  emit runningChanged();
+  }
+
+void Store::edit(const Mod& mod, const QString& level) {
+  // the editor and the game together overload the graphics card
+  if(isRunning()) {
+    emit failed(tr("Welteditor"),tr("Es läuft noch ein Spiel oder ein Welteditor. Beides zugleich überlastet die Grafikkarte."));
+    return;
+    }
+  sync();
+  const auto launch = Starter::prepareEditor(cfg,mod,level);
+  if(!launch.error.isEmpty()) {
+    emit failed(tr("Welteditor"),launch.error);
+    return;
+    }
+  auto process = new QProcess(this);
+  process->setWorkingDirectory(launch.folder);
+  process->setProcessChannelMode(QProcess::MergedChannels);
+  process->setStandardOutputFile(launch.log);
+  const auto key = "welteditor/"+mod.key;
+  const auto end = [this,key,process]() {
+    if(games.value(key)!=process)
+      return;
+    games.remove(key);
+    process->deleteLater();
+    emit runningChanged();
+    emit configChanged();
+    };
+  connect(process,&QProcess::finished,this,[end](int, QProcess::ExitStatus) { end(); });
+  connect(process,&QProcess::errorOccurred,this,[this,end,process](QProcess::ProcessError e) {
+    if(e==QProcess::FailedToStart) {
+      emit failed(tr("Welteditor"),tr("Der Welteditor ließ sich nicht starten: %1").arg(process->errorString()));
+      end();
+      }
+    });
+  games[key] = process;
   process->start(launch.program,launch.arguments);
   emit runningChanged();
   }

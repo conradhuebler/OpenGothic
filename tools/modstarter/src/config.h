@@ -45,6 +45,13 @@ class Config {
     void        chooseGraphics(const QString& mod, const QString& source, const QStringList& categories);
     void        overrideGraphics(const QString& mod, bool on);
 
+    // Play with what the level editor changed for a mod (docs/welteditor.md); on unless switched off
+    bool        edits(const QString& mod) const;
+    void        setEdits(const QString& mod, bool on);
+
+    // The level editor that belongs to the engine, empty if there is none
+    QString    editor() const;
+
     // The engine to start, empty if there is none
     QString    engine() const;
     // The engine next to the starter or in its source tree

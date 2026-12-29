@@ -4,7 +4,7 @@
 // each of these places and none lies behind the wall of the barrier (docs/distant-lands.md).
 //
 //   g++ -std=gnu++20 -O2 -DZKNO_REM=1 -D_ZK_WITH_MMAP=1 -Icommon -Ilib/ZenKit/include tests/crossing/main.cpp
-//     common/game/crossingmap.cpp common/graphics/backdropmesh.cpp common/graphics/barriermesh.cpp build/lib/ZenKit/libzenkit.a
+//     common/game/crossingmap.cpp common/graphics/backdropmesh.cpp common/graphics/barriermesh.cpp common/graphics/farlands.cpp -I build/farlands build/lib/ZenKit/libzenkit.a
 //     build/lib/ZenKit/vendor/libsquish/libsquish.a <libminiz.a>
 //   ./a.out NEWWORLD <worlds.vdf>...
 #include <zenkit/Vfs.hh>

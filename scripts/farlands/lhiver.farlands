@@ -1,0 +1,31 @@
+# Far lands of L'Hiver Edition (Spine 201): which levels lie around a level and where (docs/distant-lands.md).
+# Coordinates and file names only, in cm; x east, y up, z north. Read by common/graphics/farlands.cpp.
+OpenGothic far lands 1
+# The mod keeps the names of the game's levels; it is told by ground only it has (`ground`).
+# Where two neighbours hold the same ground, the one listed first keeps it (`keeps`).
+family L'Hiver Edition
+keeps 1
+
+level OLDWORLD
+  place 42650 3361 -74610 29
+  land -30103 34428
+  land 6930 42036
+  ground -30103 -2321 34428
+  keepoff 25000
+
+level NEWWORLD
+  place 0 0 0 0
+  land 29059 -57681
+  land 82640 29946
+  ground 29059 116 -57681
+  sea 20000 -64000 24000
+  sea 4000 -37000 16000
+  keepoff 25000
+  open 0
+
+level ADDONWORLD
+  place 91419 1484 95058 0
+  land -28121 23623
+  land 4703 -2188
+  ground -28121 -1543 23623
+  keepoff 25000
