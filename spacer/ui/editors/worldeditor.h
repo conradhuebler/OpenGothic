@@ -3,6 +3,10 @@
 #include <Tempest/Fence>
 #include <Tempest/Shortcut>
 #include <Tempest/Texture2d>
+#include <Tempest/VertexBuffer>
+#include <Tempest/IndexBuffer>
+#include <Tempest/ZBuffer>
+#include <Tempest/Attachment>
 
 #include <future>
 #include <unordered_map>
@@ -143,6 +147,16 @@ class WorldEditor: public BaseEditor,
       bool                  pressed     = false;
       LandHit               boxFrom;
       int                   neighbour   = -1;
+      // far land where the level has land, or near it (landOverlap): how near, and how far each cell of the far
+      // lands is from land of the level
+      bool                  overlap       = false;
+      float                 overlapMargin = 0; // cm
+      std::string           overlapText;
+      struct Near {
+        std::shared_ptr<const LandMap::Grid> of;
+        int                x0 = 0, z0 = 0, w = 0, h = 0;
+        std::vector<float> dist; // cm
+        } near;
       };
     auto landPick(Tempest::Point mpos) -> LandHit;
     auto landPick(Tempest::Vec3 from, Tempest::Vec3 to) -> LandHit;
@@ -155,6 +169,7 @@ class WorldEditor: public BaseEditor,
     void landAdd(std::vector<uint32_t> own, std::vector<uint64_t> far, bool toggle = false);
     void landApply(bool removed);
     void landClear();
+    void landOverlap();
     void landOutlines();
     void landChanged();
     bool landKey(Tempest::KeyEvent& e);
@@ -222,6 +237,58 @@ class WorldEditor: public BaseEditor,
     bool mapScript(const std::vector<std::string>& arg);
 
     MapState map;
+
+    // ---- the map in space: the lands as plates that are turned about freely (map3d.cpp) ----
+    struct Map3d {
+      enum class Drag : uint8_t { None, Wait, Orbit, Pan };
+      using Vertex = LandMap::Vertex3;
+      struct Plate {
+        Tempest::VertexBuffer<Vertex>  vbo;
+        Tempest::IndexBuffer<uint32_t> ibo;
+        int                            plate = 0;
+        };
+      struct Old {
+        std::vector<Plate>            plates;
+        Tempest::VertexBuffer<Vertex> lines;
+        int                           frames = 0;
+        };
+      std::vector<Plate>            plates;
+      Tempest::VertexBuffer<Vertex> lines;
+      std::vector<Old>              old;     // until no frame draws them any more
+      Tempest::Attachment           image;
+      Tempest::ZBuffer              depth;
+      // the camera looks at `target` from `dist` away. yaw: 0 looks north, 90 east; pitch: 90 straight down
+      float                         target[3] = {};
+      float                         yaw = 0, pitch = 38, dist = 200000;
+      bool                          fitted    = false; // set by hand: it no longer follows what is read
+      bool                          meshDirty = true, linesDirty = true;
+      Drag                          drag      = Drag::None;
+      bool                          fromTop   = false;
+      Tempest::Point                press;
+      float                         yaw0 = 0, pitch0 = 0, target0[3] = {}, grab[3] = {};
+      };
+    struct Map3dCamera;
+    auto map3dCamera() const -> Map3dCamera;
+    void map3dEnter();
+    void map3dLeave();
+    void map3dFit();
+    void map3dLook(float yaw, float pitch);
+    void map3dZoom(float factor, Tempest::Point at);
+    bool map3dProject(const Tempest::Vec3& at, Tempest::Point& px) const;
+    // the land under a point of the widget: its plate and the place there; -1 with the place on the ground of the
+    // level where there is no land, -2 towards the sky
+    int  map3dPick(Tempest::Point at, Tempest::Vec3& hit) const;
+    void map3dPress(Tempest::MouseEvent& e);
+    void map3dDrag(Tempest::MouseEvent& e);
+    void map3dRelease(Tempest::MouseEvent& e);
+    bool map3dKey(Tempest::KeyEvent& e);
+    void map3dBuild();
+    void map3dDraw(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+    void drawMap3d(Tempest::Painter& p);
+    auto map3dStatus() const -> std::string;
+    bool map3dScript(const std::vector<std::string>& arg);
+
+    Map3d map3;
 
     // ---- other worlds, layers shown or hidden, the stacked view (worldswitch.cpp) ----
     struct WorldsRow {

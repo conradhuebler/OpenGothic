@@ -45,9 +45,23 @@ static RenderPipeline createLightImposter(Device& device) {
   return device.pipeline(Triangles, state, vs, fs);
   }
 
+static RenderPipeline createMap3d(Device& device, Topology topology) {
+  RenderState state;
+  state.setZTestMode    (RenderState::ZTestMode::Less);
+  state.setZWriteEnabled(true);
+  state.setCullFaceMode (RenderState::CullMode::NoCull);
+
+  auto vert = GothicShader::get("map3d.vert.sprv");
+  auto frag = GothicShader::get("map3d.frag.sprv");
+  auto vs   = device.shader(vert.data, vert.len);
+  auto fs   = device.shader(frag.data, frag.len);
+  return device.pipeline(topology, state, vs, fs);
+  }
+
 Assets::Assets(Device& device, TextureAtlas& atlas)
   : gizmoPipeline(createGizmoPipeline(device)), gizmoGuide(createGizmoGuide(device)),
-    lightImposter(createLightImposter(device)) {
+    lightImposter(createLightImposter(device)), map3d(createMap3d(device, Triangles)),
+    map3dLines(createMap3d(device, Lines)) {
   instance = this;
 
   fntSmall = Application::font();

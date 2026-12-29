@@ -342,6 +342,7 @@ void WorldEditor::landPatch(const LandHit& at) {
   }
 
 void WorldEditor::landAdd(std::vector<uint32_t> own, std::vector<uint64_t> far, bool toggle) {
+  land.overlap = false; // chosen by hand from here on
   // what is hidden is not chosen, whatever tool asks
   if(!map.data.showOwn)
     own.clear();
@@ -370,7 +371,102 @@ void WorldEditor::landAdd(std::vector<uint32_t> own, std::vector<uint64_t> far, 
 void WorldEditor::landClear() {
   land.selOwn.clear();
   land.selFar.clear();
+  land.overlap = false;
   landOutlines();
+  }
+
+// Chooses the far land (stand-in and near land of the barrier) that lies where the level itself has land, or within
+// `land.overlapMargin` of it: what one would see twice. Only chosen, as a preview; Del removes it like any choice,
+// from what is drawn only. Land of the level is never chosen here
+void WorldEditor::landOverlap() {
+  static const float Most = 50000.f; // cm, the widest margin
+  auto* far = level->backdrop();
+  if(far==nullptr) {
+    setStatus("overlap: this level has no far lands");
+    return;
+    }
+  if(map.data.own==nullptr)
+    mapTick(false); // the land of the level as the map sees it
+  auto own = map.data.own;
+  if(own==nullptr || own->isEmpty()) {
+    setStatus("overlap: the land of the level is not read yet");
+    return;
+    }
+  auto& n = land.near;
+  if(n.of!=own) {
+    // how far each cell is from land of the level
+    const float cell = LandEdit::Cell;
+    const int   pad  = int(Most/cell)+2;
+    n.x0 = int(std::floor(own->land[0]/cell))-pad;
+    n.z0 = int(std::floor(own->land[1]/cell))-pad;
+    n.w  = std::max(0, int(std::floor(own->land[2]/cell))+pad+1-n.x0);
+    n.h  = std::max(0, int(std::floor(own->land[3]/cell))+pad+1-n.z0);
+    n.dist.assign(size_t(n.w)*size_t(n.h), 1e9f);
+    for(int iz=0; iz<own->h; ++iz)
+      for(int ix=0; ix<own->w; ++ix) {
+        if(!own->isLand(long(ix)+long(iz)*long(own->w)))
+          continue;
+        const int cx = int(std::floor((own->x0+(float(ix)+0.5f)*own->cell)/cell))-n.x0;
+        const int cz = int(std::floor((own->z0+(float(iz)+0.5f)*own->cell)/cell))-n.z0;
+        if(cx>=0 && cz>=0 && cx<n.w && cz<n.h)
+          n.dist[size_t(cx)+size_t(cz)*size_t(n.w)] = 0;
+        }
+    // forth and back: straight and across steps
+    const float straight = cell, across = cell*1.41421356f;
+    auto at = [&n](int x, int z) -> float& { return n.dist[size_t(x)+size_t(z)*size_t(n.w)]; };
+    for(int z=0; z<n.h; ++z)
+      for(int x=0; x<n.w; ++x) {
+        float& d = at(x,z);
+        if(x>0)             d = std::min(d, at(x-1,z)+straight);
+        if(z>0)             d = std::min(d, at(x,z-1)+straight);
+        if(x>0 && z>0)      d = std::min(d, at(x-1,z-1)+across);
+        if(x+1<n.w && z>0)  d = std::min(d, at(x+1,z-1)+across);
+        }
+    for(int z=n.h-1; z>=0; --z)
+      for(int x=n.w-1; x>=0; --x) {
+        float& d = at(x,z);
+        if(x+1<n.w)             d = std::min(d, at(x+1,z)+straight);
+        if(z+1<n.h)             d = std::min(d, at(x,z+1)+straight);
+        if(x+1<n.w && z+1<n.h)  d = std::min(d, at(x+1,z+1)+across);
+        if(x>0 && z+1<n.h)      d = std::min(d, at(x-1,z+1)+across);
+        }
+    n.of = own;
+    }
+  land.overlapMargin = std::clamp(land.overlapMargin, 0.f, Most);
+  land.showRemoved   = false;
+
+  auto&                 edit = level->land();
+  std::vector<uint64_t> cells;
+  far->eachFar([&](const Backdrop::FarTriangle& f) {
+    const int x = LandEdit::keyX(f.cell)-n.x0, z = LandEdit::keyZ(f.cell)-n.z0;
+    if(x<0 || z<0 || x>=n.w || z>=n.h || edit.isFarRemoved(f.cell))
+      return;
+    if(n.dist[size_t(x)+size_t(z)*size_t(n.w)]<=land.overlapMargin)
+      cells.push_back(f.cell);
+    });
+  land.selOwn.clear();
+  land.selFar.clear();
+  landAdd({}, std::move(cells));
+  land.overlap = true;
+  landOutlines();
+
+  // how many of them are land of the barrier, how many lie on land of the level itself
+  size_t barrier = 0, onLand = 0;
+  for(auto c:land.selFar) {
+    const float x = (float(LandEdit::keyX(c))+0.5f)*LandEdit::Cell, z = (float(LandEdit::keyZ(c))+0.5f)*LandEdit::Cell;
+    if(map.data.near!=nullptr && map.data.near->has(map.data.near->at(x,z)))
+      ++barrier;
+    if(n.dist[size_t(LandEdit::keyX(c)-n.x0)+size_t(LandEdit::keyZ(c)-n.z0)*size_t(n.w)]<=0.f)
+      ++onLand;
+    }
+  char buf[320] = {};
+  std::snprintf(buf, sizeof(buf), "overlap: %zu cells of far land within %.1f m of land of the level CHOSEN, nothing removed yet "
+                "(%zu on its land, %zu of the barrier land; %.2f ha) | Del cuts them from what is drawn, I wider, J narrower, Esc lets go",
+                land.selFar.size(), double(land.overlapMargin/100.f), onLand, barrier,
+                double(land.selFar.size())*double(LandEdit::Cell)*double(LandEdit::Cell)/1.0e8);
+  Log::i("land: ", buf);
+  land.overlapText = buf;
+  setStatus("");
   }
 
 void WorldEditor::landChanged() {
@@ -414,6 +510,7 @@ void WorldEditor::landOutlines() {
 
 void WorldEditor::landApply(bool removed) {
   layersPrune();
+  land.overlap = false;
   if(level==nullptr || (land.selOwn.empty() && land.selFar.empty())) {
     setStatus("land: nothing chosen");
     return;
@@ -577,6 +674,17 @@ bool WorldEditor::landKey(KeyEvent& e) {
     case KeyEvent::K_ESCAPE:
       landClear();
       return true;
+    case KeyEvent::K_U:
+      landOverlap();
+      return true;
+    case KeyEvent::K_I:
+    case KeyEvent::K_J:
+      // wider or narrower, by a cell of the far lands; with Shift by four
+      if(land.overlap) {
+        land.overlapMargin += (e.key==KeyEvent::K_I ? 1.f : -1.f)*LandEdit::Cell*(fine<1.f ? 4.f : 1.f);
+        landOverlap();
+        }
+      return true;
     case KeyEvent::K_N: {
       const int n = int(level->neighbours().size());
       land.neighbour = land.neighbour+1>=n ? -1 : land.neighbour+1;
@@ -615,10 +723,12 @@ auto WorldEditor::landStatus() const -> std::string {
   auto& edit = level->land();
   char  buf[512] = {};
   std::snprintf(buf, sizeof(buf), "LAND %s%s | %s | chosen %zu+%zu | removed %zu triangles, %zu far cells | "
-                "1 click 2 brush %.0f m (PgUp/PgDn) 3 box 4 patch | Del remove, R put back, H removed, L what, Esc, T leave, K map",
+                "1 click 2 brush %.0f m (PgUp/PgDn) 3 box 4 patch | U far land on land of the level | Del remove, R put back, H removed, L what, Esc, T leave, K map",
                 tools[int(land.tool)], land.showRemoved ? " (removed land)" : "", layers[int(land.layer)],
                 land.selOwn.size(), land.selFar.size(), edit.own.size(), edit.far.size(), double(land.radius/100.f));
   std::string ret = buf;
+  if(land.overlap)
+    ret = land.overlapText + " || " + ret;
   auto& around = level->neighbours();
   if(land.neighbour>=0 && size_t(land.neighbour)<around.size()) {
     auto& n = around[size_t(land.neighbour)];
@@ -678,6 +788,7 @@ bool WorldEditor::landScript(const std::vector<std::string>& arg) {
       {"H", Event::K_H}, {"R", Event::K_R}, {"Esc", Event::K_ESCAPE}, {"N", Event::K_N}, {"Ins", Event::K_Insert},
       {"Back", Event::K_Back}, {"PgUp", Event::K_PageUp}, {"PgDn", Event::K_PageDown}, {"Left", Event::K_Left},
       {"Right", Event::K_Right}, {"Up", Event::K_Up}, {"Down", Event::K_Down}, {"Home", Event::K_Home}, {"End", Event::K_End},
+      {"U", Event::K_U}, {"I", Event::K_I}, {"J", Event::K_J},
       };
     for(auto& [name,key]:keys)
       if(arg[1]==name) {

@@ -50,4 +50,6 @@ class Assets {
     const Tempest::RenderPipeline gizmoPipeline;
     const Tempest::RenderPipeline gizmoGuide;
     const Tempest::RenderPipeline lightImposter;
+    // the 3D view of the map: lands and lines
+    const Tempest::RenderPipeline map3d, map3dLines;
   };
