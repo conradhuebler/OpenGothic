@@ -2929,7 +2929,7 @@ void Renderer::drawDistantLands(Encoder<CommandBuffer>& cmd, const WorldView& wv
   auto draw = [&](bool color) {
     for(int part=0; part<2; ++part) {
       const size_t first = part==0 ? 0 : ownEnd, last = part==0 ? ownEnd : end;
-      if(last<=first)
+      if(last<=first || (part==1 && farLandsHidden))
         continue;
       cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
       if(tex!=nullptr) {

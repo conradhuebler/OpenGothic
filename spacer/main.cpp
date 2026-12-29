@@ -28,6 +28,10 @@
 #include "ui/uistyle.h"
 #include "workers/dataworker.h"
 #include "project/projectmgr.h"
+#include "restart.h"
+
+#include <fstream>
+#include <iterator>
 
 #include <dmusic.h>
 
@@ -72,14 +76,25 @@ std::unique_ptr<Tempest::AbstractGraphicsApi> mkApi(const CommandLine& g) {
 #endif
   }
 
-int main(int argc,const char** argv) {
+static std::unique_ptr<Tempest::WFile> logFile;
+
+static int run(int argc,const char** argv) {
   try {
-    static Tempest::WFile logFile("log.txt");
+    // started anew for another level (restart.h): the log goes on
+    std::string before;
+    if(std::getenv("OG_SPACER_RESTARTED")!=nullptr) {
+      std::ifstream in("log.txt", std::ios::binary);
+      before.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+      }
+    logFile.reset(new Tempest::WFile("log.txt"));
+    logFile->write(before.data(),before.size());
     Tempest::Log::setOutputCallback([](Tempest::Log::Mode mode, const char* text) {
-      logFile.write(text,std::strlen(text));
-      logFile.write("\n",1);
+      if(logFile==nullptr)
+        return;
+      logFile->write(text,std::strlen(text));
+      logFile->write("\n",1);
       if(mode==Tempest::Log::Error)
-        logFile.flush();
+        logFile->flush();
       });
     }
   catch(...) {
@@ -155,4 +170,16 @@ int main(int argc,const char** argv) {
   EditorSettings settings;
   EditorWindow wx(device);
   return app.exec();
+  }
+
+int main(int argc,const char** argv) {
+  const int ret = run(argc,argv);
+  if(logFile!=nullptr)
+    logFile->flush();
+  if(Restart::isPending()) {
+    logFile.reset();
+    Restart::run(argc,argv);
+    return 1;
+    }
+  return ret;
   }

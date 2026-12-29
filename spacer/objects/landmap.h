@@ -60,6 +60,7 @@ class LandMap final {
       BackdropMesh::Place         place;
       std::shared_ptr<const Grid> grid;      // in its own frame; null while it is read
       float                       centre[2] = {}; // of its land, in its own frame: what it is turned about
+      bool                        hidden    = false; // view only: neither it nor what is drawn of it is shown or chosen
 
       void toOwn(float x, float z, float& lx, float& lz) const;
       void toLevel(float lx, float lz, float& x, float& z) const;
@@ -73,6 +74,13 @@ class LandMap final {
     LandEdit                    edit;       // what is removed
     std::vector<uint64_t>       chosenFar;  // sorted
     bool                        showAround = true, showWays = true;
+    // view only (the list of worlds and layers of the editor): what is hidden is neither shown nor found by what()
+    bool                        showOwn = true, showNear = true, showFar = true, showWall = true, showSea = true,
+                                showStripes = true;
+    // view only: the lands as plates one above the other, seen at a slant from the south: the level lowest, then the
+    // near land of the barrier, then each neighbour. Shows at a glance where two of them lie on the same ground
+    bool                        stacked = false;
+    float                       spacing = 40000.f; // cm between two plates
     int                         active     = -1; // the neighbour that is being placed
 
     // `scale`: cm per pixel; x, z: the place in the middle of the picture. North is up
@@ -95,6 +103,21 @@ class LandMap final {
       float y         = NoLand;
       };
     auto what(float x, float z) const -> Spot;
+    // far or near land at this place is shown: its layer is, and not all neighbours that have land there are hidden.
+    // `near`: it is land of the barrier
+    bool isFarShown(float x, float z, bool near) const;
+    bool isAnyHidden() const;
+
+    // The plates of the stacked view: 0 the level, 1 the near land of the barrier, 2+k neighbour k
+    int  plates() const { return int(around.size())+2; }
+    bool plateHas(int plate, float x, float z) const;
+    // where a place on a plate is drawn, and back: the topmost plate with land under a pixel, or -1
+    void toPixelStacked(const View& v, int plate, float x, float z, float& px, float& py) const;
+    int  pickStacked(const View& v, float px, float py, float& x, float& z) const;
+    // the place a pixel shows on the ground of the level (plate 0), in either view
+    void toGround(const View& v, float px, float py, float& x, float& z) const;
+    // the view that shows all there is in a picture of w*h pixels, in either view
+    bool fit(int w, int h, View& out) const;
     // ha of land of the level that a neighbour has land on too
     float shared() const;
   };

@@ -144,6 +144,10 @@ Much of it is checked in test runs only, not in long play.
   Key `K` shows a map from above: level, far lands, barrier land and the neighbouring levels in different colours,
   overlaps striped; neighbours are pulled and turned with the mouse, land is removed with box, brush and lasso
   (AI-written, scripted runs only).
+  Key `G` or the button "Worlds and layers" lists the levels of the game and mod and opens another one (so does a
+  double click on a neighbour's land in the map; unsaved changes are asked about), shows and hides the lands and
+  layers one by one for the eye only, and `X` shows the lands stacked one above the other to see where they overlap
+  (AI-written, one scripted run in L'Hiver, not tested by a person).
 - **Low clouds and ground fog:** banks of cloud drift over the valleys and gather at the horizon, fog lies in the
   hollows in the morning, after rain and in fog weather (`lowClouds`, `groundFog`, percent; partly checked by the AI in
   scripted runs, not by a person).

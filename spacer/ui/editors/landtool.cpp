@@ -103,7 +103,7 @@ auto WorldEditor::landPick(Vec3 from, Vec3 to) -> LandHit {
   const Vec3 dir = Vec3::normalize(to-from);
   // the far lands are drawn beyond the far plane of the camera
   float      t   = 2.0e7f;
-  if(land.layer!=LandLayer::Far) {
+  if(land.layer!=LandLayer::Far && map.data.showOwn) {
     auto&        mesh = level->mesh();
     auto&        edit = level->land();
     const size_t tris = mesh.polygons.material_indices.size();
@@ -126,11 +126,12 @@ auto WorldEditor::landPick(Vec3 from, Vec3 to) -> LandHit {
       auto&                 edit = level->land();
       float                 best = t;
       bool                  got  = false;
-      if(!land.showRemoved) {
+      if(!land.showRemoved && !isLayerHidden()) {
         got = far->pick(s, d, false, best, tri);
         } else {
+        // hidden land does not stand in the way of what is behind it
         far->eachFar([&](const Backdrop::FarTriangle& f) {
-          if(!edit.isFarRemoved(f.cell))
+          if(edit.isFarRemoved(f.cell)!=land.showRemoved || !isFarCellShown(f.cell))
             return;
           const Vec3 a(f.pos[0][0],f.pos[0][1],f.pos[0][2]), b(f.pos[1][0],f.pos[1][1],f.pos[1][2]), c(f.pos[2][0],f.pos[2][1],f.pos[2][2]);
           if(hitTriangle(from, dir, a, b, c, best)) {
@@ -341,6 +342,11 @@ void WorldEditor::landPatch(const LandHit& at) {
   }
 
 void WorldEditor::landAdd(std::vector<uint32_t> own, std::vector<uint64_t> far, bool toggle) {
+  // what is hidden is not chosen, whatever tool asks
+  if(!map.data.showOwn)
+    own.clear();
+  if(isLayerHidden())
+    std::erase_if(far, [this](uint64_t c) { return !isFarCellShown(c); });
   if(toggle && own.size()+far.size()==1) {
     // a second click lets a piece go
     if(own.size()==1 && isIn(land.selOwn, own[0])) {
@@ -407,6 +413,7 @@ void WorldEditor::landOutlines() {
   }
 
 void WorldEditor::landApply(bool removed) {
+  layersPrune();
   if(level==nullptr || (land.selOwn.empty() && land.selFar.empty())) {
     setStatus("land: nothing chosen");
     return;

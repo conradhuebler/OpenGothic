@@ -45,6 +45,8 @@ class Renderer final {
     void onWorldChanged();
 
     void         setHudCallback(HudStage stage, HudCallback callback);
+    // the level editor, view only: the far lands of the neighbours are not drawn
+    void         setFarLandsHidden(bool hidden) { farLandsHidden = hidden; }
     ShadowMethod shadowMethod() const;
     GiMethod     giMethod() const;
     void         setShadowMethod(ShadowMethod method);
@@ -299,6 +301,7 @@ class Renderer final {
     Tempest::ZBuffer          zbufferUi;
     Tempest::ZBuffer          backdropZ; // [PATCHES] distantLands
     bool                      backdropDrawn = false; // this frame
+    bool                      farLandsHidden = false;
 
     Tempest::Attachment       sceneOpaque;
     Tempest::Attachment       sceneDepth;

@@ -88,6 +88,7 @@ sind dort deshalb vermutlich erst in einem neuen Spiel zu sehen (nicht geprüft;
 | C | Weg zwischen dem ausgewählten und dem davor ausgewählten Wegpunkt setzen oder entfernen |
 | M | Marken ein/aus |
 | T / K | Geländemodus / Karte (Abschnitte „Ferne Lande und Gelände entfernen“, „Karte“) |
+| G / X | Liste der Welten und Ebenen / gestapelte Ansicht (Abschnitt „Welt wechseln, Ebenen, gestapelte Ansicht“) |
 | Strg+Z / Strg+Y | rückgängig / wiederholen |
 | Strg+S | speichern |
 | Strg+L | Suche im Objektbaum; Doppelklick dort fliegt zum Objekt |
@@ -279,6 +280,102 @@ Hektar). Die Zeile unten nennt, was unter dem Mauszeiger liegt, mit Koordinaten 
 - Nicht gezeigt werden Objekte (Bäume außerhalb des Geländes, Häuser als Objekte, Truhen). Höhlen und Innenräume
   liegen unter dem, was von oben zu sehen ist.
 
+## Welt wechseln, Ebenen, gestapelte Ansicht
+
+Status: 🤖 KI-geschrieben. Im Editorfenster mit einem geskripteten Lauf in L'Hiver geprüft (Tabelle unten). **Von keinem
+Menschen getestet**, Maus und Tastatur hat niemand in der Hand gehabt.
+
+Oben rechts in der Ansicht und in der Karte steht der Knopf **„Worlds and layers (G)“**; Taste `G` öffnet dieselbe Liste.
+
+**Welt wechseln:**
+
+- Die Liste nennt alle Welten des Spiels und der eingehängten Mods (alle `.ZEN` in einem Ordner `WORLDS` der Archive),
+  mit „open“, „neighbour“ und „edited“ (im Ausgabeordner liegt eine Welt oder eine Datei der fernen Lande dazu). Ein
+  Klick oder Pfeiltasten und `Enter` öffnet eine Welt.
+- In der Karte öffnet ein **Doppelklick auf das Land eines Nachbarn** diese Welt, wieder in der Karte, mit der
+  angeklickten Stelle in der Mitte und demselben Maßstab; die Kamera der Ansicht steht über derselben Stelle. Wo
+  Land der offenen Welt liegt, gilt der Doppelklick ihr und öffnet nichts.
+- **Ungespeicherte Änderungen** werden nie stillschweigend verworfen: Der Editor fragt „Save changes to … before … is
+  opened?“ mit Yes (speichern), No (verwerfen) und Cancel (die Welt bleibt offen, die Änderungen bleiben ungespeichert).
+  Schlägt das Speichern fehl, bleibt die Welt ebenfalls offen.
+- **Wie gewechselt wird:** Der Editor schließt das Fenster, räumt alles ab wie beim Beenden und startet sich im selben
+  Prozess mit der anderen Welt neu (`-w`), mit denselben Optionen. Gewählt, weil es der sichere Weg ist: Die neue Welt
+  wird mit den Ordnern gelesen, wie sie dann eingehängt sind, also mit dem gerade Gespeicherten im Ausgabeordner, und
+  von der alten Welt bleibt nichts in Zwischenspeichern. Der Wechsel dauert so lange wie ein Start (nicht
+  gemessen). Das Fenster entsteht neu; es ist maximiert, wohin es kommt, entscheidet der Fenstermanager. Prozess,
+  `console.log` und `log.txt` laufen weiter, der Modstarter sieht also weiter einen laufenden Editor.
+- Karte an/aus, Liste offen, die Ebenen (ohne die einzelnen Nachbarn) und der Abstand der gestapelten Ansicht gelten
+  nach dem Wechsel weiter. Rückgängig-Schritte gelten nicht weiter.
+- Das Fenster über das Kreuz zu schließen fragt weiterhin **nicht** nach ungespeicherten Änderungen (wie bisher).
+
+**Ebenen ein- und ausblenden** (dieselbe Liste, ein Klick auf die Zeile; „only“ zeigt von den Ländern nur dieses, „show
+all“ alles):
+
+| Ebene | Karte | Ansicht |
+|---|---|---|
+| die offene Welt | ja | nein |
+| jeder Nachbar einzeln: seine graue Fläche und was von ihm als Kulisse und Sperrland gezeichnet ist | ja | nein |
+| Sperrland | ja | ja |
+| Wand der Sperre | ja | wird dort nie gezeigt |
+| ferne Lande (Kulisse) | ja | ja |
+| Meer und Wasser | ja | nein |
+| Wege und Wegpunkte | ja (auch `W`) | ja |
+| Streifen, wo zwei Länder liegen | ja | – |
+
+- **Nur für das Auge:** Ausblenden ändert weder die Welt noch die Datei der fernen Lande noch das, was das Spiel zeigt,
+  und zählt nicht als Änderung.
+- **Die Werkzeuge nehmen nichts Ausgeblendetes:** Klick, Pinsel, Kasten, Stück und Lasso wählen ausgeblendetes Land
+  nicht, was schon gewählt war, fällt beim Ausblenden aus der Auswahl, und `Entf` findet dann nichts. Ausgeblendetes
+  steht dem Zeiger auch nicht im Weg. Rückgängig und Wiederholen wirken wie immer.
+- Welches ferne Land zu welchem Nachbarn gehört, weiß der Editor von der Karte (sie liest die Nachbarn ein). Solange
+  das nach dem Ausblenden noch läuft, wählen die Werkzeuge von den fernen Landen nichts.
+- Das mit `E` geschriebene Bild zeigt die Karte, wie sie gerade eingestellt ist.
+- Sperrland wieder einzublenden baut es neu (ein bis drei Sekunden).
+
+**Gestapelte Ansicht** (Taste `X`, auch aus der Ansicht; `V` vergrößert und `B` verkleinert den Abstand, `X` verlässt
+sie): Die Länder liegen als Platten übereinander, schräg von Süden gesehen: unten die offene Welt, darüber das
+Sperrland, darüber jeder Nachbar. So sieht man, wo zwei auf demselben Fleck liegen:
+
+- Auf **jeder** Platte ist rot gestreift, wo eine andere Platte Land auf demselben Grund hat (Sperrland zählt nur gegen
+  die offene Welt, es ist selbst Land eines Nachbarn).
+- Helle Lote gehen von den Ecken jedes Landes hinunter auf den Grund der Welt, darunter liegt sein Schatten. Durch die
+  oberen Platten scheint die Welt darunter leicht durch.
+- Es ist ein Bild aus den Rastern der Karte, kein Flug im Renderer des Spiels: Die Platten sind flach (das Relief
+  ist nur schattiert), der Blickwinkel ist fest (von Süden, 37 Grad über dem Boden), die Kulisse der fernen Lande fehlt.
+- Nur ansehen: Mausrad, rechte Taste und `F` wie in der Karte; die linke Taste wählt und verschiebt hier nichts, ein
+  Doppelklick auf die Platte eines Nachbarn öffnet ihn. Die Höhen, in denen die Nachbarn wirklich liegen, bleiben
+  unberührt.
+
+**Geprüft am 29.12.2026** (`tests/worldedit/switch.txt`, ein Lauf mit sechs Wechseln Khorinis ↔ Minental in L'Hiver,
+eigener Ausgabeordner, Ereignisse aus dem Skript über die Behandlung von Maus und Tastatur):
+
+| Was | Ergebnis | Beleg |
+|---|---|---|
+| Liste über den Knopf, in Ansicht und Karte | 9 Einträge, darunter 5 Presets für Feuer und Fackeln, die im Ordner der Welten liegen | Log, Bild |
+| Minental ausgeblendet | an seiner Stelle meldet die Karte Wasser statt Sperrland; der Kasten wählt dort 0 Zellen, eingeblendet 490; beim Ausblenden fällt die Auswahl weg, `Entf` entfernt nichts, „ungespeichert“ bleibt aus | Log |
+| Welt ausgeblendet | Pinsel 30 m wählt 0 Dreiecke, eingeblendet 412 | Log |
+| Sperrland und Kulisse aus, in der Ansicht | beide fehlen im Bild; Pinsel 40 m wählt dort 0 Zellen, nach „show all“ 734 | Log, Bilder |
+| gestapelte Ansicht | drei Platten und das Sperrland, Abstand 850 m, mit `V` 1328 m; Linksklick wählt nichts | Log, Bild unten |
+| Doppelklick auf das Minental, nichts geändert | Minental offen, Karte an, Mitte auf der angeklickten Stelle, gleicher Maßstab | Log |
+| ungespeichert (1039 Dreiecke entfernt), Abbrechen | zweimal, einmal über die Frage selbst: Minental bleibt offen, „ungespeichert“ bleibt an | Log, Bild der Frage |
+| Liste, Frage mit No | Khorinis öffnet sich; im Ausgabeordner liegt nichts vom Minental; später im Minental 0 entfernt | Log |
+| Khorinis: Wegpunkt verschoben, 734 Zellen entfernt, Frage mit Yes | `NEWWORLD.ZEN` und `NEWWORLD.FARLANDS` geschrieben, dann Minental offen; Khorinis steht als „edited“ in der Liste | Log, Dateien |
+| Minental: 1039 Dreiecke entfernt, Wechsel mit Speichern | `OLDWORLD.FARLANDS` geschrieben; in Khorinis sind die 734 Zellen wieder entfernt | Log |
+| noch einmal hin (Doppelklick) und zurück (Liste) ohne Änderung | Minental mit 1039, Khorinis mit 734 entfernten Stücken, „ungespeichert“ aus | Log |
+
+Nicht geprüft: die Bedienung von Hand (Doppelklick der echten Maus, Mausrad in der Liste, Tasten); ob der verschobene
+Wegpunkt nach dem Wechsel an der neuen Stelle steht (geprüft ist nur, dass die Welt geschrieben wurde); „only“ über
+die Karte hinaus (das Log zeigt die Ebenen, kein Vergleich der Bilder); andere Mods und Welten; eine Mod mit sehr
+vielen Welten (die Liste rollt mit dem Mausrad); Windows und macOS (der Neustart ist dort geschrieben, nie gelaufen).
+
+Dabei gefunden und behoben: Der Editor stürzte ab, wenn das Sperrland ein zweites Mal gebaut wurde (nach dem Entfernen
+ferner Zellen), weil der Renderer noch auf das gelöschte Netz zeigte. Die alten Netze bleiben jetzt bis zum Schließen
+der Welt im Speicher; bei sehr vielen Änderungen an den fernen Landen wächst der Speicherbedarf.
+
+![Liste der Welten und Ebenen, das Minental ausgeblendet](screenshots/welteditor-welten.jpg)
+
+![Gestapelte Ansicht: unten Khorinis mit dem Sperrland, darüber Minental und Jharkendar; rot gestreift, wo zwei Länder auf demselben Fleck liegen](screenshots/welteditor-gestapelt.jpg)
+
 ## Was nicht geht
 
 - **Skalieren:** Ein Objekt hat im Format der Welt nur Lage und Drehung, keinen Maßstab. Der Knopf „3“ des Gerüsts
@@ -446,6 +543,9 @@ heißt das Fenster „OpenGothic-Test Spacer“.
 | `mapkey K\|5\|6\|F\|O\|W\|E\|Space\|Left\|Right\|Up\|Down`, `mapkey Shift down\|up` | Tasten der Karte; `Shift down` hält Umschalt für die folgenden Tasten |
 | `landtool lasso\|place` | die beiden Werkzeuge, die es nur auf der Karte gibt |
 | `mapexport [Datei.png]`, `mapwhat x z`, `mapinfo` | Bild der ganzen Karte schreiben; was an einem Ort liegt und der Stand der Karte ins Log |
+| `switch <WELT.ZEN> [save\|discard\|cancel]`, `answer yes\|no\|cancel` | Welt wechseln; ohne das letzte Wort fragt der Editor bei ungespeicherten Änderungen, `answer` beantwortet die offene Frage. Das Skript läuft nach dem Wechsel weiter |
+| `worldsbutton`, `worldskey G\|X\|V\|B\|Up\|Down\|Enter\|Esc`, `worldsrow <Anfang der Zeile>`, `worldsonly <Anfang der Zeile>` | Knopf, Tasten und Zeilen der Liste über die Behandlung von Maus und Tastatur |
+| `mapdblclickat x z`, `worldsinfo` | Doppelklick an einem Ort der Karte; offene Welt, Liste, Ebenen und „ungespeichert“ ins Log |
 | `shot <Datei.png>` | Bild des ganzen Fensters |
 | `quit` | beenden |
 

@@ -614,18 +614,32 @@ void WorldEdit::tickLand() {
   auto* b = backdrop();
   if(b==nullptr)
     return;
-  if(auto near = b->takeNearLand())
+  if(auto near = b->takeNearLand(); near!=nullptr && nearShown)
     applyNear(*near);
+  }
+
+void WorldEdit::setNearShown(bool shown) {
+  if(shown==nearShown)
+    return;
+  nearShown = shown;
+  if(!shown) {
+    nearTrees.clear();
+    nearLand = MeshObjects::Mesh();
+    }
+  else if(auto* b = backdrop()) {
+    // it comes anew through takeNearLand(), without the removed pieces
+    b->setEdit(std::make_shared<const LandEdit>(edit));
+    }
   }
 
 // as World::applyNearLand, without the wall: the editor flies
 void WorldEdit::applyNear(BarrierMesh::Result& near) {
   nearTrees.clear();
   nearLand = MeshObjects::Mesh();
-  if(nearProto!=nullptr) {
-    Resources::device().waitIdle();
-    nearProto.reset();
-    }
+  // The renderer keeps what it once drew of a mesh by its address and never lets go of it (DrawBuckets): a mesh that
+  // was shown stays alive as long as the level, or the next one at its address is drawn from buffers that are gone
+  if(nearProto!=nullptr)
+    nearOld.push_back(std::move(nearProto));
   if(!near.land.polygons.material_indices.empty()) {
     nearProto.reset(new ProtoMesh(PackedMesh(near.land,PackedMesh::PK_Visual), nullptr, "BARRIER"));
     nearLand = wview->addStaticView(nearProto.get(),true);

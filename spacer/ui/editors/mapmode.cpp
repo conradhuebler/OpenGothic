@@ -19,6 +19,7 @@
 #include "objects/worldedit.h"
 #include "assets.h"
 #include "resources.h"
+#include "restart.h"
 
 using namespace Tempest;
 
@@ -93,6 +94,7 @@ void WorldEditor::mapNeighbours() {
     out[i].zen   = list[i].zen;
     out[i].place = list[i].place;
     out[i].grid  = nullptr;
+    out[i].hidden = std::find(worlds.hidden.begin(), worlds.hidden.end(), list[i].zen)!=worlds.hidden.end();
     if(auto at = map.read.find(list[i].zen); at!=map.read.end()) {
       out[i].grid      = at->second.grid;
       out[i].centre[0] = at->second.centre[0];
@@ -103,7 +105,8 @@ void WorldEditor::mapNeighbours() {
   map.dirty  = true;
   }
 
-void WorldEditor::mapTick() {
+// `draw`: false while the view is shown and only the tools need to know what is hidden
+void WorldEditor::mapTick(bool draw) {
   if(level==nullptr || w()<=0 || h()<=0)
     return;
   auto& d = map.data;
@@ -200,6 +203,15 @@ void WorldEditor::mapTick() {
       }
     }
 
+  if(!draw)
+    return;
+  if(d.stacked && !worlds.spaced && d.own!=nullptr && d.own->land[1]<d.own->land[3]) {
+    // at first the plates stand half the depth of the level apart
+    d.spacing     = std::clamp(std::round((d.own->land[3]-d.own->land[1])*0.5f/5000.f)*5000.f, 20000.f, 400000.f);
+    worlds.spaced = true;
+    map.fitted    = false;
+    map.dirty     = true;
+    }
   if(map.chosenDirty && d.own!=nullptr) {
     d.chosen    = land.selOwn.empty() ? nullptr : std::make_shared<LandMap::Grid>(LandMap::ofTriangles(level->mesh(), land.selOwn, *d.own));
     d.chosenFar = land.selFar;
@@ -241,16 +253,22 @@ void WorldEditor::mapRender() {
   update();
   }
 
+// the place of the ground a point of the widget shows; in the stacked view the place on the topmost plate with land
+// there, and that plate (else 0)
+int WorldEditor::mapPlace(Point at, float& x, float& z) const {
+  if(map.data.stacked) {
+    const int plate = map.data.pickStacked(map.view, float(at.x), float(at.y), x, z);
+    if(plate>=0)
+      return plate;
+    }
+  map.data.toGround(map.view, float(at.x), float(at.y), x, z);
+  return 0;
+  }
+
 void WorldEditor::mapFit() {
-  float x0 = 0, z0 = 0, x1 = 0, z1 = 0;
-  if(!map.data.bounds(x0, z0, x1, z1) || w()<=0 || h()<=0)
-    return;
   LandMap::View v;
-  v.w     = w();
-  v.h     = h();
-  v.x     = (x0+x1)*0.5f;
-  v.z     = (z0+z1)*0.5f;
-  v.scale = std::max((x1-x0)/float(w()), (z1-z0)/float(std::max(1, h()-60)))*1.04f;
+  if(!map.data.fit(w(), h(), v))
+    return;
   if(v.x==map.view.x && v.z==map.view.z && v.scale==map.view.scale && v.w==map.view.w && v.h==map.view.h)
     return;
   map.view  = v;
@@ -260,10 +278,10 @@ void WorldEditor::mapFit() {
 // the place under the pointer stays under it
 void WorldEditor::mapZoom(float factor, Point at) {
   float x = 0, z = 0;
-  map.view.toLevel(float(at.x), float(at.y), x, z);
+  map.data.toGround(map.view, float(at.x), float(at.y), x, z);
   map.view.scale = std::clamp(map.view.scale*factor, 5.f, 20000.f);
   float nx = 0, nz = 0;
-  map.view.toLevel(float(at.x), float(at.y), nx, nz);
+  map.data.toGround(map.view, float(at.x), float(at.y), nx, nz);
   map.view.x += x-nx;
   map.view.z += z-nz;
   map.fitted  = true;
@@ -335,7 +353,7 @@ void WorldEditor::mapPress(MouseEvent& e) {
   map.press   = e.pos();
   map.pointer = e.pos();
   map.moved   = false;
-  map.view.toLevel(float(e.x), float(e.y), map.pressAt[0], map.pressAt[1]);
+  mapPlace(e.pos(), map.pressAt[0], map.pressAt[1]);
   const float x = map.pressAt[0], z = map.pressAt[1];
   if(e.button==Event::ButtonRight) {
     map.drag      = MapState::Drag::Pan;
@@ -350,6 +368,10 @@ void WorldEditor::mapPress(MouseEvent& e) {
     }
   if(e.button!=Event::ButtonLeft)
     return;
+  if(map.data.stacked) {
+    setStatus("stacked view: nothing is chosen or moved here (X leaves it; a double click on a neighbour opens it)");
+    return;
+    }
 
   Point centre, grip;
   if(mapHandle(centre, grip) && std::abs(e.x-grip.x)+std::abs(e.y-grip.y)<20) {
@@ -439,11 +461,18 @@ void WorldEditor::mapDrag(MouseEvent& e) {
   switch(map.drag) {
     case MapState::Drag::None:
       break;
-    case MapState::Drag::Pan:
-      map.view.x = map.viewAt[0] - float(e.x-map.press.x)*map.view.scale;
-      map.view.z = map.viewAt[1] + float(e.y-map.press.y)*map.view.scale;
+    case MapState::Drag::Pan: {
+      // the ground under the pointer stays under it, in either view
+      float ax = 0, az = 0, bx = 0, bz = 0;
+      map.view.x = map.viewAt[0];
+      map.view.z = map.viewAt[1];
+      map.data.toGround(map.view, float(map.press.x), float(map.press.y), ax, az);
+      map.data.toGround(map.view, float(e.x), float(e.y), bx, bz);
+      map.view.x = map.viewAt[0] - (bx-ax);
+      map.view.z = map.viewAt[1] - (bz-az);
       map.dirty  = true;
       break;
+      }
     case MapState::Drag::Move:
     case MapState::Drag::Turn:
       mapPull(e.pos());
@@ -528,7 +557,7 @@ bool WorldEditor::mapKey(KeyEvent& e) {
       return true;
     case KeyEvent::K_Space: {
       float x = 0, z = 0;
-      map.view.toLevel(float(map.pointer.x), float(map.pointer.y), x, z);
+      mapPlace(map.pointer, x, z);
       mapJump(x, z);
       return true;
       }
@@ -550,9 +579,17 @@ auto WorldEditor::mapStatus() const -> std::string {
   static const char* layers[] = {"level+far", "level", "far lands"};
   auto& edit = level->land();
   float x = 0, z = 0;
-  map.view.toLevel(float(map.pointer.x), float(map.pointer.y), x, z);
-  const auto  spot = map.data.what(x, z);
+  const int   plate = mapPlace(map.pointer, x, z);
+  const auto  spot  = map.data.what(x, z);
   std::string here;
+  if(map.data.stacked) {
+    char buf[256] = {};
+    std::string on = plate==0 ? "level" : (plate==1 ? "barrier" : map.data.around[size_t(plate-2)].zen);
+    std::snprintf(buf, sizeof(buf), "STACKED %.1f m/px, plates %.0f m apart (V more, B less, X leaves) | %.0f %.0f on %s%s | view only",
+                  double(map.view.scale/100.f), double(map.data.spacing/100.f), double(x), double(z), on.c_str(),
+                  spot.lands>1 ? ", TWO LANDS" : "");
+    return buf;
+    }
   if(spot.own)
     here += " level";
   if(spot.near)
@@ -623,7 +660,14 @@ void WorldEditor::drawMap(Painter& p) {
     auto& n = around[i];
     float x = 0, z = 0;
     n.toLevel(n.centre[0], n.centre[1], x, z);
-    const Point at  = pixelOf(map.view, x, z);
+    Point       at  = pixelOf(map.view, x, z);
+    if(map.data.stacked) {
+      float px = 0, py = 0;
+      map.data.toPixelStacked(map.view, int(i)+2, x, z, px, py);
+      at = Point(int(px), int(py));
+      }
+    if(n.hidden)
+      continue;
     const bool  sel = int(i)==land.neighbour;
     std::string name = n.zen;
     if(n.grid==nullptr)
@@ -631,7 +675,7 @@ void WorldEditor::drawMap(Painter& p) {
     text(at.x+10, at.y+18, name, sel ? Color(1.f, 0.9f, 0.2f, 1.f) : Color(1,1,1,1));
     }
   Point centre, grip;
-  if(mapHandle(centre, grip)) {
+  if(!map.data.stacked && mapHandle(centre, grip)) {
     const Color cl(1.f, 0.9f, 0.2f, 1.f);
     lines({centre, grip}, cl, false);
     lines({Point(centre.x-6, centre.y), Point(centre.x+6, centre.y)}, cl, false);
@@ -651,7 +695,12 @@ void WorldEditor::drawMap(Painter& p) {
   inverse.project(ahead);
   ahead = ahead-from;
   const float len = std::sqrt(ahead.x*ahead.x+ahead.z*ahead.z);
-  const Point at  = pixelOf(map.view, from.x, from.z);
+  Point       at  = pixelOf(map.view, from.x, from.z);
+  if(map.data.stacked) {
+    float px = 0, py = 0;
+    map.data.toPixelStacked(map.view, 0, from.x, from.z, px, py);
+    at = Point(int(px), int(py));
+    }
   const Color cl(1.f, 1.f, 1.f, 1.f);
   if(len>0.001f) {
     const float dx = ahead.x/len, dy = -ahead.z/len;
@@ -673,7 +722,7 @@ void WorldEditor::drawMap(Painter& p) {
       pt.push_back(pixelOf(map.view, map.lasso[i], map.lasso[i+1]));
     lines(pt, Color(1.f, 0.9f, 0.1f, 1.f), true);
     }
-  if(land.tool==LandTool::Brush && map.drag!=MapState::Drag::Pan) {
+  if(land.tool==LandTool::Brush && map.drag!=MapState::Drag::Pan && !map.data.stacked) {
     std::vector<Point> pt;
     const float        r = land.radius/map.view.scale;
     for(int i=0; i<40; ++i) {
@@ -732,7 +781,8 @@ void WorldEditor::drawMap(Painter& p) {
 
   static const char* help = "wheel zoom | RMB pan | MMB/Space fly there | 1 click 2 brush 3 box 4 patch 5 lasso 6 place: pull a "
                             "neighbour, its grip turns it | N next, arrows 10 m, Home/End 1 deg, Shift fine | Del remove, R put "
-                            "back, H removed, L what | F all, O neighbours, W ways, E picture | K view";
+                            "back, H removed, L what | F all, O neighbours, W ways, E picture | G worlds and layers, "
+                            "double click on a neighbour opens it, X stacked | K view";
   const int th = font.textSize(status).h;
   p.setBrush(Color(0, 0, 0, 0.6f));
   p.drawRect(0, h()-2*th-18, w(), 2*th+18);
@@ -772,7 +822,17 @@ bool WorldEditor::mapScript(const std::vector<std::string>& arg) {
       return Event::ButtonMid;
     return Event::ButtonLeft;
     };
-  if(cmd=="mapview") {
+  if(cmd=="mapdblclickat") {
+    // two clicks at a place of the level, the second one as the double click the window sends
+    const Point a = pixelOf(map.view, num(1), num(2));
+    press(a, a, Event::ButtonLeft, 0);
+    MouseEvent again(a.x, a.y, Event::ButtonLeft, Event::M_NoModifier, 0, 0, Event::MouseDown);
+    mouseDoubleClickEvent(again);
+    MouseEvent up(a.x, a.y, Event::ButtonLeft, Event::M_NoModifier, 0, 0, Event::MouseUp);
+    if(!Restart::isPending())
+      mouseUpEvent(up);
+    }
+  else if(cmd=="mapview") {
     map.view.x     = num(1);
     map.view.z     = num(2);
     map.view.scale = std::clamp(num(3), 5.f, 20000.f);

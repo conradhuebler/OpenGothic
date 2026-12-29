@@ -53,6 +53,7 @@ class WorldEditor: public BaseEditor,
     void mouseDragEvent(Tempest::MouseEvent& e) override;
     void mouseMoveEvent(Tempest::MouseEvent& e) override;
     void mouseWheelEvent(Tempest::MouseEvent& e) override;
+    void mouseDoubleClickEvent(Tempest::MouseEvent& e) override;
 
     void moveDropOver (DropOverEvent& ev) override;
     void moveDropLeave(DropOverEvent& ev) override;
@@ -202,7 +203,8 @@ class WorldEditor: public BaseEditor,
       bool                  shift       = false;
       };
     void mapShow(bool on);
-    void mapTick();
+    void mapTick(bool draw = true);
+    int  mapPlace(Tempest::Point at, float& x, float& z) const;
     void mapNeighbours();
     void mapRender();
     void mapFit();
@@ -220,6 +222,43 @@ class WorldEditor: public BaseEditor,
     bool mapScript(const std::vector<std::string>& arg);
 
     MapState map;
+
+    // ---- other worlds, layers shown or hidden, the stacked view (worldswitch.cpp) ----
+    struct WorldsRow {
+      enum Kind : uint8_t { Title, World, Own, Neighbour, Near, Wall, Far, Sea, Ways, Stripes, All, Stack };
+      Kind        kind = Title;
+      std::string text, zen;
+      bool        checked = false, canSolo = false;
+      };
+    struct WorldsState {
+      bool                     open   = false;
+      int                      cursor = -1, scroll = 0;
+      std::vector<std::string> levels;  // of the game and the mods, upper case
+      std::vector<std::string> hidden;  // neighbours not shown, by file
+      bool                     spaced   = false; // the spacing of the stacked view was set
+      uint64_t                 lastDown = 0;
+      Tempest::Point           lastAt;
+      };
+    auto worldsRows() const -> std::vector<WorldsRow>;
+    auto worldsButton() const -> Tempest::Rect;
+    auto worldsPanel(size_t rows) const -> Tempest::Rect;
+    void worldsShow(bool on);
+    bool worldsPress(Tempest::MouseEvent& e);
+    bool worldsKey(Tempest::KeyEvent& e);
+    void worldsAct(const WorldsRow& row, bool solo);
+    void drawWorlds(Tempest::Painter& p);
+    bool worldsScript(const std::vector<std::string>& arg);
+    // 's' saves, 'd' discards, 'c' cancels, else unsaved changes are asked about. `at`: x, z in the frame of the
+    // other level that the map shows in its middle then
+    void switchWorld(std::string zen, const float* at = nullptr, char answer = 0);
+    void resume();
+    void layersChanged();
+    bool isLayerHidden() const;
+    bool isFarCellShown(uint64_t cell) const;
+    void layersPrune();
+    void stackShow(bool on);
+
+    WorldsState worlds;
 
     struct Marker;
     static bool hasMarker(const WorldEdit::Vob& v);

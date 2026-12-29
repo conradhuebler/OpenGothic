@@ -10,6 +10,8 @@
 
 using namespace Tempest;
 
+static QuestionBox* openBox = nullptr;
+
 struct QuestionBox::Title : Widget {
   void paintEvent(PaintEvent& e) override {
     Painter p(e);
@@ -96,8 +98,18 @@ QuestionBox::Ret QuestionBox::ask(const char* title, Ret buttons) {
   box.ok    ->setVisible(buttons & OK);
   box.cancel->setVisible(buttons & Cancel);
 
+  openBox = &box;
   box.exec();
+  openBox = nullptr;
   return box.ret;
+  }
+
+bool QuestionBox::answer(Ret r) {
+  if(openBox==nullptr)
+    return false;
+  openBox->ret = r;
+  openBox->close();
+  return true;
   }
 
 void QuestionBox::setTitle(const char* t) {

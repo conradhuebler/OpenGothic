@@ -113,6 +113,8 @@ class WorldEdit {
     void       setNeighbours(std::vector<BackdropMesh::Neighbour> list);
     // near land of a neighbour that was built or changed meanwhile; once a frame
     void       tickLand();
+    // view only: the near land of the barrier is not drawn; the far lands and the file stay as they are
+    void       setNearShown(bool shown);
     // counts up whenever removed land or the neighbours change
     auto       landSerial() const -> uint32_t { return serial; }
     // What the game reads: the entry of this level, or an empty text if nothing is removed or placed by hand
@@ -156,7 +158,9 @@ class WorldEdit {
     float                                island[2][2] = {};
     bool                                 vobsChanged = false, landChanged = false;
     uint32_t                             serial      = 0;
+    bool                                 nearShown   = true;
     std::unique_ptr<ProtoMesh>           nearProto;
+    std::vector<std::unique_ptr<ProtoMesh>> nearOld; // shown once, see applyNear
     MeshObjects::Mesh                    nearLand;
     std::vector<MeshObjects::Mesh>       nearTrees;
 

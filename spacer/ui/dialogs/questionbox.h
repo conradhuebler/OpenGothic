@@ -25,6 +25,9 @@ class QuestionBox : public Tempest::Dialog {
     static Ret ask(const std::string& title, Ret buttons);
     static Ret ask(const char*        title, Ret buttons);
 
+    // test runs: closes the box that is open with this answer; false if none is
+    static bool answer(Ret r);
+
     void       setTitle(const char* t);
 
   private:

@@ -1,0 +1,209 @@
+# Worlds, layers and the stacked view of the editor in L'Hiver (docs/welteditor.md): the list, layers hidden and what
+# the tools then take, the stacked view; then Khorinis <-> Valley of Mines several times with unsaved changes
+wait 5000
+cam 43000 6000 -66000 35 200
+wait 6000
+farwait
+worldsinfo
+worldsbutton
+wait 400
+shot shots/a1-list-view.png
+wait 600
+map on
+wait 1000
+mapwait
+# the Valley of Mines hidden: not shown, not found, not chosen
+worldsrow neighbour OLDWORLD.ZEN
+wait 600
+worldsinfo
+mapwhat 42650 -74610
+shot shots/a3-oldworld-hidden.png
+wait 600
+landlayer far
+landtool box
+mapdragat 40000 -78000 46000 -72000
+landinfo
+worldsrow show all
+wait 400
+mapdragat 40000 -78000 46000 -72000
+landinfo
+# hidden while chosen: the choice goes, Del finds nothing
+worldsrow neighbour OLDWORLD.ZEN
+landinfo
+landremove
+landinfo
+worldsrow show all
+landlayer both
+worldsonly level
+wait 600
+worldsinfo
+shot shots/a4-only-level.png
+wait 600
+worldsrow show all
+# the level hidden: a brush on its land takes nothing
+worldsrow level
+landtool brush
+landradius 3000
+mapclickat 29059 -57681
+landinfo
+worldsrow show all
+mapclickat 29059 -57681
+landinfo
+landclear
+landtool click
+worldsrow near land
+worldsrow far lands
+worldsrow wall
+worldsrow sea
+worldsrow ways
+worldsrow stripes
+wait 600
+worldsinfo
+shot shots/a5-layers-off.png
+wait 600
+worldskey G
+map off
+wait 3000
+shot shots/a6-view-without-far.png
+wait 600
+# in the view: a brush where the barrier stood takes nothing while it is hidden
+land on
+landlayer far
+landtool brush
+landradius 4000
+landat 47500 0 -73000
+landinfo
+worldsrow show all
+worldskey G
+wait 3000
+farwait
+wait 2000
+landat 47500 0 -73000
+landinfo
+landclear
+land off
+shot shots/a7-view-all.png
+wait 600
+worldsinfo
+# stacked
+worldskey X
+wait 1500
+mapwait
+wait 500
+shot shots/b1-stacked.png
+wait 600
+worldskey V
+worldskey V
+wait 600
+worldsinfo
+shot shots/b2-stacked-wide.png
+wait 600
+mapclickat 29059 -57681
+landinfo
+worldskey X
+wait 500
+mapfit
+wait 500
+mapwait
+# 1: nothing changed, a double click on the Valley of Mines opens it
+mapdblclickat 42650 -74610
+wait 5000
+wait 6000
+farwait
+mapwait
+worldsinfo
+mapinfo
+shot shots/c1-oldworld-map.png
+wait 600
+# 2: an unsaved change, cancelled: by the word, then by the question
+landlayer own
+landtool brush
+landradius 1500
+mapclickat 0 0
+landinfo
+landremove
+landinfo
+switch NEWWORLD.ZEN cancel
+wait 500
+worldsinfo
+switch NEWWORLD.ZEN
+wait 800
+shot shots/c2-question.png
+wait 800
+answer cancel
+wait 500
+worldsinfo
+# 3: the list, the question answered No: the change is discarded
+worldsrow NEWWORLD.ZEN
+wait 500
+answer no
+wait 5000
+wait 6000
+farwait
+mapwait
+worldsinfo
+landinfo
+# 4: an object moved and far land removed in Khorinis; the question answered Yes
+map off
+select NW_CITY_ENTRANCE_01
+move 0 50 0
+info
+land on
+landlayer far
+landtool brush
+landradius 4000
+landat 47500 0 -73000
+landremove
+landinfo
+land off
+map on
+wait 500
+switch OLDWORLD.ZEN
+wait 800
+answer yes
+wait 5000
+wait 6000
+farwait
+mapwait
+worldsinfo
+landinfo
+shot shots/c3-oldworld-after-save.png
+wait 600
+# 5: land of the Valley of Mines removed, saved on the way back
+landlayer own
+landtool brush
+landradius 1500
+mapclickat 0 0
+landremove
+landinfo
+switch NEWWORLD.ZEN save
+wait 5000
+wait 6000
+farwait
+mapwait
+worldsinfo
+landinfo
+select NW_CITY_ENTRANCE_01
+info
+# 6: once more there and back without changes: what was saved is there
+mapdblclickat 42650 -74610
+wait 5000
+wait 6000
+farwait
+mapwait
+worldsinfo
+landinfo
+worldskey G
+worldskey G
+worldskey Down
+worldskey Up
+switch NEWWORLD.ZEN
+wait 5000
+wait 6000
+farwait
+mapwait
+worldsinfo
+landinfo
+shot shots/c4-newworld-end.png
+wait 600
+quit

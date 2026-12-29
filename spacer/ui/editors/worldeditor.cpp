@@ -27,6 +27,7 @@
 #include "resources.h"
 #include "utils/fileext.h"
 #include "editoroutput.h"
+#include "restart.h"
 
 #include <fstream>
 #include <unordered_set>
@@ -510,7 +511,11 @@ bool WorldEditor::load(ProjectItem& it) {
           script.push_back(line);
       scriptPos  = 0;
       scriptWait = 0;
+      // started anew for another level: the script goes on where it was
+      if(const char* pos = std::getenv("OG_SPACER_SCRIPT_POS"))
+        scriptPos = size_t(std::atoll(pos));
       }
+    resume();
 
     return true;
     }
@@ -630,6 +635,11 @@ void WorldEditor::keyDownEvent(Tempest::KeyEvent& e) {
 
 void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
   processKeyboard(e);
+  if(state==State::T_Idle && level!=nullptr && worldsKey(e)) {
+    setStatus("");
+    update();
+    return;
+    }
   if(state==State::T_Idle && level!=nullptr && e.key==KeyEvent::K_K) {
     mapShow(!map.on);
     return;
@@ -674,6 +684,12 @@ void WorldEditor::keyUpEvent(Tempest::KeyEvent& e) {
   }
 
 void WorldEditor::mouseDownEvent(Tempest::MouseEvent& e) {
+  worlds.lastDown = Application::tickCount();
+  worlds.lastAt   = e.pos();
+  if(level!=nullptr && worldsPress(e)) {
+    update();
+    return;
+    }
   if(map.on && level!=nullptr) {
     mapPress(e);
     update();
@@ -771,6 +787,11 @@ void WorldEditor::mouseMoveEvent(Tempest::MouseEvent& e) {
   }
 
 void WorldEditor::mouseWheelEvent(Tempest::MouseEvent& e) {
+  if(worlds.open && level!=nullptr && e.delta!=0 && worldsPanel(worldsRows().size()).contains(e.pos())) {
+    worlds.scroll = std::max(0, worlds.scroll + (e.delta>0 ? -3 : 3));
+    update();
+    return;
+    }
   if(map.on && level!=nullptr && e.delta!=0) {
     mapZoom(e.delta>0 ? 1.f/1.25f : 1.25f, e.pos());
     return;
@@ -902,6 +923,7 @@ void WorldEditor::paintEvent(PaintEvent& e) {
   Painter p(e);
   if(map.on && level!=nullptr) {
     drawMap(p);
+    drawWorlds(p);
     return;
     }
   p.setBrush(textureCast<Texture2d&>(sceneImage));
@@ -920,6 +942,7 @@ void WorldEditor::paintEvent(PaintEvent& e) {
   p.drawRect(0, h()-th-10, w(), th+10);
   p.setBrush(Color(1, 1, 1, 1));
   p.drawText(8, h()-6, status);
+  drawWorlds(p);
   }
 
 struct WorldEditor::Marker {
@@ -942,7 +965,8 @@ bool WorldEditor::hasMarker(const WorldEdit::Vob& v) {
 
 void WorldEditor::collectMarkers(WorldEdit::Vob& v, std::vector<Marker>& out) const {
   static const float range = 6000;
-  if(hasMarker(v)) {
+  // way points are a layer that may be hidden (worldswitch.cpp)
+  if(hasMarker(v) && (map.data.showWays || v.kind()!=WorldEdit::Vob::WayPoint || &v==selVob)) {
     const auto pos = v.position();
     if((pos-camera.originLwc()).quadLength()<range*range || &v==selVob)
       out.push_back({&v, pos});
@@ -995,7 +1019,7 @@ void WorldEditor::drawMarkers(Painter& p) {
       near.insert(m.vob);
   p.setPen(Pen(Color(0.3f, 0.7f, 1.f, 0.9f), PaintDevice::Alpha, 2.f));
   for(auto& [a,b]:level->ways()) {
-    if(near.count(a)==0 || near.count(b)==0)
+    if(near.count(a)==0 || near.count(b)==0 || !map.data.showWays)
       continue;
     Point pa, pb;
     if(toScreen(vp, a->position(), size(), pa) && toScreen(vp, b->position(), size(), pb))
@@ -1056,7 +1080,7 @@ void WorldEditor::setStatus(std::string_view text) {
     status = (vob.vob_name.empty() && vob.visual!=nullptr ? vob.visual->name : vob.vob_name) + buf;
     } else {
     status = "RMB+WASD fly | LMB select | 1 move 2 rotate | Del | Ctrl+D copy | F free point | P way point | "
-             "C connect way points | M markers | T land | K map | Ctrl+S save | Ctrl+Z/Y";
+             "C connect way points | M markers | T land | K map | G worlds and layers | X stacked | Ctrl+S save | Ctrl+Z/Y";
     }
   update();
   }
@@ -1191,7 +1215,7 @@ static size_t countVobs(const WorldEdit::Vob& node) {
   }
 
 void WorldEditor::scriptTick() {
-  if(scriptPos>=script.size() || level==nullptr)
+  if(scriptPos>=script.size() || level==nullptr || Restart::isPending())
     return;
   update(); // frames keep coming while a script runs
   const auto now = Application::tickCount();
@@ -1221,6 +1245,8 @@ void WorldEditor::scriptCommand(std::string_view line) {
   const auto& cmd = arg[0];
   if(cmd=="wait") {
     scriptWait = Application::tickCount() + uint64_t(num(1));
+    }
+  else if(worldsScript(arg)) {
     }
   else if(mapScript(arg)) {
     }
@@ -1473,6 +1499,8 @@ void WorldEditor::tick() {
     level->tickLand();
   if(map.on)
     mapTick();
+  else if(level!=nullptr && isLayerHidden())
+    mapTick(false); // the tools ask the map what is hidden
   scriptTick();
   const auto now = Application::tickCount();
   if(viewportSettings.animationEnabled && level!=nullptr) {
