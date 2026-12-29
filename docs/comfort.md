@@ -108,6 +108,9 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 - **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.
 - **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.
 
+Dinge in einem fremden Raum gelten jetzt auch von außen gesehen als fremd: Der Raum wird wie beim Helden über den
+Boden darunter bestimmt (vom Nutzer gemeldet, Lehmars Haus). **Nicht getestet.**
+
 ## Abrollen (`smoothCollision`)
 - **Prinzip:** Wie bei der lösungsmittelzugänglichen Oberfläche (Lee und Richards 1971,
   [doi:10.1016/0022-2836(71)90324-X](https://doi.org/10.1016/0022-2836(71)90324-X)) tastet eine Sonde ab, die 12 cm breiter ist als der

@@ -5,6 +5,7 @@
 #include "world/objects/interactive.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
+#include "physics/dynamicworld.h"
 #include "world/world.h"
 
 // Is there somebody of this instance who still has a say? The dead have none, and neither have enemies of the hero.
@@ -43,8 +44,12 @@ static bool foreignGuild(const Npc& hero, int32_t guild) {
 static bool foreignRoom(const Npc& hero, const Tempest::Vec3& at) {
   auto&         world = const_cast<Npc&>(hero).world();
   const int32_t here  = world.guildOfRoom(const_cast<Npc&>(hero).portalName());
+  // the room of the thing as that of a person is found: by the floor under it. The point of a thing on a table or a
+  // shelf often lies in no room of the level, and what stood free seen from the door was property once inside
   const int32_t there = world.assignedRoomGuild(at);
-  return foreignGuild(hero,here) || foreignGuild(hero,there);
+  const auto    floor = world.physic()->landRay(at+Tempest::Vec3(0,20,0),500);
+  const int32_t under = floor.sector!=nullptr ? world.guildOfRoom(std::string_view(floor.sector)) : GIL_NONE;
+  return foreignGuild(hero,here) || foreignGuild(hero,there) || foreignGuild(hero,under);
   }
 
 bool Property::isOwned(const Npc& hero, const Item& it) {
