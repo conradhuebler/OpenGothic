@@ -4380,7 +4380,9 @@ void Npc::tickRoutine() {
 
   const bool fastPath = (aiPolicy==NpcProcessPolicy::AiFar2 && routines.empty()); //HACK: don't process far away Npc
   if(aiState.loopNextTime<=owner.tickCount()) {
-    aiState.loopNextTime = owner.tickCount() + perceptionTimeClampt();
+    // A state loop may watch a narrow range of distances (plague guards of Velaya warn at 10 to 13 m and shoot closer), so the
+    // 5 s of an NPC whose script never set a perception time are too slow for it
+    aiState.loopNextTime = owner.tickCount() + std::min<uint64_t>(perceptionTimeClampt(), 1000);
     int loop = LOOP_CONTINUE;
     const bool prev = inOwnState;
     inOwnState = true;

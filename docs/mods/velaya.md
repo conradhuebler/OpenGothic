@@ -197,3 +197,16 @@ einem Menschen getestet.**
 - **Kniefall.** Velaya stand nach dem Niederknien sofort wieder auf, weil die Steuerung sie auch während der Kamerafahrt
   in die Ruhehaltung setzte. Jetzt bleibt eine sitzende oder kniende Haltung, solange die Kamera einer Szene die
   Steuerung sperrt.
+
+## Die Wachen am abgeriegelten Hafenviertel warnen nicht 🤖
+
+Gemeldet am 30.12.2026 (Kapitel 3, nach Ausbruch der Blattern). **Nicht im Spiel geprüft.**
+
+- **Laut Skript** (`ZS_BLATTERN_WACHE_LOOP`, fünf Schützen): Zwischen 10 und 13 m Abstand ruft die Wache eine Warnung
+  (höchstens alle 30 s), unter 10 m legt sie an, unter 8 m oder nach einem früheren Schuss schießt sie. Sie muss den
+  Helden dafür sehen.
+- **Ursache.** Die Schleife eines Zustands lief nur einmal je Wahrnehmungszeit der Figur. Diese Wachen setzen keine,
+  also galt der Vorgabewert von 5 s (so auch im Spielstand). In 5 s ist der Streifen von 3 m längst durchquert.
+- **Behoben.** Eine Zustandsschleife läuft jetzt mindestens einmal je Sekunde (gilt für alle Spiele und Mods; die
+  Wahrnehmungen selbst sind unverändert). Wie oft das Original sie ausführt, ist nicht geprüft. Wer rennt, kann den
+  Streifen auch bei 1 s noch überspringen.
