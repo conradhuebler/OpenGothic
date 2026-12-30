@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <Tempest/Matrix4x4>
 #include <Tempest/Vec>
 
@@ -53,6 +54,14 @@ class ModWorld final {
     bool   wayRemove   (std::string_view name);
     bool   wayLink     (std::string_view a, std::string_view b, bool on);
     bool   hasObject   (std::string_view id) const;
+
+    // what of the script's may stand in the sea (HullTracker): the ships with their parts, the solid objects placed
+    struct BodyPart {
+      std::string_view   visual;
+      Tempest::Matrix4x4 local;
+      };
+    void   forEachBody (const std::function<void(const std::string& key, const Tempest::Matrix4x4& at,
+                                                 const std::vector<BodyPart>& parts)>& f) const;
 
     // false: no vob of the level has this name
     bool   showVob     (std::string_view name, bool show, bool solid);

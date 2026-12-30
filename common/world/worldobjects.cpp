@@ -21,6 +21,7 @@
 #include "world/triggers/triggeruntouch.h"
 #include "world/triggers/triggerworldstart.h"
 #include "world/triggers/abstracttrigger.h"
+#include "world/triggers/movetrigger.h"
 #include "world.h"
 #include "utils/workers.h"
 #include "utils/dbgpainter.h"
@@ -748,6 +749,15 @@ void WorldObjects::rockBoats(const Vec3& eye) {
     }
   }
 
+void WorldObjects::trackHulls() {
+  hullTracker.tick([this](std::vector<Vob*>& movers) {
+    // movers, and what hangs at them
+    for(auto* t:triggers)
+      if(auto m = dynamic_cast<MoveTrigger*>(t))
+        static_cast<Vob*>(m)->forTree([&movers](Vob& v) { movers.push_back(&v); });
+    });
+  }
+
 // After the animation and on one thread: the ground rays of the physics world are not thread safe
 void WorldObjects::updatePresentation(uint64_t dt, const Vec3& eye) {
   Npc::Presentation pr;
@@ -799,6 +809,7 @@ void WorldObjects::updateAnimation(uint64_t dt) {
     });
   updatePresentation(dt,eye);
   rockBoats(eye);
+  trackHulls();
   // Same for mobs beyond the near NPC range, so no nearby NPC collides with a stale pose
   const Vec3 plPos = owner.player()!=nullptr ? owner.player()->position() : eye;
   interactiveObj.parallelFor([dt,&view,eye,plPos](Interactive& i){

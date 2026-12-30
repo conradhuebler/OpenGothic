@@ -65,9 +65,14 @@ Anker liegen, und durch Boote. Seit dem Zweig `hullwater` gilt:
   offenen Booten steht.
 - **Daneben** sind die Wellen ruhiger: am Rumpf 35 %, ab 7 m volle Höhe. Mitschwimmen und Unterwasserbild folgen dem.
 - Ein Schalter fehlt; die Maske gilt auch bei abgeschalteten Wellen.
-- **Grenzen:** nur das Meer (Höhe der Küstenkarte), nur Objekte aus der Leveldatei. Schiffe, die Mods im Spiel
-  bewegen (`OG_Ship...`), und später eingefügte Objekte werden nicht erfasst. Was aus Holz sonst einen Raum im Wasser
-  umschließt (ein Holzhaus, dessen Wände ins Meer reichen), bleibt innen ebenfalls trocken.
+- **Was sich bewegt** (`common/world/hulltracker.cpp`): Die Maske der Levelgeometrie bleibt, jedes Objekt ist ein
+  eigener Körper. Mover (auch das Totenschiff von Velaya, das die Leveldatei hoch über dem Land parkt), Schiffe der
+  Mods (`OG_Ship...`, alle Teile zusammen), von Skripten gesetzte feste Objekte und ausgeblendete oder umgestürzte
+  Objekte werden fünfmal je Sekunde angesehen. Hat sich einer am Wasser um mehr als 25 cm oder knapp 3 Grad bewegt,
+  oder ist er zur Ruhe gekommen, wird die Maske in einem eigenen Thread neu zusammengesetzt. Ein fahrendes Schiff kann
+  die Maske deshalb kurz hinter sich herziehen (ein Fünftel Sekunde plus Rechenzeit).
+- **Grenzen:** nur das Meer (Höhe der Küstenkarte), nur Objekte mit Kollision. Was aus Holz sonst einen Raum im
+  Wasser umschließt (ein Holzhaus, dessen Wände ins Meer reichen), bleibt innen ebenfalls trocken.
 
 Geprüft von der KI im Spielfenster (RTX 5070 Ti, 3440x1384, Standbilder, Sturm): Ahssûn, die Schiffe vor Anker und
 ein Boot am Steg, gegen den Stand davor (Wasser auf dem Mitteldeck und im Boot, danach trocken; ohne Wellen sind beide

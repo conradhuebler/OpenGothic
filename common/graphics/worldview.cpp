@@ -16,6 +16,12 @@
 
 using namespace Tempest;
 
+static StorageBuffer hullBuffer(const HullMap* hull) {
+  static const uint32_t noHulls[HullMap::HullHead] = {};
+  const bool hasHull = hull!=nullptr && !hull->isEmpty();
+  return Resources::ssbo(hasHull ? hull->words.data() : noHulls, hasHull ? hull->words.size()*sizeof(uint32_t) : sizeof(noHulls));
+  }
+
 WorldView::WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coastMap,
                      const RoofMap* roof, std::shared_ptr<const FallMap> fallMap,
                      std::shared_ptr<const HullMap> hullMap)
@@ -25,11 +31,19 @@ WorldView::WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::s
   static const CoastMap::Texel none;
   const bool hasCoast = coast!=nullptr && !coast->isEmpty();
   sGlobal.coastMap = Resources::ssbo(hasCoast ? coast->texels.data() : &none, hasCoast ? coast->texels.size()*sizeof(none) : sizeof(none));
-  static const uint32_t noHulls[HullMap::HullHead] = {};
-  const bool hasHull = hull!=nullptr && !hull->isEmpty();
-  sGlobal.hullMap = Resources::ssbo(hasHull ? hull->words.data() : noHulls, hasHull ? hull->words.size()*sizeof(uint32_t) : sizeof(noHulls));
+  sGlobal.hullMap = hullBuffer(hull.get());
   sGlobal.setRoof(roof);
   pfxGroup.resetTicks();
+  }
+
+void WorldView::setHulls(std::shared_ptr<const HullMap> h) {
+  hull = std::move(h);
+  Resources::recycle(std::move(sGlobal.hullMap)); // frames in flight still read it
+  sGlobal.hullMap = hullBuffer(hull.get());
+  }
+
+bool WorldView::hasSea() const {
+  return coast!=nullptr && !coast->isEmpty();
   }
 
 void WorldView::setLandscape(const PackedMesh& wmesh) {

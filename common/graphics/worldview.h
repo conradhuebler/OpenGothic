@@ -78,6 +78,10 @@ class WorldView {
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setSeaRich(float r)  { sGlobal.setSeaRich(r); }
     const HullMap* hulls() const { return hull.get(); }
+    auto sharedHulls() const { return hull; }
+    // the hulls as they are now (HullTracker)
+    void setHulls(std::shared_ptr<const HullMap> hull);
+    bool hasSea() const;
     float seaState() const { return sGlobal.seaState(); }
     void setOpenSea(bool enabled) { sGlobal.setOpenSea(enabled ? coast.get() : nullptr); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }

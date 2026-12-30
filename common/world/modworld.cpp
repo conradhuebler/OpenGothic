@@ -251,6 +251,24 @@ bool ModWorld::hasObject(std::string_view id) const {
   return std::any_of(objects.begin(), objects.end(), [&name](const Object& o) { return o.id==name; });
   }
 
+void ModWorld::forEachBody(const std::function<void(const std::string&, const Matrix4x4&, const std::vector<BodyPart>&)>& f) const {
+  std::vector<BodyPart> parts;
+  for(auto& s:ships) {
+    parts.clear();
+    for(auto& p:s.parts)
+      parts.push_back(BodyPart{p.visual,p.local});
+    f("S "+s.id, s.transform, parts);
+    }
+  Matrix4x4 id;
+  id.identity();
+  for(auto& o:objects) {
+    if(o.visual.empty() || (o.flags&Solid)==0)
+      continue;
+    parts.assign(1, BodyPart{o.visual,id});
+    f("O "+o.id, o.transform, parts);
+    }
+  }
+
 void ModWorld::updateWayBlocks() {
   std::vector<std::pair<Vec3,float>> blocks;
   for(auto& o:objects) {
