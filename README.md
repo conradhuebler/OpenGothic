@@ -13,8 +13,10 @@ small parts by other models). A person plays it and reports what goes wrong; muc
 breaks or is missing is fixed along the way. Other mods are not tested. They should at least start: see
 [How to install](#how-to-install) and [Mods and the PC mod starter](#mods-and-the-pc-mod-starter-mods-branch).
 
-**Added so far,** to the renderer and the screens, among many other things:
+**Added so far,** among many other things:
 
+- [A mod starter](docs/mods.md) that finds and starts mods installed with Spine, and stand-alone ones such as
+  The Chronicles of Myrtana: Archolos.
 - [Light and darkness](docs/mods.md): darker nights and caves, [sky light by place](docs/sky-visibility.md), torches, lamps
   and fires that light their surroundings.
 - [One screen for journal, inventory and character](docs/comfort.md#sammelbildschirm-allview-aus-), with more in each than before.
