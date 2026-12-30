@@ -1342,6 +1342,9 @@ void WorldObjects::setMobRoutine(gtime time, std::string_view scheme, int32_t st
 
   for(auto& i:routines) {
     if(i.scheme==scheme) {
+      // The scripts set the routines in Init_<World>, which runs on every entry of the level and after every loading, and
+      // the routines are in the savegame as well: without this the list grew with every one of them
+      std::erase_if(i.routines,[&r](const MobRoutine& o) { return o.time==r.time; });
       i.routines.push_back(r);
       std::sort(i.routines.begin(),i.routines.end(),[](const MobRoutine& l, const MobRoutine& r){
         return l.time<r.time;

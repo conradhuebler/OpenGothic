@@ -4072,7 +4072,9 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
       if(auto sq = setAnimAngGet(Anim::MoveBack)) {
         visual.setAnimRotate(*this,0);
         implAniWait(uint64_t(sq->totalTime()));
-        } else {
+        }
+      else if(hasAnim(Anim::MoveBack)) {
+        // only when the model can step back at all, otherwise the command would stay in the queue for ever
         queue.pushFront(std::move(act));
         }
       break;
@@ -4214,14 +4216,14 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
     case AI_PointAt:{
       if(act.point==nullptr)
         break;
-      if(!implPointAt(act.point->position()))
+      if(!implPointAt(act.point->position()) && hasAnim(Anim::PointAt))
         queue.pushFront(std::move(act));
       break;
       }
     case AI_PointAtNpc:{
       if(act.target==nullptr)
         break;
-      if(!implPointAt(act.target->position()))
+      if(!implPointAt(act.target->position()) && hasAnim(Anim::PointAt))
         queue.pushFront(std::move(act));
       break;
       }
@@ -5264,8 +5266,9 @@ bool Npc::closeWeapon(bool noAnim) {
     return true;
   if(!noAnim && !visual.startAnim(*this,WeaponState::NoWeapon)) {
     // Monsters have no animation to put their fists away (Zombie.mds): AI_RemoveWeapon waited for it for ever, and with
-    // it everything after ZS_Attack_End, the return to the routine as well
-    if(!isMonster())
+    // it everything after ZS_Attack_End, the return to the routine as well. The same for a character of a human guild
+    // whose model has none
+    if(!isMonster() && visual.hasAnim(WeaponState::NoWeapon))
       return false;
     noAnim = true;
     }
@@ -5285,6 +5288,18 @@ bool Npc::closeWeapon(bool noAnim) {
   castNextTime     = 0;
   if(isPlayer())
     owner.sendPassivePerc(*this,*this,PERC_ASSESSREMOVEWEAPON);
+  return true;
+  }
+
+// A model without the animation to draw a weapon gets it without one: AI_DrawWeapon and AI_ReadySpell would wait for
+// ever for what cannot come (a character with a weapon or a spell on the model of a monster)
+bool Npc::startWeaponAnim(WeaponState st) {
+  if(visual.startAnim(*this,st))
+    return true;
+  if(visual.hasAnim(st))
+    return false;
+  if(visual.setToFightMode(st))
+    updateWeaponSkeleton();
   return true;
   }
 
@@ -5336,7 +5351,7 @@ bool Npc::drawWeaponMelee() {
 
   auto& weapon = *invent.currentMeleeWeapon();
   auto  st     = weapon.is2H() ? WeaponState::W2H : WeaponState::W1H;
-  if(!visual.startAnim(*this,st))
+  if(!startWeaponAnim(st))
     return false;
 
   invent.switchActiveWeapon(*this,1);
@@ -5360,7 +5375,7 @@ bool Npc::drawWeaponBow() {
 
   auto& weapon = *invent.currentRangedWeapon();
   auto  st     = weapon.isCrossbow() ? WeaponState::CBow : WeaponState::Bow;
-  if(!visual.startAnim(*this,st))
+  if(!startWeaponAnim(st))
     return false;
   invent.switchActiveWeapon(*this,2);
   hnpc->weapon = (st==WeaponState::Bow ? 5:6);
@@ -5390,7 +5405,7 @@ bool Npc::drawSpell(int32_t spell) {
   if(!setInteraction(nullptr,true))
     return false;
 
-  if(!visual.startAnim(*this,WeaponState::Mage))
+  if(!startWeaponAnim(WeaponState::Mage))
     return false;
 
   invent.switchActiveSpell(spell,*this);

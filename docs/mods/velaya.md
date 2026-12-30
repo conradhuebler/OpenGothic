@@ -207,7 +207,7 @@ Gemeldet am 30.12.2026. Aus Skripten und Spielständen erschlossen, die Behebung
 - **Engine-Fehler.** Der Name ist eine Konstante und steht nicht im Spielstand. Nach dem Laden rief die Engine
   `INIT_GLOBAL` nur für Mods mit Ikarus auf, der Titel fiel deshalb auf „Gildenlos“ zurück. Jetzt läuft `INIT_GLOBAL`
   nach jedem Laden (gilt für alle Spiele und Mods). Alte Spielstände brauchen nichts weiter.
-- **Offen.** `INIT_<Welt>` läuft nach dem Laden weiterhin nicht (nur mit Ikarus).
+- **Nachtrag.** Auch `INIT_<Welt>` läuft jetzt nach jedem Laden, siehe [Durchsicht der Mods](../mods.md#durchsicht-der-mods-auf-die-fehler-aus-velaya-).
 
 ## Die Wachen am abgeriegelten Hafenviertel warnen nicht 🤖
 
