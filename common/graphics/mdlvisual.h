@@ -120,6 +120,8 @@ class MdlVisual final {
 
     bool                           hasAnim(AnimationSolver::Anim a, WeaponState st, WalkBit wlk) const;
     bool                           hasAnim(std::string_view scheme) const;
+    /// false when the model has no animation to change to this weapon state from the current one
+    bool                           hasAnim(WeaponState st) const;
     const Animation::Sequence*     findAnim(std::string_view name) const;
 
     const Animation::Sequence*     startAnimAndGet(std::string_view name, uint64_t tickCount, bool forceAnim = false);

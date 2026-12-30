@@ -184,6 +184,30 @@ Lampen zurückgeworfene Licht gedämpft. Spiegelndes Wasser in Höhlen bleibt un
 - Archolos 2.0: Mod-Skripte melden Fehler beim Lesen fremder Inventare.
 - Android wurde mit diesen Änderungen nicht gebaut oder getestet.
 
+## Durchsicht der Mods auf die Fehler aus Velaya 🤖
+
+30.12.2026. Welten und Skripte aller installierten Spiele und Mods mit eigenen Werkzeugen (ZenKit) durchsucht, die
+Engine gelesen. **Nichts davon von einem Menschen im Spiel geprüft.**
+
+- **Leeres Ziel eines Auslösers.** Leere Einträge in Auslöserlisten oder leere Ziele haben auch Gothic II selbst
+  (`DRAGONISLAND.ZEN`, `EVT_LEFT_ROOM_01_TRIGGERLIST_LIFT`), L'Hiver und LHE Pure (dazu `OC_EVT_GHOSTTRAP_LIST` in der
+  alten Welt), New Adventure, Destiny und Odyssee (`ATHANOSWORLD`, `IRDORATH`, `ORCTEMPEL`, `SEAWORLD6`). Vor der Behebung
+  ging das Ereignis dort an alle Objekte ohne Namen: Skriptauslöser, Schadenszonen, Effekte, in Gothic II, L'Hiver und
+  Velaya auch an einen namenlosen Levelwechsel. Die Behebung in der Engine gilt für alle.
+- **`INIT_<Welt>` nach dem Laden.** Läuft jetzt wie `INIT_GLOBAL` nach jedem Laden, für alle Spiele und Mods (bisher nur
+  mit Ikarus). Ohne Ikarus sind Gothic II, Velaya, L'Hiver, LHE Pure, Renovation und Battle of the Kings 3. Beim
+  Betreten einer schon besuchten Welt lief die Funktion schon immer. Geprüft: Ein Spielstand von Velaya lädt, die Funktion
+  läuft, 75 s ohne Fehlermeldung.
+- **Zeitpläne der Objekte** (`Wld_SetMobRoutine`, Laternen) wuchsen im Spielstand mit jedem Betreten einer Welt und mit
+  jedem Laden. Ein Eintrag je Uhrzeit ersetzt jetzt den alten.
+- **Befehle, die ewig warten.** Hat das Modell keine Animation zum Ziehen von Waffe, Bogen oder Zauber oder zum
+  Wegstecken, wechselt die Figur ohne Animation (bisher nur das Wegstecken bei Monstern). `AI_Dodge` und `AI_PointAt`
+  entfallen, wenn das Modell die Animation nicht hat. Ein Fall in einer Mod ist nicht belegt.
+- **Offen.** `AI_PlayAni` wartet ohne Ikarus unbegrenzt auf eine vorhandene Animation, die nicht starten kann;
+  `AI_UseMob` auf ein besetztes Objekt; `AI_UseItemToState` auf eine fehlende Animation. Zustandsschleifen laufen einmal
+  je Sekunde, im Original vermutlich öfter. Gegenstände auf einem Schieber, der wegfährt, sind nicht untersucht (Schiffe
+  und Boote in Archolos, Destiny und Odyssee).
+
 ## Things parked in the sky
 
 Velaya keeps the ship of the dead and Thorben's two work tables high above the level until a mover brings them down.

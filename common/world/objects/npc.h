@@ -351,6 +351,7 @@ class Npc final {
 
     bool      canSwitchWeapon() const;
     bool      closeWeapon(bool noAnim);
+    bool      startWeaponAnim(WeaponState st);
     bool      drawWeaponFist();
     bool      drawWeaponMelee();
     bool      drawWeaponBow();
