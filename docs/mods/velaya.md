@@ -247,6 +247,7 @@ Gemeldet am 30.12.2026. Am Spielstand belegt, die Behebung ist **nicht im Spiel 
   unter ihnen verschwindet; bisher blieben sie dort liegen, wo er gewesen war.
 
 ## Nach dem Schlafen plötzlich auf der Dracheninsel 🤖
+  Vom Nutzer im Spiel gesehen (30.12.): nach dem Schlafen kein Teleport mehr zur Dracheninsel.
 
 Gemeldet am 30.12.2026. Am Log und an den Moddaten belegt, die Behebung ist **nicht im Spiel geprüft**.
 
