@@ -3026,6 +3026,7 @@ void Renderer::drawOpenSea(Encoder<CommandBuffer>& cmd, const WorldView& wview, 
   cmd.setBinding(1, sceneDepth, Sampler::nearest(ClampMode::ClampToEdge));
   cmd.setBinding(2, sky.irradianceLut);
   cmd.setBinding(3, scene.coastMap);
+  cmd.setBinding(4, scene.hullMap);
   cmd.setPipeline(shaders.openSea);
   cmd.draw(nullptr, 0, 3);
   }

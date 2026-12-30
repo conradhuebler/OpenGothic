@@ -24,6 +24,7 @@ class MoveTrigger : public AbstractTrigger {
     int32_t moverState() const;
 
     std::string_view visualName() const override { return meshName; }
+    void drawAt(const Tempest::Matrix4x4& m) override { if(state==Idle) view.setObjMatrix(m); }
 
   private:
     enum State : int32_t {

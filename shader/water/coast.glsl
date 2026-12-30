@@ -15,6 +15,7 @@ struct Coast {
   float open;       // sheltered to open sea
   float sea;        // 0 for any other water
   float arrival;    // when a wave from the open sea gets here, seconds
+  float calm;       // share of the waves left next to the hulls of ships (hull.glsl)
   };
 
 struct SeaWave {
@@ -51,10 +52,12 @@ float seaTime() {
   }
 
 Coast noCoast() {
-  return Coast(0.0, 0.0, vec2(0), 0.0, 0.0, 0.0);
+  return Coast(0.0, 0.0, vec2(0), 0.0, 0.0, 0.0, 1.0);
   }
 
 #if defined(COAST_MAP)
+#include "water/hull.glsl"
+
 Coast unpackCoast(CoastTexel t) {
   const vec4 v = unpackSnorm4x8(t.dirOpenSea);
   const vec4 u = unpackUnorm4x8(t.dirOpenSea);
@@ -65,12 +68,13 @@ Coast unpackCoast(CoastTexel t) {
   c.open       = u.z;
   c.sea        = u.w;
   c.arrival    = t.arrival;
+  c.calm       = 1.0;
   return c;
   }
 
 Coast mixCoast(Coast a, Coast b, float k) {
   return Coast(mix(a.travelTime,b.travelTime,k), mix(a.depth,b.depth,k), mix(a.dir,b.dir,k), mix(a.open,b.open,k), mix(a.sea,b.sea,k),
-               mix(a.arrival,b.arrival,k));
+               mix(a.arrival,b.arrival,k), mix(a.calm,b.calm,k));
   }
 
 Coast coastAt(vec3 pos) {
@@ -83,14 +87,17 @@ Coast coastAt(vec3 pos) {
   const ivec2 i = ivec2(p);
   const vec2  f = p-vec2(i);
   const int   n = i.y*size.x + i.x;
-  return mixCoast(mixCoast(unpackCoast(coastMap[n]),        unpackCoast(coastMap[n+1]),        f.x),
-                  mixCoast(unpackCoast(coastMap[n+size.x]), unpackCoast(coastMap[n+size.x+1]), f.x), f.y);
+  Coast c = mixCoast(mixCoast(unpackCoast(coastMap[n]),        unpackCoast(coastMap[n+1]),        f.x),
+                     mixCoast(unpackCoast(coastMap[n+size.x]), unpackCoast(coastMap[n+size.x+1]), f.x), f.y);
+  c.calm = hullCalm(pos.xz);
+  return c;
   }
 #endif
 
 // The same at the camera, for passes without the map
 Coast coastAtCamera() {
-  return Coast(scene.coastCamera.x, scene.coastCamera.y, scene.coastCamera.zw, scene.coastCameraOpen, scene.coastCameraSea, scene.seaSwell.z);
+  return Coast(scene.coastCamera.x, scene.coastCamera.y, scene.coastCamera.zw, scene.coastCameraOpen, scene.coastCameraSea, scene.seaSwell.z,
+               scene.coastSize.x>1 ? scene.coastCameraCalm : 1.0);
   }
 
 // Hashed on integers: a float hash of world coordinates rounds differently in each corner and tears the noise
@@ -355,6 +362,11 @@ SeaWave seaWave(Coast c, vec2 pos, float minLength) {
     }
   if(scene.seaRich>0.0)
     windSea(w, pos, minLength, scene.seaRich*c.sea*c.open*smoothstep(50.0, 300.0, c.depth)*(1.0-0.5*w.shore));
+  // next to the hull of a ship
+  w.height *= c.calm;
+  w.slope  *= c.calm;
+  w.foam   *= c.calm;
+  w.trail  *= c.calm;
   return w;
   }
 
@@ -532,7 +544,7 @@ float windOnPonds(Coast c) {
   }
 
 float seaChop(Coast c) {
-  return (1.0 - 0.6*c.sea*c.open)*windOnPonds(c);
+  return (1.0 - 0.6*c.sea*c.open)*windOnPonds(c)*c.calm;
   }
 
 #endif

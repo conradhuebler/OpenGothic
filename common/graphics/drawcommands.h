@@ -104,6 +104,7 @@ class DrawCommands {
       L_Coast      = 17,
       L_Roof       = 18,
       L_Normal     = 19,
+      L_Hull       = 20,
       L_VsmPages   = L_Shadow0,
       L_Lights     = L_Shadow1,
       };

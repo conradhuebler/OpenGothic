@@ -7,6 +7,7 @@
 
 #include "graphics/backdrop.h"
 #include "graphics/coastmap.h"
+#include "graphics/hullmap.h"
 #include "graphics/mesh/landscape.h"
 #include "graphics/meshobjects.h"
 #include "graphics/mesh/protomesh.h"
@@ -27,7 +28,8 @@ class gtime;
 class WorldView {
   public:
     WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coast = nullptr,
-              const RoofMap* roof = nullptr, std::shared_ptr<const FallMap> falls = nullptr);
+              const RoofMap* roof = nullptr, std::shared_ptr<const FallMap> falls = nullptr,
+              std::shared_ptr<const HullMap> hull = nullptr);
     ~WorldView();
 
     const LightSource&        mainLight() const;
@@ -69,9 +71,14 @@ class WorldView {
     void setCameraObstructionFade(float distance, const Tempest::Vec4& target) { sGlobal.setCameraObstructionFade(distance, target); }
     void setWaterLevel(float y, float waves) { sGlobal.setWaterLevel(y, waves); }
     void setSwimmer(const Tempest::Vec4& v) { sGlobal.setSwimmer(v); }
-    void setWaterCoast(bool enabled, const Tempest::Vec3& camera) { sGlobal.setCoast(enabled ? coast.get() : nullptr, camera); }
+    void setWaterCoast(bool enabled, const Tempest::Vec3& camera) {
+      sGlobal.setCoast(enabled ? coast.get() : nullptr, camera);
+      sGlobal.setCameraCalm(hull!=nullptr ? hull->calm(camera.x, camera.z) : 1.f);
+      }
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setSeaRich(float r)  { sGlobal.setSeaRich(r); }
+    const HullMap* hulls() const { return hull.get(); }
+    float seaState() const { return sGlobal.seaState(); }
     void setOpenSea(bool enabled) { sGlobal.setOpenSea(enabled ? coast.get() : nullptr); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setHail(float cover) { sGlobal.setHail(cover); }
@@ -170,6 +177,7 @@ class WorldView {
     PfxObjects    pfxGroup;
     Landscape     land;
     std::shared_ptr<const CoastMap> coast;
+    std::shared_ptr<const HullMap>  hull;
     std::shared_ptr<const FallMap>  falls;
     std::unique_ptr<Backdrop>       distant;
 

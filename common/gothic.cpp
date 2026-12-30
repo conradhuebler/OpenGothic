@@ -619,6 +619,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "wetnessStrength",   100);
   // graupel of April showers stays lying as a thin white layer until it melts
   defaults->set("PATCHES", "hailLayer",         1);
+  // small boats of the level move a little with the sea
+  defaults->set("PATCHES", "boatRocking",       1);
   // Characters and animals leave their footprints in it
   defaults->set("PATCHES", "footprints",        1);
   // Steps sound of the graupel, puddles and mud they fall on

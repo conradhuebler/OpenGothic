@@ -48,6 +48,7 @@ class SceneGlobals final {
     void setWorld(const WorldView& wview);
     void setUnderWater(bool w);
     void setCoast(const CoastMap* map, const Tempest::Vec3& camera);
+    void setCameraCalm(float calm) { uboGlobalCpu.coastCameraCalm = calm; }
     void setWaterFalls(const FallMap* map, const Tempest::Vec3& camera);
     void setRoof(const RoofMap* map);
     // [PATCHES] skyLight, see shader/lighting/sky_vis.glsl; nullptr for none
@@ -155,6 +156,7 @@ class SceneGlobals final {
 
     const Tempest::StorageBuffer*     lights        = nullptr;
     Tempest::StorageBuffer            coastMap;
+    Tempest::StorageBuffer            hullMap; // see HullMap
     Tempest::Texture2d                roofMap; // see RoofMap; empty for a level without one
     Tempest::Texture2d                levelMap; // RoofMap::level
     // SkyVis: head and brick of each cell; probes of the coarse grid and of the bricks; what the parts of the
@@ -268,7 +270,7 @@ class SceneGlobals final {
       float                           seaRich  = 0;     // share of the extra waves of a heavy sea, see Weather::seaRich
       float                           lampShadowRange = 0; // [PATCHES] lampShadowRange in cm, 0 for no limit
       float                           sunShadowRange  = 0; // [PATCHES] sunShadowRange in cm, 0 for no limit
-      float                           pad0[1]  = {};
+      float                           coastCameraCalm = 1; // HullMap::calm at the camera
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];

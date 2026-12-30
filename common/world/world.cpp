@@ -146,11 +146,11 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
         SaveLoadProfile::Timer time("load/visual-build-openings");
         PackedMesh cut(holes->cut(world.world_mesh),PackedMesh::PK_VisualLnd);
         Resources::appendRim(cut, world.world_mesh, world.way_net.get(), data->rim);
-        return std::unique_ptr<WorldView>(new WorldView(cut, wname, data->coast, data->roof.get(), data->falls));
+        return std::unique_ptr<WorldView>(new WorldView(cut, wname, data->coast, data->roof.get(), data->falls, data->hull));
         }
       Workers::setThreadName("Loading: PackedMesh thread");
       SaveLoadProfile::Timer time("load/visual-build-parallel");
-      return std::unique_ptr<WorldView>(new WorldView(*data->visual, wname, data->coast, data->roof.get(), data->falls));
+      return std::unique_ptr<WorldView>(new WorldView(*data->visual, wname, data->coast, data->roof.get(), data->falls, data->hull));
       });
     auto meshesFut = std::async(std::launch::async, [&]() {
       Workers::setThreadName("Loading: mesh thread");

@@ -1,3 +1,4 @@
+#include "graphics/hullmap.h"
 #include "graphics/worldview.h"
 #include "worldobjects.h"
 #include "world/worldstream.h"
@@ -696,6 +697,51 @@ bool WorldObjects::execTriggerEvent(const TriggerEvent& e) {
   return emitted;
   }
 
+void WorldObjects::rockBoats(const Vec3& eye) {
+  auto view = owner.view();
+  if(view==nullptr || view->hulls()==nullptr)
+    return;
+  if(!boatsFound) {
+    boatsFound = true;
+    for(auto& b:view->hulls()->boats)
+      for(auto& r:rootVobs)
+        r->forTree([this,&b](Vob& v) {
+          if((v.position()-b.pos).quadLength()<10.f*10.f && !v.visualName().empty())
+            boats.push_back(Rocking{&v,b.axis,false});
+          });
+    }
+
+  const bool  on   = Gothic::settingsGetI("PATCHES","boatRocking")!=0;
+  const float sea  = std::clamp(0.45f*view->seaState(), 0.35f, 1.2f);
+  const float time = float(double(owner.tickCount()%1000000000u)*0.001);
+  for(auto& b:boats) {
+    Vob&       v  = *b.vob;
+    const Vec3 at = v.position();
+    if(!on || (at-eye).length()>10000.f) {
+      if(b.moved)
+        v.drawAt(v.viewTransform());
+      b.moved = false;
+      continue;
+      }
+    // each boat on its own beat
+    const float phase = (at.x*0.0071f + at.z*0.0113f);
+    const float roll  = 1.3f*sea*std::sin(time*(2.f*float(M_PI)/4.3f) + phase);
+    const float pitch = 0.4f*sea*std::sin(time*(2.f*float(M_PI)/5.9f) + phase*1.7f);
+    const float heave = 3.f *sea*std::sin(time*(2.f*float(M_PI)/5.1f) + phase*2.3f);
+
+    Matrix4x4 m;
+    m.identity();
+    m.translate(at.x, at.y+heave, at.z);
+    // about the long side, and across it
+    m.rotate(roll,  b.axis.x, 0.f, b.axis.y);
+    m.rotate(pitch, -b.axis.y, 0.f, b.axis.x);
+    m.translate(-at.x, -at.y, -at.z);
+    m.mul(v.viewTransform());
+    v.drawAt(m);
+    b.moved = true;
+    }
+  }
+
 // After the animation and on one thread: the ground rays of the physics world are not thread safe
 void WorldObjects::updatePresentation(uint64_t dt, const Vec3& eye) {
   Npc::Presentation pr;
@@ -746,6 +792,7 @@ void WorldObjects::updateAnimation(uint64_t dt) {
     i->updateAnimation(dt);
     });
   updatePresentation(dt,eye);
+  rockBoats(eye);
   // Same for mobs beyond the near NPC range, so no nearby NPC collides with a stale pose
   const Vec3 plPos = owner.player()!=nullptr ? owner.player()->position() : eye;
   interactiveObj.parallelFor([dt,&view,eye,plPos](Interactive& i){

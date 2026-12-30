@@ -14,6 +14,7 @@ layout(binding = 0, std140) uniform UboScene {
 layout(binding = 1) uniform sampler2D sceneDepth; // of the land, without water
 layout(binding = 2) uniform texture2D irradiance;
 layout(binding = 3, std430) readonly buffer CoastBuf { CoastTexel coastMap[]; };
+layout(binding = 4, std430) readonly buffer HullBuf { uint hullMap[]; };
 
 #define COAST_MAP
 #include "water/gerstner_wave.glsl"
@@ -31,7 +32,7 @@ layout(location = 2) out uint outNormal;
 
 // The open sea for the coast map: deep, far from any shore. Inside the map what it says, as for the water of the level
 Coast openCoast(vec3 pos) {
-  const Coast open = Coast(50.0, 2000.0, vec2(0), 1.0, 1.0, 0.0);
+  const Coast open = Coast(50.0, 2000.0, vec2(0), 1.0, 1.0, 0.0, 1.0);
   if(scene.coastSize.x<2)
     return noCoast();
   const Coast c = coastAt(pos);
@@ -50,6 +51,8 @@ void main() {
   const float minLength = max(length(lx), length(ly));
 
   if(view.y>=0.0 || texelFetch(sceneDepth, ivec2(gl_FragCoord.xy), 0).r<1.0)
+    discard;
+  if(insideHull(pos))
     discard;
   // a desert with a bay: inland of it there is no sea
   if(scene.openSeaSide.xy!=vec2(0) && dot(pos.xz, scene.openSeaSide.xy)<scene.openSeaSide.z)

@@ -53,6 +53,7 @@ const uint L_InstPrev   = 16;
 const uint L_Coast      = 17;
 const uint L_Roof       = 18;
 const uint L_Normal     = 19;
+const uint L_Hull       = 20;
 const uint L_VsmPages   = L_Shadow0;
 const uint L_VsmLights  = L_Shadow1;
 
@@ -194,6 +195,7 @@ layout(binding = L_Roof    )         uniform sampler2D roofMap;
 
 #if defined(COAST_MAP)
 layout(binding = L_Coast,    std430) readonly buffer CoastBuf { CoastTexel coastMap[]; };
+layout(binding = L_Hull,     std430) readonly buffer HullBuf { uint hullMap[]; };
 #endif
 
 #if defined(VIRTUAL_SHADOW)

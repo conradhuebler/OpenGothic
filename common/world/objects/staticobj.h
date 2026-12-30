@@ -11,6 +11,7 @@ class StaticObj : public Vob {
     ~StaticObj() override;
 
     void  setVobVisual(bool show, bool collideDynamic) override;
+    void  drawAt(const Tempest::Matrix4x4& view) override { visual.setObjMatrix(view); }
     std::string_view visualName() const override { return scheme; }
     void  holdMorph(std::string_view anim) override { visual.holdMorph(anim); }
     bool  canTopple() const override { return true; }

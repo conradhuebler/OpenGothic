@@ -51,6 +51,44 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 Below 100 % the setting works with its cube (50 % is an eighth of the full haze), above it linearly; not tested.
 
+## Kein Wasser in Schiffen 🤖
+
+Die Wellen heben das Wasser über die flache Fläche des Originals. Dadurch lief die See sichtbar durch Schiffe, die vor
+Anker liegen, und durch Boote. Seit dem Zweig `hullwater` gilt:
+
+- **Rümpfe** werden beim Laden gesucht (`common/graphics/hullmap.cpp`): jedes Objekt überwiegend aus Holz, das die
+  Meereshöhe kreuzt, und das Holz der Levelgeometrie (das Hafenschiff von Khorinis gehört zu ihr). Was die
+  Querschnitte knapp unter, auf und über der Wasserlinie umschließen, von oben gesehen, ist ein Rumpf. Pfosten,
+  einzelne Planken und gestrandete, aufgebrochene Wracks umschließen nichts. In der Levelgeometrie zählt nichts über
+  1500 m².
+- **Darin** wird kein Meerwasser gezeichnet (`shader/water/hull.glsl`), auch nicht das, das im Original flach in
+  offenen Booten steht.
+- **Daneben** sind die Wellen ruhiger: am Rumpf 35 %, ab 7 m volle Höhe. Mitschwimmen und Unterwasserbild folgen dem.
+- Ein Schalter fehlt; die Maske gilt auch bei abgeschalteten Wellen.
+- **Grenzen:** nur das Meer (Höhe der Küstenkarte), nur Objekte aus der Leveldatei. Schiffe, die Mods im Spiel
+  bewegen (`OG_Ship...`), und später eingefügte Objekte werden nicht erfasst. Was aus Holz sonst einen Raum im Wasser
+  umschließt (ein Holzhaus, dessen Wände ins Meer reichen), bleibt innen ebenfalls trocken.
+
+Geprüft von der KI im Spielfenster (RTX 5070 Ti, 3440x1384, Standbilder, Sturm): Ahssûn, die Schiffe vor Anker und
+ein Boot am Steg, gegen den Stand davor (Wasser auf dem Mitteldeck und im Boot, danach trocken; ohne Wellen sind beide
+auch im alten Stand trocken); Velaya, Hafen von Khorinis (keine Auffälligkeit). Nicht geprüft: von Menschen, das
+Schwimmen neben Rümpfen, andere Mods.
+
+## Boote schaukeln 🤖
+
+`[PATCHES] boatRocking` (an; *Mod-Optionen → Wasser*, Starter): Kleine Boote bis 18 m Länge, die im Meer liegen, heben,
+rollen und stampfen ein wenig mit dem Seegang, im Sturm mehr (Rollen höchstens etwa 1,6 Grad, Hub 4 cm).
+
+- **Nur das Bild** bewegt sich; die Kollision bleibt stehen. Die Ausschläge sind so klein, dass wer im Boot steht,
+  um wenige Zentimeter daneben liegt. Dinge, die getrennt im Boot liegen, bewegen sich nicht mit.
+- **Bewegt werden können** nur Boote, die eigene Objekte der Leveldatei sind (auch Mover), bis 100 m um die Kamera.
+- **Still bleiben:** große Schiffe (Figuren, Ladung, Leitern und Laufplanken darauf müssten mitbewegt werden, mit
+  ihrer Kollision) und Schiffe, die Teil der Levelgeometrie sind, wie das Hafenschiff von Khorinis (gar nicht
+  beweglich).
+- Von der KI nur an Standbildern geprüft (die Boote stehen leicht anders); die Bewegung selbst hat niemand gesehen.
+- Für große Schiffe als Objekte (z. B. die vier vor Anker in Ahssûn) bräuchte es das Mitbewegen von Kollision, Deck
+  und allem darauf, wie bei `OG_Ship` ([mod-api.md](mod-api.md)).
+
 ## Geprüft
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
   Wellen funktioniert; der Sturm ist gut, die
