@@ -298,7 +298,7 @@ const QVector<Page>& Options::pages() {
         {"stateLoopSecond",    Kind::Switch, T("Zustandsschleife je Sekunde"), T("Die Schleife eines Zustands läuft mindestens einmal je Sekunde; aus: einmal je Wahrnehmungszeit (Vorgabe 5 s).")},
         {"emptyTriggerIgnored",Kind::Switch, T("Leere Auslöser treffen niemanden"), T("Ein Auslöser ohne Ziel trifft nichts; aus: alle unbenannten Objekte.")},
         {"climbOnlyUp",        Kind::Switch, T("Nur bergauf klettern"), T("Auf dem Weg klettern Figuren nur, wenn ihr Wegpunkt mehr als 1 m höher liegt.")},
-        {"carryStuckNpc",      Kind::Switch, T("Hängende tragen"), T("Wer seinem Wegpunkt 20 s lang nicht näher kommt, wird dorthin versetzt.")},
+        {"carryStuckNpc",      Kind::Switch, T("Festhängende versetzen"), T("Wer seinem Wegpunkt 20 s lang nicht näher kommt, wird dorthin versetzt.")},
         }},
       }},
     {"play", T("Held und Leute"), T("Bewegung, Kampf und wie sich Leute verhalten."), {

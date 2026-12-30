@@ -676,7 +676,7 @@ const Entry entries[] = {
   {"Climb only upwards",        "Nur bergauf klettern", nullptr, nullptr},
   {"On the way, figures climb only if their way point is more than 1 m above them.",
    "Auf dem Weg klettern Figuren nur, wenn ihr Wegpunkt mehr als 1 m über ihnen liegt.", nullptr, nullptr},
-  {"Carry stuck walkers",       "Hängende tragen", nullptr, nullptr},
+  {"Move stuck walkers",       "Festhängende versetzen", nullptr, nullptr},
   {"Someone who does not get closer to his way point for 20 s is moved there.",
    "Wer 20 s lang seinem Wegpunkt nicht näher kommt, wird dorthin versetzt.", nullptr, nullptr},
   };

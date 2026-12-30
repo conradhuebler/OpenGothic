@@ -278,7 +278,7 @@ TITLES = {
     "lampShadowRange": "Lampenschatten", "sunShadowRange": "Sonnenschatten kleiner Dinge",
     "initOnLoad": "Init beim Laden", "stateLoopSecond": "Zustandsschleife je Sekunde",
     "emptyTriggerIgnored": "Leere Auslöser treffen niemanden", "climbOnlyUp": "Nur bergauf klettern",
-    "carryStuckNpc": "Hängende tragen",
+    "carryStuckNpc": "Festhängende versetzen",
 }
 
 # Shares of the days, together 100 % at most

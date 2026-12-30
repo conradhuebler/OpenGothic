@@ -1320,8 +1320,8 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
     </message>
     <message>
         <location filename="../src/options.cpp" line="301"/>
-        <source>Hängende tragen</source>
-        <translation>Carry stuck walkers</translation>
+        <source>Festhängende versetzen</source>
+        <translation>Move stuck walkers</translation>
     </message>
     <message>
         <location filename="../src/options.cpp" line="301"/>

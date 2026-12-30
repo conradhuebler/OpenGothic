@@ -173,7 +173,7 @@ const std::vector<Page>& ModOptions::pages() {
       {"stateLoopSecond",    P, Kind::Switch, "State loop each second", "A state loop runs at least once a second; off: once per perception time, 5 s for most NPCs."},
       {"emptyTriggerIgnored",P, Kind::Switch, "Empty triggers hit nobody", "A trigger event with an empty target reaches nothing; off: every unnamed object."},
       {"climbOnlyUp",        P, Kind::Switch, "Climb only upwards",   "On the way, figures climb only if their way point is more than 1 m above them."},
-      {"carryStuckNpc",      P, Kind::Switch, "Carry stuck walkers",  "Someone who does not get closer to his way point for 20 s is moved there."},
+      {"carryStuckNpc",      P, Kind::Switch, "Move stuck walkers",  "Someone who does not get closer to his way point for 20 s is moved there."},
       }},
     {"OPENGOTHIC_MODOPTIONS_MOVEMENT", 1, "Movement", "Sprinting, diving and smooth movement.", {
       {"sprint",         P, Kind::Switch, "Sprint",             "Hold a shift key to run faster, and companions keep up."},

@@ -1,6 +1,6 @@
 # Was im Code und in den Daten nur für eine Mod oder ein Spiel gilt
 
-Stand 30.12.2026, Zweig `switches-inkling`. 🤖 KI-geschrieben, durch Lesen des Codes, der Git-Geschichte und
+Stand 30.12.2026, Zweig `mods`. 🤖 KI-geschrieben, durch Lesen des Codes, der Git-Geschichte und
 der Seiten unter [mods/](mods/README.md) entstanden, nicht durch Spielen. Zeilennummern beziehen sich auf diesen
 Stand.
 
@@ -114,6 +114,9 @@ mit; Mods mit eigenen Grafiken nicht.
 | Tippfehler in L'Hiver bei `AI_UseMob` führt nicht zum Hängen | `npc.cpp:3963` | Try | — |
 | gelockerte Bedingung beim Schieber-Tempo (Boot bei Lares in L'Hiver sprang) | `movetrigger.cpp:51` | Try | — |
 
+Die erzeugte Karte (`generatedMap`) kennt die Kartenobjekte der Originalspiele mit festen Namen (`MAP_WORLD`, `MAP_NEWWORLD`,
+`MAP_OLDWORLD`, `MAP_ADDONWORLD` und Varianten, `common/ui/generatedmap.cpp:54`).
+
 ## 3. Allgemeine Regeln, die wegen einer Mod entstanden sind
 
 Diese Regeln gelten für **alle** Spiele und Mods. **Herkunft:** alle stammen aus dem Zweig (nach `git blame`
@@ -150,7 +153,9 @@ Verzeichnis liegen in `common/`.
 | Wegpunkte gehen bei Namensteilen vor Ablagepunkten | Velaya (`TAVERNE`) | `world/waymatrix.cpp:502` | — | nein | jedes `AI_Teleport` mit ungenauem Namen |
 | Schwimmer haben einen Wegpunkt an der Oberfläche erreicht | Velaya (Bad) | `game/movealgo.cpp:1260` | — | **ja** (Szene läuft durch) | alle Schwimmer |
 | Neuer Tagesablauf setzt `self.wp` sofort | Velaya (blutiger Tobi) | `npc.cpp:6142` | — | nein | alle |
-| Geister werden vom Rundschlag nur getroffen, wenn sie den Helden angreifen | Velaya | `npc.cpp:3004` | `splash` schaltet den Rundschlag ab | nein | jede Figur mit Geister-Kennzeichen |
+| Fern vom Helden wird eine Figur an ihren Tagesablauf-Punkt gesetzt, auch an einen ohne Weg dorthin | Archolos (Dorfbewohner auf `TOT2`) | `npc.cpp:3694` | — | nein | alle fernen Figuren |
+| Nur wirklich gewirkte Zaubereffekte gelten als aktiv | Archolos (Lichtzauber in Quest Q501) | `graphics/mdlvisual.cpp:534` | — | nein | jede Skriptabfrage nach aktiven Zaubern |
+| Geister werden vom Rundschlag nur getroffen, wenn sie den Helden angreifen | Velaya | `npc.cpp:3004` | `splash` (Vorgabe aus) schaltet den Rundschlag erst ein | nein | jede Figur mit Geister-Kennzeichen |
 | Rückverwandlung gibt die eigene Tierkennung zurück | Velaya: Widerstandstrank | `npc.cpp:191`, `npc.cpp:584` | — | nein | alle Verwandlungen |
 | Sitzen und Knien bleiben während einer Kamerafahrt | Velaya (Erhebung in den Adel) | `game/playercontrol.cpp:1597` | — | nein | alle gesperrten Szenen |
 | Ein Held, den ein Skript zu einem Wegpunkt schickt und der 12 s nicht vom Fleck kommt, wird hingetragen | Velaya (Bad) | `npc.cpp:2383` | — | nein | jedes Spiel, auch schwimmend |
