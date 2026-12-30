@@ -54,6 +54,8 @@ void processLight(const vec3 lpos, const float range, const uint ptr, const vec3
   if(tMaxQ>rangeQ)
     return;
   atomicOr(inRange[ptr], 1u);
+  if(range<0)
+    return; // too far for shadows: lit without a ray, see lampFarPart
 
   // a pixel that faces away casts a ray as well: the level stops the part of the light without a shadow
   const uint face = rayToFace(distance);
@@ -106,7 +108,8 @@ void main() {
       const uint        ptr = lptr + i*sizeof_Light;
       const uint        lId = pos.data[ptr];
       const LightSource src = lights[lId];
-      lightsLocal[laneID] = vec4(src.pos, src.range);
+      const bool        tooFar = lampFarPart(src.pos, scene.camPos, scene.lampShadowRange)>=1.0;
+      lightsLocal[laneID] = vec4(src.pos, tooFar ? -src.range : src.range);
       }
     barrier();
 

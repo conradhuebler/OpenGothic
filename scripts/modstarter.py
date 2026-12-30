@@ -153,7 +153,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "windowRange": 120, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lampReach": 100, "lampsAtNight": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "windowRange": 120, "lampShadowRange": 60, "sunShadowRange": 300, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50,
           # the marks of the things nearby: kind, colors, size and opacity in percent, range in meters
@@ -210,6 +210,7 @@ GROUPS = {
     "Bild und Leistung": {
         "Bild und Leistung": ["drawDistance", "bloom", "bloomStrength", "dof", "dofGameplay", "dofStrength",
                               "sharpen", "sharpenStrength", "smoothTextures"],
+        "Schatten in der Ferne": ["lampShadowRange", "sunShadowRange"],
     },
 }
 
@@ -267,6 +268,7 @@ TITLES = {
     "bloom": "Leuchten (Bloom)", "bloomStrength": "Leuchtstärke", "dof": "Tiefenschärfe",
     "dofGameplay": "Auch beim Spielen", "dofStrength": "Unschärfe", "sharpen": "Nachschärfen",
     "sharpenStrength": "Schärfe", "smoothTextures": "Texturen glätten",
+    "lampShadowRange": "Lampenschatten", "sunShadowRange": "Sonnenschatten kleiner Dinge",
 }
 
 # Shares of the days, together 100 % at most
@@ -277,7 +279,7 @@ PRESETS = {
     "drawDistance": (100, 300, 500), "clouds3d": (0, 0, 1), "sunRays": (0, 100, 100), "lowClouds": (0, 100, 100),
     "groundFog": (0, 100, 100), "steam": (0, 100, 100), "giMethod": (0, 0, 3), "zCloudShadowScale": (0, 1, 1), "bloom": (0, 1, 1),
     "sharpen": (0, 1, 1), "heatHaze": (0, 100, 100), "bumpMapping": (0, 1, 1), "normalMaps": (0, 1, 1),
-    "stainedGlass": (0, 100, 100),
+    "stainedGlass": (0, 100, 100), "lampShadowRange": (30, 60, 60), "sunShadowRange": (100, 300, 300),
 }
 LEVELS = {"low": "Niedrig", "medium": "Mittel", "high": "Hoch"}
 # A preset only turns these off or on again, a strength other than 0 is a matter of taste and stays
@@ -966,7 +968,9 @@ def window(cfg):
              "drawDistance": ("", 100, 600, 50, " %"),
              "bloomStrength": ("", 0, 100, 5, " %"),
              "dofStrength": ("", 0, 100, 5, " %"),
-             "sharpenStrength": ("", 0, 100, 5, " %")}
+             "sharpenStrength": ("", 0, 100, 5, " %"),
+             "lampShadowRange": ("Lampen und Feuer werfen Schatten bis (fernere leuchten nur):", 20, 300, 10, " m"),
+             "sunShadowRange": ("Kleine Dinge werfen Sonnenschatten bis:", 100, 1000, 50, " m")}
     colour = QtWidgets.QPushButton("Farbe neuer Questeinträge")
 
     def show_colour(value):

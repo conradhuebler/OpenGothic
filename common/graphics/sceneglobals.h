@@ -266,7 +266,9 @@ class SceneGlobals final {
       float                           dust = 0; // of the haze, by the ground of the level (BackdropMesh::dustOf)
       Tempest::Vec4                   openSeaSide = {}; // xy: toward the only open side, z: where it starts, see CoastMap::openSide
       float                           seaRich  = 0;     // share of the extra waves of a heavy sea, see Weather::seaRich
-      float                           pad0[3]  = {};
+      float                           lampShadowRange = 0; // [PATCHES] lampShadowRange in cm, 0 for no limit
+      float                           sunShadowRange  = 0; // [PATCHES] sunShadowRange in cm, 0 for no limit
+      float                           pad0[1]  = {};
       };
 
     Tempest::UniformBuffer<UboGlobal> uboGlobalPf[Resources::MaxFramesInFlight][V_Count];
@@ -284,6 +286,7 @@ class SceneGlobals final {
     void                              setNormalMapStrength(float s) { uboGlobalCpu.normalMapStrength = s; }
     void                              setDust(float d) { uboGlobalCpu.dust = d; }
     void                              setSmoothTextures(bool s) { uboGlobalCpu.smoothTextures = s ? 1.f : 0.f; }
+    void                              setShadowRanges(float lamp, float sun) { uboGlobalCpu.lampShadowRange = lamp; uboGlobalCpu.sunShadowRange = sun; }
     void                              setAmbientScale(float s) { uboGlobalCpu.ambientScale = s; }
     void                              setWeather(const Tempest::Vec4& w, const Tempest::Vec4& deck) {
       uboGlobalCpu.weather   = w;

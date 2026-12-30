@@ -317,6 +317,90 @@ Sonnenstrahlen und Dunst (je rund 0,1 ms), Spiegelungen am Strand (0,23 ms). Ebe
   doi:10.1080/10867651.2001.10487535 (bibliografische Angaben bei Crossref geprüft).
 - [AMD RDNA Performance Guide](https://gpuopen.com/learn/rdna-performance-guide/): statische Zuweisungen.
 
+## Schatten in der Ferne (`lampShadowRange`, `sunShadowRange`) 🤖
+
+Gemessen am 30.12.2026 auf der RTX 5070 Ti, Fenster 3440x1384, Treiber 620.340.128. Nur mit Software-Raytracing-Schatten
+(RTSM, `-rtsm`), dem Weg, den Archolos und Velaya hier nehmen. Kein Mensch hat es gespielt.
+
+### Ergebnis
+
+Bei weiter Sicht auf viele Lampen kostete ein Bild 42 ms (Nacht) und 83 ms (Abend), jetzt 9 und 15 ms. Die Lichter
+selbst reichen so weit wie vorher; gespart wird an den Schatten ferner Lampen und an den Sonnenschatten ferner kleiner
+Dinge. In der Nähe ändert sich nichts, auch nicht an der Rechenzeit.
+
+### Was sich ändert
+
+- **`[PATCHES] lampShadowRange`** (Meter ab der Kamera, Vorgabe 60, 0 schaltet ab): Lampen, Fackeln und Feuer, die näher
+  sind, werfen Schatten wie bisher. Fernere leuchten nur noch. Zwischen 60 und 75 m (ein Viertel der Weite) geht das
+  eine stufenlos in das andere über.
+- Ein fernes Licht ohne Schatten scheint durch Wände. Zwei Regeln halten das klein:
+  - Ein Licht, um das sich das Level schließt (Zimmer, Höhle), gibt nur Orten unter einem Dach etwas. Die Straße vor
+    dem Haus bleibt dunkel; die Fenster leuchten weiter von selbst (`realWindows`).
+  - Flächen, die vom Licht weg zeigen, bekommen nichts, auch nicht den Anteil ohne Schatten (`FillLight`).
+- Ob ein Licht „innen“ ist, prüfen neun Strahlen gegen das Level-Mesh: einer nach oben, acht schräg aufwärts ringsum.
+  Höchstens einer darf ins Freie gehen. Das läuft einmal je Licht, 48 Lichter je Bild, und erneut, wenn ein Licht sich
+  mehr als 2 m bewegt hat. Die Sektoren des Levels (`World::roomAt`) taugen dafür nicht: in Velaya standen Laternen auf
+  dem Marktplatz in einem Sektor.
+- **`[PATCHES] sunShadowRange`** (Meter, Vorgabe 300, 0 schaltet ab): Gegenstände, die weiter weg sind, werfen keinen
+  Sonnen- oder Mondschatten mehr. Das Level-Mesh (Land, Berge, eingebaute Häuser und Bäume) wirft seinen immer. Ein
+  Gegenstand mit Radius *r* über 2 m bleibt bis zur Weite mal *r*/2 m, ein Baum von 7 m Radius also bis 1050 m. Was
+  wegfällt, ist damit im Bild höchstens etwa 16 Pixel groß (bei 3440x1440).
+- Der Weichzeichner der Lampenschatten war schon auf Kacheln mit Schattenkante beschränkt. Ferne Lichter haben keine
+  Kante mehr, also arbeitet er dort nicht. Eigener Code war dafür nicht nötig.
+- Ein dritter Bereich „nur noch Leuchtpunkt“ wurde nicht gebaut: Licht ohne Schatten kostet so wenig, dass es bis zur
+  Sichtweite bleiben kann.
+- Beide Schlüssel stehen in den Mod-Optionen unter *Bild und Leistung → Schatten in der Ferne* und in beiden
+  Modstartern. Qualitätsstufen: *Niedrig* 30 und 100 m, *Mittel* und *Hoch* 60 und 300 m.
+
+### Messung
+
+GPU-Zeit je Bild in ms, Mittel über 540 Bilder, Kamera und Tageszeit des Spielstands, deine `Gothic.ini` von Archolos
+(`drawDistance=600`, `lampReach=200`, `windowRange=300`). „Vorher“ ist das Programm vom Stand `62b4f22f`.
+
+| Szene | Summe vorher | Summe nachher | Lampenschatten vorher → nachher | Sonnen-/Mondschatten vorher → nachher |
+|---|---|---|---|---|
+| Archolos, Nacht, Blick vom Berg über die Insel (dein Schnellspeicherstand) | 42,4 | 9,3 | 30,3 → 1,6 | 6,3 → 2,1 |
+| derselbe, nur `lampShadowRange` (Sonne ohne Grenze) | 42,4 | 13,2 | 30,3 → 1,6 | 6,3 → 6,1 |
+| derselbe, beide Schlüssel auf 0 | 42,4 | 40,7 | 30,3 → 29,1 | 6,3 → 6,2 |
+| Archolos, Abend, Spielstand „ausblick“ | 83,2 | 14,6 | 23,0 → 1,4 | 55,0 → 8,0 |
+| Archolos, Wirtshaus innen (Lampen nah) | 19,5 | 20,1 | 14,9 → 15,4 | 0,5 → 0,5 |
+| Velaya, Marktplatz bei Nacht, Kamera des Spielstands | 6,0 | 6,0 | 1,2 → 1,2 | 0,6 → 0,7 |
+| Velaya, Stadt bei Nacht aus 126 m (gestellte Kamera, 150 Bilder) | 10,2 | 7,7 | 5,2 → 2,7 | – |
+
+- „Lampenschatten“ ist die Summe der Abschnitte `RTSM-rendering-omni` und `RTSM-omni-blur`, „Sonne“ ist `RTSM-rendering`.
+- Bildrate der Nachtszene im Protokoll: vorher 13 bis 24 Bilder je Sekunde, nachher 60 (Grenze durch VSync).
+- Je ein Lauf pro Zeile. Die Zeile mit beiden Schlüsseln auf 0 zeigt die Streuung: 40,7 gegen 42,4 ms mit demselben Rechenweg.
+- Der Zwischenspeicher der Schatten (Vorgabe 64 MB) wuchs vorher auf 352 MB in der Nachtszene und auf 384 MB am
+  Abend. Nachher bleibt er nachts bei 64 MB und wächst am Abend auf 96 MB.
+- Das Wirtshaus bleibt teuer: 15 ms für Lampenschatten bei `lampReach=200`. Nahe Lampen rechnet diese Änderung wie bisher.
+
+### Was anders aussieht
+
+Verglichen an Standbildern mit fester Kamera und Uhrzeit, dasselbe Programm mit beiden Schlüsseln auf 0 und mit den
+Vorgaben. NPCs, Fackelträger und Wolken stehen von Lauf zu Lauf nicht gleich; kleine Unterschiede kommen auch davon.
+
+- **Nah (Velaya, Marktplatz, 4 und 30 m):** kein Unterschied über die Streuung zweier Läufe hinaus.
+- **Im Übergang (68 m):** Die Schatten der Laternenpfähle auf dem Pflaster sind blasser, sonst gleich.
+- **Fern (126 und 255 m über der Stadt):** Der Platz ist gleich hell. Den Laternenpfählen fehlt der Schatten. Ein
+  Dach am Bildrand ist heller als vorher: dort scheint eine Laterne durch ein Haus. Eine Fachwerkfassade ist dunkler:
+  ihr Licht kam von einer Lampe, die als „innen“ gilt.
+- **Archolos, Nacht vom Berg:** Die fernen Orte leuchten wie vorher, einzelne Flecken sind etwas heller oder dunkler.
+- **Archolos, 10 Uhr und Abend, weite Sicht:** Baumschatten auf fernen Wiesen sind da, weil die Wälder dort im
+  Level-Mesh stecken. Ferne Hänge sind stellenweise etwas heller, wo Schatten kleiner Gegenstände fehlen.
+- Abweichung der Bilder (RMSE, Anteil des Wertebereichs): 0,1 % nah, 0,3 % im Übergang, 0,3 bis 0,7 % fern, 0,2 bis
+  0,4 % am Tag.
+
+### Nicht geprüft
+
+- In Bewegung hat es niemand gesehen: ob der Übergang bei 60 bis 75 m und das Wegfallen kleiner Schatten bei 300 m
+  auffallen, zeigen Standbilder nicht.
+- Höhlen und große Hallen bei weiter Sicht, Khorinis, Welten mit Bäumen als Gegenstände statt im Level-Mesh.
+- Raytracing-Schatten der Hardware und Schatten-Maps: dort wirken beide Schlüssel nicht.
+- Andere Grafikkarten, Windows, Android.
+- Die Strahlen für „innen“ kosten nach dem Laden einige Bilder lang CPU-Zeit; gemessen ist das nicht.
+
+Rohdaten, Ini, Szenen, Skripte und Bilder: `~/Games/opengothic/lightlod-shots/`.
+
 ## Reach of the traced sun shadows 🤖
 
 With software ray traced shadows the sun was only traced within 256 m of the player along the light. With a low sun

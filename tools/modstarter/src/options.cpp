@@ -168,6 +168,8 @@ const QVector<Default>& Options::values() {
     {"realFire",             0       },
     {"realWindowsMode",      0       },
     {"windowRange",          120     },
+    {"lampShadowRange",      60      },
+    {"sunShadowRange",       300     },
     {"farView",              5       },
     {"distantLandsDetail",   1       },
     {"distantLandsHaze",     100     },
@@ -204,6 +206,8 @@ const QVector<Preset>& Options::presets() {
     {"bumpMapping",       {0,    1,    1  }},
     {"normalMaps",        {0,    1,    1  }},
     {"stainedGlass",      {0,    100,  100}, true},
+    {"lampShadowRange",   {30,   60,   60 }},
+    {"sunShadowRange",    {100,  300,  300}},
     };
   return ret;
   }
@@ -444,6 +448,10 @@ const QVector<Page>& Options::pages() {
         {"sharpen",         Kind::Switch, T("Nachschärfen"), T("Schärft das Bild nach, aber nicht zusammen mit TAA, FSR oder DLSS.")},
         {"sharpenStrength", Kind::Range,  T("Schärfe"), T("So stark wird das Bild nachgeschärft."), "sharpen", percent, T(" %")},
         {"smoothTextures",  Kind::Switch, T("Texturen glätten"), T("Wände und Boden aus der Nähe ohne Klötze, dafür mit feinem Korn.")},
+        }},
+      {T("Schatten in der Ferne"), {
+        {"lampShadowRange", Kind::Range, T("Lampenschatten"), T("So nahe Lampen und Feuer werfen Schatten, fernere leuchten nur. Weiter kostet Leistung."), nullptr, {20,30,40,60,80,100,150,200,300}, T(" m")},
+        {"sunShadowRange",  Kind::Range, T("Sonnenschatten kleiner Dinge"), T("Weiter weg werfen nur Land, Häuser und Großes Sonnenschatten. Weiter kostet Leistung."), nullptr, steps(100,1000,100), T(" m")},
         }},
       }},
     };

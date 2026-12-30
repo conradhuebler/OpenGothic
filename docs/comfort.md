@@ -35,7 +35,8 @@ darunter und ist grau, solange dieser aus ist.
 | | *Wiesen und Pflanzen* | erzeugtes Gras und Blumen, ihre Sichtweite, Gras weicht aus |
 | | *Fenster* | echte Fenster, Fenster auch innen, Sichtweite der Fenster, Buntglas |
 | | *Relief und Fels* | Relief, Normalmaps, Fels von hinten |
-| *Bild und Leistung* | | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen, Texturen glätten |
+| *Bild und Leistung* | *Bild und Leistung* | Sichtweite, Bloom, Tiefenschärfe, Nachschärfen, Texturen glätten |
+| | *Schatten in der Ferne* | bis wohin Lampen Schatten werfen und kleine Dinge Sonnenschatten |
 
 - Beide Modstarter haben dieselben Themen als Seiten (Qt) oder Reiter (Python), mit denselben Seiten darin als
   Überschriften, in gleicher Reihenfolge. Nur im Spielmenü stehen Hechtsprung, Hinüberlaufen, „Wetter jetzt“ und das
@@ -70,6 +71,8 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
 | `zCloudShadowScale` (SSAO) | 0 | 1 | 1 |
 | `bloom`, `sharpen`, `normalMaps`, `bumpMapping` | aus | an | an |
 | `sunRays`, `lowClouds`, `groundFog`, `steam`, `heatHaze`, `stainedGlass` | aus | an | an |
+| `lampShadowRange` (m) | 30 | 60 | 60 |
+| `sunShadowRange` (m) | 100 | 300 | 300 |
 | `realWindows` | 0 | 0 | 0 |
 
 - Bei `sunRays`, `lowClouds`, `groundFog`, `steam`, `heatHaze`, `stainedGlass` und `bumpMapping` schaltet eine Stufe nur aus

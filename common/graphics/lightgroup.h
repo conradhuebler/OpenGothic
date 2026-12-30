@@ -60,6 +60,9 @@ class LightGroup final {
     void   tick(uint64_t time);
     bool   updateLights();
     auto&  lightsSsbo() const { return lightSourceSsbo; }
+    // One bit per light: the level closes around it, as in a room or a cave. [PATCHES] lampShadowRange: such a light,
+    // too far from the camera for its shadows, gives nothing to places under the open sky
+    auto&  insideLights() const { return insideSsbo; }
 
     void   prepareGlobals(Tempest::Encoder<Tempest::CommandBuffer> &cmd, uint8_t fId);
 
@@ -123,6 +126,7 @@ class LightGroup final {
     LightSsbo                  mkSsbo(const LightSource& l, size_t id) const;
     LightSsbo                  mkShadowed(const LightSource& l, size_t id) const;
     void                       setupSettings();
+    void                       updateInside();
 
     uint64_t                         tickCount  = 0;
     float                            flameSmall = 1;
@@ -137,6 +141,16 @@ class LightGroup final {
     std::vector<LightSsbo>           lightSourceData;
     std::unordered_set<size_t>       animatedLights;
     std::vector<uint32_t>            duryBit;
+
+    struct Asked {
+      Tempest::Vec3 at;
+      bool          known = false;
+      };
+    std::vector<Asked>               insideAsked; // where each light stood when it was asked last
+    std::vector<uint32_t>            insideBit;
+    size_t                           insideNext  = 0;
+    bool                             insideDurty = true;
+    Tempest::StorageBuffer           insideSsbo;
 
     Tempest::StorageBuffer           lightSourceSsbo;
     Tempest::StorageBuffer           patchSsbo[Resources::MaxFramesInFlight];

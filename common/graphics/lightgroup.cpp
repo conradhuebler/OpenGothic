@@ -11,6 +11,8 @@
 #include "graphics/dynamic/frustrum.h"
 #include "graphics/shaders.h"
 #include "graphics/sceneglobals.h"
+#include "physics/dynamicworld.h"
+#include "graphics/worldview.h"
 #include "utils/string_frm.h"
 #include "world/world.h"
 #include "utils/dbgpainter.h"
@@ -404,6 +406,7 @@ size_t LightGroup::alloc(bool dynamic) {
   if(freeList.size()>0) {
     auto ret = freeList.back();
     freeList.pop_back();
+    insideAsked[ret].known = false;
     if(dynamic)
       animatedLights.insert(ret);
     markAsDurtyNoSync(ret);
@@ -412,6 +415,11 @@ size_t LightGroup::alloc(bool dynamic) {
   lightSourceData.emplace_back();
   lightSourceDesc.emplace_back();
   duryBit.resize((lightSourceData.size()+32u-1u)/32u);
+  insideAsked.resize(lightSourceData.size());
+  if(insideBit.size()<duryBit.size()) {
+    insideBit.resize(duryBit.size());
+    insideDurty = true;
+    }
 
   auto ret = lightSourceData.size()-1;
   if(dynamic)
@@ -427,6 +435,7 @@ void LightGroup::free(size_t id) {
   if(id+1==lightSourceData.size()) {
     lightSourceData.pop_back();
     lightSourceDesc.pop_back();
+    insideAsked.pop_back();
     duryBit.resize((lightSourceData.size()+32u-1u)/32u);
     } else {
     lightSourceDesc[id].setRange(0);
@@ -533,8 +542,53 @@ void LightGroup::setupSettings() {
     }
   }
 
+// A light is inside if the level closes around it: something above it and to all sides at a slant upwards, as in a
+// room or a cave. A lantern under an eave, in a gateway or on a square is not. The sectors of the level do not tell:
+// they are made of leaves that reach out of the houses, lanterns on a square stood in them. Asked by rays against the
+// mesh of the level, once per light and again when it has moved; a few per frame
+static bool isLightInside(const DynamicWorld& physic, const Vec3& p) {
+  if(!physic.rayLand(p, p+Vec3(0,2000,0)).hasCol)
+    return false;
+  int open = 0;
+  for(int i=0; i<8; ++i) {
+    const float a = float(i)*float(M_PI)*0.25f;
+    if(!physic.rayLand(p, p+Vec3(std::cos(a)*0.866f, 0.5f, std::sin(a)*0.866f)*1200.f).hasCol && ++open>1)
+      return false;
+    }
+  return true;
+  }
+
+void LightGroup::updateInside() {
+  static const size_t perFrame = 48;
+  auto* world = Gothic::inst().world();
+  if(world==nullptr || world->physic()==nullptr || world->view()==nullptr || &world->view()->lights()!=this)
+    return;
+  std::lock_guard<std::mutex> guard(sync);
+  const size_t count = lightSourceDesc.size();
+  size_t       asked = 0;
+  for(size_t i=0; i<count && asked<perFrame; ++i) {
+    const size_t id = (insideNext+i)%count;
+    auto&        l  = lightSourceDesc[id];
+    auto&        a  = insideAsked[id];
+    if(l.range()<=0 || (a.known && (l.position()-a.at).quadLength()<200.f*200.f))
+      continue;
+    ++asked;
+    const bool inside = isLightInside(*world->physic(), l.position());
+    a.at    = l.position();
+    a.known = true;
+    const uint32_t bit = 1u << (id%32);
+    if(((insideBit[id/32] & bit)!=0)!=inside) {
+      insideBit[id/32] ^= bit;
+      insideDurty = true;
+      }
+    if(asked==perFrame)
+      insideNext = (id+1)%count;
+    }
+  }
+
 void LightGroup::tick(uint64_t time) {
   tickCount = time;
+  updateInside();
   for(size_t i : animatedLights) {
     auto& light = lightSourceDesc[i];
     light.update(time);
@@ -559,6 +613,14 @@ bool LightGroup::isAnyInView(const Frustrum& view) const {
 
 bool LightGroup::updateLights() {
   auto& device = Resources::device();
+
+  if(insideDurty || insideSsbo.isEmpty()) {
+    // changes while the level settles after loading and when a carried light goes in or out of a door
+    static const uint32_t none[1] = {};
+    Resources::recycle(std::move(insideSsbo));
+    insideSsbo  = insideBit.empty() ? device.ssbo(none, sizeof(none)) : device.ssbo(insideBit);
+    insideDurty = false;
+    }
 
   if(lightSourceSsbo.byteSize()<lightSourceData.size()*sizeof(LightSsbo)) {
     Resources::recycle(std::move(lightSourceSsbo));

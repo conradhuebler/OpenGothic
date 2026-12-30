@@ -40,6 +40,8 @@ static const struct { const char* section; const char* key; int value[3]; bool s
   {"ENGINE",  "bumpMapping",          {0,    1,      1  }, true},
   {"PATCHES", "normalMaps",           {0,    1,      1  }},
   {"PATCHES", "stainedGlass",         {0,    100,    100}, true},
+  {"PATCHES", "lampShadowRange",      {30,   60,     60 }},
+  {"PATCHES", "sunShadowRange",       {100,  300,    300}},
   };
 
 static int currentPreset() {
@@ -336,6 +338,12 @@ const std::vector<Page>& ModOptions::pages() {
       {"sharpen",         P, Kind::Switch, "Sharpen",           "Sharpens the picture, but not together with TAA, FSR or DLSS."},
       under("sharpen", {"sharpenStrength", P, Kind::Range, "Sharpen strength", "How strongly the picture is sharpened.", percent, " %"}),
       {"smoothTextures",  P, Kind::Switch, "Smooth textures",   "Walls and ground seen from very close show no blocks, but a fine grain."},
+      }},
+    {"OPENGOTHIC_MODOPTIONS_SHADOWS", 6, "Shadows far off", "How far from the eye shadows are computed in full.", {
+      {"lampShadowRange", P, Kind::Range,  "Lamp shadows",      "Lamps and fires this close cast shadows; farther ones only give light. Farther costs speed.",
+                          {20,30,40,60,80,100,150,200,300}, " m"},
+      {"sunShadowRange",  P, Kind::Range,  "Sun shadows of small things", "Farther off only land, houses and large things cast sun shadows. Farther costs speed.",
+                          steps(100,1000,100), " m"},
       }},
     };
   return ret;

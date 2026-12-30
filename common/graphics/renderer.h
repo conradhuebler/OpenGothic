@@ -240,6 +240,8 @@ class Renderer final {
       float          bumpMapping        = 0;
       float          normalMapStrength  = 0;
       bool           smoothTextures     = true;  // [PATCHES] smoothTextures: magnified textures without blocks
+      float          lampShadowRange    = 0;     // [PATCHES] lampShadowRange in cm: lamps farther off only give light
+      float          sunShadowRange     = 0;     // [PATCHES] sunShadowRange in cm: farther off only the land casts sun shadows
       bool           lowFog             = false; // ground fog or low clouds are asked for
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none

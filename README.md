@@ -46,6 +46,10 @@ Much of it is checked in test runs only, not in long play.
   textureMaxSize` loads large textures without their finest levels, and memory that loading frees goes back to the
   system. What uses how much video memory and RAM: [docs/performance-lowend.md](docs/performance-lowend.md) (AI-written,
   measured on an RTX 5070 Ti in scripted runs, weaker hardware only simulated, not tested by a person).
+- **Shadows far off:** with software ray traced shadows, lamps farther than `lampShadowRange` (60 m) give light without
+  shadows, and things farther than `sunShadowRange` (300 m) cast no sun shadow unless they are large; the land always
+  does. A night view over Archolos with long light ranges went from 42 to 9 ms per frame (AI-written, measured in
+  scripted runs on an RTX 5070 Ti, not tested by a person; [docs/performance.md](docs/performance.md#schatten-in-der-ferne-lampshadowrange-sunshadowrange-)).
 - Less work for GPU and CPU: indirect light probes, clouds, waiting for the GPU; optional `cloudsSkipHidden` and `cloudsCoarse`, lamp shadows skipped with no lamp in view (AI-written,
   measured in scripted runs only, [docs/performance.md](docs/performance.md#kernel-optimierungen-zweig-kernels-)).
 - **Switches held by a mod:** `[OPENGOTHIC_FORCE]` in the ini of a mod, or `OG_Force` from its scripts, sets

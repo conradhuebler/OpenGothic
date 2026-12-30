@@ -50,6 +50,15 @@ struct LightId {
   uint planeBits;
   };
 
+// [PATCHES] lampShadowRange: 0 for a light whose shadows are traced, 1 for one that only gives light, between them
+// over a quarter of the range, so that nothing changes at once as the camera moves. All passes ask this the same way:
+// rtsm_omni_bboxes gives a light that is 1 no ray, and with that no geometry (see LIGHT_IN_RANGE)
+float lampFarPart(const vec3 lightPos, const vec3 camPos, const float shadowRange) {
+  if(shadowRange<=0)
+    return 0;
+  return clamp((distance(lightPos, camPos) - shadowRange)/(0.25*shadowRange), 0.0, 1.0);
+  }
+
 // utility
 
 float edgeFunction(const vec2 a, const vec2 b, const vec2 c) {
