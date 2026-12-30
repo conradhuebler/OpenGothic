@@ -4815,7 +4815,10 @@ void GameScript::info_clearchoices(int infoInstance) {
   }
 
 bool GameScript::infomanager_hasfinished() {
-  return !owner.isInDialog();
+  // A talk is not over while the hero still walks where it has sent him: the guards at the cave of Velaya shoot whoever
+  // stands close as soon as this is true, and Raoul ends his talk with an AI_GotoWP for the hero into the cave
+  auto pl = owner.isInDialog() ? nullptr : Gothic::inst().player();
+  return !owner.isInDialog() && (pl==nullptr || pl->isAiQueueEmpty());
   }
 
 void GameScript::snd_play(std::string_view file) {

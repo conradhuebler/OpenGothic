@@ -152,6 +152,7 @@ Verzeichnis liegen in `common/`.
 | Nur noch klettern, wenn der Wegpunkt über 1 m höher liegt; wer 20 s nicht näher kommt, wird versetzt | Velaya (Taverne) | `game/movealgo.cpp:1814`, `npc.cpp:2430` | `climbOnlyUp`, `carryStuckNpc` (beide an) | nein | auch ferne NPCs (ungesehen schon nach 6 s); `0` je = altes Verhalten |
 | Wegpunkte gehen bei Namensteilen vor Ablagepunkten | Velaya (`TAVERNE`) | `world/waymatrix.cpp:502` | — | nein | jedes `AI_Teleport` mit ungenauem Namen |
 | Schwimmer haben einen Wegpunkt an der Oberfläche erreicht | Velaya (Bad) | `game/movealgo.cpp:1260` | — | **ja** (Szene läuft durch) | alle Schwimmer |
+| Ein Gespräch gilt erst als beendet (`InfoManager_HasFinished`), wenn der Held dort ist, wohin es ihn geschickt hat | Velaya (Wachen an der Minecrawlerhöhle schossen sofort) | `game/gamescript.cpp`, `infomanager_hasfinished` | — | nein | jedes Skript, das nach einem Gespräch darauf wartet; wie das Original es regelt, ist nicht geprüft |
 | Neuer Tagesablauf setzt `self.wp` sofort | Velaya (blutiger Tobi) | `npc.cpp:6142` | — | nein | alle |
 | Fern vom Helden wird eine Figur an ihren Tagesablauf-Punkt gesetzt, auch an einen ohne Weg dorthin | Archolos (Dorfbewohner auf `TOT2`) | `npc.cpp:3694` | — | nein | alle fernen Figuren |
 | Nur wirklich gewirkte Zaubereffekte gelten als aktiv | Archolos (Lichtzauber in Quest Q501) | `graphics/mdlvisual.cpp:534` | — | nein | jede Skriptabfrage nach aktiven Zaubern |
