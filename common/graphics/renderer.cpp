@@ -200,6 +200,13 @@ void Renderer::setupSettings() {
   settings.realRooms          = Gothic::settingsGetI("PATCHES","realRooms")!=0;
   settings.innerWindows       = Gothic::settingsGetI("PATCHES","innerWindows")!=0;
   settings.windowRange        = float(std::clamp(Gothic::settingsGetI("PATCHES","windowRange"), 50, 300));
+  // in cm for the shaders; 0 traces every shadow as far as the light is drawn
+  const auto shadowRange = [](const char* key) {
+    const int m = Gothic::settingsGetI("PATCHES",key);
+    return m<=0 ? 0.f : float(std::clamp(m, 10, 2000))*100.f;
+    };
+  settings.lampShadowRange    = shadowRange("lampShadowRange");
+  settings.sunShadowRange     = shadowRange("sunShadowRange");
   settings.lowFog             = Gothic::settingsGetI("PATCHES","groundFog")>0 || Gothic::settingsGetI("PATCHES","lowClouds")>0;
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
   settings.realFire           = std::clamp(Gothic::settingsGetI("PATCHES","realFire"),0,2);
@@ -575,6 +582,7 @@ void Renderer::prepareUniforms(WorldView& wview, const Camera& camera) {
   wview.setBumpMapping(settings.bumpMapping);
   wview.setNormalMapStrength(settings.normalMapStrength);
   wview.setSmoothTextures(settings.smoothTextures);
+  wview.setShadowRanges(settings.lampShadowRange, settings.sunShadowRange);
   // 100 % is about what a surface gets ten steps away from a torch
   wview.setMinBrightness(float(std::clamp(Gothic::settingsGetI("PATCHES","minBrightness"),0,100))*0.0004f);
   // [PATCHES] nightBrightness in percent: the light from all around at night, over an hour of dusk and dawn
@@ -2738,6 +2746,7 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     cmd.setBinding(7, primTilesOmni);
     cmd.setBinding(8, drawTasks);
     cmd.setBinding(9, dbg64);
+    cmd.setBinding(10, wview.lights().insideLights());
 
     cmd.setPipeline(shaders.rtsmPrimOmni);
     cmd.setPushData(push);
@@ -2761,6 +2770,7 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     cmd.setBinding(8, Sampler::trillinear());
     cmd.setBinding(9, dbg16);
     cmd.setBinding(10, omniEdges);
+    cmd.setBinding(11, scene.roofTexture(), Sampler::bilinear(ClampMode::ClampToEdge));
 
     cmd.setPipeline(shaders.rtsmRasterOmni);
     cmd.dispatchThreads(omniRaw.size());

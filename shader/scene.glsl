@@ -104,6 +104,8 @@ struct SceneDesc {
   float dust;            // of the haze over the level, 0 the blue of clean air, 1 the sand of a desert
   vec4  openSeaSide;     // where the sea beyond the level is only on one side (CoastMap::openSide), else 0
   float seaRich;         // share of the extra waves of a heavy sea, 0 to 1, see windSea
+  float lampShadowRange; // [PATCHES] lampShadowRange in cm: lamps farther from the camera only give light, 0 for no limit
+  float sunShadowRange;  // [PATCHES] sunShadowRange in cm: farther off only the land itself casts sun shadows, 0 for no limit
   };
 
 // A cell of CoastMap (common/graphics/coastmap.h), unpacked in water/coast.glsl

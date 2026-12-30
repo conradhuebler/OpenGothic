@@ -34,6 +34,7 @@ layout(binding = 8)         uniform  sampler    samplerMain;
 
 layout(binding = 9, r32ui)  uniform  uimage2D   dbgImage;
 layout(binding = 10, r32ui) uniform  writeonly uimage2D edgeTiles;
+layout(binding = 11)        uniform  sampler2D  roofMap;
 
 void imageDbg(uint info) {
 #if defined(DEBUG_IMG)
@@ -59,6 +60,10 @@ vec3  lightFill  = vec3(0); // without a shadow, see FillLight
 vec3  lightOpen  = vec3(0); // what lightTotal were without any shadow, for rtsm_omni_blur
 float lightOpenPower = 0;
 float lightFillPower = 0;
+// [PATCHES] lampShadowRange: a light far from the camera is added without a ray, see lampFarPart
+float lightFar       = 0; // 0: all of it behind the shadows, 1: none
+float lightFarPower  = 0; // what arrives of it without a ray
+float underRoof      = 1; // of the pixel: 1 in a house or a cave, 0 under the open sky
 
 uint primCnt = 0; //counter
 
@@ -295,6 +300,17 @@ bool earlyOut() {
   return inactiveRays==NumThreads;
   }
 
+// Whether a place lies under a roof, by the highest surface of the level over it (RoofMap). Asked a step in front of
+// the surface: the outside of a wall stands under its own eave. Without such a map every place counts as roofed
+float roofOver(const vec3 wpos, const vec3 normal) {
+  if(scene.roofMap.w<=0.0)
+    return 1.0;
+  const vec3  at   = wpos + vec3(normal.x, min(normal.y, 0.0), normal.z)*150.0;
+  const vec2  uv   = (at.xz - scene.roofMap.xy)*scene.roofMap.z*scene.roofHeight.zw;
+  const float roof = scene.roofHeight.x + textureLod(roofMap, uv, 0).r*scene.roofHeight.y;
+  return smoothstep(100.0, 250.0, roof - at.y);
+  }
+
 shared vec4 lightOrigin;
 bool  fillRay  = false; // this pixel asks whether the level stands between it and the light
 float fillOpen = 0;
@@ -304,6 +320,9 @@ void setupLight(uint ptr, const vec3 wpos, const vec3 normal, out float lightPow
   src.y = uintBitsToFloat(pos.data[ptr + 1]);
   src.z = uintBitsToFloat(pos.data[ptr + 2]);
   src.w = uintBitsToFloat(pos.data[ptr + 3]);
+  // rtsm_omni_primitive gives a light in a house or a cave a negative range (LightGroup::insideLights)
+  const bool inside = src.w<0;
+  src.w = abs(src.w);
 
   const float nearCap  = uintBitsToFloat(pos.data[ptr + 5 + pos.data[ptr + 4] + 4]);
   const vec3  distance = wpos - src.xyz;
@@ -316,6 +335,21 @@ void setupLight(uint ptr, const vec3 wpos, const vec3 normal, out float lightPow
   lightOrigin          = vec4(src.xyz, src.w*0.0375); // position and tMin
   fillRay              = power.y>0;
   fillOpen             = fillRay ? 1 : 0;
+
+  lightFar             = lampFarPart(src.xyz + push.originLwc, scene.camPos, scene.lampShadowRange);
+  lightFarPower        = 0;
+  if(lightFar>0) {
+    // Without a ray nothing stops the light, so what is sure not to get any is left out: the part without a shadow
+    // on faces that look away, as on the ground above a cave, and what a light in a house or a cave would give to
+    // places under the open sky. The windows of the house glow by themselves (WindowGlass)
+    const float facing = smoothstep(0.0, 0.2, -dot(ldir, flatNormal));
+    lightFarPower = (power.x + power.y*facing)*(inside ? underRoof : 1.0);
+    if(lightFar>=1.0) {
+      lightPower = 0;
+      fillRay    = false;
+      fillOpen   = 0;
+      }
+    }
 
   inactiveRays = 0;
   rayBboxses(ldir, lightPower>0 || fillRay);
@@ -332,11 +366,12 @@ void resolveLight(uint ptr, const float lightPower) {
   clr.r = uintBitsToFloat(pos.data[ptr + 0]);
   clr.g = uintBitsToFloat(pos.data[ptr + 1]);
   clr.b = uintBitsToFloat(pos.data[ptr + 2]);
-  lightOpen += clr*(lightOpenPower + lightFillPower);
-  lightFill += clr*lightFillPower*fillOpen;
+  // the far part counts as light that got through: it has no shadow with an edge for rtsm_omni_blur to soften
+  lightOpen += clr*mix(lightOpenPower + lightFillPower, lightFarPower, lightFar);
+  lightFill += clr*(lightFillPower*fillOpen*(1.0-lightFar) + lightFarPower*lightFar);
   if(lightPower<minOpacity)
     return;
-  lightTotal += clr*lightPower;
+  lightTotal += clr*lightPower*(1.0-lightFar);
   }
 
 void processAll(const uint tilePtr, const bool valid) {
@@ -349,6 +384,8 @@ void processAll(const uint tilePtr, const bool valid) {
   const float z      = valid ? texelFetch(depth, fragCoord, 0).x  : 1.0;
   const vec3  wpos   = rayOrigin(fragCoord.xy, z, normal);
   flatNormal = valid ? reliefFlatNormal(fragCoord, normal) : normal;
+  if(scene.lampShadowRange>0)
+    underRoof = roofOver(wpos + push.originLwc, flatNormal);
 
   float lightPower    = 0;
   setupLight(tilePtr, wpos, normal, lightPower);

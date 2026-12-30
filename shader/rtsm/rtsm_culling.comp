@@ -83,6 +83,15 @@ void main() {
   if(cluster.sphere.w<=0.f)
     return; // disabled or deleted
 
+  // [PATCHES] sunShadowRange: far from the camera only the land itself casts a shadow, mountains on their slopes.
+  // Trees and other objects there are most of the triangles of a wide view and shade a few pixels each; a large one
+  // stays for longer, so that what goes is small in the picture
+  if(scene.sunShadowRange>0 && cluster.instanceId!=0xFFFFFFFF) {
+    const float d = distance(cluster.sphere.xyz, scene.camPos) - cluster.sphere.w;
+    if(d > scene.sunShadowRange*max(1.0, cluster.sphere.w/200.0))
+      return;
+    }
+
   vec4  aabb     = vec4(0);
   float depthMax = 1;
   if(!projectCluster(cluster, aabb, depthMax))

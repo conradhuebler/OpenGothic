@@ -26,6 +26,8 @@ layout(binding = 5, std430) readonly buffer Lbo { LightSource lights[];        }
 layout(binding = 6)         uniform  utexture2D lightBins;
 layout(binding = 7, r32ui)  uniform  uimage2D   primTiles;
 layout(binding = 8, std430) readonly buffer Dr  { uvec4 drawTasks;             };
+// one bit per light: it stands in a house or a cave (LightGroup::insideLights)
+layout(binding = 10, std430) readonly buffer Lin { uint insideLights[];        };
 
 #if defined(DEBUG_IMG)
 layout(binding = 9, r32ui)  uniform  uimage2D   dbgImage;
@@ -177,10 +179,12 @@ void processLight(const LightSource src, const uint tilePtr, const uint inPrimit
   processPrimitives(tilePtr, inPrimitives, src, false);
   }
 
-void insertToList(const LightSource src, ivec2 at) {
+void insertToList(const LightSource src, const uint lId, ivec2 at) {
   const uint laneID = gl_LocalInvocationIndex;
   if(laneID!=0)
     return;
+  // the sign of the range tells rtsm_omni_raster that the light is inside
+  const bool inside = (insideLights[lId/32] & (1u << (lId%32)))!=0;
 
   // without a list of its own the light goes into the room of its task: lit, without a shadow
   const uint listPtr = primListPtr!=NULL ? primListPtr : fallbackPtr;
@@ -192,7 +196,7 @@ void insertToList(const LightSource src, ivec2 at) {
   pos.data[ptr + 0] = floatBitsToUint(src.pos.x);
   pos.data[ptr + 1] = floatBitsToUint(src.pos.y);
   pos.data[ptr + 2] = floatBitsToUint(src.pos.z);
-  pos.data[ptr + 3] = floatBitsToUint(src.range);
+  pos.data[ptr + 3] = floatBitsToUint(inside ? -src.range : src.range);
   pos.data[ptr + 4] = num;
 
   ptr += 5;
@@ -226,6 +230,6 @@ void main() {
   processLight(src, lTile.x, planeBits==0 ? 0 : lTile.y);
   barrier();
 
-  insertToList(src, ivec2(tile));
+  insertToList(src, lId, ivec2(tile));
   imageDbg(tile, numPrimitives);
   }
