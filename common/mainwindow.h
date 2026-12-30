@@ -232,6 +232,9 @@ class MainWindow : public Tempest::Window {
     float                     cursorScale=0;
     bool                      focusPaused=false;
     bool                      frameSimulated=false;
+    // frames still to be timed after a load: the first ones build what is built on first use
+    uint32_t                  framesAfterLoad=0;
+    uint64_t                  afterLoadSince=0;
     // Pause after camera input before the swim camera eases back to the surface view.
     static constexpr uint64_t SwimViewDelayMs = 300;
     PlayerControl             player;

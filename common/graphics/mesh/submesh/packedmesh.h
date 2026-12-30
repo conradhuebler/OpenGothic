@@ -6,6 +6,10 @@
 #include <zenkit/Material.hh>
 
 #include <Tempest/Vec>
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <thread>
 #include <utility>
 
 #include "resources.h"
@@ -85,12 +89,37 @@ class PackedMesh {
     size_t                lod0Vertices     = 0;
     bool                  isUsingAlphaTest = true;
 
+    // The ray tree of a level that was packed without it (wantsRayTree): built beside the game once a reader asks.
+    // Shared by the copies of the mesh, so the level kept for the next load has what the last game built.
+    class RayTree {
+      public:
+        explicit RayTree(const zenkit::Mesh& mesh);
+        ~RayTree();
+
+        // starts the work once; returns at once
+        void request();
+        // nullptr until the work is done; stays valid as long as the object
+        auto nodes() const -> const std::vector<BVHNode>*;
+
+      private:
+        zenkit::Mesh         source; // positions and corners only
+        std::vector<BVHNode> tree;
+        std::thread          worker;
+        std::mutex           sync;
+        std::atomic_bool     ready{false};
+      };
+
     // sw-raytracing
-    std::vector<BVHNode>  bvhNodes;
-    std::vector<UVec4>    bvh8Nodes;
+    std::vector<BVHNode>     bvhNodes;
+    std::vector<UVec4>       bvh8Nodes;
+    // PK_VisualLnd without bvhNodes
+    std::shared_ptr<RayTree> rayTree;
 
     PackedMesh(const zenkit::MultiResolutionMesh& mesh, PkgType type);
     PackedMesh(const zenkit::Mesh& mesh, PkgType type);
+    // Whether the ray tree of the level (bvhNodes) has a reader with the settings of now: software ray tracing and
+    // the GI method "microrendering" alone read it, and it takes most of the time of packing a level
+    static bool wantsRayTree();
     PackedMesh(const zenkit::SoftSkinMesh& mesh);
 
     // PK_VisualLnd: adds the triangles of RimMesh to the drawn level, marked with their flag
@@ -101,6 +130,8 @@ class PackedMesh {
     std::pair<Tempest::Vec3,Tempest::Vec3> bbox() const;
 
   private:
+    PackedMesh() = default;
+
     Tempest::Vec3 mBbox[2];
 
     struct Prim {

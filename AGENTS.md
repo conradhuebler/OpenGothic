@@ -32,7 +32,7 @@
 
 - A new feature gets a short note under [docs/](docs/) (see [mods.md](docs/mods.md), [weather-water.md](docs/weather-water.md),
   [comfort.md](docs/comfort.md),
-  [firestorm.md](docs/firestorm.md)) and a line in the README.
+  [firestorm.md](docs/firestorm.md), [loading.md](docs/loading.md)) and a line in the README.
 - What was found or fixed for one mod goes on its page under [docs/mods/](docs/mods/README.md).
 - Say what was tested and how, what was not, and what is not implemented. One idea per bullet.
 - Status labels: 🤖 AI-written, ⚙️ covered by automated tests. Only a human may mark something as reviewed, tested or

@@ -132,6 +132,37 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     windows = data->windows;
     time.step("load/static-world-data");
 
+    std::unique_ptr<Backdrop> distant;
+    if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR) {
+      std::vector<float> walked;
+      if(world.way_net!=nullptr)
+        for(auto& p:world.way_net->points) {
+          walked.push_back(p->position.x);
+          walked.push_back(p->position.z);
+          }
+      // and every 5 m of the ways between them
+      if(world.way_net!=nullptr)
+        for(auto& e:world.way_net->edges) {
+          const auto a = e.first->position, b = e.second->position;
+          const int  n = int(std::hypot(b.x-a.x, b.z-a.z)/500.f);
+          for(int i=1; i<=n; ++i) {
+            walked.push_back(a.x + (b.x-a.x)*float(i)/float(n+1));
+            walked.push_back(a.z + (b.z-a.z)*float(i)/float(n+1));
+            }
+          }
+      distant = Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
+                               data->coast->reachesEdge(), std::move(walked), data->landEdit, false, &data->farLands);
+      }
+    // Built beside the rest of the loading, so it is there with the world; switched on later, it comes while playing.
+    // Started before anything else of the world: it takes the longest
+    const bool lands = Gothic::settingsGetI("PATCHES","distantLands")!=0 && Gothic::settingsGetI("PATCHES","farView")>0;
+    if(distant!=nullptr)
+      distant->setKeepBuilt(data->retained);
+    if(auto* land = distant.get(); land!=nullptr && (Gothic::settingsGetI("PATCHES","farView")>0 || Gothic::settingsGetI("PATCHES","openSea")!=0))
+      land->start(lands ? std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1) : -1,
+                  Gothic::settingsGetI("PATCHES","distantLandsBarrier")!=0);
+    time.step("load/backdrop-make-and-start");
+
     loadProgress(20);
     auto wdynamicFut = std::async(std::launch::async, [&]() {
       Workers::setThreadName("Loading: BVH thread");
@@ -169,43 +200,23 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
     loadProgress(50);
 
     wdynamic = wdynamicFut.get();
+    time.step("load/wait-collision");
     windows = WindowGlass::fixSides(*this, windows);
     if(openings && windows!=nullptr)
       holes = WindowGlass::findHoles(*this, *windows, world.world_mesh);
 
+    time.step("load/windows-sides-and-holes");
     wview = wviewFut.get();
-    if(world.world_bsp_tree.mode!=zenkit::BspTreeType::INDOOR) {
-      std::vector<float> walked;
-      if(world.way_net!=nullptr)
-        for(auto& p:world.way_net->points) {
-          walked.push_back(p->position.x);
-          walked.push_back(p->position.z);
-          }
-      // and every 5 m of the ways between them
-      if(world.way_net!=nullptr)
-        for(auto& e:world.way_net->edges) {
-          const auto a = e.first->position, b = e.second->position;
-          const int  n = int(std::hypot(b.x-a.x, b.z-a.z)/500.f);
-          for(int i=1; i<=n; ++i) {
-            walked.push_back(a.x + (b.x-a.x)*float(i)/float(n+1));
-            walked.push_back(a.z + (b.z-a.z)*float(i)/float(n+1));
-            }
-          }
-      wview->setBackdrop(Backdrop::make(wname, std::shared_ptr<const zenkit::Mesh>(data,&world.world_mesh),
-                                        data->coast->reachesEdge(), std::move(walked), data->landEdit, false, &data->farLands));
-      }
-    // built beside the rest of the loading, so it is there with the world; switched on later, it comes while playing
-    const bool lands = Gothic::settingsGetI("PATCHES","distantLands")!=0 && Gothic::settingsGetI("PATCHES","farView")>0;
-    if(auto* land = wview->backdrop(); land!=nullptr && (Gothic::settingsGetI("PATCHES","farView")>0 || Gothic::settingsGetI("PATCHES","openSea")!=0))
-      land->start(lands ? std::clamp(Gothic::settingsGetI("PATCHES","distantLandsDetail"),0,1) : -1,
-                  Gothic::settingsGetI("PATCHES","distantLandsBarrier")!=0);
+    time.step("load/wait-visual");
+    wview->setBackdrop(std::move(distant));
     loadProgress(60);
     meshesFut.get();
-    time.step("load/mesh-jobs-and-bsp");
+    time.step("load/wait-meshes");
     loadProgress(70);
 
     globFx.reset(new GlobalEffects(*this));
     wmatrix.reset(new WayMatrix(this, *world.way_net));
+    time.step("load/waypoints");
     // a large level: plants and decoration exist only around the viewer (docs/seamless-world.md)
     const auto box = wview->bbox();
     if(WorldStream::isWanted(wname,world,std::max(box.second.x-box.first.x, box.second.z-box.first.z)))
@@ -224,13 +235,15 @@ World::World(GameSession& game, std::string_view file, bool startup, std::functi
       }
     Resources::dropPreparedMeshes();
 
+    time.step("load/vobs");
     wmatrix->buildIndex();
+    time.step("load/waypoint-index");
     if(Gothic::settingsGetI("ENGINE","waterCurrent")!=0) {
       wflow.reset(new WaterFlow(world.world_mesh));
       if(wflow->isEmpty())
         wflow.reset();
       }
-    time.step("load/vobs-and-waypoints");
+    time.step("load/water-flow");
     if(auto* land = wview->backdrop()) {
       land->load();
       applyNearLand();
@@ -438,7 +451,9 @@ void World::load(Serialize &fin) {
       p->guild = guild;
     }
 
+  SaveLoadProfile::Timer time("load/world-state-total");
   wobj.load(fin);
+  time.step("load/state-objects");
   npcPlayer = wobj.findHero();
   modState.load(fin);
   globFx->load(fin);

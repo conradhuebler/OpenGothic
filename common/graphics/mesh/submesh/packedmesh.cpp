@@ -5,9 +5,15 @@
 #include <cassert>
 #include <fstream>
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <future>
+#include <thread>
 
 #include "game/compatibility/phoenix.h"
 #include "graphics/shaders.h"
+#include "gothic.h"
+#include "utils/workers.h"
 
 using namespace Tempest;
 
@@ -406,9 +412,60 @@ void PackedMesh::Meshlet::merge(const Meshlet& other) {
   }
 
 
+bool PackedMesh::wantsRayTree() {
+  auto& opts = Shaders::options();
+  if(opts.doSoftwareRT)
+    return true;
+  // -gi 4, or the method of Gothic.ini where the command line names none
+  const bool micro = opts.doGi==GiMethod::Microrendering ||
+                     Gothic::settingsGetI("ENGINE","giMethod")==int(GiMethod::Microrendering);
+  return micro && Shaders::isGi3Supported();
+  }
+
+PackedMesh::RayTree::RayTree(const zenkit::Mesh& mesh) {
+  source.vertices                  = mesh.vertices;
+  source.polygons.vertex_indices   = mesh.polygons.vertex_indices;
+  // only their number is read
+  source.polygons.material_indices.resize(mesh.polygons.material_indices.size());
+  }
+
+PackedMesh::RayTree::~RayTree() {
+  if(worker.joinable())
+    worker.join();
+  }
+
+void PackedMesh::RayTree::request() {
+  std::lock_guard<std::mutex> guard(sync);
+  if(ready.load() || worker.joinable())
+    return;
+  worker = std::thread([this]() {
+    Workers::setThreadName("Ray tree of the level");
+    const auto start = std::chrono::steady_clock::now();
+    PackedMesh pack;
+    pack.packBVH(source);
+    tree   = std::move(pack.bvhNodes);
+    source = zenkit::Mesh();
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
+    Log::i("ray tree of the level: built beside the game, ",tree.size()," nodes in ",ms," ms");
+    ready.store(true);
+    });
+  }
+
+auto PackedMesh::RayTree::nodes() const -> const std::vector<BVHNode>* {
+  return ready.load() ? &tree : nullptr;
+  }
+
 PackedMesh::PackedMesh(const zenkit::Mesh& mesh, PkgType type) {
-  if(type==PK_VisualLnd && (Shaders::options().doSoftwareRT || Shaders::isGi3Supported())) {
-    packBVH(mesh);
+  // independent of the meshlets (it only writes bvhNodes), so it runs beside them
+  std::future<void> bvh;
+  if(type==PK_VisualLnd && wantsRayTree()) {
+    bvh = std::async(std::launch::async, [this,&mesh]() {
+      Workers::setThreadName("Loading: ray tree");
+      packBVH(mesh);
+      });
+    }
+  else if(type==PK_VisualLnd && (Shaders::options().doSoftwareRT || Shaders::isGi3Supported())) {
+    rayTree = std::make_shared<RayTree>(mesh);
     }
 
   if(type==PK_VisualLnd) {
@@ -418,6 +475,8 @@ PackedMesh::PackedMesh(const zenkit::Mesh& mesh, PkgType type) {
   if(type==PK_VisualLnd || type==PK_Visual) {
     packMeshletsLnd(mesh);
     computeBbox();
+    if(bvh.valid())
+      bvh.get();
     return;
     }
 
@@ -1285,41 +1344,59 @@ void PackedMesh::packMeshletsLnd(const zenkit::Mesh& mesh) {
     return std::tie(a.mat) < std::tie(b.mat);
     });
 
-  PrimitiveHeap heap;
-  heap.reserve(mid.size());
-  std::vector<bool> used(mid.size(),false);
-
   vertices.reserve(mesh.vertices.size());
   indices .reserve(ibo.size());
   indices8.reserve(ibo.size());
   meshletBounds.reserve(prim.size()/MaxPrim);
+
+  // one range of primitives per material
+  std::vector<std::pair<size_t,size_t>> ranges;
   for(size_t i=0; i<prim.size();) {
-    const auto mId = prim[i].mat;
+    const size_t begin = i;
+    while(i<prim.size() && prim[i].mat==prim[begin].mat)
+      ++i;
+    ranges.emplace_back(begin,i);
+    }
 
-    heap.clear();
-    for(; i<prim.size() && prim[i].mat==mId; ++i) {
-      const uint32_t id = prim[i].primId;
+  // The meshlets of a material depend on its triangles alone: built in parallel, appended in order below
+  std::vector<std::vector<Meshlet>> built(ranges.size());
+  std::atomic_size_t next{0};
+  auto work = [&]() {
+    PrimitiveHeap     heap;
+    std::vector<bool> used(mid.size(),false);
+    for(size_t r=next++; r<ranges.size(); r=next++) {
+      heap.clear();
+      for(size_t i=ranges[r].first; i<ranges[r].second; ++i) {
+        const uint32_t id = prim[i].primId;
 
-      auto a = mkUInt64(ibo[id+0],feat[id+0]);
-      auto b = mkUInt64(ibo[id+1],feat[id+1]);
-      auto c = mkUInt64(ibo[id+2],feat[id+2]);
+        auto a = mkUInt64(ibo[id+0],feat[id+0]);
+        auto b = mkUInt64(ibo[id+1],feat[id+1]);
+        auto c = mkUInt64(ibo[id+2],feat[id+2]);
 
-      heap.push_back(std::make_pair(a, id));
-      heap.push_back(std::make_pair(b, id));
-      heap.push_back(std::make_pair(c, id));
+        heap.push_back(std::make_pair(a, id));
+        heap.push_back(std::make_pair(b, id));
+        heap.push_back(std::make_pair(c, id));
+        }
+      built[r] = buildMeshlets(&mesh,nullptr,heap,used);
+      for(auto& m:built[r])
+        m.updateBounds(mesh);
       }
+    };
+  {
+    const size_t count = std::clamp<size_t>(std::thread::hardware_concurrency()/2, 1, 8);
+    std::vector<std::future<void>> tasks;
+    for(size_t i=1; i<count; ++i)
+      tasks.emplace_back(std::async(std::launch::async, work));
+    work();
+    for(auto& t:tasks)
+      t.get();
+  }
 
-    if(heap.size()==0)
-      continue;
-
-    std::vector<Meshlet> meshlets = buildMeshlets(&mesh,nullptr,heap,used);
-    for(size_t i=0; i<meshlets.size(); ++i)
-      meshlets[i].updateBounds(mesh);
-
+  for(size_t r=0; r<ranges.size(); ++r) {
     SubMesh pack;
-    pack.material  = mesh.materials[mId];
+    pack.material  = mesh.materials[prim[ranges[r].first].mat];
     pack.iboOffset = indices.size();
-    for(auto& i:meshlets)
+    for(auto& i:built[r])
       i.flush(vertices,indices,indices8,meshletBounds,mesh);
     pack.iboLength = indices.size() - pack.iboOffset;
     if(pack.iboLength>0)

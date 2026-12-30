@@ -25,6 +25,7 @@ struct WorldData {
   const zenkit::VfsNode* source = nullptr;
   zenkit::GameVersion version = zenkit::GameVersion::GOTHIC_2;
   bool softwareRayTracing = false;
+  bool retained = false; // kept for the next load of this level ([ENGINE] worldCacheMiB)
   uint8_t rim = 0; // RimMesh::Flag that visual was built with
   bool    unsmear = false; // [PATCHES] fixSmearedTextures it was built with
   zenkit::World world;

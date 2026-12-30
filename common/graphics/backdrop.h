@@ -42,6 +42,10 @@ class Backdrop final {
     bool  ready(int detail, bool barrier);
     // While the world is loading, from its thread: start early, then wait and upload, so all is there with the world
     void  start(int detail, bool barrier);
+    // What is built stays in memory for the next game in this level; only worth it while the level itself is kept
+    void  setKeepBuilt(bool keep) { keepBuilt = keep; }
+    // the level kept in memory is another one now
+    static void forgetBuilt();
     void  load();
     // Once after each build: the near land to draw and its wall, both empty if there is none (any more)
     auto  takeNearLand() -> std::unique_ptr<BarrierMesh::Result> { return std::move(nearLand); }
@@ -97,6 +101,10 @@ class Backdrop final {
       float                   dust = 0;
       };
 
+    struct Cache;
+    static Cache& cache();
+    std::string   cacheKey() const;
+
     Backdrop() = default;
     static Result build(const std::string& world, const std::vector<Neighbour>& list, const float (*island)[2],
                         std::shared_ptr<const zenkit::Mesh> level, int detail, bool barrier, bool openSea,
@@ -115,6 +123,7 @@ class Backdrop final {
     bool                                        barrier  = false;
     bool                                        dirty    = false;
     bool                                        editable = false;
+    bool                                        keepBuilt = false;
     uint32_t                                    buildCount = 0;
     std::shared_ptr<const LandEdit>             edit;
     std::unique_ptr<BackdropMesh::Data>         kept;     // editable: what was built, with the removed pieces

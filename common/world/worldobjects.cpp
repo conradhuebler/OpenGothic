@@ -2,6 +2,7 @@
 #include "graphics/worldview.h"
 #include "worldobjects.h"
 #include "world/worldstream.h"
+#include "utils/saveloadprofile.h"
 
 #include "world/triggers/touchdamage.h"
 
@@ -94,6 +95,7 @@ void WorldObjects::load(Serialize &fin) {
   itemArr.clear();
   items.clear();
 
+  SaveLoadProfile::Timer time("load/state-objects-total");
   uint32_t sz = fin.directorySize("worlds/",fin.worldName(),"/npc/");
   npcArr.resize(sz);
   for(size_t i=0; i<sz; ++i)
@@ -111,6 +113,7 @@ void WorldObjects::load(Serialize &fin) {
       npcInvalid[i]->load(fin,i,"/npc_invalid/");
     }
 
+  time.step("load/state-npcs");
   fin.setEntry("worlds/",fin.worldName(),"/items");
   fin.read(sz);
   for(size_t i=0; i<sz; ++i) {
@@ -119,6 +122,7 @@ void WorldObjects::load(Serialize &fin) {
     items.add(itemArr.back().get());
     }
 
+  time.step("load/state-items");
   // A save may name the objects as the binary copy of the level numbers them: take the numbering that fits
   std::unordered_map<uint32_t,uint32_t> back;
   if(!owner.vobIdCached.empty() && fin.version()>41) {
@@ -138,6 +142,7 @@ void WorldObjects::load(Serialize &fin) {
 
   for(auto& i:rootVobs)
     i->loadVobTree(fin);
+  time.step("load/state-vob-tree");
 
   if(!back.empty()) {
     for(auto& i:rootVobs)
@@ -193,6 +198,7 @@ void WorldObjects::load(Serialize &fin) {
     i->postValidate();
   for(auto& i:npcArr)
     i->postValidate();
+  time.step("load/state-rest");
   }
 
 void WorldObjects::save(Serialize &fout) {

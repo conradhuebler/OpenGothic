@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 #include "camera.h"
 #include "game/gamescript.h"
@@ -71,9 +72,16 @@ static bool place(World& world, const std::string& point, int right, int up, int
   return true;
   }
 
+std::string Photoshoot::takeLoad() {
+  return std::exchange(loadNow,std::string());
+  }
+
 void Photoshoot::setup() {
   auto& world = *Gothic::inst().world();
   auto& mod   = world.modApi();
+  views.clear();
+  times.clear();
+  loads.clear();
   for(auto& line:lines) {
     std::istringstream s(line);
     std::string cmd;
@@ -142,6 +150,17 @@ void Photoshoot::setup() {
     else if(cmd=="saveat") {
       s >> saveAt;
       }
+    else if(cmd=="load") {
+      std::string file;
+      if(s >> file)
+        loads.push_back(file);
+      }
+    else if(cmd=="setting") {
+      std::string section, name;
+      int value = 0;
+      if(s >> section >> name >> value)
+        Gothic::settingsSetI(section,name,value);
+      }
     else if(cmd=="herofollows") {
       heroFollows = true;
       }
@@ -164,7 +183,8 @@ void Photoshoot::setup() {
 std::string Photoshoot::tick(uint64_t dt) {
   auto* world  = Gothic::inst().world();
   auto* camera = Gothic::inst().camera();
-  if(done || world==nullptr || camera==nullptr || Gothic::inst().player()==nullptr)
+  if(done || world==nullptr || camera==nullptr || Gothic::inst().player()==nullptr ||
+     Gothic::inst().checkLoading()!=Gothic::LoadState::Idle)
     return "";
   elapsed += dt;
   if(!ready) {
@@ -232,11 +252,22 @@ std::string Photoshoot::tick(uint64_t dt) {
   lastFrom   = from;
   lastTo     = to;
   hasLast    = true;
-  const std::string name = scene+"_"+v.name+"_"+std::to_string(nextTime+1)+".png";
+  const std::string name = scene+"_"+v.name+"_"+std::to_string(nextTime+1)+(round>0 ? "_r"+std::to_string(round+1) : "")+".png";
   if(++nextView==views.size()) {
     nextView = 0;
-    if(++nextTime==times.size())
-      done = true;
+    if(++nextTime==times.size()) {
+      if(round<loads.size()) {
+        // the next save, and the scene anew in it
+        loadNow  = loads[round++];
+        nextTime = 0;
+        elapsed  = 0;
+        ready    = false;
+        hasLast  = false;
+        saveAt   = -1;
+        } else {
+        done = true;
+        }
+      }
     }
   return (std::filesystem::path(folder)/name).string();
   }

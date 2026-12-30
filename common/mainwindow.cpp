@@ -2307,6 +2307,11 @@ void MainWindow::tickCamera(uint64_t dt) {
       pm.save(name.c_str());
       Log::i("OG_PHOTO: ",name);
       }
+    if(const auto save = photo->takeLoad(); !save.empty()) {
+      Log::i("OG_PHOTO: load ",save);
+      loadGame(save);
+      return;
+      }
     if(photo->isDone())
       Tempest::SystemApi::exit();
     if(photo->holdsCamera())
@@ -2418,9 +2423,10 @@ void MainWindow::loadGame(std::string_view slot) {
   Gothic::inst().startLoad(banner,[slot=std::string(slot)](std::unique_ptr<GameSession>&& game){
     SaveLoadProfile::Timer time("load/worker-total");
     game = nullptr; // clear world-memory now
+    time.step("load/old-session-destruction");
     Tempest::RFile file(slot);
     Serialize      s(file);
-    time.step("load/old-session-destruction-and-archive-open");
+    time.step("load/archive-open");
     std::unique_ptr<GameSession> w(new GameSession(s));
     return w;
     });
@@ -2515,6 +2521,10 @@ void MainWindow::onStartLoading() {
 
 void MainWindow::onWorldLoaded() {
   SaveLoadProfile::Timer time("finish/main-thread-total");
+  if(!std::string_view(SaveLoadProfile::operation).starts_with("save/")) {
+    framesAfterLoad = 4;
+    afterLoadSince  = Application::tickCount();
+    }
 #if defined(__ANDROID__)
   framePacer.reset();
 #endif
@@ -2683,6 +2693,9 @@ void MainWindow::render(){
       statusTimings = {};
       }
     auto phaseStart = Clock::now();
+    // the frames after a load are timed in parts: they build what is built on first use
+    auto afterLoad = [this]() { return framesAfterLoad>0 && Gothic::inst().checkLoading()==Gothic::LoadState::Idle; };
+    static double afterLoadMs[5] = {};
 
     /*
       Note: game update goes first
@@ -2698,6 +2711,8 @@ void MainWindow::render(){
       dt = tick();
       Gothic::inst().tickGlobalSounds();
       }
+      if(afterLoad())
+        afterLoadMs[0] += Milliseconds(Clock::now()-phaseStart).count();
       {
       CpuTrace trace("OpenGothic::animation");
       updateAnimation(dt);
@@ -2708,6 +2723,8 @@ void MainWindow::render(){
       }
       if(reportFrame)
         statusTimings.simulation.add(Milliseconds(Clock::now()-phaseStart).count());
+      if(afterLoad())
+        afterLoadMs[1] += Milliseconds(Clock::now()-phaseStart).count();
       }
 
     auto& sync = fence[cmdId];
@@ -2858,6 +2875,8 @@ void MainWindow::render(){
     }
     if(reportFrame)
       statusTimings.record.add(Milliseconds(Clock::now()-phaseStart+acquireTime).count());
+    if(afterLoad())
+      afterLoadMs[2] += Milliseconds(Clock::now()-phaseStart).count();
     phaseStart = Clock::now();
     {
     CpuTrace trace("OpenGothic::submit");
@@ -2865,6 +2884,8 @@ void MainWindow::render(){
     }
     if(reportFrame)
       statusTimings.submit.add(Milliseconds(Clock::now()-phaseStart).count());
+    if(afterLoad())
+      afterLoadMs[3] += Milliseconds(Clock::now()-phaseStart).count();
     phaseStart = Clock::now();
     {
     CpuTrace trace("OpenGothic::present");
@@ -2872,8 +2893,22 @@ void MainWindow::render(){
     }
     if(reportFrame)
       statusTimings.present.add(Milliseconds(Clock::now()-phaseStart).count());
+    if(afterLoad())
+      afterLoadMs[4] += Milliseconds(Clock::now()-phaseStart).count();
     cmdId = (cmdId+1u)%Resources::MaxFramesInFlight;
     frameSimulated = false;
+
+    if(framesAfterLoad>0 && Gothic::inst().checkLoading()==Gothic::LoadState::Idle) {
+      --framesAfterLoad;
+      if(framesAfterLoad==3 || framesAfterLoad==0) {
+        // "simulation" is part of "simulation-animation-camera"
+        Log::i("load: ", framesAfterLoad==0 ? "first-4-frames " : "first-frame ", Application::tickCount()-afterLoadSince, " ms",
+               " (simulation ",afterLoadMs[0]," simulation-animation-camera ",afterLoadMs[1]," record ",afterLoadMs[2],
+               " submit ",afterLoadMs[3]," present ",afterLoadMs[4],")");
+        if(framesAfterLoad==0)
+          std::fill(std::begin(afterLoadMs),std::end(afterLoadMs),0.0);
+        }
+      }
 
     auto t = Application::tickCount();
     fps.push(t-time);

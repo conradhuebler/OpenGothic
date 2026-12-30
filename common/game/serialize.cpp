@@ -120,8 +120,8 @@ void Serialize::finish() {
     }
   if(fin!=nullptr)
     mz_zip_reader_end(&impl);
-  if(SaveLoadProfile::enabled() && profileEntries>100) {
-    Tempest::Log::i("[SaveLoad] archive ", fout ? "write" : snapshot ? "snapshot" : "read", " entries=", profileEntries,
+  if(profileEntries>100 && (fin!=nullptr || SaveLoadProfile::enabled())) {
+    Tempest::Log::i(fin!=nullptr ? "load: " : "[SaveLoad] ", "archive ", fout ? "write" : snapshot ? "snapshot" : "read", " entries=", profileEntries,
                    " raw-bytes=", profileBytes, " zip-inclusive-ms=", double(profileZip)/1000000.0,
                    " io-ms=", double(profileIo)/1000000.0,
                    " lookup-ms=", double(profileLookup)/1000000.0,

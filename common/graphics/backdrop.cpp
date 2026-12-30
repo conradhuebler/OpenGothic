@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <cstring>
+#include <mutex>
 #include <unordered_map>
 
 #include "gothic.h"
@@ -113,6 +114,56 @@ std::unique_ptr<Backdrop> Backdrop::make(std::string_view world, std::shared_ptr
 Backdrop::~Backdrop() {
   }
 
+// What was built last, for the next game in the same level: loading a save of the level one is in waited for these
+// lands longer than for all the rest. Only while the prepared level itself is kept ([ENGINE] worldCacheMiB): setKeepBuilt
+struct Backdrop::Cache final {
+  std::weak_ptr<const zenkit::Mesh> level;
+  std::string                       key;
+  std::shared_ptr<const Result>     result;
+  };
+
+static std::mutex cacheSync;
+
+Backdrop::Cache& Backdrop::cache() {
+  static Cache c;
+  return c;
+  }
+
+void Backdrop::forgetBuilt() {
+  std::lock_guard<std::mutex> guard(cacheSync);
+  cache() = Cache();
+  }
+
+std::string Backdrop::cacheKey() const {
+  std::string key = world;
+  auto add = [&key](const void* data, size_t size) {
+    key.append(reinterpret_cast<const char*>(data),size);
+    };
+  auto num = [&add](float v) { add(&v,sizeof(v)); };
+  key.push_back(char(detail+2));
+  key.push_back(char(barrier));
+  key.push_back(char(openSea));
+  key.push_back(char(island!=nullptr));
+  if(island!=nullptr)
+    add(island,sizeof(float)*4);
+  for(auto& c:bay.at) {
+    num(c.x);
+    num(c.z);
+    num(c.radius);
+    }
+  num(bay.keepOff);
+  num(float(bay.open));
+  for(auto& n:list) {
+    key += n.zen;
+    key.push_back(char(n.keeps));
+    add(n.place.offset,sizeof(n.place.offset));
+    num(n.place.yaw);
+    }
+  key.push_back('|');
+  add(walked.data(),walked.size()*sizeof(float));
+  return key;
+  }
+
 void Backdrop::start(int wanted, bool wantedBarrier) {
   if((wanted!=detail || wantedBarrier!=barrier || dirty) && !work.valid()) {
     detail  = wanted;
@@ -131,6 +182,22 @@ void Backdrop::start(int wanted, bool wantedBarrier) {
       }
     pending.reset();
     loaded.clear();
+    if(!editable && keepBuilt) {
+      std::lock_guard<std::mutex> guard(cacheSync);
+      auto& c    = cache();
+      auto  kept = c.level.lock();
+      if(kept==nullptr)
+        c = Cache(); // its level is gone
+      else if(kept.get()==source.get() && c.key==cacheKey()) {
+        Log::i("distant lands of ", world, ": as built before");
+        pending = std::make_unique<Result>(*c.result);
+        if(level!=nullptr) {
+          levelLater = level;
+          level.reset();
+          }
+        return;
+        }
+      }
     work = std::async(std::launch::async, &Backdrop::build, world, list, island, source, detail, barrier, openSea, bay, walked);
     }
   }
@@ -154,6 +221,13 @@ bool Backdrop::ready(int wanted, bool wantedBarrier) {
       }
     try {
       pending = std::make_unique<Result>(work.get());
+      if(auto source = levelLater.lock(); source!=nullptr && !editable && keepBuilt) {
+        std::lock_guard<std::mutex> guard(cacheSync);
+        auto& c  = cache();
+        c.level  = source;
+        c.key    = cacheKey();
+        c.result = std::make_shared<const Result>(*pending);
+        }
       }
     catch(const std::exception& e) {
       Log::e("distant lands: ", e.what());

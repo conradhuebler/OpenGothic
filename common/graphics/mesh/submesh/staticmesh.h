@@ -15,7 +15,8 @@ class StaticMesh {
   public:
     using Vertex=Resources::Vertex;
 
-    StaticMesh(const PackedMesh& data);
+    // rtAccel: false where the owner builds the ray structures itself (the level)
+    StaticMesh(const PackedMesh& data, bool rtAccel = true);
     StaticMesh(const Material& mat, std::vector<Resources::Vertex> vbo, std::vector<uint32_t> ibo);
     StaticMesh(StaticMesh&&)=default;
     StaticMesh& operator=(StaticMesh&&)=default;

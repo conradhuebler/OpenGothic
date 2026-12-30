@@ -146,8 +146,9 @@ GameSession::GameSession(Serialize &fin) {
   cam.reset(new Camera());
   time.step("load/header-and-visited-worlds");
   vm.reset(new GameScript(*this));
+  time.step("load/script-vm");
   vm->initDialogs();
-  time.step("load/script-construction");
+  time.step("load/script-dialogs");
 
   // Script symbols are saved by index. The names saved next to them map the indices when the scripts differ;
   // saves without names (older ones, other builds) only fit the scripts they were made with.

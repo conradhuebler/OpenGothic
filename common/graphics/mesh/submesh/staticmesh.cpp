@@ -6,7 +6,7 @@
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/shaders.h"
 
-StaticMesh::StaticMesh(const PackedMesh& mesh) {
+StaticMesh::StaticMesh(const PackedMesh& mesh, bool rtAccel) {
   const Vertex* vert=mesh.vertices.data();
   vbo  = Resources::vbo<Vertex>  (vert,mesh.vertices.size());
   ibo  = Resources::ibo<uint32_t>(mesh.indices.data(),mesh.indices.size());
@@ -40,7 +40,7 @@ StaticMesh::StaticMesh(const PackedMesh& mesh) {
     }
   bbox.assign(mesh.bbox());
 
-  if(Shaders::options().doRtScene) {
+  if(rtAccel && Shaders::options().doRtScene) {
     for(size_t i=0;i<mesh.subMeshes.size();++i) {
       // drawn only, rays do not meet it
       if(mesh.subMeshes[i].rim!=0)

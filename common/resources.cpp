@@ -1,4 +1,5 @@
 #include "resources.h"
+#include "graphics/backdrop.h"
 #include "graphics/farlands.h"
 
 #include "graphics/mesh/foliage.h"
@@ -641,12 +642,12 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
      (!keepMesh || !cache->world.world_mesh.polygons.material_indices.empty()) &&
      (cache->skyVis!=nullptr || Gothic::settingsGetI("PATCHES","skyLight")==0) &&
      cache->softwareRayTracing==softwareRayTracing && cache->cacheBytes<=budget) {
-    if(SaveLoadProfile::enabled())
-      Log::i("[SaveLoad] static world cache hit: ",name);
+    Log::i("load: static-world cache hit ",name);
     return cache;
     }
   // Only one level is retained. Release it before preparing a different level.
   cache.reset();
+  Backdrop::forgetBuilt();
   SaveLoadProfile::Timer time("load/static-world-prepare");
   auto data = std::make_shared<WorldData>();
   data->source = source;
@@ -757,10 +758,49 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     SaveLoadProfile::Timer time("load/world-map-parallel");
     return std::make_shared<const WorldMap>(data->world);
     });
+  // the geometry around the level is found beside its packing and packed after it
+  std::future<zenkit::Mesh> rimBack, rimSlopes;
+  if(rim&RimMesh::BackFaces) {
+    rimBack = std::async(std::launch::async, [&] {
+      Workers::setThreadName("Loading: rim thread");
+      SaveLoadProfile::Timer time("load/rim-back-faces-parallel");
+      RimMesh::Stats st;
+      auto ret = RimMesh::backFaces(data->world.world_mesh,&st);
+      Log::i("rim: back faces of the rock, triangles ",st.triangles);
+      return ret;
+      });
+    }
+  if(rim&RimMesh::Slopes) {
+    rimSlopes = std::async(std::launch::async, [&] {
+      Workers::setThreadName("Loading: rim thread");
+      SaveLoadProfile::Timer time("load/rim-slopes-parallel");
+      RimMesh::Stats st;
+      auto ret = RimMesh::slopes(data->world.world_mesh,data->world.way_net.get(),&st);
+      Log::i("rim: slopes at open edges ",st.keptEdges," of ",st.openEdges,", triangles ",st.triangles);
+      return ret;
+      });
+    }
+  // [PATCHES] skyLight: the light of the sky by place, read or computed beside the game (SkyVisJob)
+  std::future<SkyVis::Geometry> skyGeometry;
+  if(Gothic::settingsGetI("PATCHES","skyLight")!=0) {
+    skyGeometry = std::async(std::launch::async, [&] {
+      Workers::setThreadName("Loading: sky light thread");
+      SaveLoadProfile::Timer time("load/sky-light-geometry-parallel");
+      auto open = [](std::string_view file) -> std::unique_ptr<zenkit::Read> {
+        const auto* node = Resources::vdfsIndex().find(file);
+        return node!=nullptr ? node->open_read() : nullptr;
+        };
+      return SkyVis::collect(data->world, open);
+      });
+    }
   {
     SaveLoadProfile::Timer time("load/landscape-pack");
     auto visual = std::make_unique<PackedMesh>(data->world.world_mesh,PackedMesh::PK_VisualLnd);
-    appendRim(*visual, data->world.world_mesh, data->world.way_net.get(), rim);
+    time.step("load/landscape-pack-level");
+    if(rimBack.valid())
+      visual->appendRim(rimBack.get(), RimMesh::BackFaces);
+    if(rimSlopes.valid())
+      visual->appendRim(rimSlopes.get(), RimMesh::Slopes);
     data->rim    = rim;
     data->visual = std::move(visual);
     }
@@ -771,15 +811,8 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   data->meadow    = meadow.get();
   data->windows   = windows.get();
   data->map       = map.get();
-  // [PATCHES] skyLight: the light of the sky by place, read or computed beside the game (SkyVisJob)
-  if(Gothic::settingsGetI("PATCHES","skyLight")!=0) {
-    SaveLoadProfile::Timer time("load/sky-light-geometry");
-    auto open = [](std::string_view file) -> std::unique_ptr<zenkit::Read> {
-      const auto* node = Resources::vdfsIndex().find(file);
-      return node!=nullptr ? node->open_read() : nullptr;
-      };
-    data->skyVis = std::make_shared<SkyVisJob>(std::string(name), SkyVis::collect(data->world, open));
-    }
+  if(skyGeometry.valid())
+    data->skyVis = std::make_shared<SkyVisJob>(std::string(name), skyGeometry.get());
   // Discard the raw mesh after both prepared representations are ready.
   if(!keepMesh)
     data->world.world_mesh = zenkit::Mesh();
@@ -812,11 +845,12 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
                            bytes(mesh.subMeshes) + bytes(mesh.meshletBounds) + bytes(mesh.verticesId) +
                            bytes(mesh.bvhNodes) + bytes(mesh.bvh8Nodes);
   data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape) + data->coast->byteSize() + data->hull->byteSize() + data->roof->byteSize() + data->falls->byteSize() + data->windows->byteSize() + data->meadow->byteSize() + data->map->byteSize();
-  if(data->cacheBytes<=budget)
+  if(data->cacheBytes<=budget) {
+    data->retained = true;
     cache = data;
-  if(SaveLoadProfile::enabled())
-    Log::i("[SaveLoad] static world cache estimate bytes=",data->cacheBytes," budget=",budget," retained=",bool(cache),
-           " source-bytes=",sourceBytes," vobs=",vobCount," visual-bytes=",visualBytes," metadata-bytes=",metadataBytes);
+    }
+  Log::i("load: static-world cache estimate bytes=",data->cacheBytes," budget=",budget," retained=",bool(cache),
+         " source-bytes=",sourceBytes," vobs=",vobCount," visual-bytes=",visualBytes," metadata-bytes=",metadataBytes);
   return data;
   }
 

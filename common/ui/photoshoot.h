@@ -23,6 +23,9 @@
 //                                   the log names the longest frame of each way
 //   herofollows                     the hero jumps to what each view looks at
 //   saveat <seconds>                a quick save at that moment, for tests of saving and loading
+//   setting <section> <name> <n>    changes a setting of Gothic.ini as the menu would, when the scene is set up
+//   load <save file>                after the last picture this save is loaded and the pictures are taken again, named
+//                                   "..._r2", "..._r3"; several lines load one after the other (tests of loading)
 class Photoshoot {
   public:
     static std::unique_ptr<Photoshoot> fromEnvironment();
@@ -32,6 +35,8 @@ class Photoshoot {
     bool        isDone() const { return done; }
     // the camera is held by the pictures from now on
     bool        holdsCamera() const { return ready; }
+    // a save to load now ("load" of the scene), or empty
+    std::string takeLoad();
 
   private:
     struct Spot {
@@ -49,6 +54,9 @@ class Photoshoot {
     std::vector<std::string> lines;
     std::vector<View>        views;
     std::vector<float>       times;
+    std::vector<std::string> loads;
+    std::string              loadNow;
+    size_t                   round = 0;
     Spot                     hero;
     std::string              folder, scene;
     uint64_t                 elapsed = 0, settle = 0;

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <string_view>
 
 namespace SaveLoadProfile {
 
@@ -18,18 +19,23 @@ inline bool enabled() {
   }
 
 inline uint64_t now() {
-  if(!enabled())
-    return 0;
   return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count());
-  }
-
-inline void report(const char* label, uint64_t ns) {
-  if(enabled())
-    Tempest::Log::i("[SaveLoad] ", label, " ms=", double(ns)/1000000.0);
   }
 
 inline uint64_t operationStart = 0;
 inline const char* operation = "";
+
+// Stages of loading are always logged as "load: <stage> <ms> ms"; the rest only with a file "profile-save-load"
+inline void report(const char* label, uint64_t ns) {
+  const std::string_view name = label;
+  const auto ms = double(ns)/1000000.0;
+  if(name.starts_with("load/"))
+    Tempest::Log::i("load: ", label+5, " ", ms, " ms");
+  else if(name.starts_with("finish/") && std::string_view(operation).starts_with("load/"))
+    Tempest::Log::i("load: ", label, " ", ms, " ms");
+  else if(enabled())
+    Tempest::Log::i("[SaveLoad] ", label, " ms=", ms);
+  }
 
 inline void begin(const char* label) {
   operation = label;

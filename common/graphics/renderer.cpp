@@ -2052,6 +2052,8 @@ void Renderer::drawSwRT(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Wor
   const auto& scene     = wview.sceneGlobals();
   const auto& bvh       = wview.landscape().bvh();
   const auto  originLwc = scene.originLwc;
+  if(bvh.isEmpty())
+    return;
 
   if(swrt.outputImage.size()!=zbuffer.size()) {
     Resources::recycle(std::move(swrt.outputImage));
