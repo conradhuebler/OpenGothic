@@ -20,12 +20,19 @@ class HullMap final {
     HullMap(const zenkit::World& world, const Opener& open, float level);
 
     bool   isEmpty() const { return tiles==0; }
-    size_t byteSize() const { return words.capacity()*sizeof(words[0]); }
+    size_t byteSize() const { return words.capacity()*sizeof(words[0]) + boats.capacity()*sizeof(Boat); }
 
     // Share of the waves left at a place, 1 away from all hulls
     float  calm  (float x, float z) const;
     // Whether the water at this place lies inside a hull, as the shaders see it
     bool   inside(const Tempest::Vec3& pos) const;
+
+    // A small floating boat of the level, by the position of its object, with where it points
+    struct Boat {
+      Tempest::Vec3 pos;
+      Tempest::Vec2 axis;
+      };
+    std::vector<Boat> boats;
 
     // Head of HullHead words, one word per cell of TileSize (tile number + 1, and calm in the upper byte), then the tiles:
     // TileCells x TileCells cells of 4 bits, 0 outside, else the lowest of the sections that encloses the cell
@@ -39,7 +46,7 @@ class HullMap final {
     struct Tri { Tempest::Vec3 a, b, c; };
     struct Hulls;
 
-    void addObjects(Hulls& h, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, const Opener& open) const;
+    void addObjects(Hulls& h, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, const Opener& open);
     void addLevel  (Hulls& h, const zenkit::Mesh& mesh) const;
     void pack      (const Hulls& h);
 

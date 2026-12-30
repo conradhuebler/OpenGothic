@@ -140,6 +140,7 @@ static const ModForce::Key allowed[] = {
   {"wetness", 0, 1},
   {"wetnessStrength", 0, 200},
   {"hailLayer", 0, 1},
+  {"boatRocking", 0, 1},
   {"footprints", 0, 1},
   {"weatherSteps", 0, 1},
   {"steam", 0, 200},

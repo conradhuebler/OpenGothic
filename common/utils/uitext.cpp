@@ -367,6 +367,8 @@ const Entry entries[] = {
   {"Off: the hero dives with C or the jump key only.",
    "Aus: Getaucht wird nur mit C oder der Sprungtaste.", nullptr, nullptr},
   {"Waves carry you", "Wellen tragen", nullptr, nullptr},
+  {"Rocking boats", "Boote schaukeln", nullptr, nullptr},
+  {"Small boats move a little with the sea, more in a storm.", "Kleine Boote bewegen sich ein wenig mit dem Seegang, im Sturm mehr.", nullptr, nullptr},
   {"Draw distance, bloom, blur and sharpness.", "Sichtweite, Leuchten, Unschärfe und Schärfe.", nullptr, nullptr},
   {"Bloom", "Leuchten (Bloom)", nullptr, nullptr},
   {"Bright surfaces glow.", "Helle Flächen leuchten.", nullptr, nullptr},

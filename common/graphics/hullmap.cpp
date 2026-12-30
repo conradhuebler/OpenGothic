@@ -21,6 +21,8 @@ static constexpr int   Close      = 2;
 // A hull of the level mesh is not larger than this, m^2: a fenced harbour basin is no ship
 static constexpr float MaxLevelHull = 1500.f;
 // Nothing with less room in it holds water worth hiding, m^2; Core: cells to each side of that room
+// Boats up to this long rock on the water, cm
+static constexpr float SmallBoat  = 1800.f;
 static constexpr float MinHull    = 0.3f;
 static constexpr int   Core       = 3;
 // Waves next to a hull, and how far the calm reaches, cm
@@ -34,10 +36,11 @@ struct HullMap::Hulls {
 
   static uint64_t key(int x, int z) { return (uint64_t(uint32_t(x))<<32) | uint32_t(z); }
 
-  // What the cross sections of one body enclose. maxArea: m^2
-  void add(const std::vector<Tri>& tri, float level, float maxArea) {
+  // What the cross sections of one body enclose, and whether that is anything. maxArea: m^2
+  bool add(const std::vector<Tri>& tri, float level, float maxArea) {
+    bool held = false;
     if(tri.empty())
-      return;
+      return false;
     Vec2 lo(1e9f,1e9f), hi(-1e9f,-1e9f);
     for(auto& t:tri)
       for(auto* p:{&t.a,&t.b,&t.c}) {
@@ -48,7 +51,7 @@ struct HullMap::Hulls {
     const int x0 = int(std::floor(lo.x/Cell))-margin, z0 = int(std::floor(lo.y/Cell))-margin;
     const int w  = int(std::floor(hi.x/Cell))+margin+1-x0, h = int(std::floor(hi.y/Cell))+margin+1-z0;
     if(w<=0 || h<=0 || double(w)*double(h)>16e6)
-      return;
+      return false;
 
     std::vector<uint8_t> line(size_t(w)*size_t(h)), grown, out, stack8;
     std::vector<int>     stack;
@@ -137,8 +140,10 @@ struct HullMap::Hulls {
           continue;
         for(int i:part)
           cells[key(x0+i%w, z0+i/w)] |= uint8_t(1u<<s);
+        held = true;
         }
       }
+    return held;
     }
 
   static void dilate(std::vector<uint8_t>& v, int w, int h, int r) {
@@ -169,7 +174,7 @@ static bool isWood(const zenkit::Material& m) {
   return m.group==zenkit::MaterialGroup::WOOD || m.group==zenkit::MaterialGroup::UNDEFINED;
   }
 
-void HullMap::addObjects(Hulls& hulls, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, const Opener& open) const {
+void HullMap::addObjects(Hulls& hulls, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, const Opener& open) {
   struct Mesh {
     std::vector<Tri>     tri;
     std::vector<uint8_t> wood;
@@ -253,8 +258,29 @@ void HullMap::addObjects(Hulls& hulls, const std::vector<std::shared_ptr<zenkit:
       wood += mesh.wood[i]!=0 ? area : 0.f;
       body.push_back(t);
       }
-    if(wood>0.6f*all)
-      hulls.add(body, level, 1e9f);
+    if(wood<=0.6f*all || !hulls.add(body, level, 1e9f))
+      continue;
+    // small enough to rock on the water, and not lying high and dry
+    if(extent<SmallBoat && box.min.y<level-10.f) {
+      // its long side: the spread of the corners at the water
+      Vec2  mid;
+      float n = 0, xx = 0, zz = 0, xz = 0;
+      for(auto& t:body)
+        for(auto* c:{&t.a,&t.b,&t.c}) {
+          mid += Vec2(c->x,c->z);
+          n   += 1.f;
+          }
+      mid = mid*(1.f/n);
+      for(auto& t:body)
+        for(auto* c:{&t.a,&t.b,&t.c}) {
+          const float x = c->x-mid.x, z = c->z-mid.y;
+          xx += x*x;
+          zz += z*z;
+          xz += x*z;
+          }
+      const float a = 0.5f*std::atan2(2.f*xz, xx-zz);
+      boats.push_back(Boat{Vec3(v->position.x,v->position.y,v->position.z), Vec2(std::cos(a),std::sin(a))});
+      }
     }
   }
 

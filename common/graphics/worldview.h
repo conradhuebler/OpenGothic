@@ -77,6 +77,8 @@ class WorldView {
       }
     void setSeaState(float s) { sGlobal.setSeaState(s); }
     void setSeaRich(float r)  { sGlobal.setSeaRich(r); }
+    const HullMap* hulls() const { return hull.get(); }
+    float seaState() const { return sGlobal.seaState(); }
     void setOpenSea(bool enabled) { sGlobal.setOpenSea(enabled ? coast.get() : nullptr); }
     void setWetness(float wet, float puddles, float strength) { sGlobal.setWetness(wet, puddles, strength); }
     void setHail(float cover) { sGlobal.setHail(cover); }

@@ -66,6 +66,7 @@ const QVector<Default>& Options::patches() {
     {"waterFoam",      true },
     {"waterCoast",     true },
     {"waveSwim",       false},
+    {"boatRocking",    true },
     {"clouds3d",       false},
     {"cloudsFromSky",  true },
     {"normalMaps",     true },
@@ -390,6 +391,7 @@ const QVector<Page>& Options::pages() {
       {T("Wasser"), {
         {"waterCoast",   Kind::Switch, T("Küstenwellen"), T("Meereswellen laufen auf die Küste zu und brechen dort.")},
         {"waveSwim",  Kind::Switch, T("Wellen tragen"), T("Wellen schieben Schwimmende mit; braucht die Küstenwellen."), "waterCoast"},
+        {"boatRocking",  Kind::Switch, T("Boote schaukeln"), T("Kleine Boote bewegen sich ein wenig mit dem Seegang, im Sturm mehr.")},
         {"seaStrength",  Kind::Range,  T("Seegang"), T("Wie stark Wetter und Dünung die Meereswellen erhöhen."), nullptr, steps(0,300,10), T(" %")},
         {"waterFoam",    Kind::Switch, T("Schaum"), T("Schaum am Ufer und auf hohen Wellen.")},
         {"waterRipples", Kind::Switch, T("Kräuselwellen"), T("Kleine Wellen auf dem Wasser.")},

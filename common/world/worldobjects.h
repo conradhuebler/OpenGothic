@@ -152,6 +152,8 @@ class WorldObjects final {
 
   private:
     void               updatePresentation(uint64_t dt, const Tempest::Vec3& eye);
+    // [PATCHES] boatRocking: small boats of the level move a little with the sea
+    void               rockBoats(const Tempest::Vec3& eye);
     struct MobRoutine {
       gtime   time;
       int32_t state = 0;
@@ -175,6 +177,14 @@ class WorldObjects final {
 
     std::vector<CollisionZone*>        collisionZn;
     std::vector<std::unique_ptr<Vob>>  rootVobs;
+
+    struct Rocking {
+      Vob*          vob = nullptr;
+      Tempest::Vec2 axis;
+      bool          moved = false;
+      };
+    std::vector<Rocking>               boats;
+    bool                               boatsFound = false;
     uint64_t                           tickNo = 0;
     struct ScriptObject {
       std::string          visual;
