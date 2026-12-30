@@ -41,7 +41,7 @@ struct FlameDesc {
   };
 static const FlameDesc flames[] = {
   {},
-  { 200.f, 300.f,  0.f, 1.0f, 0.10f, 1.4f}, // candle
+  { 200.f, 300.f,  0.f, 1.0f, 0.10f, 0.75f}, // candle: 3 m at its usual size, as bright as before up to there
   { 300.f, 400.f,  0.f, 1.5f, 0.06f, 1.4f}, // oil lamp
   { 500.f, 500.f,  0.f, 3.0f, 0.10f, 1.5f}, // torch, lantern on a post
   { 650.f, 500.f, 60.f, 6.0f, 0.12f, 2.9f}, // camp fire, hearth: about 19 m at its usual size

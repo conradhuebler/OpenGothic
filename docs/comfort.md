@@ -1230,4 +1230,5 @@ steuert, nie für Geister, Weggeparkte und Monster.
 100 % sind jetzt das, was vorher 170 % waren: Fackeln, Laternen und Lampen leuchten etwa 15 m, Lagerfeuer üblicher
 Größe etwa 19 m. Grundlage ist eine Schätzung (Fackel rund 100 cd, Lagerfeuer rund 500 cd, nicht an einer Quelle
 geprüft) mit dem Abstandsgesetz; vom Nutzer so festgelegt. Der Schlüssel heißt neu `lightReach`, damit gespeicherte
-alte Werte nicht obendrauf wirken. Kerzen sind unverändert. **Nicht im Spiel getestet.**
+alte Werte nicht obendrauf wirken. Kerzen reichen nur noch halb so weit (etwa 3 m statt 5,6 m) und sind bis dorthin
+gleich hell; nach derselben Rechnung wären es 1,5 m, was die Räume sehr dunkel ließe. **Nicht im Spiel getestet.**
