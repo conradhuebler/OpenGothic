@@ -319,6 +319,11 @@ Person. Von Menschen nicht geprüft.
   ruhen tags“ gilt für Leuchtfeuer nicht.
 - **Aus der Ferne:** Ab etwa der halben Sichtweite der Partikel wird an der Flamme ein kleiner Leuchtpunkt mit Schein
   gezeichnet, nie kleiner als wenige Bildpunkte und auch jenseits der Sichtweite. Gelände davor verdeckt ihn.
+- **Gesehen** (🤖, Testfenster, Velaya, 1 Uhr nachts, Bilder aus verschiedenen Entfernungen): Mit Jack im Turm ist der
+  Punkt auch von der Stadt und aus der größten Entfernung zu sehen. Sind die Leute im Turm tot oder dem Helden
+  feindlich, bleibt der Turm dunkel. In Velaya ist nachts auch Brian im Turm: Ohne Jack allein zündet er das Feuer an.
+- **Nicht geprüft:** die Quest, in der Banditen den Turm besetzen (echte Banditen und wo Jack dann steht), andere Mods
+  im Spiel, Tageslicht.
 
 ## Reiter „Neu“ im Inventar 🤖
 

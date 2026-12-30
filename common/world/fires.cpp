@@ -129,6 +129,8 @@ void Fires::assign() {
       continue;
     if(auto* f = find(place(p), flameJoin)) {
       f->parts.push_back(p);
+      if(p.camp)
+        f->beacon = -1;
       apply(p, *f);
       } else {
       Fire nf;
