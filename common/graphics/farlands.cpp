@@ -10,8 +10,13 @@
 #include <sstream>
 
 #if defined(_WIN32)
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
+// windows.h defines both as empty words, they are names here
+#undef near
+#undef far
 #elif defined(__APPLE__)
 #include <mach-o/dyld.h>
 #endif
