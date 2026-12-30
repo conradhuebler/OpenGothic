@@ -13,6 +13,15 @@ small parts by other models). A person plays it and reports what goes wrong; muc
 breaks or is missing is fixed along the way. Other mods are not tested. They should at least start: see
 [How to install](#how-to-install) and [Mods and the PC mod starter](#mods-and-the-pc-mod-starter-mods-branch).
 
+**Added so far,** to the renderer and the screens, among many other things:
+
+- [Light and darkness](docs/mods.md): darker nights and caves, [sky light by place](docs/sky-visibility.md), torches, lamps
+  and fires that light their surroundings.
+- [One screen for journal, inventory and character](docs/comfort.md#sammelbildschirm-allview-aus-), with more in each than before.
+- [Waves and currents](docs/weather-water.md) on the sea and on flowing water.
+- [The view across world borders](docs/distant-lands.md) on the island of Khorinis: the neighbouring lands are seen in
+  the distance.
+
 Below follows the README of Gothic Launcher, the base of this fork, with the additions of this branch.
 
 ---
