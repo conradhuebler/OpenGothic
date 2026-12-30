@@ -234,3 +234,19 @@ Gemeldet am 30.12.2026. Am Spielstand belegt, die Behebung ist **nicht im Spiel 
 - **Behoben.** Für Tote gilt dieselbe Höhengrenze wie für das Schiff, sie verschwinden mit ihm. Was sie bei sich haben
   und nicht geplündert ist, ist damit verloren, wie alles andere an Bord. Außerdem fallen Tote jetzt, wenn der Boden
   unter ihnen verschwindet; bisher blieben sie dort liegen, wo er gewesen war.
+
+## Die Armbrüste der abgezogenen Pestwachen bleiben liegen 🤖
+
+Gemeldet am 30.12.2026. **Nicht von einem Menschen geprüft.** In einem Testlauf mit `B_RemoveNpc` auf die fünf
+Schützen blieben ohne die Behebung zwei Militärarmbrüste liegen (dieselben wie im Spiel), mit ihr keine.
+
+- **Laut Skript.** Mit `DIA_VEL_LORDANDRE_623_INFO` nimmt `B_RemoveNpc` die fünf Schützen aus dem Spiel: Es reiht
+  `AI_Teleport("TOT")` ein und tötet die Figur im selben Aufruf. Die Skripte geben die Waffe nirgends an den Helden.
+- **Engine-Fehler.** Der Tod ließ die gezogene Waffe an Ort und Stelle fallen, obwohl die Figur gleich darauf nach
+  `TOT` kam. Die Armbrüste lagen am Posten und ließen sich nehmen (im Spielstand zwei Stück).
+- **Behoben.** Wer so aus dem Spiel genommen wird, lässt weder Waffe noch Schild oder Fackel fallen (gilt für alle
+  Spiele und Mods, `B_RemoveNpc` gehört zum Grundspiel). Wer im Kampf stirbt oder bewusstlos wird, verliert sie wie
+  bisher. Wie sich das Original hier verhält, ist nicht geprüft.
+- **Alte Spielstände.** Bereits liegende Armbrüste bleiben liegen: Am Spielstand ist nicht zu unterscheiden, ob sie
+  beim Abzug oder früher nach einem Niederschlag gefallen sind. Ein Spielstand von vor dem Gespräch mit Lord Andre
+  zeigt das Problem nicht mehr.

@@ -706,7 +706,7 @@ class Npc final {
     void      takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32_t splId, bool isSpell);
     void      takeFallDamage(const Tempest::Vec3& fallSpeed, float fallHeight);
 
-    void      dropTorch(bool burnout = false);
+    void      dropTorch(bool burnout = false, bool vanish = false);
 
     void      saveAiState(Serialize& fout) const;
     void      loadAiState(Serialize& fin);
