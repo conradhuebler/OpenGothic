@@ -1,13 +1,14 @@
 # Was im Code und in den Daten nur für eine Mod oder ein Spiel gilt
 
-Stand 30.12.2026, Zweig `mods` ab Commit `0a5a6c2d`. 🤖 KI-geschrieben, durch Lesen des Codes, der Git-Geschichte und
+Stand 30.12.2026, Zweig `mods` ab Commit `72a0ce4f`. 🤖 KI-geschrieben, durch Lesen des Codes, der Git-Geschichte und
 der Seiten unter [mods/](mods/README.md) entstanden, nicht durch Spielen.
 
 Regel: Mod-eigenes Verhalten ist erlaubt. Es gehört nach Möglichkeit in eine Datendatei und steht in jedem Fall hier.
 
 Die Seite führt auf, was an Namen oder Inhalten einer Mod oder eines Spiels hängt, und allgemeine Regeln, die erst
 wegen **einer** Mod entstanden sind. Allgemeine Komfortfunktionen ([comfort.md](comfort.md)) stehen nicht hier. Die
-Liste kann lückenhaft sein: Gesucht wurde nach Mod-, Welt- und Symbolnamen und in den Mod-Seiten.
+Liste kann lückenhaft sein: Gesucht wurde nach Mod-, Welt- und Symbolnamen, nach der Abfrage `hasDma()` und in den
+Mod-Seiten. Eine Regel, deren Anlass nirgends im Code genannt ist, kann so fehlen.
 
 **Herkunft** (nach `git blame`):
 
@@ -49,7 +50,9 @@ Schicht bildet diesen Speicher und die angesprungenen Stellen („Haken“) nach
 - **Auf welche Mod zugeschnitten:** überwiegend auf **Archolos** (im Code „CoM“), auch Funktionen von Archolos 2.0.
   Beispiele: Herstellen und Rezepte, Köcher, Hauswände (`directmemory_engine.cpp:182`), Glücksspiele, Bestiarium,
   `STARTRAINNOW`, Speichersperre (`[PATCHES] saveLock=0` schaltet nur diese ab). Legend of Ahssûn profitiert bei
-  Questzuständen und Haken.
+  Questzuständen und Haken (abgelegte Gegenstände, `directmemory_events.cpp:718`), Odyssee bei Angelzeug und Kellen
+  in der Hand (`directmemory.cpp:2577`) und beim Drehen zum Wegpunkt (`directmemory_engine.cpp:201`). Die Aufzählung
+  nennt Beispiele, nicht jeden Haken.
 - **Freies Zielen** (`directmemory_freeaim.cpp`): für Mods mit dem Skriptpaket Gothic Free Aim.
 - **Im Spiel:** weitgehend nein, siehe [archolos2.md](mods/archolos2.md) und [ahssun.md](mods/ahssun.md).
 
@@ -57,10 +60,16 @@ Außerhalb der Schicht gibt es Regeln, die nur bei Ikarus-Mods gelten (Abfrage `
 
 | Regel | Stelle | Herkunft |
 |---|---|---|
-| Schwimmende NPCs werden auch dann an ihren Wegpunkt befreit | `common/world/objects/npc.cpp:2383` | Zweig (Bad in Velaya) |
+| Ein **nicht** schwimmender NPC nahe beim Helden, der 12 s feststeckt, wird zum Wegpunkt getragen (für den Helden gilt das immer, siehe Abschnitt 3) | `common/world/objects/npc.cpp:2383` | Grundlage, vom Zweig geändert |
 | Befehle nach einem Zustandsstart bleiben in der Warteschlange (Dreiergespräche) | `npc.cpp:3735` | Grundlage |
 | Neuer Tagesablauf beendet den alten Zustand sofort (Szenen in CoM) | `npc.cpp:6146` | Grundlage |
 | Im Dialog wird auch auf die Befehle des Gegenübers gewartet | `common/ui/dialogmenu.cpp:98` | Grundlage |
+| Benutzt ein NPC einen Gegenstand und wird weggeschickt, endet die Benutzung | `npc.cpp:2443` | Grundlage |
+| `AI_GotoWP` ohne Weg im Wegnetz geht geradeaus | `npc.cpp:3701` | Grundlage |
+| Eine Animation, die 8 s nicht starten kann, wird übersprungen | `npc.cpp:3805` | Grundlage |
+| Der Todesstoß läuft über die Lebenspunkt-Haken (CoM hält wichtige Figuren am Leben) | `npc.cpp:5481` | Grundlage |
+| Während Szenen und Endtafeln tut der Spieler nichts | `common/world/world.cpp:931` | Grundlage |
+| Nach dem Laden starten Ikarus und LeGo neu | `common/game/gamesession.cpp:203` | Grundlage |
 | Tasten, Statusseite, Anzeigen und gesperrte Kamerafahrten der Mod | `common/mainwindow.cpp:289,1892,2240` | Grundlage und Zweig |
 
 ### 2b. Einzelne Namen im übrigen Code
@@ -71,16 +80,19 @@ Außerhalb der Schicht gibt es Regeln, die nur bei Ikarus-Mods gelten (Abfrage `
 | In `USEITPO_CONST_MANA` zählt der freie Himmel als Raum ohne Besitzer | Velaya | `gamescript.cpp:2203` | Zweig | — | unklar: [velaya.md](mods/velaya.md) sagt nicht getestet | jede Mod mit einer Funktion dieses Namens |
 | Brahim auf seinem Berg trägt keine Fackel (Liste `noTorch`, Mod erkannt an `VEL_BENGAR_GHOST_01`) | Velaya | `common/world/worldobjects.cpp:549` | Zweig | alle NPC-Fackeln: `npcTorches=0` | nein | keine |
 | Hafenboote `NW_HARBOUR_BOAT_…` schaukeln langsam, jetzt in jeder Welt | Velaya (vorher nur `newworld.zen`) | `common/world/triggers/movetrigger.cpp:121` | Try, erweitert vom Zweig | — | **ja** (25.12.) | jede Welt mit diesen Objektnamen |
-| Trank-Instanzen `ITFO_POTION_HEALTH_/MANA_` für die Trank-Tasten | Gothic II | `gamescript.cpp:2501` | Grundlage | `[GAME] usePotionKeys` | nein | Mods mit anderen Namen haben keine Trank-Tasten |
+| Trank-Instanzen `ITFO_POTION_HEALTH_/MANA_` für die Trank-Tasten (Gothic II hat dafür eigene Skriptfunktionen) | **Gothic I** | `gamescript.cpp:2501` | Grundlage | `[GAME] usePotionKeys` | nein | Gothic-I-Mods mit anderen Namen haben keine Trank-Tasten |
 | Inventar-Kategorien der Mod (`CATINV_…`, `INV_CAT_GROUPS`) | Archolos | `gamescript.cpp:361-389` | Grundlage | — | nein | nur mit diesen Symbolen |
 | Getippte Antworten (`?Name`) | Archolos | `gamescript.cpp:1837` | Grundlage | — | nein | nur Antworten mit `?` |
-| `OG_…`-Skriptfunktionen, `OG_LOADSCREEN`, ini-Abschnitte `[OPENGOTHIC_…]` | unsere eigenen Mods ([mod-api.md](mod-api.md), [mod-force.md](mod-force.md)) | `common/world/modworld.cpp`, `modship.cpp`, `common/utils/modforce.cpp` | Zweig | — | nein | nur Mods, die sie benutzen |
+| `OG_…`-Skriptfunktionen, `OG_LOADSCREEN`, ini-Abschnitte `[OPENGOTHIC_…]` | unsere eigenen Mods ([mod-api.md](mod-api.md), [mod-force.md](mod-force.md)) | `common/game/modapi.cpp` (Skriptfunktionen), `common/gothic.cpp:702`, `common/utils/modforce.cpp` | Zweig | — | nein | nur Mods, die sie benutzen |
 | Start von Archolos als eigenes Spiel: Startwelt `ARCHOLOS_MAINLAND.ZEN`, Erkennung ohne `GOTHIC.DAT` | Archolos 2.0 | `common/gothic.cpp:745`, `common/commandline.cpp:369,480` | Zweig | `-w` für die Welt | nein | nur wenn `newworld.zen` fehlt |
 | Android wählt `TheChroniclesOfMyrtana.ini` selbst; eigene Archolos-Ausgabe | Archolos | `common/commandline.cpp:359`, `android/CMakeLists.txt:20` | Grundlage | `-game:` | nein | nur Android |
 | Wüstenwelt am Namen (`DESERT`, `VARANT`, `WUESTE`): immer Sonne | Odyssee | `common/game/weather.cpp:401` | Zweig | `[PATCHES] dryWorlds` ergänzt nur | nein | jede Welt mit solchem Namen |
 | Hitzeflimmern am Boden bei `DESERT`/`VARANT` | Odyssee | `common/graphics/heathaze.cpp:43` | Zweig | `[HEAT] <Welt>=0`, `[OPENGOTHIC_HEAT]`, `heatHaze` | nein | ebenso |
 | Staubiger Dunst, kein offenes Meer bei `DESERT` | Odyssee | `common/graphics/backdrop.cpp:109` | Zweig | `[HAZE] <Welt>=0`, `[OPENGOTHIC_HAZE]` (nur Dunst) | nein | ebenso |
 | Ansage beim Hinüberlaufen („nach Khorinis“, „ins Minental“, „nach Jharkendar“) | Gothic II | `common/game/crossing.cpp:30-37` | Zweig | `walkAcross` (aus) | nein | sonst „ins Nachbarland“ |
+| CoM-Musik: eigene Musikdaten und Aufnahmen (OGG) | Archolos | `common/game/definitions/musicdefinitions.cpp:63`, `common/gamemusic.cpp` | Grundlage | — | nein | nur mit diesen Daten |
+| Untertitel der Videos aus `<Video>.SRT` | Archolos 2.0 | `common/ui/videowidget.cpp:332` | Zweig | — | nein | nur Videos mit solcher Datei |
+| Spielausgaben erkannt an `TheChroniclesOfMyrtana.ini` im Android-Starter und seinen Werkzeugen | Archolos | `android/launcher/java/org/opengothic/app/GameFiles.java:280`, `android/tools/game_package.py:78` | Grundlage und Zweig | — | nein | nur Android |
 
 ### 2c. Namen aus dem Grundspiel (Gothic I und II)
 
@@ -92,8 +104,8 @@ mit; Mods mit eigenen Grafiken nicht.
 | Welche Texturen Fenster oder Läden sind, mit Lage der Scheibe | `common/graphics/windowdata.cpp:34` ff. | Zweig | `realWindows`, `stainedGlass` |
 | Zwei Laternentexturen mit leuchtendem Glas | `common/graphics/material.cpp:33` | Zweig | `lanternGlow=0` |
 | Ausblenden von Pflanzen vor der Kamera (`NW_NATURE_…`) | `common/graphics/cameraobstruction.h:14` | Grundlage | `[ENGINE] cameraObstructionFade=0` |
-| Schiffsbausätze `OG_SHIP_…` aus Texturen des Spiels | `common/graphics/mesh/shipkit.cpp:133` | Zweig | nur auf Wunsch einer Mod |
-| Wiesen, Kartensymbole, Flammen, Rauch und Glutpfeile nach Namensteilen | `meadowmap.cpp:31`, `worldmap.cpp:47`, `pfx/pfxbucket.cpp:476`, `itemglow.cpp:16` | Zweig | je eigene Option |
+| Schiffsbausätze `OG_SHIP_…` aus Texturen des Spiels | `common/graphics/mesh/shipkit.cpp:230` | Zweig | nur auf Wunsch einer Mod |
+| Wiesen (keine bei `WASTELAND`, `VOLCANO`, `DESERT`), Kartensymbole, Flammen, Rauch und Glutpfeile nach Namensteilen | `meadowmap.cpp:31`, `worldmap.cpp:47`, `pfx/pfxbucket.cpp:476`, `itemglow.cpp:16` | Zweig | je eigene Option |
 | Leichen mit alter Münze (`ITMI_OLDCOIN`) bleiben liegen | `common/world/objects/npc.cpp:684` | Grundlage | — |
 | Lichtvorlagen nach Namen (`NW_STANDART_DARKBLUE` u. a.) | `common/world/voblight.cpp:61` | Try | — |
 | Wasserfall-Material, Startpunkt `START_GOTHIC2`, „Khorinis port hack“ | `material.cpp:41`, `waymatrix.cpp:446`, `movealgo.cpp:618`, `physics/dynamicworld.cpp:124` | Try | — |
@@ -103,7 +115,8 @@ mit; Mods mit eigenen Grafiken nicht.
 
 ## 3. Allgemeine Regeln, die wegen einer Mod entstanden sind
 
-Diese Regeln gelten für **alle** Spiele und Mods. Herkunft, wo nichts anderes steht: Zweig. Einzelheiten:
+Diese Regeln gelten für **alle** Spiele und Mods. **Herkunft:** alle stammen aus dem Zweig (nach `git blame`
+geprüft); Ausnahmen stehen bei der Stelle. Einzelheiten:
 [mods/velaya.md](mods/velaya.md) und [mods.md](mods.md#durchsicht-der-mods-auf-die-fehler-aus-velaya-). Pfade ohne
 Verzeichnis liegen in `common/`.
 
@@ -118,6 +131,9 @@ Verzeichnis liegen in `common/`.
 | Monster mit `AIV_FightDistCancel` = 0 bekommen beim Angriff den Skriptwert `FIGHT_DIST_CANCEL` | Velaya: Kapitän des Totenschiffs | `game/gamescript.cpp:4334` | — | nein | geht über die Skriptdaten hinaus; Original nicht geprüft |
 | Monster stecken Waffen ohne Animation weg; fehlt eine Animation zum Ziehen oder Wegstecken, wird ohne sie gewechselt | Velaya (Zombie), Durchsicht | `world/objects/npc.cpp:5271` | — | nein | verhindert ewig wartende Befehle |
 | Eine nicht vorhandene Dialogzeile spricht nicht die nächste im Alphabet | Velaya (`NODIALOG`) | `game/asyncspeech.cpp:90` (Zeile aus Try) | — | nein | stumm statt falsch |
+| Namen von Modellen mit Leerzeichen dahinter oder doppelter Endung (`X.ASC.ASC`) werden gefunden | Legend of Ahssûn | `resources.cpp:1003`, `1010` | — | nein | nur solche Namen |
+| Eine Lieferung, die keine Quest nennt, zählt unter Bedingungen trotzdem zu einer | Velaya (Thorbens Werkzeuge) | `game/questneeds.h:21` | `[PATCHES] questNeeds` (aus) | nein | jedes Spiel, wenn eingeschaltet |
+| Ein verwandelter Held behält, was ihm gesagt wurde | Velaya (Goblin-Quest) | `game/gamescript.cpp` (`infoOwner`) | — | nein | alle Verwandlungen |
 
 ### NPCs und Bewegung
 
@@ -129,13 +145,19 @@ Verzeichnis liegen in `common/`.
 | Weit entfernte Tagesablauf-Wege enden am Ziel, ohne gelaufen zu werden | Velaya (Brahim) | `world/objects/npcunseen.cpp:60` | — | nein | alle fernen NPCs |
 | Wer aus der Welt fällt, kommt an seinen Wegpunkt zurück | Velaya | `npc.cpp:702` | — | nein | heilt auch alte Spielstände |
 | Weg zu einer Person über das Wegnetz, wenn geradeaus nicht geht | Velaya (Boltan, Canthar) | `npc.cpp:2278` | — | nein | alle |
-| Nur noch klettern, wenn der Wegpunkt über 1 m höher liegt; wer 20 s nicht näher kommt, wird versetzt | Velaya (Taverne) | `game/movealgo.cpp:1811`, `npc.cpp:2406` | — | nein | in Testläufen wurden auch ferne NPCs versetzt |
+| Nur noch klettern, wenn der Wegpunkt über 1 m höher liegt; wer 20 s nicht näher kommt, wird versetzt | Velaya (Taverne) | `game/movealgo.cpp:1811`, `npc.cpp:2433` | — | nein | auch ferne NPCs (ungesehen schon nach 6 s) |
 | Wegpunkte gehen bei Namensteilen vor Ablagepunkten | Velaya (`TAVERNE`) | `world/waymatrix.cpp:502` | — | nein | jedes `AI_Teleport` mit ungenauem Namen |
 | Schwimmer haben einen Wegpunkt an der Oberfläche erreicht | Velaya (Bad) | `game/movealgo.cpp:1260` | — | **ja** (Szene läuft durch) | alle Schwimmer |
 | Neuer Tagesablauf setzt `self.wp` sofort | Velaya (blutiger Tobi) | `npc.cpp:6142` | — | nein | alle |
 | Geister werden vom Rundschlag nur getroffen, wenn sie den Helden angreifen | Velaya | `npc.cpp:3004` | `splash` schaltet den Rundschlag ab | nein | jede Figur mit Geister-Kennzeichen |
 | Rückverwandlung gibt die eigene Tierkennung zurück | Velaya: Widerstandstrank | `npc.cpp:191`, `npc.cpp:584` | — | nein | alle Verwandlungen |
 | Sitzen und Knien bleiben während einer Kamerafahrt | Velaya (Erhebung in den Adel) | `game/playercontrol.cpp:1597` | — | nein | alle gesperrten Szenen |
+| Ein Held, den ein Skript zu einem Wegpunkt schickt und der 12 s nicht vom Fleck kommt, wird hingetragen | Velaya (Bad) | `npc.cpp:2383` | — | nein | jedes Spiel, auch schwimmend |
+| `AI_ContinueRoutine` behält die danach eingereihten Befehle | Velaya (Canthar), Odyssee | `npc.cpp` (`AI_ContinueRoutine`) | — | nein | alle |
+| `Wld_SetTime` behält die Befehle des Helden | Archolos, Velaya | `npc.cpp:802` | — | nein | jeder Zeitsprung; Original nur vermutet |
+| Ein vom Skript gestarteter Zustand gewinnt gegen den Zustand am Gesprächsende | Velaya (Zeremonie) | `npc.cpp:3749` | — | nein | jedes solche Gespräch |
+| Wege unter Gebäuden, die ein Mover erst herbringt, gelten als erreicht | Battle of the Kings | `game/movealgo.cpp:1253` | — | nein | jede Welt |
+| Klettern von einem Schritt zurück unter Überhängen und an zurückweichenden Wänden | Velaya (Kloster, Fels am Schiff) | `npc.cpp:6238`, `6292` | — | nein | nur der Held, jede Welt |
 
 ### Gespräche
 
@@ -145,6 +167,7 @@ Verzeichnis liegen in `common/`.
 | Was dem Helden aufgetragen ist, wird abgewartet | Velaya (Degenübung) | `ui/dialogmenu.cpp:98` | — | **ja** (Szene läuft durch) | alle Spiele |
 | Eine Wache spricht aus, bevor der Held zurückgeschickt wird; wer gerade fortschickt, spricht ihn nicht erneut an | Velaya (Stadttor) | `game/gamescript.cpp:4464` | — | nein | alle Wachen |
 | Kein zweiter Name über einer Zeile, die ihn schon enthält | Velaya (Goblin-Bosse) | `ui/dialogmenu.cpp:82` | — | nein | nur solche Zeilen |
+| Untertitel für Zeilen ohne Dialogfenster | Velaya (Gespräche zu dritt) | `npc.cpp:633` | `[GAME] subTitles` | nein | jede solche Zeile von oder an den Helden |
 
 ### Welt und Darstellung
 
@@ -158,7 +181,17 @@ Verzeichnis liegen in `common/`.
 | Geräuschzeiten über Mitternacht | Velaya (Taverne) | `world/worldsound.cpp:65` | — | nein | wie angegeben |
 | Von zwei gleichnamigen Tondateien zählt die neuere | Velaya (Stimme der Heldin) | `resources.cpp:132` | — | nein | alle WAV-Dateien |
 | Versteckte Körper kollidieren, wenn die Welt es sagt | Odyssee (Schiffsplanken) | `graphics/objvisual.cpp:212` | — | nein | alle solchen Objekte |
-| Zonenauslöser wirken erst nach ihrer Verzögerung | Odyssee (Schiffe) | `world/triggers/zonetrigger.cpp:15` | — | nein | alle |
+| Levelwechsel warten ihre Verzögerung ab (`fire_delay`) | Odyssee (Schiffe) | `world/triggers/zonetrigger.cpp:14`, `abstracttrigger.cpp:97` | — | nein | alle |
+| Levelwechsel nur, wo der Spieler ihn auslösen darf | Velaya (gesperrter Übergang) | `world/triggers/zonetrigger.cpp` | — | nein | alle |
+| Verzögerter Auslöser ohne Ziel feuert trotzdem | The Golden Gate, New Adventure | `world/triggers/abstracttrigger.cpp:240` | — | nein | alle |
+| Kein offenes Meer in Schiffs- und Bootsrümpfen, auch in später ankommenden | Velaya (Totenschiff) | `graphics/hullmap.cpp`, `hulltracker.cpp`, `shader/water/hull.glsl` | — | nein | jede Welt mit Schiffen |
+| Unsichtbare Mover bleiben unsichtbar; Mover aus Partikeln werden gezeichnet | Velaya (Schild, Teleportlicht) | `world/triggers/movetrigger.cpp:26`, `159` | — | nein | alle |
+| Geräusche wandern mit dem Objekt, an dem sie hängen | Velaya (Fliegen) | `world/objects/vob.cpp:32` | — | nein | alle |
+| Blattwerk ohne `noCollDet` ist keine Wand | L'Hiver (Tannen) | `graphics/mesh/foliage.cpp` | — | nein | alle Pflanzen mit ausgestanzten Texturen |
+| Kein Relief aus stark gedehnten Texturen (ab 6 cm je Texel schwächer) | Archolos (Berge) | `shader/materials/main.frag:355` | wirkt nur mit `[ENGINE] bumpMapping` (aus) | nein | jede Welt |
+| Schräges Wasser mit Wellen ist ein Meer; eine Wüste mit See bekommt kein offenes Meer | Odyssee | `graphics/coastmap.cpp:192`, `332` | — | nein | gemessen: andere installierte Welten weit unter der Schwelle |
+| Fackeln mit Flamme, aber ohne Licht, leuchten | Legend of Ahssûn | `world/objects/staticobj.cpp:89` | — | nein | jede solche Fackel |
+| Straßenlampen gehen abends an, auch ohne Skript-Tagesablauf | Legend of Ahssûn | `world/worldobjects.cpp:1374` | `[PATCHES] lampsAtNight` (an) | nein | jede Welt |
 | Seitenzahlen in Büchern mit eigenen Rändern | Odyssee | `gothic.cpp:2042` | — | nein | nur solche Bücher |
 | Zweite, leicht höhere Wasserfläche zählt als Meer | Odyssee | `graphics/coastmap.cpp:261` | — | nein | jede Welt |
 | Zwei Nebelzonen, umgestülpte Kästen | Archolos, Odyssee | `world/zonefog.cpp:32` | — | nein | nur solche Zonen |
@@ -171,6 +204,7 @@ Verzeichnis liegen in `common/`.
 |---|---|---|---|---|---|
 | Leuchtfeuer: Lagerfeuer auf einem Turm brennt nur mit Wärter und ist fern als Punkt sichtbar | Velaya (Jacks Leuchtturm) | `world/fires.cpp:27-33` | keiner für die Regel; `fireRadius=0` lässt alle Feuer brennen | nein (KI-Bilder) | trifft laut Zählung auch Khorinis und L'Hiver |
 | Schwelle für „geschlossener Raum“ beim dunklen Höhlenlicht | Höhleneingänge in Velaya | `shader/lighting/cave_dark.glsl:29` | `darkCaves` | teilweise (Molerat-Höhle, 26.12.) | alle Höhlen |
+| Ersatzlandschaften halten Abstand zu begehbaren Wegen | L'Hiver (Länder ineinander geschoben) | `graphics/backdropmesh.h:65` | `distantLands=0` | nein | nur wo eine `.farlands`-Datei es verlangt |
 | Fern-Ansicht: eine Mod-Welt, die auf einer Welt des Grundspiels aufbaut, wird an gleichen Eckpunkten erkannt | Velaya auf Khorinis | `graphics/backdropmesh.h:129` | `distantLands=0` | nein | keine Namensabfrage, reine Geometrie |
 
 ## 4. Eigene Mods und Werkzeuge
@@ -179,6 +213,9 @@ Die eigenen Mods liegen außerhalb dieses Repositorys (`<Arbeitsordner>/mods/<Na
 Repository gehören nur die Werkzeuge: Modstarter (`tools/modstarter`, `scripts/modstarter.py`; beide erkennen die
 Archolos-Ausgaben an `KM_Worlds.mod` und `TheChroniclesOfMyrtana.ini`), `scripts/gfxpack.py`, `scripts/welteditor.py`,
 `scripts/datpatch.py`, `scripts/mod_api.d` und der Level-Editor `spacer/`.
+
+Auch zwei mitgelieferte Bibliotheken sind wegen Mods durch eigene Abzweige ersetzt: ZenKit (Ladefehler in Archolos 2.0
+und in Renovation) und dmusic (Absturz in zwei Welten von Odyssee).
 
 ## 5. Fest im C++-Code, was in Datendateien gehören könnte
 
