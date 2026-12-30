@@ -157,10 +157,14 @@ void Vob::setGlobalTransform(const Matrix4x4& p) {
     }
   }
 
+// 10 m of slack for what stands on the highest peak; only Velaya and a few palms of Odyssee are higher than that
+bool Vob::isAboveLand(const WorldView& view, float y) {
+  return y>view.bbox().second.y+1000.f;
+  }
+
 Matrix4x4 Vob::viewTransform() const {
   auto view = world.view();
-  // 10 m of slack for what stands on the highest peak; only Velaya and a few palms of Odyssee are higher than that
-  if(view==nullptr || pos.at(3,1)<=view->bbox().second.y+1000.f)
+  if(view==nullptr || !isAboveLand(*view,pos.at(3,1)))
     return pos;
   Matrix4x4 sunk;
   sunk.identity();

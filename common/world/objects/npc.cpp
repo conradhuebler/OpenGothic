@@ -5262,8 +5262,13 @@ bool Npc::closeWeapon(bool noAnim) {
   auto weaponSt=weaponState();
   if(weaponSt==WeaponState::NoWeapon)
     return true;
-  if(!noAnim && !visual.startAnim(*this,WeaponState::NoWeapon))
-    return false;
+  if(!noAnim && !visual.startAnim(*this,WeaponState::NoWeapon)) {
+    // Monsters have no animation to put their fists away (Zombie.mds): AI_RemoveWeapon waited for it for ever, and with
+    // it everything after ZS_Attack_End, the return to the routine as well
+    if(!isMonster())
+      return false;
+    noAnim = true;
+    }
   visual.setAnimRotate(*this,0);
   if(isPlayer())
     setTarget(nullptr);
@@ -7016,6 +7021,11 @@ void Npc::updateAnimation(uint64_t dt, bool force) {
       } else {
       pos = mkPositionMatrix();
       }
+
+    // The dead lie on the deck when the ship of the dead of Velaya goes back up to where the level parks it: what
+    // is not drawn of the ship there, is not drawn of them
+    if(isDead() && !isPlayer() && owner.view()!=nullptr && Vob::isAboveLand(*owner.view(),y))
+      pos.set(3,1,-1000000.f);
 
     visual.setObjMatrix(pos,false);
     durtyTranform = 0;

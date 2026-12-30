@@ -207,6 +207,11 @@ GameSession::GameSession(Serialize &fin) {
     vm->dmaLoad(fin);
     initScripts(false,true);
     }
+  else if(vm->hasSymbolName("init_global")) {
+    // The original engine runs Init_Global after the loading of a savegame as well. Scripts rely on it for what a
+    // savegame does not hold, as their constants: Velaya writes the title of the hero into TXT_GUILDS there
+    vm->getVm().call_function("init_global");
+    }
   time.step("load/ikarus-rebind");
 
   // an entry of its own: saves of before have none, and older builds pass it over
