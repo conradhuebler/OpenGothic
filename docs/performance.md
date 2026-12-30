@@ -401,6 +401,8 @@ Vorgaben. NPCs, Fackelträger und Wolken stehen von Lauf zu Lauf nicht gleich; k
 
 Rohdaten, Ini, Szenen, Skripte und Bilder: `~/Games/opengothic/lightlod-shots/`.
 
+Vom Nutzer im Spiel gesehen (30.12.): „wahnsinnig viel flüssiger“. Zu sichtbaren Übergängen noch nichts gesagt.
+
 ## Reach of the traced sun shadows 🤖
 
 With software ray traced shadows the sun was only traced within 256 m of the player along the light. With a low sun
