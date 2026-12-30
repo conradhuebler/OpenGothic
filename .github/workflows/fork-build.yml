@@ -50,7 +50,7 @@ jobs:
       - name: Build game
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-          cmake --build build --target Gothic2Notr Spacer
+          cmake --build build --target Gothic2Notr Spacer -- -k 0
 
       - name: Build mod starter
         run: |
@@ -102,7 +102,7 @@ jobs:
       - name: Build game
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-          cmake --build build --target Gothic2Notr Spacer -j $(sysctl -n hw.ncpu)
+          cmake --build build --target Gothic2Notr Spacer -j $(sysctl -n hw.ncpu) -- -k
 
       - name: Build mod starter
         run: |

@@ -8,7 +8,12 @@
 #include <cstring>
 
 #if defined(_WIN32)
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+// without the drawing functions, whose ERROR is a name of the log levels of ZenKit
+#define NOGDI
 #include <windows.h>
 #else
 #include <unistd.h>

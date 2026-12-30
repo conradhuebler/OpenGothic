@@ -140,6 +140,13 @@ class alignas(64) string_frm {
       implWrite(out, maxSz, at, buf);
       }
 
+#if defined(__APPLE__)
+    // here uint64_t is not size_t
+    void implWrite(char* out, size_t maxSz, size_t& at, unsigned long long arg) {
+      implWrite(out, maxSz, at, size_t(arg));
+      }
+#endif
+
     void implWrite(char* out, size_t maxSz, size_t& at, float arg) {
       char buf[20] = {};
       std::snprintf(buf,sizeof(buf),"%f",arg);

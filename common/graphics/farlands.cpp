@@ -13,6 +13,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#define WIN32_LEAN_AND_MEAN
+#define NOGDI
 #include <windows.h>
 // windows.h defines both as empty words, they are names here
 #undef near
