@@ -57,6 +57,7 @@ jobs:
           cmake --build build --target Gothic2Notr Spacer -- -k 0
 
       - name: Build mod starter
+        if: ${{ !cancelled() }}
         run: |
           cmake -S tools/modstarter -B build-modstarter -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build-modstarter -j $(nproc)
@@ -109,6 +110,7 @@ jobs:
           cmake --build build --target Gothic2Notr Spacer -j $(sysctl -n hw.ncpu) -- -k
 
       - name: Build mod starter
+        if: ${{ !cancelled() }}
         run: |
           cmake -S tools/modstarter -B build-modstarter -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
           cmake --build build-modstarter -j $(sysctl -n hw.ncpu)

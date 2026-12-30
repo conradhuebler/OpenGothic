@@ -7,6 +7,9 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "resources.h"
+
+// last: the macros of windows.h must not reach the headers above
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -18,8 +21,6 @@
 #else
 #include <unistd.h>
 #endif
-
-#include "resources.h"
 
 using namespace Tempest;
 
