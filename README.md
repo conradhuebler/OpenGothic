@@ -36,6 +36,8 @@ On top of upstream OpenGothic:
 
 On top of the features above, for playing on Linux. Details and limits in [docs/mods.md](docs/mods.md) (German).
 Much of it is checked in test runs only, not in long play.
+What in the code and shipped data is specific to one mod or game: [docs/mod-specific.md](docs/mod-specific.md) (German,
+🤖 AI-written).
 
 - Loading: every stage is timed in the log, the distant lands are built once per level and started first, and the level's ray tree is built only when the GI method "microrendering" reads it. Measured from the load command to the running game: Velaya 3.0 s to 1.5 s for the first save and 1.2 s to 0.45 s for the next one, Archolos 5.9 s to 2.9 s and 6.4 s to 1.9 s: [docs/loading.md](docs/loading.md) (🤖 measured and compared by pictures in scripted test windows, not played by a human).
 - Large levels: the way net is searched by place and can be changed while the game runs (`OG_WayAdd` and others), flowing water can carry swimmers (`[ENGINE] waterCurrent`, off), and a tool measures what a level costs to prepare: [docs/seamless-world.md](docs/seamless-world.md) (🤖, tested without the game only).

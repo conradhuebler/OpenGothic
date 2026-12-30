@@ -34,6 +34,9 @@
   [comfort.md](docs/comfort.md),
   [firestorm.md](docs/firestorm.md), [loading.md](docs/loading.md)) and a line in the README.
 - What was found or fixed for one mod goes on its page under [docs/mods/](docs/mods/README.md).
+- Behaviour specific to one mod or game belongs into data files where possible (as [scripts/homes](scripts/homes)).
+  Whether data or code, list it in [docs/mod-specific.md](docs/mod-specific.md), including general engine rules
+  introduced because of one mod.
 - Say what was tested and how, what was not, and what is not implemented. One idea per bullet.
 - Status labels: 🤖 AI-written, ⚙️ covered by automated tests. Only a human may mark something as reviewed, tested or
   approved.
