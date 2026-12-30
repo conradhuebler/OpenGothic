@@ -317,6 +317,24 @@ QStringList Mods::packedArcholos() {
       if(isPackedArcholos(games.filePath(r)))
         ret += games.filePath(r);
     }
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+  QStringList bases;
+#if defined(Q_OS_WIN)
+  const auto root = QDir::rootPath();
+  bases << root+"GOG Games"
+        << root+"Program Files (x86)/Steam/steamapps/common"
+        << root+"Program Files/Steam/steamapps/common"
+        << root+"SteamLibrary/steamapps/common";
+#else
+  bases << QDir::homePath()+"/Library/Application Support/Steam/steamapps/common";
+#endif
+  for(auto& base:bases) {
+    const QDir games(base);
+    for(auto& r:games.entryList(dirs))
+      if(isPackedArcholos(games.filePath(r)))
+        ret += games.filePath(r);
+    }
+#endif
   std::sort(ret.begin(),ret.end());
   // Proton links the prefix into itself
   QStringList real;
@@ -387,11 +405,33 @@ QString Mods::resolveSpine(const QString& folder) {
 Mods::Found Mods::search() {
   const auto home = QDir::homePath();
   Found      ret;
-  for(auto& i:{home+"/Games",home+"/GOG Games",home+"/.wine",home+"/.steam/steam/steamapps/common",
-               home+"/.local/share/Steam/steamapps/common",home+"/.local/share/lutris",home+"/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/common",
-               home+"/.local/share/bottles/bottles",home+"/.var/app/com.usebottles.bottles/data/bottles/bottles"})
+  QStringList roots = {home+"/Games",home+"/GOG Games",home+"/.wine",home+"/.steam/steam/steamapps/common",
+                       home+"/.local/share/Steam/steamapps/common",home+"/.local/share/lutris",home+"/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/common",
+                       home+"/.local/share/bottles/bottles",home+"/.var/app/com.usebottles.bottles/data/bottles/bottles"};
+#if defined(Q_OS_WIN)
+  const auto root = QDir::rootPath();
+  roots << root+"GOG Games"
+        << root+"Program Files (x86)/Steam/steamapps/common"
+        << root+"Program Files/Steam/steamapps/common"
+        << root+"SteamLibrary/steamapps/common";
+#elif defined(Q_OS_MACOS)
+  roots << home+"/Library/Application Support/Steam/steamapps/common";
+#endif
+  for(auto& i:roots)
     if(QFileInfo(i).isDir())
       collect(QFileInfo(i).canonicalFilePath(),6,ret);
+  QStringList spines;
+#if defined(Q_OS_WIN)
+  auto appdata = qEnvironmentVariable("APPDATA");
+  if(appdata.isEmpty())
+    appdata = home+"/AppData/Roaming";
+  spines << appdata+"/Clockwork Origins/Spine/mods";
+#elif defined(Q_OS_MACOS)
+  spines << home+"/Library/Application Support/Clockwork Origins/Spine/mods";
+#endif
+  for(auto& i:spines)
+    if(QFileInfo(i).isDir() && isSpine(i))
+      ret.spine += QDir::cleanPath(QFileInfo(i).canonicalFilePath());
   ret.games.removeDuplicates();
   ret.spine.removeDuplicates();
   return ret;

@@ -436,7 +436,8 @@ QString Starter::gapText(const QVector<GapReport>& report) {
 
 bool Starter::freeze(Config& cfg, const QString& engine, QString& message) {
   const auto stable = QDir(cfg.workdir).filePath("stable");
-  const auto target = stable+"/Gothic2Notr";
+  const auto target = stable+"/"+Files::programName("Gothic2Notr");
+  const auto spacer = Files::programName("Spacer");
   if(!QFileInfo(engine).isFile()) {
     message = tr("Die OpenGothic-Engine wurde nicht gefunden:\n%1").arg(engine);
     return false;
@@ -463,11 +464,12 @@ bool Starter::freeze(Config& cfg, const QString& engine, QString& message) {
 
   // the level editor and the files of the far lands belong to this build and go with it; both may be missing
   const auto from = QFileInfo(engine).dir();
-  if(const auto editor = from.filePath("Spacer"); QFileInfo(editor).isFile()) {
-    QFile::remove(stable+"/Spacer.new");
-    if(Files::copyFile(editor,stable+"/Spacer.new")) {
-      QFile::remove(stable+"/Spacer");
-      QFile::rename(stable+"/Spacer.new",stable+"/Spacer");
+  if(const auto editor = from.filePath(spacer); QFileInfo(editor).isFile()) {
+    const auto copy = stable+"/"+spacer;
+    QFile::remove(copy+".new");
+    if(Files::copyFile(editor,copy+".new")) {
+      QFile::remove(copy);
+      QFile::rename(copy+".new",copy);
       }
     }
   for(const auto& lands:{from.filePath("farlands"), from.filePath("../../scripts/farlands")})

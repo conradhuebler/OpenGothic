@@ -4,7 +4,7 @@
 #include <QJsonObject>
 #include <QStringList>
 
-// ~/.config/opengothic/modstarter.json, shared with scripts/modstarter.py
+// ~/.config/opengothic/modstarter.json on Linux, shared with scripts/modstarter.py; elsewhere the platform's config folder
 class Config {
   public:
     QString     binary; // empty: the engine that comes with the starter

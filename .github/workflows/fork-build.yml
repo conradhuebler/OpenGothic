@@ -1,0 +1,136 @@
+name: Fork builds
+
+on:
+  push:
+    branches: [ci-builds]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VK_SDK: '1.4.357.0'
+  BUILD_TYPE: RelWithDebInfo
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-vulkan
+        with:
+          os: Windows
+          vk-sdk: ${{ env.VK_SDK }}
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-glslang
+            mingw-w64-x86_64-qt6-base
+            mingw-w64-x86_64-qt6-svg
+            mingw-w64-x86_64-qt6-tools
+
+      - name: Generate build version
+        run: |
+          mkdir -p build/opengothic
+          printf '#pragma once\nstatic const char* appBuild = "fork %s";\n' "$(git rev-parse --short HEAD)" > game/build.h
+          echo "fork-$(git rev-parse --short HEAD)" > build/opengothic/VERSION
+
+      - name: Build game
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+          cmake --build build --target Gothic2Notr Spacer
+
+      - name: Build mod starter
+        run: |
+          cmake -S tools/modstarter -B build-modstarter -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-modstarter -j $(nproc)
+
+      - name: Stage
+        run: |
+          dist=OpenGothic-fork-windows-x64
+          mkdir -p "$dist"
+          cp -r build/opengothic/. "$dist/"
+          cp build-modstarter/opengothic-modstarter.exe "$dist/"
+          cp "$MINGW_PREFIX/bin/libgcc_s_seh-1.dll" "$dist/"
+          cp "$MINGW_PREFIX/bin/libstdc++-6.dll" "$dist/"
+          cp "$MINGW_PREFIX/bin/libwinpthread-1.dll" "$dist/"
+          deploy=$(find "$MINGW_PREFIX/bin" -maxdepth 1 -name 'windeployqt*.exe' | head -n 1)
+          if [ -z "$deploy" ]; then
+            echo "windeployqt not found" >&2
+            exit 1
+          fi
+          "$deploy" --release --no-compiler-runtime "$dist/opengothic-modstarter.exe"
+
+      - name: Archive
+        shell: pwsh
+        run: Compress-Archive -Path OpenGothic-fork-windows-x64 -DestinationPath OpenGothic-fork-windows-x64.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: opengothic-fork-windows-x64
+          path: OpenGothic-fork-windows-x64.zip
+
+  macos-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: brew install glslang qt
+
+      - name: Generate build version
+        run: |
+          mkdir -p build/opengothic
+          printf '#pragma once\nstatic const char* appBuild = "fork %s";\n' "$(git rev-parse --short HEAD)" > game/build.h
+          echo "fork-$(git rev-parse --short HEAD)" > build/opengothic/VERSION
+
+      - name: Build game
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+          cmake --build build --target Gothic2Notr Spacer -j $(sysctl -n hw.ncpu)
+
+      - name: Build mod starter
+        run: |
+          cmake -S tools/modstarter -B build-modstarter -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          cmake --build build-modstarter -j $(sysctl -n hw.ncpu)
+
+      - name: Stage and deploy
+        run: |
+          dist=OpenGothic-fork-macos-arm64
+          mkdir -p "$dist"
+          cp -R build/opengothic/. "$dist/"
+          macdeployqt="$(brew --prefix qt)/bin/macdeployqt"
+          if [ -d build-modstarter/opengothic-modstarter.app ]; then
+            cp -R build-modstarter/opengothic-modstarter.app "$dist/"
+            "$macdeployqt" "$dist/opengothic-modstarter.app" -always-overwrite
+            codesign --force --deep --sign - "$dist/opengothic-modstarter.app"
+          else
+            cp build-modstarter/opengothic-modstarter "$dist/"
+            "$macdeployqt" "$dist/opengothic-modstarter" -always-overwrite
+            codesign --force --sign - "$dist/opengothic-modstarter"
+          fi
+          codesign --force --sign - "$dist/Gothic2Notr" "$dist/Spacer"
+
+      - name: Archive
+        run: ditto -c -k --sequesterRsrc --keepParent OpenGothic-fork-macos-arm64 OpenGothic-fork-macos-arm64.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: opengothic-fork-macos-arm64
+          path: OpenGothic-fork-macos-arm64.zip

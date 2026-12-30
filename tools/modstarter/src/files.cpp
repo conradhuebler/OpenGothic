@@ -50,6 +50,14 @@ QMap<QString,QString> Ini::entries(const QString& section) const {
   return ret;
   }
 
+QString Files::programName(const QString& name) {
+#ifdef Q_OS_WIN
+  return name+".exe";
+#else
+  return name;
+#endif
+  }
+
 QString Files::child(const QString& folder, const QStringList& names) {
   auto path = folder;
   for(auto& name:names) {

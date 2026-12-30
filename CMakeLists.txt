@@ -88,7 +88,7 @@ endif()
 
 # sources
 file(GLOB_RECURSE OPENGOTHIC_SOURCES CONFIGURE_DEPENDS "common/*.h" "common/*.cpp")
-file(GLOB_RECURSE SPACER_SOURCES "spacer/*.h" "spacer/*.cpp")
+file(GLOB_RECURSE SPACER_SOURCES CONFIGURE_DEPENDS "spacer/*.h" "spacer/*.cpp")
 
 target_sources(${PROJECT_NAME} PRIVATE game/build.h ${OPENGOTHIC_SOURCES} ${ObjCSOURCES})
 target_include_directories(${PROJECT_NAME} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/game")

@@ -18,7 +18,19 @@
 
 using namespace Tempest;
 
-#if !defined(__APPLE__)
+#if defined(__APPLE__)
+extern "C" {
+uint64_t ogAppleVideoMemoryMiB();
+uint64_t ogAppleSystemMemoryMiB();
+bool     ogAppleSilicon();
+}
+#endif
+
+#if defined(__APPLE__)
+static uint64_t videoMemoryMiB(const Device&) {
+  return ogAppleVideoMemoryMiB();
+  }
+#else
 // The two Vulkan types this needs, as vulkan_core.h declares them: the game itself is built without Vulkan headers
 namespace {
 struct VkMemType { uint32_t propertyFlags; uint32_t heapIndex; };
@@ -55,10 +67,6 @@ static uint64_t videoMemoryMiB(const Device& device) {
       size = std::max(size,props.memoryHeaps[i].size);
   return size/(1024*1024);
   }
-#else
-static uint64_t videoMemoryMiB(const Device&) {
-  return 0;
-  }
 #endif
 
 static uint64_t systemMemoryMiB() {
@@ -66,6 +74,8 @@ static uint64_t systemMemoryMiB() {
   MEMORYSTATUSEX st = {};
   st.dwLength = sizeof(st);
   return GlobalMemoryStatusEx(&st) ? uint64_t(st.ullTotalPhys/(1024*1024)) : 0;
+#elif defined(__APPLE__)
+  return ogAppleSystemMemoryMiB();
 #elif defined(_SC_PHYS_PAGES)
   const long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGESIZE);
   return pages>0 && size>0 ? uint64_t(pages)*uint64_t(size)/(1024*1024) : 0;
@@ -81,6 +91,10 @@ const HardwareClass& HardwareClass::get() {
     Facts f;
     f.gpuName  = gpu.name;
     f.discrete = gpu.type==DeviceType::Discrete;
+#if defined(__APPLE__)
+    // Metal calls the unified memory of Apple Silicon integrated, but it is the working set of the GPU
+    f.discrete = f.discrete || ogAppleSilicon();
+#endif
     f.rayQuery = gpu.raytracing.rayQuery;
     f.vramMiB  = videoMemoryMiB(device);
     f.ramMiB   = systemMemoryMiB();

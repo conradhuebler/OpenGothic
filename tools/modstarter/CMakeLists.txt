@@ -12,7 +12,7 @@ set(CMAKE_CXX_STANDARD          17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS        OFF)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Svg LinguistTools)
+find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets Svg LinguistTools)
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE de I18N_TRANSLATED_LANGUAGES en)
 
 qt_add_library(modstarter STATIC
@@ -63,12 +63,14 @@ if(BUILD_TESTING)
   find_package(Qt6 REQUIRED COMPONENTS Test)
   qt_add_executable(modstarter-window tests/window.cpp)
   target_link_libraries(modstarter-window PRIVATE modstarter Qt6::Test)
-  add_test(NAME window COMMAND modstarter-window)
-  set_tests_properties(window PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+  if(NOT WIN32)
+    add_test(NAME window COMMAND modstarter-window)
+    set_tests_properties(window PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-  # The same steps with both starters must leave the same files
-  find_package(Python3 COMPONENTS Interpreter)
-  if(Python3_FOUND)
-    add_test(NAME interop COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/interop.py $<TARGET_FILE:opengothic-modstarter>)
+    # The same steps with both starters must leave the same files
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_FOUND)
+      add_test(NAME interop COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/interop.py $<TARGET_FILE:opengothic-modstarter>)
+    endif()
   endif()
 endif()

@@ -9,6 +9,50 @@
 #include <mutex>
 #include <sstream>
 
+#if defined(_WIN32)
+#define NOMINMAX
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
+
+namespace {
+
+std::filesystem::path executableDir() {
+#if defined(__linux__)
+  std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  return ec ? std::filesystem::path() : exe.parent_path();
+#elif defined(_WIN32)
+  std::wstring buf(MAX_PATH, L'\0');
+  for(;;) {
+    const DWORD n = GetModuleFileNameW(nullptr, buf.data(), DWORD(buf.size()));
+    if(n==0)
+      return {};
+    if(n<buf.size()) {
+      buf.resize(n);
+      return std::filesystem::path(buf).parent_path();
+      }
+    buf.resize(buf.size()*2);
+    }
+#elif defined(__APPLE__)
+  uint32_t size = 0;
+  _NSGetExecutablePath(nullptr, &size);
+  if(size==0)
+    return {};
+  std::string buf(size, '\0');
+  if(_NSGetExecutablePath(buf.data(), &size)!=0)
+    return {};
+  std::error_code ec;
+  const auto exe = std::filesystem::canonical(buf.c_str(), ec);
+  return ec ? std::filesystem::path() : exe.parent_path();
+#else
+  return {};
+#endif
+  }
+
+}
+
 // ---- removed pieces ----
 
 uint64_t LandEdit::keyAt(float x, float z) {
@@ -259,14 +303,8 @@ struct Registry final {
     std::vector<std::filesystem::path> dirs;
     if(const char* env = std::getenv("OPENGOTHIC_FARLANDS"); env!=nullptr && env[0]!='\0')
       dirs.emplace_back(env);
-#if defined(__linux__)
-    {
-    std::error_code ec;
-    auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
-    if(!ec)
-      dirs.push_back(exe.parent_path()/"farlands");
-    }
-#endif
+    if(auto exe = executableDir(); !exe.empty())
+      dirs.push_back(exe/"farlands");
     for(auto& dir:dirs) {
       std::error_code                    ec;
       std::vector<std::filesystem::path> files;

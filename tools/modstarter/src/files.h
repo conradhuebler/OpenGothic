@@ -28,6 +28,8 @@ namespace Files {
 
   // Case-insensitive path lookup, the mods come from Windows; empty if there is no such file
   QString    child(const QString& folder, const QStringList& names);
+  // Executable name on this platform
+  QString    programName(const QString& name);
   bool       readFile (const QString& path, QByteArray& data);
   bool       writeFile(const QString& path, const QByteArray& data);
   // Copy with the time of the source

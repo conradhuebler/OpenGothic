@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QStandardPaths>
 
 #include "files.h"
 #include "options.h"
@@ -25,10 +26,14 @@ static void merge(QJsonObject& obj, const QJsonValue& v) {
   }
 
 QString Config::path() {
+#ifdef Q_OS_LINUX
   auto dir = qEnvironmentVariable("XDG_CONFIG_HOME");
   if(dir.isEmpty())
     dir = QDir::homePath()+"/.config";
   return dir+"/opengothic/modstarter.json";
+#else
+  return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)+"/modstarter.json";
+#endif
   }
 
 bool Config::load() {
@@ -242,31 +247,33 @@ void Config::setEdits(const QString& mod, bool on) {
 QString Config::editor() const {
   if(const auto env = qEnvironmentVariable("OPENGOTHIC_SPACER"); !env.isEmpty())
     return env;
+  const auto spacer = Files::programName("Spacer");
   // beside the engine: the frozen copy or the build
   const auto engine = this->engine();
   if(!engine.isEmpty())
-    if(const QFileInfo beside(QFileInfo(engine).dir().filePath("Spacer")); beside.isFile())
+    if(const QFileInfo beside(QFileInfo(engine).dir().filePath(spacer)); beside.isFile())
       return beside.filePath();
   // the starter itself may be a link into the build
   for(const auto& start:{QCoreApplication::applicationDirPath(), QFileInfo(QCoreApplication::applicationFilePath()).canonicalPath()}) {
     QDir dir(start);
-    if(QFileInfo(dir.filePath("Spacer")).isFile())
-      return dir.filePath("Spacer");
+    if(QFileInfo(dir.filePath(spacer)).isFile())
+      return dir.filePath(spacer);
     do {
-      if(QFileInfo(dir.filePath("build/opengothic/Spacer")).isFile())
-        return dir.filePath("build/opengothic/Spacer");
+      if(QFileInfo(dir.filePath("build/opengothic/"+spacer)).isFile())
+        return dir.filePath("build/opengothic/"+spacer);
       } while(dir.cdUp());
     }
   return "";
   }
 
 QString Config::ownEngine() {
+  const auto engine = Files::programName("Gothic2Notr");
   QDir dir(QCoreApplication::applicationDirPath());
-  if(QFileInfo(dir.filePath("Gothic2Notr")).isFile())
-    return dir.filePath("Gothic2Notr");
+  if(QFileInfo(dir.filePath(engine)).isFile())
+    return dir.filePath(engine);
   do {
-    if(QFileInfo(dir.filePath("build/opengothic/Gothic2Notr")).isFile())
-      return dir.filePath("build/opengothic/Gothic2Notr");
+    if(QFileInfo(dir.filePath("build/opengothic/"+engine)).isFile())
+      return dir.filePath("build/opengothic/"+engine);
     } while(dir.cdUp());
   return "";
   }
