@@ -1273,6 +1273,61 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <source>Schritte knirschen auf Graupel und Schnee und platschen in Pfützen und Matsch.</source>
         <translation>Steps crunch on graupel and snow and splash in puddles and mud.</translation>
     </message>
+    <message>
+        <location filename="../src/options.cpp" line="296"/>
+        <source>Korrekturen</source>
+        <translation>Fixes</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="297"/>
+        <source>Init beim Laden</source>
+        <translation>Init scripts on load</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="297"/>
+        <source>Init_Global und Init_&lt;Welt&gt; laufen nach jedem Laden eines Spielstands erneut; aus: nur bei Mods mit Ikarus.</source>
+        <translation>Init_Global and Init_&lt;World&gt; run again after loading a save; off: only for mods with Ikarus.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="298"/>
+        <source>Zustandsschleife je Sekunde</source>
+        <translation>State loop each second</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="298"/>
+        <source>Die Schleife eines Zustands läuft mindestens einmal je Sekunde; aus: einmal je Wahrnehmungszeit (Vorgabe 5 s).</source>
+        <translation>A state loop runs at least once a second; off: once per perception time (5 s by default).</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="299"/>
+        <source>Leere Auslöser treffen niemanden</source>
+        <translation>Empty triggers hit nobody</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="299"/>
+        <source>Ein Auslöser ohne Ziel trifft nichts; aus: alle unbenannten Objekte.</source>
+        <translation>A trigger event with an empty target reaches nothing; off: every unnamed object.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="300"/>
+        <source>Nur bergauf klettern</source>
+        <translation>Climb only upwards</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="300"/>
+        <source>Auf dem Weg klettern Figuren nur, wenn ihr Wegpunkt mehr als 1 m höher liegt.</source>
+        <translation>On the way, figures climb only if their way point is more than 1 m above them.</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="301"/>
+        <source>Hängende tragen</source>
+        <translation>Carry stuck walkers</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="301"/>
+        <source>Wer seinem Wegpunkt 20 s lang nicht näher kommt, wird dorthin versetzt.</source>
+        <translation>Someone who does not get closer to his way point for 20 s is moved there.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

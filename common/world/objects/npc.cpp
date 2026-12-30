@@ -2403,7 +2403,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
 
   // Far from the hero the original does not walk its characters at all. Here they do, and one can be caught for good: behind a door
   // that he has no perception to open, or behind the leaf of the one he opened (Rukhar and Orlan in Velaya's tavern). He is not still
-  // then, he only gets no nearer, so he is carried to his way point
+  // then, he only gets no nearer, so he is carried to his way point ([PATCHES] carryStuckNpc=0 restores the old behaviour)
   if(!isPlayer() && go2.flag==GT_Way && go2.wp!=nullptr && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr) {
     const float d = (go2.wp->position()-position()).length();
     if(go2.wp!=goBestWp || d<goBestDist-30.f) {
@@ -2427,7 +2427,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
     else if(goBestTime>6000 && implCarryUnseen(go2.wp->position())) {
       goBestWp = nullptr;
       }
-    else if(goBestTime>GO_NO_PROGRESS_MAX) {
+    else if(goBestTime>GO_NO_PROGRESS_MAX && Gothic::settingsGetI("PATCHES","carryStuckNpc")!=0) {
       Log::i("[",displayName().data(),"] gets no nearer to the way point ",go2.wp->name,", he is carried there (from ",
              position().x," ",position().y," ",position().z,")");
       placeAt(go2.wp->position());
@@ -4386,8 +4386,11 @@ void Npc::tickRoutine() {
   const bool fastPath = (aiPolicy==NpcProcessPolicy::AiFar2 && routines.empty()); //HACK: don't process far away Npc
   if(aiState.loopNextTime<=owner.tickCount()) {
     // A state loop may watch a narrow range of distances (plague guards of Velaya warn at 10 to 13 m and shoot closer), so the
-    // 5 s of an NPC whose script never set a perception time are too slow for it
-    aiState.loopNextTime = owner.tickCount() + std::min<uint64_t>(perceptionTimeClampt(), 1000);
+    // 5 s of an NPC whose script never set a perception time are too slow for it. [PATCHES] stateLoopSecond=0 keeps the old interval
+    const uint64_t interval = Gothic::settingsGetI("PATCHES","stateLoopSecond")!=0
+                                ? std::min<uint64_t>(perceptionTimeClampt(), 1000)
+                                : perceptionTimeClampt();
+    aiState.loopNextTime = owner.tickCount() + interval;
     int loop = LOOP_CONTINUE;
     const bool prev = inOwnState;
     inOwnState = true;

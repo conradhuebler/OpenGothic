@@ -160,6 +160,11 @@ static const ModForce::Key allowed[] = {
   {"weatherNowGale", 0, 1},
   {"weatherNowApril", 0, 1},
   {"weatherNowFog", 0, 1},
+  {"initOnLoad", 0, 1},
+  {"stateLoopSecond", 0, 1},
+  {"emptyTriggerIgnored", 0, 1},
+  {"climbOnlyUp", 0, 1},
+  {"carryStuckNpc", 0, 1},
   };
 
 static bool sameName(std::string_view a, std::string_view b) {

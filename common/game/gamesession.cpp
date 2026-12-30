@@ -207,9 +207,10 @@ GameSession::GameSession(Serialize &fin) {
     vm->dmaLoad(fin);
     initScripts(false,true);
     }
-  else {
+  else if(Gothic::settingsGetI("PATCHES","initOnLoad")!=0) {
     // The original engine runs Init_Global and Init_<World> after the loading of a savegame as well. Scripts rely on it
-    // for what a savegame does not hold, as their constants: Velaya writes the title of the hero into TXT_GUILDS there
+    // for what a savegame does not hold, as their constants: Velaya writes the title of the hero into TXT_GUILDS there.
+    // [PATCHES] initOnLoad=0 keeps the behaviour from before, where only Ikarus mods ran them again
     initScripts(false,true);
     }
   time.step("load/ikarus-rebind");

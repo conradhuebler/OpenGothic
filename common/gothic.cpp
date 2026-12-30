@@ -636,6 +636,12 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "hazeStrength",      100);
   defaults->set("PATCHES", "sunRays",           100);
   defaults->set("PATCHES", "sunRayStep",      2);
+  // Behaviours the mod Velaya needed; all of them stay on by default, 0 restores the behaviour from before they were added
+  defaults->set("PATCHES", "initOnLoad",        1); // Init_Global and Init_<World> run after loading a savegame
+  defaults->set("PATCHES", "stateLoopSecond",   1); // a state loop runs at least once per second
+  defaults->set("PATCHES", "emptyTriggerIgnored", 1); // a trigger event with an empty target reaches nobody
+  defaults->set("PATCHES", "climbOnlyUp",       1); // climb on the way only to a way point above
+  defaults->set("PATCHES", "carryStuckNpc",     1); // moved to the way point when no closer for 20 s
   // Always visible stats, the keys and defaults of the patch SAIS
   defaults->set("SAIS", "SpriteLineSpace",      35);
   defaults->set("SAIS", "ShowClock",            1);

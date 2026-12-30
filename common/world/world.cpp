@@ -890,8 +890,9 @@ void World::execTriggerEvent(const TriggerEvent& e) {
     }
 
   // An empty target names nobody. Without this it reached every unnamed vob: an empty entry in a trigger list of Velaya
-  // (THORBENS_HAUS_EINRICHTEN) sent the hero to the dragon island, as the level change there has no name either
-  if(e.target.empty())
+  // (THORBENS_HAUS_EINRICHTEN) sent the hero to the dragon island, as the level change there has no name either.
+  // [PATCHES] emptyTriggerIgnored=0 restores the old behaviour
+  if(e.target.empty() && Gothic::settingsGetI("PATCHES","emptyTriggerIgnored")!=0)
     return;
 
   // every vob of that name gets it: a sound may be named like the trigger next to it

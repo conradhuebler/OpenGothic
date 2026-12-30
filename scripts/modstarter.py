@@ -123,6 +123,11 @@ PATCHES = {
     "cloudsCoarse": "Grafik: 3D-Wolken mit großen Schritten durch leere Luft (schneller, dünne Schleier schwächer)",
     "cloudsSkipHidden": "Grafik: 3D-Wolken hinter dem Land seltener berechnen (schneller, Himmel leicht anders)",
     "localFog": "Grafik: Sumpfnebel bleibt am Ort (von außen zu sehen, hinaus keine verkürzte Sicht)",
+    "initOnLoad": "Laden: Init_Global und Init_<Welt> laufen nach jedem Laden eines Spielstands erneut (aus: nur bei Mods mit Ikarus)",
+    "stateLoopSecond": "Figuren: die Zustandsschleife läuft mindestens einmal je Sekunde (aus: einmal je Wahrnehmungszeit)",
+    "emptyTriggerIgnored": "Skripte: ein Auslöser ohne Ziel trifft niemanden (aus: alle unbenannten Objekte)",
+    "climbOnlyUp": "Figuren: auf dem Weg nur klettern, wenn der Wegpunkt mehr als 1 m höher liegt",
+    "carryStuckNpc": "Figuren: wer seinem Wegpunkt 20 s lang nicht näher kommt, wird dorthin versetzt",
 }
 
 # Off until switched on
@@ -173,6 +178,7 @@ GROUPS = {
         "Komfort": ["speedFreak",
                     "speedFreakMultiplier", "pickLockHelper", "generatedMap", "learnPreview", "walkToUse", "barterTrade",
                     "traderPurse"],
+        "Korrekturen": ["initOnLoad", "stateLoopSecond", "emptyTriggerIgnored", "climbOnlyUp", "carryStuckNpc"],
     },
     "Held und Leute": {
         "Bewegung": ["sprint", "sprintLeftShift", "sprintStrength", "smoothCollision", "diveByLook", "smoothAnims",
@@ -270,6 +276,9 @@ TITLES = {
     "dofGameplay": "Auch beim Spielen", "dofStrength": "Unschärfe", "sharpen": "Nachschärfen",
     "sharpenStrength": "Schärfe", "smoothTextures": "Texturen glätten",
     "lampShadowRange": "Lampenschatten", "sunShadowRange": "Sonnenschatten kleiner Dinge",
+    "initOnLoad": "Init beim Laden", "stateLoopSecond": "Zustandsschleife je Sekunde",
+    "emptyTriggerIgnored": "Leere Auslöser treffen niemanden", "climbOnlyUp": "Nur bergauf klettern",
+    "carryStuckNpc": "Hängende tragen",
 }
 
 # Shares of the days, together 100 % at most

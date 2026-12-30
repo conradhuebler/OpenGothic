@@ -96,6 +96,11 @@ const QVector<Default>& Options::patches() {
     {"cloudsCoarse",   false},
     {"cloudsSkipHidden",false},
     {"localFog",       false},
+    {"initOnLoad",     true },
+    {"stateLoopSecond",true },
+    {"emptyTriggerIgnored", true },
+    {"climbOnlyUp",    true },
+    {"carryStuckNpc",  true },
     };
   return ret;
   }
@@ -287,6 +292,13 @@ const QVector<Page>& Options::pages() {
         {"walkToUse", Kind::Switch, T("Hinlaufen"), T("Der Held läuft zu dem, was er benutzen will, statt „zu weit weg“ zu sagen oder hinzuspringen; jede Bewegung bricht ab.")},
         {"barterTrade", Kind::Switch, T("Tauschhandel"), T("Handeln wie in Gothic 1: beide Seiten legen ein Angebot, dann bestätigst du den Tausch.")},
         {"traderPurse", Kind::Switch, T("Händlerkasse"), T("Ein Händler zahlt nur aus, was er hat: ein Budget, je Kapitel erneuert, und was du ihm gezahlt hast."), "barterTrade"},
+        }},
+      {T("Korrekturen"), {
+        {"initOnLoad",         Kind::Switch, T("Init beim Laden"), T("Init_Global und Init_<Welt> laufen nach jedem Laden eines Spielstands erneut; aus: nur bei Mods mit Ikarus.")},
+        {"stateLoopSecond",    Kind::Switch, T("Zustandsschleife je Sekunde"), T("Die Schleife eines Zustands läuft mindestens einmal je Sekunde; aus: einmal je Wahrnehmungszeit (Vorgabe 5 s).")},
+        {"emptyTriggerIgnored",Kind::Switch, T("Leere Auslöser treffen niemanden"), T("Ein Auslöser ohne Ziel trifft nichts; aus: alle unbenannten Objekte.")},
+        {"climbOnlyUp",        Kind::Switch, T("Nur bergauf klettern"), T("Auf dem Weg klettern Figuren nur, wenn ihr Wegpunkt mehr als 1 m höher liegt.")},
+        {"carryStuckNpc",      Kind::Switch, T("Hängende tragen"), T("Wer seinem Wegpunkt 20 s lang nicht näher kommt, wird dorthin versetzt.")},
         }},
       }},
     {"play", T("Held und Leute"), T("Bewegung, Kampf und wie sich Leute verhalten."), {

@@ -1807,10 +1807,12 @@ void MoveAlgo::onMoveFailed(const Tempest::Vec3& dp, const DynamicWorld::Collisi
         npc.setDirection(npc.rotation()+stp);
         } else {
         // Climbing is for a way that leads up. A way point on the same floor behind a low cupboard or a barrel is walked around:
-        // on top of it there is no way down (Orlan and Rukhar in the tavern of Velaya). A way point floats well below 100 above its floor
+        // on top of it there is no way down (Orlan and Rukhar in the tavern of Velaya). A way point floats well below 100 above its floor.
+        // [PATCHES] climbOnlyUp=0 restores that a walker climbs whatever stands in the way
         const bool up = npc.go2.target().y-npc.position().y>100.f;
+        const bool upOnly = Gothic::settingsGetI("PATCHES","climbOnlyUp")!=0;
         auto jc = npc.tryJump();
-        if(!up || jc.noClimb)
+        if((upOnly && !up) || jc.noClimb)
           npc.setDirection(npc.rotation()+stp); else
         if(!npc.startClimb(jc))
           npc.setDirection(npc.rotation()+stp);

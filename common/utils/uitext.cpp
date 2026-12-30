@@ -660,6 +660,25 @@ const Entry entries[] = {
   {"A storm of wind comes up within a minute.", "Ein Sturm zieht binnen einer Minute auf.", nullptr, nullptr},
   {"Showers and sunshine start within a minute.", "Schauer und Sonne wechseln sich binnen einer Minute ab.", nullptr, nullptr},
   {"Fog comes up within a minute, also together with other weather.", "Nebel zieht in einer Minute auf, auch zu anderem Wetter.", nullptr, nullptr},
+  // Fixes, for problems found in the mod Velaya; off restores the behaviour from before
+  {"Fixes",                     "Korrekturen", nullptr, nullptr},
+  {"Fixes for everyone; turning one off restores the behaviour from before it was added.",
+   "Korrekturen für alle; aus behält das Verhalten von früher.", nullptr, nullptr},
+  {"Init scripts on load",      "Init beim Laden", nullptr, nullptr},
+  {"Init_Global and Init_<World> run again after loading a save; off: only for mods with Ikarus.",
+   "Init_Global und Init_<Welt> laufen nach dem Laden eines Spielstands erneut; aus: nur bei Mods mit Ikarus.", nullptr, nullptr},
+  {"State loop each second",    "Zustandsschleife je Sekunde", nullptr, nullptr},
+  {"A state loop runs at least once a second; off: once per perception time, 5 s for most NPCs.",
+   "Eine Zustandsschleife läuft mindestens einmal je Sekunde; aus: einmal je Wahrnehmungszeit, 5 s bei den meisten Figuren.", nullptr, nullptr},
+  {"Empty triggers hit nobody", "Leere Auslöser treffen niemanden", nullptr, nullptr},
+  {"A trigger event with an empty target reaches nothing; off: every unnamed object.",
+   "Ein Auslöser ohne Ziel erreicht nichts; aus: alle unbenannten Objekte.", nullptr, nullptr},
+  {"Climb only upwards",        "Nur bergauf klettern", nullptr, nullptr},
+  {"On the way, figures climb only if their way point is more than 1 m above them.",
+   "Auf dem Weg klettern Figuren nur, wenn ihr Wegpunkt mehr als 1 m über ihnen liegt.", nullptr, nullptr},
+  {"Carry stuck walkers",       "Hängende tragen", nullptr, nullptr},
+  {"Someone who does not get closer to his way point for 20 s is moved there.",
+   "Wer 20 s lang seinem Wegpunkt nicht näher kommt, wird dorthin versetzt.", nullptr, nullptr},
   };
 
 UiText::Lang                                 current = UiText::Lang::EN;

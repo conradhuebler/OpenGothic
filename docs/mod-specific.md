@@ -1,7 +1,8 @@
 # Was im Code und in den Daten nur für eine Mod oder ein Spiel gilt
 
-Stand 30.12.2026, Zweig `mods` ab Commit `72a0ce4f`. 🤖 KI-geschrieben, durch Lesen des Codes, der Git-Geschichte und
-der Seiten unter [mods/](mods/README.md) entstanden, nicht durch Spielen.
+Stand 30.12.2026, Zweig `switches-inkling`. 🤖 KI-geschrieben, durch Lesen des Codes, der Git-Geschichte und
+der Seiten unter [mods/](mods/README.md) entstanden, nicht durch Spielen. Zeilennummern beziehen sich auf diesen
+Stand.
 
 Regel: Mod-eigenes Verhalten ist erlaubt. Es gehört nach Möglichkeit in eine Datendatei und steht in jedem Fall hier.
 
@@ -124,9 +125,9 @@ Verzeichnis liegen in `common/`.
 
 | Regel | Anlass | Stelle | Schalter | Im Spiel | Wirkung anderswo |
 |---|---|---|---|---|---|
-| `Init_Global` und `Init_<Welt>` laufen nach jedem Laden | Velaya: Titel fiel auf „Gildenlos“ zurück | `game/gamesession.cpp:213` | — | nein | wie im Original; Funktionen, die nun zusätzlich laufen, sind nur für Velaya im Testlauf geprüft |
+| `Init_Global` und `Init_<Welt>` laufen nach jedem Laden | Velaya: Titel fiel auf „Gildenlos“ zurück | `game/gamesession.cpp:210` | `initOnLoad` (an) | nein | wie im Original; Funktionen, die nun zusätzlich laufen, sind nur für Velaya im Testlauf geprüft; `0` = nur bei Ikarus-Mods wie vor dieser Änderung |
 | Skripte dürfen Konstanten beschreiben | Velaya (`TXT_GUILDS`) | `game/gamescript.cpp:2722` | — | nein | wie im Original |
-| Ein Auslöser mit leerem Ziel trifft niemanden | Velaya: nach dem Schlafen auf der Dracheninsel | `world/world.cpp:894` | — | **ja** (30.12.) | auch Gothic II, L'Hiver, New Adventure, Destiny, Odyssee haben leere Ziele |
+| Ein Auslöser mit leerem Ziel trifft niemanden | Velaya: nach dem Schlafen auf der Dracheninsel | `world/world.cpp:895` | `emptyTriggerIgnored` (an) | **ja** (30.12.) | auch Gothic II, L'Hiver, New Adventure, Destiny, Odyssee haben leere Ziele; `0` = trifft alle unbenannten Objekte wie vorher |
 | Angriff aus einem Tagesablauf nimmt das gesetzte Ziel | Velaya: Geisterschlacht | `game/gamescript.cpp:4324` | — | **ja** (26.12.) | jeder Angriff ohne `other` |
 | Monster mit `AIV_FightDistCancel` = 0 bekommen beim Angriff den Skriptwert `FIGHT_DIST_CANCEL` | Velaya: Kapitän des Totenschiffs | `game/gamescript.cpp:4334` | — | nein | geht über die Skriptdaten hinaus; Original nicht geprüft |
 | Monster stecken Waffen ohne Animation weg; fehlt eine Animation zum Ziehen oder Wegstecken, wird ohne sie gewechselt | Velaya (Zombie), Durchsicht | `world/objects/npc.cpp:5271` | — | nein | verhindert ewig wartende Befehle |
@@ -139,13 +140,13 @@ Verzeichnis liegen in `common/`.
 
 | Regel | Anlass | Stelle | Schalter | Im Spiel | Wirkung anderswo |
 |---|---|---|---|---|---|
-| Zustandsschleife mindestens einmal je Sekunde | Velaya: Pestwachen warnten nicht | `world/objects/npc.cpp:4390` | — | nein | alle Zustände laufen häufiger als vorher (Vorgabe war 5 s) |
+| Zustandsschleife mindestens einmal je Sekunde | Velaya: Pestwachen warnten nicht | `world/objects/npc.cpp:4390` | `stateLoopSecond` (an) | nein | alle Zustände laufen häufiger als vorher (Vorgabe war 5 s); `0` = einmal je Wahrnehmungszeit (Vorgabe 5 s) |
 | Von `B_RemoveNpc` Entfernte lassen nichts fallen | Velaya: Armbrüste blieben liegen | `npc.cpp:916` | — | nein | gilt für jeden, der getötet wird, während ein Teleport zum Totenpunkt ansteht |
 | Ab 50 m Abstand gibt eine fremde Figur die Verfolgung zum Helden auf | Velaya („Irrer“) | `npc.cpp:723` | — | nein | Gruppenmitglieder ausgenommen |
 | Weit entfernte Tagesablauf-Wege enden am Ziel, ohne gelaufen zu werden | Velaya (Brahim) | `world/objects/npcunseen.cpp:60` | — | nein | alle fernen NPCs |
 | Wer aus der Welt fällt, kommt an seinen Wegpunkt zurück | Velaya | `npc.cpp:702` | — | nein | heilt auch alte Spielstände |
 | Weg zu einer Person über das Wegnetz, wenn geradeaus nicht geht | Velaya (Boltan, Canthar) | `npc.cpp:2278` | — | nein | alle |
-| Nur noch klettern, wenn der Wegpunkt über 1 m höher liegt; wer 20 s nicht näher kommt, wird versetzt | Velaya (Taverne) | `game/movealgo.cpp:1811`, `npc.cpp:2433` | — | nein | auch ferne NPCs (ungesehen schon nach 6 s) |
+| Nur noch klettern, wenn der Wegpunkt über 1 m höher liegt; wer 20 s nicht näher kommt, wird versetzt | Velaya (Taverne) | `game/movealgo.cpp:1814`, `npc.cpp:2430` | `climbOnlyUp`, `carryStuckNpc` (beide an) | nein | auch ferne NPCs (ungesehen schon nach 6 s); `0` je = altes Verhalten |
 | Wegpunkte gehen bei Namensteilen vor Ablagepunkten | Velaya (`TAVERNE`) | `world/waymatrix.cpp:502` | — | nein | jedes `AI_Teleport` mit ungenauem Namen |
 | Schwimmer haben einen Wegpunkt an der Oberfläche erreicht | Velaya (Bad) | `game/movealgo.cpp:1260` | — | **ja** (Szene läuft durch) | alle Schwimmer |
 | Neuer Tagesablauf setzt `self.wp` sofort | Velaya (blutiger Tobi) | `npc.cpp:6142` | — | nein | alle |
