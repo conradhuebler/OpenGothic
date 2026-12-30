@@ -1,12 +1,9 @@
 # AppImage of this fork: OpenGothic and the mod starter in one file, see packaging/appimage/.
-# A tag fork-v* builds it and attaches it to a draft release of the repository the tag was pushed to; a push to the branch
-# ci-builds only builds it, as an artifact of the run.
+# Called by fork-build.yml, which makes the release; can also be started by hand.
 name: AppImage
 
 on:
-  push:
-    branches: [ci-builds]
-    tags: ['fork-v*']
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -49,24 +46,3 @@ jobs:
           name: appimage
           path: out/*.AppImage
 
-  release:
-    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
-    needs: appimage
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: appimage
-          path: out
-
-      - name: Create draft release
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          prerelease: true
-          files: out/*.AppImage
-          body: |
-            Fork build of OpenGothic (not an official release) with the mod starter. No game data included.
-            Needs Linux x86_64 with glibc 2.38 or newer and a Vulkan driver. See docs/appimage.md.

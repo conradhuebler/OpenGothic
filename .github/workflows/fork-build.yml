@@ -3,6 +3,7 @@ name: Fork builds
 on:
   push:
     branches: [ci-builds]
+    tags: ['fork-v*']
   workflow_dispatch:
 
 permissions:
@@ -13,6 +14,9 @@ env:
   BUILD_TYPE: RelWithDebInfo
 
 jobs:
+  appimage:
+    uses: ./.github/workflows/appimage.yml
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -134,3 +138,31 @@ jobs:
         with:
           name: opengothic-fork-macos-arm64
           path: OpenGothic-fork-macos-arm64.zip
+
+  # one draft for all three packages, only for a tag; it is public once someone publishes it
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: [appimage, windows, macos-arm64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: true
+          files: out/*
+          body: |
+            Fork build of OpenGothic (not an official release) with the mod starter. No game data included:
+            you need your own copy of Gothic II: Night of the Raven.
+
+            - Linux x86_64 AppImage: glibc 2.38 or newer and a Vulkan driver, see docs/appimage.md.
+            - Windows x64 and macOS arm64: built by GitHub, not yet started by anyone.
+
+            The code added by this fork is AI-written; much of it has not been confirmed in play.
