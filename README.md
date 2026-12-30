@@ -19,6 +19,8 @@ breaks or is missing is fixed along the way. Other mods are not tested. They sho
   and fires that light their surroundings.
 - [One screen for journal, inventory and character](docs/comfort.md#sammelbildschirm-allview-aus-), with more in each than before.
 - [Waves and currents](docs/weather-water.md) on the sea and on flowing water.
+- [Weather of many kinds](docs/weather-water.md): April showers and sunshine, storm, fog and graupel, wet land that
+  steams as it dries.
 - [The view across world borders](docs/distant-lands.md) on the island of Khorinis: the neighbouring lands are seen in
   the distance.
 
