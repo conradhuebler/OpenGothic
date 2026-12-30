@@ -79,6 +79,11 @@ ein Boot am Steg, gegen den Stand davor (Wasser auf dem Mitteldeck und im Boot, 
 auch im alten Stand trocken); Velaya, Hafen von Khorinis (keine Auffälligkeit). Nicht geprüft: von Menschen, das
 Schwimmen neben Rümpfen, andere Mods.
 
+Zu dem, was sich bewegt, von der KI geprüft: Velaya, Spielstand im Totenschiff (Standbilder: Laderäume und Decks trocken,
+Boote im Hafen ebenso; ein gültiges Vergleichsbild ohne die Änderung fehlt) und eine Rechnung außerhalb des Spiels
+(ohne Totenschiff und mit Movern an ihrem Platz in der Leveldatei ist die Maske Punkt für Punkt die alte; das abgesenkte
+Schiff ist neu darin). Nicht geprüft: von Menschen, die Fahrt des Totenschiffs selbst, Schiffe der Mods (`OG_Ship`).
+
 ## Boote schaukeln 🤖
 
 `[PATCHES] boatRocking` (an; *Mod-Optionen → Wasser*, Starter): Kleine Boote bis 18 m Länge, die im Meer liegen, heben,
