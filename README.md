@@ -306,8 +306,11 @@ Taken on Linux with Gothic II: Night of the Raven and the mods named below; some
 Not all of the features shown are tested in play, and several are options that are off by default (see the lists above).
 Game and mod content belongs to its owners.
 
+![Velaya: a day at the sea](docs/screenshots/58-velaya-day-at-the-sea.jpg)<br>Velaya: a day at the sea
+
 | | |
 |---|---|
+| ![Velaya: far view over the sea at sunset](docs/screenshots/56-velaya-far-view.jpg)<br>Velaya: far view over the sea at sunset | ![Velaya: low sun over a meadow](docs/screenshots/57-velaya-evening-sun.jpg)<br>Velaya: low sun over a meadow |
 | ![Archolos: sunset over the mountains, haze in the valleys](docs/screenshots/47-archolos-sunset.jpg)<br>Archolos: sunset over the mountains, haze in the valleys | ![Archolos: the town above the sea](docs/screenshots/44-archolos-town-sea.jpg)<br>Archolos: the town above the sea |
 | ![L'Hiver: the coast under a storm sky](docs/screenshots/49-lhiver-storm-coast.jpg)<br>L'Hiver: the coast under a storm sky | ![Velaya: waves at the quay, land on the horizon](docs/screenshots/50-velaya-harbour-waves.jpg)<br>Velaya: waves at the quay, land on the horizon |
 | ![Velaya: view from the lighthouse](docs/screenshots/20-velaya-lighthouse-view.jpg)<br>Velaya: view from the lighthouse | ![Velaya: Khorinis from the lighthouse at night](docs/screenshots/55-velaya-lighthouse-night.jpg)<br>Velaya: Khorinis from the lighthouse at night |
