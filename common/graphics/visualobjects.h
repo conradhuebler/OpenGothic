@@ -105,6 +105,8 @@ class VisualObjects final {
       uint32_t      id     = 0; // of the object
       Tempest::Vec3 pos;        // middle of the glass
       float         radius = 0;
+      Tempest::Vec3 half;       // extent of the glass in the mesh, halved
+      bool          open   = false; // fret work without glass: one looks into it
       };
     void findLanterns(std::vector<Lantern>& out) const;
     void drawLantern (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint32_t id, uint32_t params);

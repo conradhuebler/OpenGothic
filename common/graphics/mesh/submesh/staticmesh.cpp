@@ -29,6 +29,7 @@ StaticMesh::StaticMesh(const PackedMesh& mesh, bool rtAccel) {
         }
       sub[i].center = (lo+hi)*0.5f;
       sub[i].radius = (hi-lo).length()*0.5f;
+      sub[i].half   = (hi-lo)*0.5f;
       }
     // Progressive edge collapse destroys disconnected cutout cards (foliage/needles)
     if(sub[i].material.alpha!=Material::AlphaTest) {

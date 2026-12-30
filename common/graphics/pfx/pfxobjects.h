@@ -47,6 +47,7 @@ class PfxObjects final {
       Torch,
       Fire,
       Smoke,  // over a torch or fire: no flame, but RealFire draws it with the flame below
+      Large,  // a large animated flame: it keeps its sprite, except in an open lantern
       };
     struct Flame {
       Tempest::Vec3 pos;                 // of the emitter

@@ -80,8 +80,10 @@ void LanternGlow::draw(Encoder<CommandBuffer>& cmd, WorldView& view, const Frust
       continue;
     const float flicker = view.lights().flameFlicker(uint32_t(s.light));
     const auto  byte    = [](float v) { return uint32_t(std::clamp(v, 0.f, 1.f)*255.f+0.5f); };
+    // fret work stays open: the flame inside is its own (RealFire, or the sprites of the game). A glass is lit.
     // as unpackUnorm4x8: level, flicker/2, phase, free
-    view.drawLantern(cmd, i.id, byte(level) | (byte(flicker*0.5f)<<8) | (((i.id*97u)&0xFF)<<16));
+    if(!i.open)
+      view.drawLantern(cmd, i.id, byte(level) | (byte(flicker*0.5f)<<8) | (((i.id*97u)&0xFF)<<16));
     if((i.pos-camera).quadLength()>farFrom*farFrom)
       far.push_back({i.pos, level*flicker, i.radius});
     }

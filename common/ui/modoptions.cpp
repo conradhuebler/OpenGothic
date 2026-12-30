@@ -243,7 +243,7 @@ const std::vector<Page>& ModOptions::pages() {
                                {0,5,10,15,20,30,40,60}, " m"}),
       under("npcTorches", {"npcTorchLightDistance", P, Kind::Range, "No torch near lights", "No torch this close to a light; up to 2.5 times as far some carry one; 0 ignores lights.",
                                {0,4,6,8,10,15,20,30}, " m"}),
-      {"lanternGlow",     P, Kind::Switch, "Glowing lanterns",  "The glass of a lit street, wall or oil lamp glows warm."},
+      {"lanternGlow",     P, Kind::Switch, "Flames in lanterns", "A small flame flickers in lit street and wall lanterns; the closed glass of oil lamps glows."},
       }},
     {"OPENGOTHIC_MODOPTIONS_SKY", 3, "Haze and sun", "Haze, fog and sun rays.", {
       {"hazeStrength",    P, Kind::Range,  "Distance haze",     "Strength of the bluish haze far away.", steps(0,200,10), " %"},

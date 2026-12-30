@@ -12,7 +12,8 @@
 class Frustrum;
 class WorldView;
 
-// [PATCHES] lanternGlow: the glass of a lit lantern glows warm and flickers as its light does. A lantern is lit while a
+// [PATCHES] lanternGlow: the closed glass of a lit lamp glows warm and flickers as its light does. Lanterns of fret work
+// stay open, one sees the flame inside (its size and shelter: RealFire). A lantern is lit while a
 // flame of the world burns at its glass, so it follows the rules of the fires (Fires) and fades with them. Far off a
 // point of at least a few pixels stands for it, as for a beacon. No light of its own.
 class LanternGlow final {
