@@ -17,6 +17,10 @@
   writes nothing: assignments go to a copy, externals are only asked. "Npc_HasItems(hero,X)" stays open and the
   walk takes both ways. A requirement is reported only if a branch that needs the items moves the quest log topic
   forward and no branch without them does the same. Anything the walk cannot follow gives nothing.
+
+  A delivery that names no quest belongs to one all the same if it takes everything it asks for, writes to no
+  quest log topic itself and its condition asks for an earlier talk with the same person that wrote to this
+  topic and no other (Velaya: Thorben's tools for "Hausbau").
   */
 class QuestNeeds final {
   public:
@@ -88,6 +92,8 @@ class QuestNeeds final {
   private:
     struct Scan {
       bool                      items = false;   // asks Npc_HasItems
+      bool                      knows = false;   // asks Npc_KnowsInfo
+      bool                      takes = false;   // moves items out of an inventory
       std::set<uint32_t>        strings;         // string symbols used
       std::set<uint32_t>        ints;            // global int variables used
       std::vector<std::string>  outputs;         // AI_Output names
