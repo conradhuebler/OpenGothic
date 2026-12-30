@@ -198,6 +198,17 @@ einem Menschen getestet.**
   in die Ruhehaltung setzte. Jetzt bleibt eine sitzende oder kniende Haltung, solange die Kamera einer Szene die
   Steuerung sperrt.
 
+## Nach dem Laden wieder „Gildenlos“ 🤖
+
+Gemeldet am 30.12.2026. Aus Skripten und Spielständen erschlossen, die Behebung ist **nicht im Spiel geprüft**.
+
+- **Laut Skript** ist „Freifrau“ (ab Kapitel 3) oder „Bürgerin“ keine Gilde, sondern ein neuer Name für die Gildenzeile
+  (`TXT_GUILDS[0]`, sonst „Gildenlos“). Gesetzt wird er bei der Erhebung und erneut in `INIT_GLOBAL`.
+- **Engine-Fehler.** Der Name ist eine Konstante und steht nicht im Spielstand. Nach dem Laden rief die Engine
+  `INIT_GLOBAL` nur für Mods mit Ikarus auf, der Titel fiel deshalb auf „Gildenlos“ zurück. Jetzt läuft `INIT_GLOBAL`
+  nach jedem Laden (gilt für alle Spiele und Mods). Alte Spielstände brauchen nichts weiter.
+- **Offen.** `INIT_<Welt>` läuft nach dem Laden weiterhin nicht (nur mit Ikarus).
+
 ## Die Wachen am abgeriegelten Hafenviertel warnen nicht 🤖
 
 Gemeldet am 30.12.2026 (Kapitel 3, nach Ausbruch der Blattern). **Nicht im Spiel geprüft.**
