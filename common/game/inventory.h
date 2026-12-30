@@ -124,6 +124,7 @@ class Inventory final {
     Item*  currentSpell(uint8_t s) { return numslot[s]; }
     const Item*  currentSpell(uint8_t s) const { return numslot[s]; }
     Item*  findByFlags(ItmFlags f, uint32_t num) const;
+    Item*  findByPlace(uint32_t num) const; // any item, counted from 0
 
     uint8_t currentSpellSlot() const;
     bool    hasStateItem() const;

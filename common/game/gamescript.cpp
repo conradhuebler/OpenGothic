@@ -3439,6 +3439,14 @@ int GameScript::npc_getinvitembyslot(std::shared_ptr<zenkit::INpc> npcRef, int c
     return 0;
     }
 
+  // Category 0 is the whole inventory, its places counted from 0: Velaya empties the hero with it, item by item, into a
+  // chest (B_CLEAR_INVENTORY, after following Larius into the cave)
+  if(cat==0) {
+    auto any = npc->inventory().findByPlace(uint32_t(slotnr));
+    storeItem(any);
+    return any!=nullptr ? int(any->count()) : 0;
+    }
+
   // The category flag names were global, but for the scripts, only npc_getinvitembyslot
   // ever used them, so as long as nobody implements the Gothic 1 inventory, they can
   // be limited to the comments below.
@@ -3469,9 +3477,7 @@ int GameScript::npc_getinvitembyslot(std::shared_ptr<zenkit::INpc> npcRef, int c
       f = ItmFlags(ITM_CAT_LIGHT|ITM_CAT_NONE);
       break;
     default:
-      // 0 is "no category" in the scripts of the mods: there is no item, it is not an error
-      if(cat!=0)
-        Log::e("Unknown item category ", cat);
+      Log::e("Unknown item category ", cat);
       storeItem(nullptr);
       return 0;
     }

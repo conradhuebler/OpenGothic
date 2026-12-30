@@ -278,3 +278,12 @@ Sobald das Haus fertig ist (`MIS_VELAYA_HOUSE` = 2), brennen dort nachts Kerzen 
 auch ohne jemanden im Haus (`homeLights`, siehe [Komfort](../comfort.md#licht-im-eigenen-haus-homelights-an-)). Die Mod
 weist dem Helden keinen Raum zu, das Haus hat im Level keinen Portalraum, und kein Ding darin nennt einen Besitzer.
 **Nicht im Spiel geprüft.**
+
+## Sachen abgeben nach Larius' Höhle 🤖
+
+Nachdem die Heldin Larius in die Höhle gefolgt ist (Beginn von Kapitel 4), soll ihr alles abgenommen und in eine
+Truhe gelegt werden (`SENTENZA_CHEST`). Bis 30.12.2026 blieb alles im Inventar: Das Skript holt die Sachen einzeln
+mit `Npc_GetInvItemBySlot(HERO, 0, 0)`, und Kategorie 0 hieß bei uns „nichts“. Sie heißt jetzt „alle Gegenstände,
+Plätze ab 0 gezählt“. Gebaut, aus den Skripten abgeleitet, **noch nicht im Spiel geprüft**. Ein Spielstand, in dem die
+Stelle schon vorbei ist, holt das nicht nach.
+

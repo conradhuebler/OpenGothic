@@ -1136,6 +1136,10 @@ Item *Inventory::findByClass(size_t cls) {
 
 // Find the Nth item with a specific flag
 // num starts at "1" for first item
+Item* Inventory::findByPlace(uint32_t num) const {
+  return num<items.size() ? items[num].get() : nullptr;
+  }
+
 Item* Inventory::findByFlags(ItmFlags f, uint32_t num) const {
   uint32_t found = 0;
 
