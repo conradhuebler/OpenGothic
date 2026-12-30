@@ -284,6 +284,7 @@ weist dem Helden keinen Raum zu, das Haus hat im Level keinen Portalraum, und ke
 Nachdem die Heldin Larius in die Höhle gefolgt ist (Beginn von Kapitel 4), soll ihr alles abgenommen und in eine
 Truhe gelegt werden (`SENTENZA_CHEST`). Bis 30.12.2026 blieb alles im Inventar: Das Skript holt die Sachen einzeln
 mit `Npc_GetInvItemBySlot(HERO, 0, 0)`, und Kategorie 0 hieß bei uns „nichts“. Sie heißt jetzt „alle Gegenstände,
-Plätze ab 0 gezählt“. Gebaut, aus den Skripten abgeleitet, **noch nicht im Spiel geprüft**. Ein Spielstand, in dem die
+Plätze ab 0 gezählt“. Dazu gehören auch angelegte Rüstung, Waffen, Ringe, Runen und das Gold (so vom
+Nutzer als Soll genannt). Gebaut, aus den Skripten abgeleitet, **noch nicht im Spiel geprüft**. Ein Spielstand, in dem die
 Stelle schon vorbei ist, holt das nicht nach.
 
