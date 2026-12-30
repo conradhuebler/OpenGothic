@@ -288,3 +288,10 @@ Plätze ab 0 gezählt“. Dazu gehören auch angelegte Rüstung, Waffen, Ringe, 
 Nutzer als Soll genannt). Gebaut, aus den Skripten abgeleitet, **noch nicht im Spiel geprüft**. Ein Spielstand, in dem die
 Stelle schon vorbei ist, holt das nicht nach.
 
+## Wachen an der Minecrawlerhöhle 🤖
+
+Raoul schickt die Heldin mit einem Knüppel in die Höhle; die Wachen am Eingang greifen an, wer nach dem Gespräch noch
+nahe steht. Bei uns galt das Gespräch als beendet, bevor die Heldin losgelaufen war. Seit `ad0d10a7` gilt es erst als
+beendet, wenn sie dort ist, wohin es sie schickt. Vom Nutzer am 31.12.2026 im Spiel gesehen: Velaya kommt lebendig in
+die Höhle.
+
