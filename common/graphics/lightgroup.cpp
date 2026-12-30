@@ -21,7 +21,7 @@
 using namespace Tempest;
 
 static float clampRange(float r) {
-  return std::min(r, 2000.f);
+  return std::min(r, 3500.f); // lightReach 200 takes a torch to 31 m
   //return r;
   }
 
@@ -44,7 +44,7 @@ static const FlameDesc flames[] = {
   { 200.f, 300.f,  0.f, 1.0f, 0.10f, 1.4f}, // candle
   { 300.f, 400.f,  0.f, 1.5f, 0.06f, 1.4f}, // oil lamp
   { 500.f, 500.f,  0.f, 3.0f, 0.10f, 1.5f}, // torch, lantern on a post
-  { 650.f, 500.f, 60.f, 6.0f, 0.12f, 1.7f}, // camp fire, hearth
+  { 650.f, 500.f, 60.f, 6.0f, 0.12f, 2.9f}, // camp fire, hearth: about 19 m at its usual size
   {},
   };
 // Lights the world had baked into its walls keep their range, at half of the brightness: they are up to 16 m
@@ -53,8 +53,9 @@ static const float bakedStrength = 0.7f;
 static const float bakedMaxLum   = 0.35f;
 // no surface gets brighter than this part of the color of the flame, however close
 static const float flameMaxLum = 0.4f;
-// of torches, lanterns and lamps at [PATCHES] lampReach 100 (reachSmall is 2 there)
-static const float PostReach   = 450.f;
+// of torches, lanterns and lamps at [PATCHES] lightReach 100 (reachSmall is 2 there): 15 m, where a torch of some
+// 100 candela, an estimate, still gives about half a lux (between 10 m for 1 lux and 22 m for the light of a full moon)
+static const float PostReach   = 765.f;
 
 static float hash01(uint32_t v) {
   v ^= v >> 16; v *= 0x7feb352du;
@@ -527,7 +528,7 @@ void LightGroup::setupSettings() {
     };
   const float small = percent("flameLightSmall"), large = percent("flameLightLarge");
   // 100 % is twice the reach of before, chosen by the user
-  const float reach = 2.f*std::max(percent("lampReach"), 0.25f);
+  const float reach = 2.f*std::max(percent("lightReach"), 0.25f);
   if(small==flameSmall && large==flameLarge && reach==reachSmall)
     return;
   std::lock_guard<std::mutex> guard(sync);

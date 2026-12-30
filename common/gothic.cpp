@@ -218,7 +218,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   iniFile    .reset(new IniFile(u"Gothic.ini"));
   // Settings nothing reads any more stay in the file. The log names them, so that none is lost without a word
   static const struct { const char* key; const char* now; } retired[] = {
-    {"flameReach",     "lampReach took its place, 100 there is what 200 was here"},
+    {"flameReach",     "lightReach took its place, 100 there is what 340 was here"},
+    {"lampReach",      "lightReach took its place, 100 there is what 170 was here"},
     {"npcTorchRadius", "night torches light from afar, npcTorchShadowRadius sets which of them cast shadows"},
     {"rainNow",        "weatherNowRain took its place"},
     };
@@ -400,7 +401,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   // percent: how long dawn and dusk take
   defaults->set("PATCHES", "duskLength",     200);
   // percent: how far candles and lamps light
-  defaults->set("PATCHES", "lampReach",     100);
+  defaults->set("PATCHES", "lightReach",    100);
   // of those, the ones this close cast shadows with their torches; farther ones only give light
   defaults->set("PATCHES", "npcTorchShadowRadius", 15);
   // meters from a burning lamp or fire within which nobody carries a torch; 0 for never mind the lights

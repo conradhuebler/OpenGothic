@@ -378,7 +378,7 @@ const Entry entries[] = {
   {"Torches and fires", "Fackeln und Feuer", nullptr, nullptr},
   {"How brightly torches, camp fires and hearths shine.", "Wie hell Fackeln, Lagerfeuer und Herdfeuer leuchten.", nullptr, nullptr},
   {"Lamp reach", "Reichweite Lampen", nullptr, nullptr},
-  {"How far candles, oil lamps and lanterns light; farther costs some speed.", "Wie weit Kerzen, Öllampen und Laternen leuchten; weiter kostet etwas Leistung.", nullptr, nullptr},
+  {"How far torches, lanterns, lamps and candles light; farther costs some speed.", "Wie weit Kerzen, Öllampen und Laternen leuchten; weiter kostet etwas Leistung.", nullptr, nullptr},
   {"Camp fires rest by day", "Lagerfeuer ruhen tags", nullptr, nullptr},
   {"Camp fires without a kettle or spit only glow and smoke until sunset.", "Lagerfeuer ohne Kessel oder Spieß glimmen und rauchen bis Sonnenuntergang nur.", nullptr, nullptr},
   {"Lanterns at night", "Laternen bei Nacht", nullptr, nullptr},

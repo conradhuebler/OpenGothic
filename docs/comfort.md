@@ -1224,3 +1224,10 @@ steuert, nie für Geister, Weggeparkte und Monster.
 - Mods, die die Gildennummern anders belegen, können die falschen Leute treffen.
 
 **Nicht im Spiel getestet.** Nur gebaut und der Abgleich der beiden Starter geprüft.
+
+## Reichweite der Lichter neu geeicht (`lightReach`)
+
+100 % sind jetzt das, was vorher 170 % waren: Fackeln, Laternen und Lampen leuchten etwa 15 m, Lagerfeuer üblicher
+Größe etwa 19 m. Grundlage ist eine Schätzung (Fackel rund 100 cd, Lagerfeuer rund 500 cd, nicht an einer Quelle
+geprüft) mit dem Abstandsgesetz; vom Nutzer so festgelegt. Der Schlüssel heißt neu `lightReach`, damit gespeicherte
+alte Werte nicht obendrauf wirken. Kerzen sind unverändert. **Nicht im Spiel getestet.**
