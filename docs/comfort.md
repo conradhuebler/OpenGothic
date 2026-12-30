@@ -108,7 +108,8 @@ danach lässt sich jeder einzeln ändern. Passt der Stand zu keiner Stufe, steht
   wird nicht fallen gelassen und nicht gespeichert.
   **Fackelschatten** (`npcTorchShadowRadius`, 15 m): So nahe Fackeln werfen Schatten, fernere bis 40 m leuchten nur, ohne
   Schatten von Figuren und Gegenständen. Wände und Boden halten auch ihr Licht auf. **Nicht getestet.**
-- **Feuer nur bei Leuten** (`fireRadius`, aus): Verlassene Feuer brennen nicht. Einzelheiten unten.
+- **Feuer nur bei Leuten** (`fireRadius`, aus): Verlassene Feuer brennen nicht. Einzelheiten unten. Leuchttürme haben
+  eigene Regeln, siehe „Leuchtfeuer“.
 - **Weiteres:** Erfahrungsleiste, Werteanzeige, Kompass, Autosave, Rennen mit Begleitern, Zeitraffer, Schlossknack-Hilfe.
 - **Konsole:** Tab ergänzt Befehle und listet mehrere Treffer.
 
@@ -298,6 +299,26 @@ Seite *Licht, Feuer und Nacht → Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer 
 - Das Knistern, das an Herdstellen mit Zustand (`oCMobFire`) aus deren Vorlage kommt, liegt schon bisher nicht am Feuer
   und wird nicht mitgeschaltet.
 - Das Menü hat keine englische Übersetzung im Qt-Starter, wie die beiden Regler für die Feuerhelligkeit.
+
+## Leuchtfeuer (Leuchttürme) 🤖
+Ein großes Feuer hoch auf einem Turm folgt eigenen Regeln. Es gibt keinen Schalter und keine Regel für eine bestimmte
+Person. Von Menschen nicht geprüft.
+
+- **Was als Leuchtfeuer gilt:** eine Lagerfeuerflamme (`FIRE.PFX`, `FIRE_HOT.PFX`, `CAMPFIRE…`), unter der das Gelände
+  in 8, 12 und 20 m Umkreis in allen acht Richtungen mindestens 8 m tiefer liegt. Nur das Gelände zählt, keine Objekte.
+  Fackeln, Kerzen und mittelgroße Flammen (`FIRE_MEDIUM.PFX`) zählen nicht.
+- **Gefunden in den Leveln** (Auszählung der Level-Dateien mit `WorldStatTool`, nicht im Spiel gesehen außer Velaya):
+  Khorinis, Velaya und L'Hiver je genau eines (Jacks Leuchtturm); Minental, Jharkendar, die Odyssee-Hauptwelt und die
+  Archolos-Hauptwelt keines. Feuer, die erst ein Skript aufstellt, waren dabei nicht sichtbar.
+- **Wann es brennt:** solange jemand im Turm ist, der dem Helden nicht feindlich gesinnt ist: höchstens 12 m
+  waagerecht und zwischen 25 m unter und 3 m über der Flamme, am Leben, bei Bewusstsein und nicht weggeparkt. Menschen
+  und die anderen Völker, die Feuer halten, zählen; der Held zählt nicht. Feindliche Besetzer (Banditen) zünden nichts an.
+- **Keine Abstandsregeln:** `fireRadius` spielt keine Rolle, und das Feuer brennt nicht nach, wenn der Wärter fort ist.
+  Bei `fireRadius` 0 brennt es wie alle Feuer immer.
+- **Tag und Nacht:** Mit „Laternen bei Nacht“ (`lampsAtNight`) brennt es nur nachts, sonst rund um die Uhr. „Lagerfeuer
+  ruhen tags“ gilt für Leuchtfeuer nicht.
+- **Aus der Ferne:** Ab etwa der halben Sichtweite der Partikel wird an der Flamme ein kleiner Leuchtpunkt mit Schein
+  gezeichnet, nie kleiner als wenige Bildpunkte und auch jenseits der Sichtweite. Gelände davor verdeckt ihn.
 
 ## Reiter „Neu“ im Inventar 🤖
 

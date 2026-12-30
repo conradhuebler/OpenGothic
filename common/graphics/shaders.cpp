@@ -423,6 +423,20 @@ void Shaders::compileShaders() noexcept {
     steam = device.pipeline(Triangles,state,vs,fs);
   }
   {
+    // the glow of beacons far off (Fires), added on the picture
+    RenderState state;
+    state.setZTestMode    (RenderState::ZTestMode::LEqual);
+    state.setZWriteEnabled(false);
+    state.setCullFaceMode (RenderState::CullMode::NoCull);
+    state.setBlendSource  (RenderState::BlendMode::One);
+    state.setBlendDest    (RenderState::BlendMode::One);
+    auto sh = shaderSource("beacon.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource("beacon.frag.sprv");
+    auto fs = device.shader(sh.data,sh.len);
+    beacon = device.pipeline(Triangles,state,vs,fs);
+  }
+  {
     // boxes around columns of hot air; their far sides, so that the camera may stand inside
     RenderState state;
     state.setZTestMode    (RenderState::ZTestMode::Always);

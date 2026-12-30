@@ -357,6 +357,9 @@ add_shader(heat_haze.vert            heat_haze.vert)
 add_shader(heat_haze.frag            heat_haze.frag)
 add_shader(heat_ground.frag          heat_ground.frag)
 
+add_shader(beacon.vert               beacon/beacon.vert)
+add_shader(beacon.frag               beacon/beacon.frag)
+
 add_shader(fire.vert                 fire/fire.vert)
 add_shader(fire.frag                 fire/fire.frag)
 add_shader(fire_noise.comp           fire/fire_noise.comp)

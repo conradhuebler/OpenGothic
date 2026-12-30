@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+
+#include <Tempest/Log>
 
 #include "game/constants.h"
 #include "game/gamescript.h"
@@ -20,6 +23,13 @@ static const float    extraJoin = 350;  // cm
 static const float    seatReach = 400;  // cm: who sits this close to a camp fire sits at it
 static const float    heroHold  = 600;  // cm: a fire does not go out while the hero stands at it
 static const float    rockAbove = 800;  // cm: somebody this far above or below may be behind rock
+// beacons: at all these distances around it, in eight directions, the land lies this far below the flame
+static const float    beaconRing[] = {800.f, 1200.f, 2000.f}; // cm
+static const float    beaconDrop   = 800;  // cm
+// who keeps a beacon is in its tower: this close to the flame from above, and from that far below it to that far above
+static const float    keeperReach  = 1200; // cm
+static const float    keeperBelow  = 2500; // cm
+static const float    keeperAbove  = 300;  // cm
 static const uint64_t interval  = 500;  // ms between two looks for people
 static const float    fadeTime  = 1500; // ms
 // a fire left alone does not go out with the last man: it burns on for an hour of the game
@@ -246,6 +256,55 @@ bool Fires::isInhabited(const Vec3& window, const Vec3& normal, float maxDist) {
   return ret;
   }
 
+const Fires::Part* Fires::beaconFlame(const Fire& f) const {
+  for(auto& p:f.parts)
+    if(p.camp)
+      return &p;
+  return nullptr;
+  }
+
+bool Fires::isBeacon(const Fire& f) const {
+  const Part* p = beaconFlame(f);
+  if(p==nullptr)
+    return false;
+  const Vec3 at = place(*p);
+  for(const float r:beaconRing)
+    for(int i=0; i<8; ++i) {
+      const float a    = float(i)*float(M_PI)*0.25f;
+      const Vec3  from = at + Vec3(std::cos(a)*r, 0, std::sin(a)*r);
+      const auto  hit  = world.physic()->landRay(from, 100000.f);
+      if(!hit.hasCol || from.y-hit.v.y<beaconDrop)
+        return false;
+      }
+  Log::i("beacon: fire at ", int(at.x), " ", int(at.y), " ", int(at.z));
+  return true;
+  }
+
+bool Fires::hasKeeper(const Vec3& at) {
+  const Npc* pl = world.player();
+  if(pl==nullptr)
+    return false;
+  bool ret = false;
+  world.detectNpc(at, std::sqrt(keeperReach*keeperReach + keeperBelow*keeperBelow), [&](Npc& npc) {
+    if(ret || npc.isPlayer() || !isPerson(npc) || npc.isUnconscious())
+      return;
+    const Vec3 d = npc.position()-at;
+    if(d.x*d.x+d.z*d.z>keeperReach*keeperReach || d.y<-keeperBelow || d.y>keeperAbove)
+      return;
+    // bandits who have taken the tower light nothing for the hero
+    ret = world.script().personAttitude(npc,*pl)!=ATT_HOSTILE;
+    });
+  return ret;
+  }
+
+void Fires::beacons(std::vector<Beacon>& out) const {
+  out.clear();
+  for(auto& f:fires)
+    if(f.beacon>0 && !f.fresh && f.level>0)
+      if(const Part* p = beaconFlame(f))
+        out.push_back({place(*p), f.level});
+  }
+
 void Fires::decide(float r) {
   std::vector<Vec3> people;
   std::vector<Vec3> sitting;
@@ -291,6 +350,24 @@ void Fires::decide(float r) {
   const bool        cooking = used!=nullptr && isHearth(used->schemeName());
   for(auto& f:fires) {
     const Vec3 at    = place(f.parts[0]);
+    if(f.beacon<0)
+      f.beacon = isBeacon(f) ? 1 : 0;
+    if(f.beacon>0) {
+      // no distance to the hero, no burning on after the keeper is gone; by day out, as lamps are
+      const bool burns = (r<=0 || hasKeeper(at)) && !(lamps && !night);
+      f.tended = -1;
+      if(f.burns==burns && !f.rests && !f.fresh)
+        continue;
+      f.rests = false;
+      f.burns = burns;
+      if(f.fresh) {
+        f.fresh = false;
+        f.level = burns ? 1.f : 0.f;
+        }
+      for(auto& p:f.parts)
+        apply(p, f);
+      continue;
+      }
     if(f.indoor<0)
       f.indoor = world.roomAt(at).empty() ? 0 : 1;
     // a cave is no room of the level, but no sun comes in: its lamps and fires are needed by day as by night
@@ -405,11 +482,9 @@ void Fires::tick(uint64_t dt) {
       decide(radius);
       }
     }
-  if(radius<=0 && !lamps && !rest)
-    return;
-
   const bool news = !pending.empty();
   assign();
+  // also with every rule off: which fires are beacons is wanted for their glow
   if(look || news)
     decide(radius);
 

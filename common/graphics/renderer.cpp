@@ -18,6 +18,7 @@
 #include "gothic.h"
 #include "game/gamesession.h"
 #include "world/objects/npc.h"
+#include "world/world.h"
 #include "physics/dynamicworld.h"
 #include "utils/string_frm.h"
 
@@ -1131,6 +1132,7 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
                         sceneLinear, zbuffer);
   cmd.setDebugMarker("Translucent");
   wview.drawTranslucent(cmd, fId);
+  drawBeacons(cmd, wview);
 
   //drawHashDbg(sceneLinear, cmd, wview);
   drawProbesDbg(cmd, wview);
@@ -1916,6 +1918,35 @@ void Renderer::drawFire(Encoder<CommandBuffer>& cmd, uint8_t fId, const WorldVie
     }
   cmd.setPipeline(shaders.fire);
   cmd.draw(nullptr, 0, 36, 0, src.size());
+  }
+
+void Renderer::drawBeacons(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview) {
+  auto world = Gothic::inst().world();
+  if(world==nullptr)
+    return;
+  static std::vector<Fires::Beacon> list;
+  world->fires().beacons(list);
+  if(list.empty())
+    return;
+
+  struct Push {
+    Tempest::Vec3 pos;
+    float         level    = 0;
+    float         fadeNear = 0;
+    float         fadeFar  = 0;
+    };
+  // the particles of a flame end at PfxObjects::range, the glow takes over before
+  const float range = PfxObjects::range();
+
+  cmd.setDebugMarker("Beacons");
+  cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
+  cmd.setBinding(0, wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main]);
+  cmd.setPipeline(Shaders::inst().beacon);
+  for(auto& i:list) {
+    Push push{i.pos, i.level, 0.5f*range, 0.9f*range};
+    cmd.setPushData(push);
+    cmd.draw(nullptr, 0, 6);
+    }
   }
 
 void Renderer::drawSunMoon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview) {
