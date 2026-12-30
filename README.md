@@ -240,6 +240,9 @@ Much of it is checked in test runs only, not in long play.
   (`questReady`, off). AI-written, partly checked with scripted runs; the gathered notice not run yet ([docs/comfort.md](docs/comfort.md#schnellpl%C3%A4tze-numberslots-aus-)).
 - **Free aim** with bow and crossbow in every Gothic II game (`freeAimAll`, off), and for mods with Gothic Free Aim:
   checked by scripted runs, not played by a person ([docs/comfort.md](docs/comfort.md#freies-zielen-freeaimall-aus)).
+- **Bow and crossbow pose** (Gothic II): the archer's weapon follows the aim up and down and to the sides, and without a
+  GFA mod the scatter is normally distributed and narrows with the talent. AI-written, not tested by a person
+  ([docs/comfort.md](docs/comfort.md#haltung-beim-zielen-mit-bogen-und-armbrust)).
 - **Attack input:** short taps and attacks pressed while a movement key is held are no longer lost, a held key counts
   as one press. A strike pressed shortly before the combo window, or while staggered, parrying, drawing or stopping,
   follows as soon as possible (`attackBuffer`, on; AI-written, not tested by a person,

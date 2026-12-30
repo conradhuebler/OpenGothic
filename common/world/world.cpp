@@ -1,3 +1,4 @@
+#include "game/aimscatter.h"
 #include "world.h"
 
 #include "world/objects/sound.h"
@@ -1130,15 +1131,7 @@ float World::freeAimSpread() const {
   const auto  talent = weapon!=nullptr && weapon->isCrossbow() ? TALENT_CROSSBOW : TALENT_BOW;
   const float skill  = float(std::clamp<int>(npcPlayer->handle().hitchance[talent],0,100))/100.f;
   const float scale  = float(std::clamp(Gothic::settingsGetI("PATCHES","aimSpread"),0,300))/100.f;
-  // Half the angle of the circle by talent, after the user's own practice with a bow and his play: 15 degrees at
-  // 10 %, 10 at 30 %, 5 at 60 %, 1.5 for a master (26 cm on 10 m). Straight between these
-  static const float at[][2] = {{0.f,18.f},{0.10f,15.f},{0.30f,10.f},{0.60f,5.f},{1.f,1.5f}};
-  float deg = at[0][1];
-  for(size_t i=1; i<std::size(at); ++i)
-    if(skill<=at[i][0]) {
-      deg = at[i-1][1] + (at[i][1]-at[i-1][1])*(skill-at[i-1][0])/(at[i][0]-at[i-1][0]);
-      break;
-      }
+  const float deg = AimScatter::circleDegrees(skill);
   return std::tan(std::min(deg*scale, 20.f)*float(M_PI)/180.f);
   }
 
@@ -1182,11 +1175,15 @@ Bullet& World::shootBullet(const Item &itm, const Npc &npc, const Npc *target, c
       dev = 75.f;
     else if(dev<50.f && dev>minDev)
       dev = minDev;
+    float side = dev*std::cos(phi), height = dev*std::sin(phi);
     if(!game.script()->dmaFreeAim()) {
-      // without a mod the shot lands anywhere in the circle that is drawn around the crosshair
-      dev = std::sqrt(uniform(rnd))*freeAimSpread()*distance;
+      // without a mod: normally distributed, the circle drawn around the crosshair is two sigma
+      const float sigma = std::atan(freeAimSpread())/AimScatter::CircleSigmas;
+      const auto  off   = AimScatter::sample(sigma,rnd);
+      side   = std::tan(off.x)*distance;
+      height = std::tan(off.y)*distance;
       }
-    const auto target = aim->eye + aim->right*(dev*std::cos(phi)) + aim->up*(dev*std::sin(phi)) + aim->forward*distance;
+    const auto target = aim->eye + aim->right*side + aim->up*height + aim->forward*distance;
 
     auto& b = wobj.shootBullet(itm, pos, target-pos, 0, DynamicWorld::bulletSpeed);
     // no gravity on the first part of the flight, little afterwards; more of it for a weak draw

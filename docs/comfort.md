@@ -147,14 +147,14 @@ Held und Leute → Bogen und Armbrust*, wirkt sofort. Mods mit eigenem GFA behal
 - **Nahe Ziele:** Der Zielstrahl beginnt neben dem Helden, am Boden gemessen. Ohne GFA zielt der Pfeil genau auf den
   Punkt unter dem Fadenkreuz, auch ganz nah. Der Held dreht sich nicht von selbst zum Gegner.
 - **Fadenkreuz:** vom Programm gezeichnet, gelb über einer Figur.
-- **Fertigkeit:** Sie streut den Pfeil nach der Formel und den Vorgaben von GFA, mit der Trefferchance des Talents als
-  Genauigkeit. Bei 100 % weicht er höchstens 10 cm ab, bei wenig Fertigkeit 46 bis 75 cm.
+- **Fertigkeit:** Sie verengt die Streuung, siehe [aimSpread](#streuung-beim-freien-zielen-aimspread-100-).
 - **Treffer und Schaden:** Was der Pfeil bis 45 m erreicht, trifft ohne zweiten Würfelwurf. Schaden wie sonst (Waffe und
   Geschick gegen Rüstung). Getroffen wird in derselben Fläche wie von allen Pfeilen.
 - **Flug:** Anfangs ohne, danach mit wenig Schwerkraft.
-- **Nicht enthalten:** Zauber, Anheben der Arme mit der Blickrichtung, Bewegen beim Zielen, Kopftreffer, Zugkraft und
+- **Haltung:** Der Held richtet Bogen und Armbrust auf den Zielpunkt aus, auch nach oben und unten.
+- **Nicht enthalten:** Zauber, Bewegen beim Zielen, Kopftreffer, Zugkraft und
   Rückstoß (nur mit GFA). Gothic 1 bleibt unverändert.
-- **Herkunft:** Kamerawerte und Streuformel nach [Gothic Free Aim](https://github.com/szapp/GothicFreeAim),
+- **Herkunft:** Kamerawerte (und mit GFA-Mod die Streuformel) nach [Gothic Free Aim](https://github.com/szapp/GothicFreeAim),
   Copyright (c) 2016-2024 Sören Zapp, MIT-Lizenz.
 - **Geprüft** (nur mit einem vorübergehenden Testtreiber, Gothic II, Gothic-1-Tasten, Bogen): Ziehen, Kamera, Drehen
   mit der Maus, Treffer am Ork in 8 m; Blickwinkel draußen und in drei Innenräumen; am Schaf in 80, 100, 150 und
@@ -258,12 +258,25 @@ rücken nach oben; findet einer keinen Platz (oder sind schon 40 da), bleibt nur
 `radius` aus `[ITEMLOCATOR]` (bisher 11 m).
 
 ## Streuung beim freien Zielen (`aimSpread`, 100 %)
-Ohne die Mod Gothic Free Aim landet der Pfeil irgendwo im gezeichneten Kreis ums Fadenkreuz. Der halbe Öffnungswinkel
-folgt dem Talent: 15° bei 10 %, 10° bei 30 %, 5° bei 60 %, 1,5° bei 100 %, dazwischen linear, höchstens 20°. Die
-Werte stammen aus Conrads Erfahrung mit dem Bogen und aus dem Spiel (vorher zu leicht: 5° schon bei 30 %). Auch das
+Ohne die Mod Gothic Free Aim ist der Fehler des Pfeils normalverteilt, seitlich und in der Höhe unabhängig
+voneinander. Der gezeichnete Kreis ums Fadenkreuz hat den Radius 2 σ: etwa 86 % der Pfeile landen darin, der Rest
+außerhalb, höchstens bei 3,5 σ (dem 1,75-fachen Kreisradius). Der halbe Öffnungswinkel des Kreises folgt dem Talent:
+15° bei 10 %, 10° bei 30 %, 5° bei 60 %, 1,5° bei 100 %, dazwischen linear, höchstens 20°; σ ist die Hälfte davon.
+`aimSpread` skaliert Kreis und σ. Die Werte stammen aus Conrads Erfahrung mit dem Bogen und aus dem Spiel. Auch das
 Spannen und Nachladen folgt dem Talent: 75 % des Animationstempos ohne Talent, 110 % bei 100 %. Ersetzt für diesen
-Fall die Streuformel aus GFA.
-Status: baut; **nicht getestet**.
+Fall die Streuformel aus GFA; mit GFA-Mod bleibt alles wie bisher.
+Status: Verteilung mit dem Test `FreeAimTests` geprüft; **nicht von einem Menschen getestet**.
+
+## Haltung beim Zielen mit Bogen und Armbrust
+Status: 🤖 KI-geschrieben. Von Menschen nicht geprüft.
+
+- **Befund:** Die neun Zielposen (`c_bow_1…9`, `c_Cbow_1…9`: oben, gerade, unten, je links, Mitte, rechts) wurden
+  nicht gemischt. Ohne Ziel blieb der Bogen waagrecht; mit Ziel wurde eine der neun Posen gewählt, erst ab 45° Höhe
+  eine andere als die gerade.
+- **Jetzt** (nur Gothic II): Die vier benachbarten Posen werden so gemischt, dass der Pfeil dorthin zeigt, wohin er
+  fliegt, beim freien Zielen wie mit Zielsperre und bei NPC-Schützen. Der Winkel folgt laufend; beim Ziehen und
+  Weglegen wird in 0,2 s ein- und ausgeblendet. Gilt nur für das Bild und den Startpunkt des Pfeils, nicht für Treffer
+  oder Schaden.
 
 ## Feuer nur bei Leuten (`fireRadius`, aus)
 Seite *Licht, Feuer und Nacht → Feuer*, 0 bis 100 m. Bei 0 brennen alle Feuer immer. Sonst brennt ein Feuer nur, solange jemand so nah ist.
