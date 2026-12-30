@@ -5,6 +5,7 @@
 
 #include "game/gamesession.h"
 #include "graphics/worldview.h"
+#include "physics/dynamicworld.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
 #include "gothic.h"
@@ -209,6 +210,16 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     if(st.exposure<0 || (st.shelterAt-src.pos).quadLength()>50.f*50.f) {
       st.shelterAt = src.pos;
       st.exposure  = world.windExposure(src.pos);
+      // The sprites of a fire reach well below their emitter, the volume has a flat foot: over a fire basin, where
+      // the level sets the emitter a good way above the plate, it would stand in the air. Let it down onto what is there.
+      // Many such basins have no collision (cd_dynamic off): with nothing to be found it goes where the sprites end
+      st.drop      = 0;
+      if(src.kind==Kind::Fire) {
+        const float foot = 0.3f*c.radius;
+        const auto  hit  = world.physic()->ray(src.pos, src.pos-Vec3(0,foot+60.f,0));
+        // FIRE.pfx: particles start 10 cm around the emitter and are 40 cm wide, so they end 30 cm below it
+        st.drop = hit.hasCol ? std::max(0.f, src.pos.y-foot-hit.v.y) : std::max(0.f, 30.f-foot);
+        }
       }
     const Vec3 moved = src.pos-st.pos;
     if(dt>0) {
@@ -225,7 +236,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
 
     const float grow = std::sqrt(src.full);
     Instance i;
-    i.pos       = src.pos - Vec3(0, src.kind==Kind::Candle ? 1.21f*src.height : 0.3f*c.radius, 0);
+    i.pos       = src.pos - Vec3(0, src.kind==Kind::Candle ? 1.21f*src.height : 0.3f*c.radius+st.drop, 0);
     i.radius    = c.radius*(0.5f+0.5f*grow);
     i.height    = src.height*grow;
     i.intensity = c.weight*std::min(1.f, src.full*1.5f);
