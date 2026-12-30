@@ -180,6 +180,7 @@ class Renderer final {
     void bindSceneColor   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, size_t id, const Tempest::Sampler& sampler) const;
     auto sceneColorSize() const -> Tempest::Size;
     void drawSunMoon      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
+    void drawBeacons      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawSunMoon      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool isSun);
 
     void drawSwRT         (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);

@@ -99,6 +99,7 @@ class Shaders {
     Tempest::RenderPipeline  underwaterDown, underwaterDistort;
     Tempest::RenderPipeline  windowPane, windowPaneRq, windowLight, windowLightRq;
     Tempest::RenderPipeline  windowFigure, windowFigureSkin, windowFigureMorph;
+    Tempest::RenderPipeline  beacon;
     Tempest::RenderPipeline  heatHaze;
     Tempest::RenderPipeline  heatGround;
     // [PATCHES] realFire

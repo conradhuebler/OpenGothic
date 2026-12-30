@@ -13,6 +13,8 @@ class Serialize;
 
 // The fires of a world burn only while somebody is near: [PATCHES] fireRadius, 0 lets them burn always.
 // Flames, their light, glow and sound register here and are put together to fires by their place.
+// A large fire that stands high above the land all around is a beacon (a lighthouse): it burns while somebody who
+// does not mean harm to the hero is in its tower, however far off the hero is, and is seen from anywhere.
 // Only when a fire was last tended is saved: it burns on for a while after its people are gone.
 class Fires final {
   public:
@@ -44,6 +46,13 @@ class Fires final {
     void save(Serialize& fout) const;
     void load(Serialize& fin);
 
+    // The burning beacons, for their glow far off (Renderer)
+    struct Beacon {
+      Tempest::Vec3 pos;
+      float         level = 0; // 0..1, fades
+      };
+    void beacons(std::vector<Beacon>& out) const;
+
     // Whether somebody who keeps a fire is behind a window of the level (WindowGlass), not farther than maxDist
     bool isInhabited(const Tempest::Vec3& window, const Tempest::Vec3& normal, float maxDist);
 
@@ -67,6 +76,7 @@ class Fires final {
       int8_t            covered = -1; // rock or a roof above: daylight rules do not hold there
       int8_t            raised  = -1; // on a post or a wall, not on the ground: a lantern or torch, whatever its flame
       int8_t            cooks  = -1; // a kettle or a spit stands at it
+      int8_t            beacon = -1; // a large fire on a tower
       bool              rests  = false; // [PATCHES] campfiresRest: by day only its glow and smoke
       uint64_t          cooked = 0;     // tick up to which the fire the hero has cooked at stays lit
       int64_t           tended = -1;    // game time at which somebody last kept this fire lit
@@ -93,6 +103,9 @@ class Fires final {
     void          decide(float radius);
     bool          isPerson(const Npc& npc) const;
     void          resolveGuilds();
+    const Part*   beaconFlame(const Fire& f) const;
+    bool          isBeacon(const Fire& f) const;
+    bool          hasKeeper(const Tempest::Vec3& at);
 
     World&             world;
     std::vector<Blaze> blazes;
