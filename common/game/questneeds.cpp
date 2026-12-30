@@ -223,6 +223,7 @@ struct Path {
   std::vector<LogEffect>                      logs;
   std::map<uint32_t,int32_t>                  writes;       // global int variables
   std::set<uint32_t>                          gives;        // items the hero hands over
+  std::set<uint32_t>                          heard;        // infos asked about and known to the hero
   bool                                        tainted = false;
   bool                                        result  = false;
   };
@@ -533,9 +534,20 @@ struct QuestNeeds::Walker {
     if(name=="npc_knowsinfo") {
       const Value    info = popValue(p);
       const uint32_t who  = popNpc(p);
-      if(who!=0 && info.type==Value::Int)
-        p.stack.push_back(Value::of(host.knowsInfo(who,uint32_t(info.i)) ? 1 : 0)); else
+      if(who!=0 && info.type==Value::Int) {
+        const bool known = host.knowsInfo(who,uint32_t(info.i));
+        if(known && who==hero)
+          p.heard.insert(uint32_t(info.i));
+        p.stack.push_back(Value::of(known ? 1 : 0));
+        } else {
         p.stack.push_back(Value::open(true));
+        }
+      return;
+      }
+    // helpers that move items ask it: left open, every call of one would double the ways through the function
+    if(name=="npc_isplayer") {
+      const uint32_t who = popNpc(p);
+      p.stack.push_back(who!=0 ? Value::of(who==hero ? 1 : 0) : Value::open(true));
       return;
       }
     if(name=="npc_isdead") {
@@ -910,6 +922,10 @@ void QuestNeeds::scanCode(uint32_t function, Scan& s, std::set<uint32_t>& visite
           const auto name = lower(e->name());
           if(name=="npc_hasitems")
             s.items = true;
+          else if(name=="npc_knowsinfo")
+            s.knows = true;
+          else if(name=="npc_removeinvitem" || name=="npc_removeinvitems")
+            s.takes = true;
           else if(name=="ai_output")
             s.outputs.push_back(str(lastS));
           else if(name=="info_addchoice")
@@ -918,9 +934,12 @@ void QuestNeeds::scanCode(uint32_t function, Scan& s, std::set<uint32_t>& visite
         break;
       case DaedalusOpcode::BL:
         // a function that closes all topics at once would make every dialog that calls it speak of every quest
-        if(auto* f = script.find_symbol_by_address(ins.address))
+        if(auto* f = script.find_symbol_by_address(ins.address)) {
+          if(lower(f->name())=="b_giveinvitems")
+            s.takes = true;
           if(!housekeeping.count(f->address()))
             scanCode(f->index(),s,visited);
+          }
         break;
       default:
         break;
@@ -1097,13 +1116,50 @@ std::vector<QuestNeeds::Need> QuestNeeds::needs(std::string_view topic, uint32_t
   linkTopics();
   linkTopic(topic,hero,host);
 
+  auto ofTopic = [&](uint32_t var) {
+    auto it = misTopic.find(var);
+    return it!=misTopic.end() && it->second.count(std::string(topic));
+    };
+
+  // the topics a way through a dialog writes to
+  auto written = [&](const std::vector<Path>& paths, std::set<std::string>& out) {
+    for(auto& p:paths) {
+      for(auto& l:p.logs)
+        out.insert(l.topic);
+      for(auto& [var,value]:p.writes) {
+        auto it = misTopic.find(var);
+        if(it!=misTopic.end())
+          out.insert(it->second.begin(),it->second.end());
+        else if(lower(script.find_symbol_by_index(var)->name()).starts_with("mis_"))
+          out.insert(""); // some quest, not known which
+        }
+      }
+    };
+  std::map<uint32_t,std::set<std::string>> byInfo; // written() of dialogs a condition asks about
+  auto topicsOf = [&](uint32_t info, uint32_t npc) -> const std::set<std::string>& {
+    auto it = byInfo.find(info);
+    if(it!=byInfo.end())
+      return it->second;
+    auto& out = byInfo[info];
+    for(auto& d:dialogs) {
+      if(d.info!=info || d.npc!=npc)
+        continue;
+      Walker w(script,host,housekeeping,relevant,hero,d.npc);
+      if(w.walk(d.function,false))
+        written(w.done,out);
+      }
+    return out;
+    };
+
   std::vector<Need> ret;
   for(auto& d:dialogs) {
     const Scan& cs = scan(d.condition);
     const Scan& is = scan(d.function);
     if(!cs.items && !is.items)
       continue;
-    if(!touches(cs,topic) && !touches(is,topic))
+    // a dialog that names no quest can still be the delivery one has agreed on, see below
+    const bool named = touches(cs,topic) || touches(is,topic);
+    if(!named && (d.permanent || !cs.knows || !is.takes))
       continue;
     if(unwalkable.count(d.function))
       continue;
@@ -1114,12 +1170,6 @@ std::vector<QuestNeeds::Need> QuestNeeds::needs(std::string_view topic, uint32_t
     if(!cond.walk(d.condition,true))
       continue;
 
-    Walker info(script,host,housekeeping,relevant,hero,d.npc);
-    if(!info.walk(d.function,false)) {
-      unwalkable.insert(d.function);
-      continue;
-      }
-
     std::vector<const Path*> open;
     for(auto& p:cond.done)
       if(p.result && !p.tainted)
@@ -1127,13 +1177,36 @@ std::vector<QuestNeeds::Need> QuestNeeds::needs(std::string_view topic, uint32_t
     if(open.empty())
       continue;
 
+    // follow-up: the condition asks for an earlier talk with the same person, which wrote to this quest and no other
+    bool follows = false;
+    if(!named) {
+      std::set<std::string> before;
+      for(auto* p:open)
+        for(auto i:p->heard) {
+          auto& t = topicsOf(i,d.npc);
+          before.insert(t.begin(),t.end());
+          }
+      follows = before.size()==1 && *before.begin()==topic;
+      if(!follows)
+        continue;
+      }
+
+    Walker info(script,host,housekeeping,relevant,hero,d.npc);
+    if(!info.walk(d.function,false)) {
+      unwalkable.insert(d.function);
+      continue;
+      }
+    // such a delivery writes nothing itself, else what it writes says where it belongs
+    if(follows) {
+      std::set<std::string> own;
+      written(info.done,own);
+      if(!own.empty())
+        continue;
+      }
+
     // the scan reads all helpers and finds more than this dialog does. Belonging to the topic is: a way through it
     // writes there, or the condition itself reads the MIS_ variable of the topic
-    auto ofTopic = [&](uint32_t var) {
-      auto it = misTopic.find(var);
-      return it!=misTopic.end() && it->second.count(std::string(topic));
-      };
-    bool belongs = false;
+    bool belongs = follows;
     for(auto& p:info.done) {
       for(auto& l:p.logs)
         belongs |= l.topic==topic;
@@ -1177,6 +1250,9 @@ std::vector<QuestNeeds::Need> QuestNeeds::needs(std::string_view topic, uint32_t
         Way w;
         w.option   = optionOf(c->atoms,p.atoms);
         w.strength = strength(p,w.option);
+        // a follow-up counts only where it takes all it asks for
+        if(follows && !std::all_of(w.option.begin(),w.option.end(),[&](const Item& i){ return p.gives.count(i.item)!=0; }))
+          w.strength = 0;
         if(!w.option.empty())
           best = std::max(best,w.strength);
         ways.push_back(std::move(w));
