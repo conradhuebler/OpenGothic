@@ -630,6 +630,7 @@ Fenster des Hauses gelten nachts als erleuchtet. **Nicht im Spiel geprüft.**
 - **Was als eigenes Haus gilt.** Weder Raumzuweisungen noch Besitzerfelder sagen das verlässlich. Deshalb steht je Haus
   ein Eintrag aus Skriptvariable, Wert und Kasten. Eingebaut ist nur Velayas Haus mit dem Turm
   (`MIS_VELAYA_HOUSE` = 2, also nach Thorbens Übergabe).
+- **Eingetragene Häuser** stehen als Daten in `scripts/homes/*.homes` (beim Bauen eingebettet), nicht im Programmtext.
 - **Weitere Häuser** ohne Programmänderung: in der `Gothic.ini` unter `[HOME]`, oder in der ini einer Mod unter
   `[OPENGOTHIC_HOME]`, eine Zeile je Level. Sie ersetzt den eingebauten Eintrag.
 

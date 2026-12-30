@@ -42,12 +42,10 @@ static const float    homeWall   = 150;  // cm
 // Houses of the hero that neither a room of the level nor an owner of its things tells to be his: only a variable of the
 // scripts does. Gothic.ini [HOME], else [OPENGOTHIC_HOME] of the ini of the mod, replaces them for a level:
 // <level>=<variable> <value> <x y z> <x y z>, any number of times
-static const struct {
-  const char* level;
-  const char* homes;
-  } builtInHomes[] = {
-  // Velaya: the house with the tower in her fief, furnished and handed over by Thorben
-  {"VELAYA", "MIS_VELAYA_HOUSE 2 64600 2500 -25900 66200 4600 -23500"},
+// The houses of the games and mods the fork knows are data: the files of scripts/homes, built in
+static const char* const builtInHomes[] = {
+#include "homes_builtin.inc"
+  "",
   };
 // in the saved time of tending: the fire was only glowing then (campfiresRest)
 static const uint64_t restingBit = uint64_t(1)<<63;
@@ -263,9 +261,15 @@ void Fires::resolveHomes() {
   if(text.empty())
     text = std::string(Gothic::modSettingsGetS("OPENGOTHIC_HOME",stem));
   if(text.empty())
-    for(auto& i:builtInHomes)
-      if(stem==i.level)
-        text = i.homes;
+    for(std::string_view file:builtInHomes)
+      for(size_t at=0; at<file.size(); ) {
+        const size_t end  = std::min(file.find('\n',at),file.size());
+        const auto   line = file.substr(at,end-at);
+        const size_t gap  = line.find(' ');
+        if(!line.empty() && line[0]!='#' && gap!=std::string_view::npos && upper(line.substr(0,gap))==stem)
+          text += std::string(line.substr(gap+1)) + ' ';
+        at = end+1;
+        }
 
   for(size_t at=0; at<text.size(); ) {
     char symbol[128] = {};

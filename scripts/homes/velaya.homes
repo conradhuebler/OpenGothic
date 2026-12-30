@@ -1,0 +1,6 @@
+# Houses of the hero that neither a room of the level nor an owner of its things tells to be his: only a variable of
+# the scripts does (docs/comfort.md). Built into the program; Gothic.ini [HOME] or [OPENGOTHIC_HOME] of the ini of a
+# mod replace the entry of a level. One line per level and house:
+# <level> <variable> <value> <x y z of one corner> <x y z of the other>, centimetres
+# Velaya: the house with the tower in her fief, furnished and handed over by Thorben
+VELAYA MIS_VELAYA_HOUSE 2 64600 2500 -25900 66200 4600 -23500
