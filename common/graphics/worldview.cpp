@@ -17,13 +17,17 @@
 using namespace Tempest;
 
 WorldView::WorldView(const PackedMesh& wmesh, std::string_view skyPreset, std::shared_ptr<const CoastMap> coastMap,
-                     const RoofMap* roof, std::shared_ptr<const FallMap> fallMap)
+                     const RoofMap* roof, std::shared_ptr<const FallMap> fallMap,
+                     std::shared_ptr<const HullMap> hullMap)
     : aabb(wmesh.bbox()), gSky(skyPreset), gLights(sGlobal), visuals(sGlobal,wmesh.bbox()),
-    objGroup(visuals), pfxGroup(*this,sGlobal,visuals), land(visuals,wmesh), coast(std::move(coastMap)), falls(std::move(fallMap)) {
+    objGroup(visuals), pfxGroup(*this,sGlobal,visuals), land(visuals,wmesh), coast(std::move(coastMap)), hull(std::move(hullMap)), falls(std::move(fallMap)) {
   // The water shader always reads the buffer, also in levels without a sea
   static const CoastMap::Texel none;
   const bool hasCoast = coast!=nullptr && !coast->isEmpty();
   sGlobal.coastMap = Resources::ssbo(hasCoast ? coast->texels.data() : &none, hasCoast ? coast->texels.size()*sizeof(none) : sizeof(none));
+  static const uint32_t noHulls[HullMap::HullHead] = {};
+  const bool hasHull = hull!=nullptr && !hull->isEmpty();
+  sGlobal.hullMap = Resources::ssbo(hasHull ? hull->words.data() : noHulls, hasHull ? hull->words.size()*sizeof(uint32_t) : sizeof(noHulls));
   sGlobal.setRoof(roof);
   pfxGroup.resetTicks();
   }
@@ -302,7 +306,10 @@ const Tempest::StorageBuffer& WorldView::instanceSsbo() const {
 CoastMap::Wave WorldView::waterWave(const Tempest::Vec3& pos) const {
   if(!sGlobal.hasCoast() || std::abs(pos.y-coast->level)>400.f)
     return {};
-  return coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState(), sGlobal.seaRich());
+  auto ret = coast->wave(pos.x, pos.z, uint32_t(sGlobal.tickCount), sGlobal.seaState(), sGlobal.seaRich());
+  if(hull!=nullptr)
+    ret.height *= hull->calm(pos.x, pos.z);
+  return ret;
   }
 
 // Height of the drawn surface above the still water: the sea waves and, on top, the short waves of the material,
@@ -314,6 +321,8 @@ float WorldView::waterSurfaceOffset(const Tempest::Vec3& pos) const {
   if(sGlobal.hasCoast() && std::abs(pos.y-coast->level)<=400.f) {
     const auto c = coast->sample(pos.x, pos.z);
     chop = 1.f - 0.6f*c.sea*c.open;
+    if(hull!=nullptr)
+      chop *= hull->calm(pos.x, pos.z);
     // seaChopTurn in shader/water/gerstner_wave.glsl
     if(c.sea>0.f)
       chopTurn = std::atan2(-coast->swellDir.y, -coast->swellDir.x) + 0.52f;

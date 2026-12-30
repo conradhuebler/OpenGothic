@@ -719,7 +719,15 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   auto coast = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: coast thread");
     SaveLoadProfile::Timer time("load/coast-map-parallel");
-    return std::make_shared<const CoastMap>(data->world.world_mesh);
+    auto map = std::make_shared<const CoastMap>(data->world.world_mesh);
+    // the hulls of the ships lie in this sea
+    auto open = [](std::string_view file) -> std::unique_ptr<zenkit::Read> {
+      const auto* node = Resources::vdfsIndex().find(file);
+      return node!=nullptr ? node->open_read() : nullptr;
+      };
+    SaveLoadProfile::Timer hulls("load/hull-map");
+    data->hull = std::make_shared<const HullMap>(data->world, open, map->level);
+    return map;
     });
   auto roof = std::async(std::launch::async, [&] {
     Workers::setThreadName("Loading: roof thread");
@@ -803,7 +811,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
   const auto visualBytes = bytes(mesh.vertices) + bytes(mesh.verticesA) + bytes(mesh.indices) + bytes(mesh.indices8) +
                            bytes(mesh.subMeshes) + bytes(mesh.meshletBounds) + bytes(mesh.verticesId) +
                            bytes(mesh.bvhNodes) + bytes(mesh.bvh8Nodes);
-  data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape) + data->coast->byteSize() + data->roof->byteSize() + data->falls->byteSize() + data->windows->byteSize() + data->meadow->byteSize() + data->map->byteSize();
+  data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape) + data->coast->byteSize() + data->hull->byteSize() + data->roof->byteSize() + data->falls->byteSize() + data->windows->byteSize() + data->meadow->byteSize() + data->map->byteSize();
   if(data->cacheBytes<=budget)
     cache = data;
   if(SaveLoadProfile::enabled())

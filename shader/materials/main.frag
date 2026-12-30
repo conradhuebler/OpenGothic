@@ -814,6 +814,10 @@ void mainWater(vec4 t) {
   outDiffuse.rgb = vec3(foam);
   outDiffuse.a   = encodeHintBits();
   outNormal      = encodeNormal(wx.normal);
+
+  // no sea inside the hull of a ship or boat (water/hull.glsl)
+  if(insideHull(shInp.pos))
+    discard;
   }
 #endif
 

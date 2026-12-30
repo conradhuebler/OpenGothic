@@ -106,6 +106,7 @@ struct SceneDesc {
   float seaRich;         // share of the extra waves of a heavy sea, 0 to 1, see windSea
   float lampShadowRange; // [PATCHES] lampShadowRange in cm: lamps farther from the camera only give light, 0 for no limit
   float sunShadowRange;  // [PATCHES] sunShadowRange in cm: farther off only the land itself casts sun shadows, 0 for no limit
+  float coastCameraCalm; // share of the waves left at the camera next to a ship (water/hull.glsl)
   };
 
 // A cell of CoastMap (common/graphics/coastmap.h), unpacked in water/coast.glsl

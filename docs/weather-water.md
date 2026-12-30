@@ -51,6 +51,24 @@ Status: 🤖 KI-geschrieben. Von Menschen noch nicht als getestet bestätigt.
   (`seaStrength`). Schwimmende werden auf Wellenhöhe gezeichnet, optional schneller mit den Wellen (`waveSwim`).
 Below 100 % the setting works with its cube (50 % is an eighth of the full haze), above it linearly; not tested.
 
+## Kein Wasser in Schiffen 🤖
+
+Die Wellen heben das Wasser über die flache Fläche des Originals. Dadurch lief die See sichtbar durch Schiffe, die vor
+Anker liegen, und durch Boote. Seit dem Zweig `hullwater` gilt:
+
+- **Rümpfe** werden beim Laden gesucht (`common/graphics/hullmap.cpp`): jedes Objekt überwiegend aus Holz, das die
+  Meereshöhe kreuzt, und das Holz der Levelgeometrie (das Hafenschiff von Khorinis gehört zu ihr). Was die
+  Querschnitte knapp unter, auf und über der Wasserlinie umschließen, von oben gesehen, ist ein Rumpf. Pfosten,
+  einzelne Planken und gestrandete, aufgebrochene Wracks umschließen nichts. In der Levelgeometrie zählt nichts über
+  1500 m².
+- **Darin** wird kein Meerwasser gezeichnet (`shader/water/hull.glsl`), auch nicht das, das im Original flach in
+  offenen Booten steht.
+- **Daneben** sind die Wellen ruhiger: am Rumpf 35 %, ab 7 m volle Höhe. Mitschwimmen und Unterwasserbild folgen dem.
+- Ein Schalter fehlt; die Maske gilt auch bei abgeschalteten Wellen.
+- **Grenzen:** nur das Meer (Höhe der Küstenkarte), nur Objekte aus der Leveldatei. Schiffe, die Mods im Spiel
+  bewegen (`OG_Ship...`), und später eingefügte Objekte werden nicht erfasst. Was aus Holz sonst einen Raum im Wasser
+  umschließt (ein Holzhaus, dessen Wände ins Meer reichen), bleibt innen ebenfalls trocken.
+
 ## Geprüft
 - Von Conrad im Spiel bestätigt (23.12.2026): Gewitter sieht gut und richtig dunkel aus; Mitschwimmen auf den
   Wellen funktioniert; der Sturm ist gut, die
