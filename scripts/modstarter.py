@@ -800,6 +800,17 @@ def override_graphics(cfg, mod, on):
     save_config(cfg)
 
 
+def shader_cache(cfg):
+    """The environment with a shader cache folder of the game's own: the one the NVIDIA driver keeps by itself has no
+    effect for it, so that the first picture after every start took 7 to 14 s (docs/loading.md)."""
+    env = dict(os.environ)
+    folder = Path(cfg["workdir"]) / "shadercache"
+    if "__GL_SHADER_DISK_CACHE_PATH" not in env:
+        folder.mkdir(parents=True, exist_ok=True)
+        env["__GL_SHADER_DISK_CACHE_PATH"] = str(folder)
+    return env
+
+
 def start(cfg, mod, extra=()):
     binary = Path(cfg["binary"])
     if not binary.is_file():
@@ -824,7 +835,7 @@ def start(cfg, mod, extra=()):
         args.append(f"-game:{mod.ini}")
     args += extra
     with open(work / "console.log", "wb") as log:
-        return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT)
+        return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT, env=shader_cache(cfg))
 
 
 def gap_report(cfg, key=None):

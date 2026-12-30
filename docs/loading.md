@@ -113,3 +113,11 @@ nicht. Jeder neue Bau des Programms füllt den Speicher neu.
   ersten Start nach jedem Bau.
 - Vom Zweig `loadtime` nicht übernommen: der Baum erst beim nächsten Laden nach dem Umschalten (er entsteht jetzt
   sofort neben dem Spiel) und das Merkmal `rayTree` der vorbereiteten Welt (nicht mehr nötig).
+
+## Eigener Shader-Zwischenspeicher (Starter)
+
+Beide Mod-Starter geben dem Spiel und dem Editor einen Ordner `shadercache` im Arbeitsordner
+(`__GL_SHADER_DISK_CACHE_PATH`), weil der Speicher des NVIDIA-Treibers unter `~/.nv/GLCache` für das Spiel nicht
+wirkte (Ursache unbekannt). Eine selbst gesetzte Variable bleibt. Der erste Start füllt den Ordner und ist noch
+langsam, ab dem zweiten entfällt das lange erste Bild. Von Conrad so gewählt (30.12.). **Nicht im Spiel getestet.**
+Ein direkter Start des Programms ohne Starter hat den Ordner nicht.

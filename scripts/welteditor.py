@@ -69,7 +69,7 @@ def edit(cfg, mod, level=None, extra=()):
         args += ["-w", level]
     args += ["-out", str(out), *extra]
     with open(work / "console.log", "wb") as log:
-        return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT)
+        return subprocess.Popen(args, cwd=work, stdout=log, stderr=subprocess.STDOUT, env=modstarter.shader_cache(cfg))
 
 
 def play(cfg, mod, extra=(), edits=True):

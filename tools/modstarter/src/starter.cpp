@@ -160,6 +160,15 @@ QString Starter::patchFolder(const Config& cfg, const QString& key) {
   return "";
   }
 
+// NVIDIA: the shader cache the driver keeps by itself has no effect for the game, so that the first picture after every
+// start took 7 to 14 s; in a folder of its own it works (docs/loading.md). Inherited by the programs started from here;
+// a folder the user has set stays
+static void ownShaderCache(const Config& cfg) {
+  const auto folder = QDir(cfg.workdir).filePath("shadercache");
+  if(!qEnvironmentVariableIsSet("__GL_SHADER_DISK_CACHE_PATH") && QDir().mkpath(folder))
+    qputenv("__GL_SHADER_DISK_CACHE_PATH",folder.toLocal8Bit());
+  }
+
 Launch Starter::prepare(Config& cfg, const Mod& mod, const QStringList& extra) {
   Launch ret;
   ret.program = cfg.engine();
@@ -177,6 +186,7 @@ Launch Starter::prepare(Config& cfg, const Mod& mod, const QStringList& extra) {
   if(!ret.error.isEmpty())
     return ret;
 
+  ownShaderCache(cfg);
   ret.folder = workFolder(cfg,mod);
   ret.log    = ret.folder+"/console.log";
   if(!QDir().mkpath(ret.folder)) {
@@ -291,6 +301,7 @@ Launch Starter::prepareEditor(const Config& cfg, const Mod& mod, const QString& 
   if(!ret.error.isEmpty())
     return ret;
 
+  ownShaderCache(cfg);
   const auto out = editFolder(cfg,mod);
   ret.folder = QFileInfo(out).path();
   ret.log    = ret.folder+"/console.log";
