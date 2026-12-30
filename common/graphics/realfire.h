@@ -85,6 +85,7 @@ class RealFire final {
       Tempest::Vec3 velocity;           // smoothed, cm per second
       Tempest::Vec3 shelterAt;
       float         exposure = -1;
+      float         drop     = 0;       // cm from the foot under the emitter down to what a fire burns on
       uint32_t      seen     = 0;
       // the light that this flame throws, looked for now and then
       int64_t       light    = -1;

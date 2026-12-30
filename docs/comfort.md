@@ -523,6 +523,12 @@ Wolken ohne Zungen. Die Flamme ist seitdem neu gebaut (`shader/fire/flame.glsl`)
   Schritte sind von Bildpunkt zu Bildpunkt nur um einen Teil versetzt: so bleibt aus der Nähe kein Streifenmuster.
 - **Arten:** Fackel (zerrissene Zunge), Feuer aus Holz (breiter Fuß, mehrere wandernde Zungen; das sind Lagerfeuer und
   Herdfeuer, sie haben dieselben Effekte), Kerze (ruhiger Tropfen mit dunklem Docht und blauem Fuß, der leicht schwankt).
+- **Fuß über Feuerschalen:** `FIRE` und `FIRE_HOT` stehen mit dem Fuß dort, wo darunter etwas ist (Strahl vom Emitter
+  nach unten, höchstens 60 cm tiefer als sonst). Viele solche Schalen haben keine Kollision; findet der Strahl nichts,
+  steht der Fuß 30 cm unter dem Emitter, so tief wie die Partikelbilder reichen. In den Schalen `ORC_FIREPLACE_V3` (Legend of Ahssûn, Dachhalle) setzt
+  die Welt den Emitter rund 40 cm über die Platte: die Partikelbilder reichen bis in die Schale, die Flamme als Volumen
+  stand mit flachem Fuß eine Handbreit und mehr darüber in der Luft. Bei Lagerfeuern am Boden ändert sich der Fuß um
+  höchstens etwa 10 cm (30.12.2026, im Fotolauf angesehen, nicht von einem Menschen gespielt).
 - **Wind und Bewegung (1):** Die Flamme neigt sich nach einer Regel mit dem Wind des Wetters und gegen die eigene
   Bewegung; eine flach gewehte Flamme wird kürzer und breiter.
 - **Licht:** Höhe und Helligkeit der Flamme folgen dem Flackern ihres eigenen Lichts (`LightGroup::flameFlicker`).
