@@ -1,13 +1,11 @@
 #include "hullmap.h"
 
-#include <zenkit/MultiResolutionMesh.hh>
+#include "graphics/mesh/shipkit.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <map>
-#include <string>
-#include <unordered_map>
 
 using Tempest::Vec2;
 using Tempest::Vec3;
@@ -31,8 +29,7 @@ static constexpr float CalmNear   = 100.f;
 static constexpr float CalmFar    = 700.f;
 
 struct HullMap::Hulls {
-  // cells of the whole level, numbered from the world origin: bit n set where section n encloses the cell
-  std::unordered_map<uint64_t,uint8_t> cells;
+  Cells cells;
 
   static uint64_t key(int x, int z) { return (uint64_t(uint32_t(x))<<32) | uint32_t(z); }
 
@@ -162,24 +159,151 @@ struct HullMap::Hulls {
     }
   };
 
-HullMap::HullMap(const zenkit::World& world, const Opener& open, float level) : level(level) {
-  Hulls hulls;
-  addObjects(hulls, world.world_vobs, open);
-  addLevel(hulls, world.world_mesh);
-  pack(hulls);
-  }
-
 // Hulls are made of wood; what rocks, walls and quays enclose keeps its water and its waves
 static bool isWood(const zenkit::Material& m) {
   return m.group==zenkit::MaterialGroup::WOOD || m.group==zenkit::MaterialGroup::UNDEFINED;
   }
 
-void HullMap::addObjects(Hulls& hulls, const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, const Opener& open) {
-  struct Mesh {
-    std::vector<Tri>     tri;
-    std::vector<uint8_t> wood;
-    };
-  std::map<std::string,Mesh> meshes;
+HullMap::HullMap(const zenkit::World& world, const Opener& open, float level) : level(level) {
+  addObjects(world.world_vobs, open);
+  Hulls hulls;
+  addLevel(hulls, world.world_mesh);
+  land = std::move(hulls.cells);
+
+  Cells all = land;
+  for(auto& b:bodies)
+    for(auto& c:b.cells)
+      all[c.first] |= c.second;
+  // movers are not in it: the world puts them in where they are
+  pack(all);
+  }
+
+HullMap::HullMap(const HullMap& src, const std::vector<const Cells*>& objects) : boats(src.boats), level(src.level) {
+  Cells all = src.land;
+  for(auto* b:objects)
+    for(auto& c:*b)
+      all[c.first] |= c.second;
+  pack(all);
+  }
+
+size_t HullMap::byteSize() const {
+  // a node of a hash map takes some 32 bytes
+  size_t ret = words.capacity()*sizeof(words[0]) + boats.capacity()*sizeof(Boat) + land.size()*32;
+  for(auto& b:bodies)
+    ret += sizeof(Body) + b.visual.capacity() + b.cells.size()*32;
+  return ret;
+  }
+
+HullMap::Shape HullMap::shapeOf(const zenkit::MultiResolutionMesh& m) {
+  Shape ret;
+  ret.lo = Vec3( 1e9f, 1e9f, 1e9f);
+  ret.hi = Vec3(-1e9f,-1e9f,-1e9f);
+  for(auto& s:m.sub_meshes) {
+    if(s.mat.group==zenkit::MaterialGroup::WATER)
+      continue;
+    for(auto& t:s.triangles) {
+      Vec3 p[3];
+      for(int i=0; i<3; ++i) {
+        const auto& a = m.positions[s.wedges[t.wedges[i]].index];
+        p[i]   = Vec3(a.x,a.y,a.z);
+        ret.lo = Vec3(std::min(ret.lo.x,a.x), std::min(ret.lo.y,a.y), std::min(ret.lo.z,a.z));
+        ret.hi = Vec3(std::max(ret.hi.x,a.x), std::max(ret.hi.y,a.y), std::max(ret.hi.z,a.z));
+        }
+      ret.tri .push_back(Tri{p[0],p[1],p[2]});
+      ret.wood.push_back(isWood(s.mat) ? 1 : 0);
+      }
+    }
+  return ret;
+  }
+
+HullMap::Shape HullMap::loadShape(std::string_view visual, const Opener& open) {
+  std::string name(visual);
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  if(name.size()<4)
+    return Shape();
+  // the parts of a ship of the engine's own are no files
+  if(ShipKit::isPart(name))
+    return shapeOf(ShipKit::build(name));
+  if(!name.ends_with(".3DS") && !name.ends_with(".MRM"))
+    return Shape();
+  auto rd = open(name.substr(0,name.size()-3)+"MRM");
+  if(rd==nullptr)
+    return Shape();
+  try {
+    zenkit::MultiResolutionMesh m;
+    m.load(rd.get());
+    return shapeOf(m);
+    }
+  catch(const std::exception&) {
+    return Shape();
+    }
+  }
+
+void HullMap::Shape::add(const Shape& s, const Tempest::Matrix4x4& m) {
+  if(tri.empty()) {
+    lo = Vec3( 1e9f, 1e9f, 1e9f);
+    hi = Vec3(-1e9f,-1e9f,-1e9f);
+    }
+  for(size_t i=0; i<s.tri.size(); ++i) {
+    Tri t = s.tri[i];
+    for(auto* p:{&t.a,&t.b,&t.c}) {
+      m.project(*p);
+      lo = Vec3(std::min(lo.x,p->x), std::min(lo.y,p->y), std::min(lo.z,p->z));
+      hi = Vec3(std::max(hi.x,p->x), std::max(hi.y,p->y), std::max(hi.z,p->z));
+      }
+    tri .push_back(t);
+    wood.push_back(s.wood[i]);
+    }
+  }
+
+// The triangles of a body at the sea, and whether it is mostly wood there
+static bool atSea(const HullMap::Shape& shape, const Tempest::Matrix4x4& transform, float level,
+                  std::vector<HullMap::Tri>& body) {
+  float wood = 0, all = 0;
+  body.clear();
+  for(size_t i=0; i<shape.tri.size(); ++i) {
+    HullMap::Tri t = shape.tri[i];
+    transform.project(t.a);
+    transform.project(t.b);
+    transform.project(t.c);
+    const float lo = std::min({t.a.y,t.b.y,t.c.y}), hi = std::max({t.a.y,t.b.y,t.c.y});
+    if(lo>level+Section[Sections-1] || hi<level+Section[0])
+      continue;
+    const float area = Vec3::crossProduct(t.b-t.a, t.c-t.a).length();
+    all  += area;
+    wood += shape.wood[i]!=0 ? area : 0.f;
+    body.push_back(t);
+    }
+  return wood>0.6f*all;
+  }
+
+HullMap::Cells HullMap::cellsOf(const Shape& shape, const Tempest::Matrix4x4& transform, float level) {
+  if(shape.isEmpty())
+    return Cells();
+  // most things are far above the sea or below it: seen at the corners of the box
+  float lo = 1e9f, hi = -1e9f;
+  Vec3  mn( 1e9f, 1e9f, 1e9f), mx(-1e9f,-1e9f,-1e9f);
+  for(int i=0; i<8; ++i) {
+    Vec3 p((i&1)!=0 ? shape.hi.x : shape.lo.x, (i&2)!=0 ? shape.hi.y : shape.lo.y, (i&4)!=0 ? shape.hi.z : shape.lo.z);
+    transform.project(p);
+    lo = std::min(lo,p.y);
+    hi = std::max(hi,p.y);
+    mn = Vec3(std::min(mn.x,p.x), 0, std::min(mn.z,p.z));
+    mx = Vec3(std::max(mx.x,p.x), 0, std::max(mx.z,p.z));
+    }
+  const float extent = std::max(mx.x-mn.x, mx.z-mn.z);
+  if(lo>level+Section[Sections-1] || hi<level+Section[0] || extent<100.f || extent>20000.f)
+    return Cells();
+  std::vector<Tri> body;
+  Hulls            hulls;
+  if(!atSea(shape, transform, level, body) || !hulls.add(body, level, 1e9f))
+    return Cells();
+  return std::move(hulls.cells);
+  }
+
+void HullMap::addObjects(const std::vector<std::shared_ptr<zenkit::VirtualObject>>& vobs, const Opener& open) {
+  std::map<std::string,Shape> shapes;
 
   std::vector<const zenkit::VirtualObject*> pending;
   for(auto& v:vobs)
@@ -209,56 +333,17 @@ void HullMap::addObjects(Hulls& hulls, const std::vector<std::shared_ptr<zenkit:
     std::string name = v->visual->name;
     for(auto& c:name)
       c = char(std::toupper(static_cast<unsigned char>(c)));
-    if(name.size()<4)
-      continue;
-    auto it = meshes.find(name);
-    if(it==meshes.end()) {
-      it = meshes.emplace(name, Mesh()).first;
-      auto rd = open(name.substr(0,name.size()-3)+"MRM");
-      if(rd!=nullptr) {
-        try {
-          zenkit::MultiResolutionMesh m;
-          m.load(rd.get());
-          for(auto& s:m.sub_meshes) {
-            if(s.mat.group==zenkit::MaterialGroup::WATER)
-              continue;
-            for(auto& t:s.triangles) {
-              Vec3 p[3];
-              for(int i=0; i<3; ++i) {
-                const auto& a = m.positions[s.wedges[t.wedges[i]].index];
-                p[i] = Vec3(a.x,a.y,a.z);
-                }
-              it->second.tri .push_back(Tri{p[0],p[1],p[2]});
-              it->second.wood.push_back(isWood(s.mat) ? 1 : 0);
-              }
-            }
-          }
-        catch(const std::exception&) {
-          it->second = Mesh();
-          }
-        }
-      }
+    auto it = shapes.find(name);
+    if(it==shapes.end())
+      it = shapes.emplace(name, loadShape(name,open)).first;
 
-    const auto& mesh = it->second;
-    const auto& r    = v->rotation.columns;
-    auto toWorld = [&](const Vec3& p) {
-      return Vec3(r[0].x*p.x + r[1].x*p.y + r[2].x*p.z + v->position.x,
-                  r[0].y*p.x + r[1].y*p.y + r[2].y*p.z + v->position.y,
-                  r[0].z*p.x + r[1].z*p.y + r[2].z*p.z + v->position.z);
-      };
-    body.clear();
-    float wood = 0, all = 0;
-    for(size_t i=0; i<mesh.tri.size(); ++i) {
-      const Tri t = {toWorld(mesh.tri[i].a), toWorld(mesh.tri[i].b), toWorld(mesh.tri[i].c)};
-      const float lo = std::min({t.a.y,t.b.y,t.c.y}), hi = std::max({t.a.y,t.b.y,t.c.y});
-      if(lo>level+Section[Sections-1] || hi<level+Section[0])
-        continue;
-      const float area = Vec3::crossProduct(t.b-t.a, t.c-t.a).length();
-      all  += area;
-      wood += mesh.wood[i]!=0 ? area : 0.f;
-      body.push_back(t);
-      }
-    if(wood<=0.6f*all || !hulls.add(body, level, 1e9f))
+    const auto& r = v->rotation.columns;
+    const Tempest::Matrix4x4 m(r[0].x, r[1].x, r[2].x, v->position.x,
+                               r[0].y, r[1].y, r[2].y, v->position.y,
+                               r[0].z, r[1].z, r[2].z, v->position.z,
+                               0,      0,      0,      1);
+    Hulls hulls;
+    if(!atSea(it->second, m, level, body) || !hulls.add(body, level, 1e9f))
       continue;
     // small enough to rock on the water, and not lying high and dry
     if(extent<SmallBoat && box.min.y<level-10.f) {
@@ -281,6 +366,9 @@ void HullMap::addObjects(Hulls& hulls, const std::vector<std::shared_ptr<zenkit:
       const float a = 0.5f*std::atan2(2.f*xz, xx-zz);
       boats.push_back(Boat{Vec3(v->position.x,v->position.y,v->position.z), Vec2(std::cos(a),std::sin(a))});
       }
+    // a mover is followed where it goes, see HullTracker
+    if(v->type!=zenkit::VirtualObjectType::zCMover)
+      bodies.push_back(Body{Vec3(v->position.x,v->position.y,v->position.z), name, std::move(hulls.cells)});
     }
   }
 
@@ -337,13 +425,13 @@ void HullMap::addLevel(Hulls& hulls, const zenkit::Mesh& mesh) const {
     }
   }
 
-void HullMap::pack(const Hulls& hulls) {
-  if(hulls.cells.empty())
+void HullMap::pack(const Cells& cells) {
+  if(cells.empty())
     return;
   constexpr int N = TileCells;
   auto floorDiv = [](int a, int b) { return a>=0 ? a/b : -((-a+b-1)/b); };
   int x0 = 1<<30, z0 = 1<<30, x1 = -(1<<30), z1 = -(1<<30);
-  for(auto& c:hulls.cells) {
+  for(auto& c:cells) {
     const int x = floorDiv(int(uint32_t(c.first>>32)),N), z = floorDiv(int(uint32_t(c.first)),N);
     x0 = std::min(x0,x); x1 = std::max(x1,x);
     z0 = std::min(z0,z); z1 = std::max(z1,z);
@@ -362,7 +450,7 @@ void HullMap::pack(const Hulls& hulls) {
   std::vector<uint32_t> data;
   std::vector<uint32_t> slot(size_t(w)*size_t(h), 0);
   std::vector<float>    dist(size_t(w)*size_t(h), 1e9f);
-  for(auto& c:hulls.cells) {
+  for(auto& c:cells) {
     const int cx = int(uint32_t(c.first>>32)), cz = int(uint32_t(c.first));
     const int tx = floorDiv(cx,N)-x0, tz = floorDiv(cz,N)-z0;
     auto& s = slot[size_t(tz*w+tx)];

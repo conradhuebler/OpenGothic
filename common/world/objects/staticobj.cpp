@@ -100,6 +100,7 @@ void StaticObj::lightBareFlame() {
   }
 
 void StaticObj::setVobVisual(bool show, bool collideDynamic) {
+  shown = show;
   visual.setShown(show,collideDynamic ? 1 : 0,world,viewTransform());
   }
 

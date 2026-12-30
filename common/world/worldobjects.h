@@ -8,6 +8,7 @@
 
 #include "bullet.h"
 #include "spaceindex.h"
+#include "hulltracker.h"
 #include "game/gametime.h"
 #include "game/perceptionmsg.h"
 #include "game/constants.h"
@@ -174,6 +175,9 @@ class WorldObjects final {
       };
 
     World&                             owner;
+    // no sea inside ships that have moved
+    HullTracker                        hullTracker{owner};
+    void                               trackHulls();
 
     std::vector<CollisionZone*>        collisionZn;
     std::vector<std::unique_ptr<Vob>>  rootVobs;

@@ -11,6 +11,7 @@ class StaticObj : public Vob {
     ~StaticObj() override;
 
     void  setVobVisual(bool show, bool collideDynamic) override;
+    bool  isShown() const override { return shown; }
     void  drawAt(const Tempest::Matrix4x4& view) override { visual.setObjMatrix(view); }
     std::string_view visualName() const override { return scheme; }
     void  holdMorph(std::string_view anim) override { visual.holdMorph(anim); }
@@ -29,5 +30,6 @@ class StaticObj : public Vob {
     LightGroup::Light torchLight; // of lightBareFlame()
     bool        hasTorchLight = false;
     float       fireLevel = 1;
+    bool             shown = true;
   };
 
