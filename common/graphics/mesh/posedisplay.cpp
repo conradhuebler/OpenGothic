@@ -180,7 +180,7 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
   {
     // as Pose::mkBaseTranslation
     const size_t id   = skeleton->rootNodes.empty() ? 0 : skeleton->rootNodes[0];
-    auto         root = pose.hasSamples[id] ? mkMatrix(local[id]) : nodes[id].tr;
+    auto         root = pose.hasSamples[id] ? pose.localMatrix(id,local[id]) : nodes[id].tr;
     const float  dy   = (pose.flag&Pose::NoTranslation) ? root.at(3,1) : 0.f;
     mt.translate(-root.at(3,0),-dy,-root.at(3,2));
   }
@@ -188,7 +188,7 @@ const Matrix4x4* PoseDisplay::update(const Pose& pose, const Matrix4x4& obj, con
   aim(p);
   for(size_t i=0; i<nodes.size(); ++i) {
     const size_t parent = nodes[i].parent;
-    auto         mat    = pose.hasSamples[i] ? mkMatrix(local[i]) : nodes[i].tr;
+    auto         mat    = pose.hasSamples[i] ? pose.localMatrix(i,local[i]) : nodes[i].tr;
     tr[i] = (parent<Resources::MAX_NUM_SKELETAL_NODES) ? tr[parent]*mat : mt*mat;
 
     if(i==skeleton->BIP01_HEAD && (pose.headRotX!=0 || pose.headRotY!=0)) {

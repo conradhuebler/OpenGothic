@@ -372,7 +372,7 @@ class Npc final {
     void      endCastSpell(bool playerCtrl = false);
     void      setActiveSpellInfo(int32_t info);
     int32_t   activeSpellLevel() const;
-    bool      aimBow();
+    bool      aimBow(const Interactive* focus = nullptr);
     bool      shootBow(Interactive* focOverride = nullptr);
     /// Diagnostic counter of projectiles actually created; resets on load.
     uint32_t  rangedShotCount() const { return rangedProjectiles; }
@@ -715,6 +715,8 @@ class Npc final {
 
     static float angleDir(float x,float z);
 
+    // where bow and crossbow point, for the pose of the archer; nothing for an archer without a mark
+    void      tickAimPose();
     uint8_t   calcAniComb() const;
     uint64_t  perceptionTimeClampt() const;
 
@@ -883,6 +885,8 @@ class Npc final {
     const WayPoint*                currentLookAt=nullptr;
     Npc*                           currentLookAtNpc=nullptr;
     Npc*                           currentTarget  =nullptr;
+    // the thing the hero shoots at with the classic controls
+    const Interactive*             bowMark        =nullptr;
     Npc*                           nearestEnemy   =nullptr;
     mutable float                  exposure       =1.f;
     mutable uint64_t               exposureAt     =0;

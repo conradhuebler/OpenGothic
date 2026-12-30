@@ -5703,7 +5703,52 @@ int32_t Npc::activeSpellLevel() const {
   return 0;
   }
 
-bool Npc::aimBow() {
+// The way of an arrow from `from` to a mark, raised by what it falls on the way there
+static Tempest::Vec3 arcTo(const Tempest::Vec3& from, const Tempest::Vec3& mark) {
+  Tempest::Vec3 dir = mark-from;
+  const float   t   = std::sqrt(dir.x*dir.x+dir.z*dir.z)/DynamicWorld::bulletSpeed;
+  dir.y += 0.5f*DynamicWorld::gravity*t*t;
+  return dir;
+  }
+
+void Npc::tickAimPose() {
+  const auto ws = weaponState();
+  const auto bs = bodyStateMasked();
+  // the arrow lies along -x of the hand that holds it, checked on the data of Gothic II only
+  const auto* sk = visual.visualSkeleton();
+  if(Gothic::inst().version().game!=2 || sk==nullptr || (ws!=WeaponState::Bow && ws!=WeaponState::CBow) ||
+     (bs!=BS_AIMNEAR && bs!=BS_AIMFAR && bs!=BS_HIT)) {
+    visual.pose().clearAim();
+    return;
+    }
+  const size_t arrow = sk->findNode(ws==WeaponState::Bow ? "ZS_RIGHTHAND" : "ZS_LEFTHAND");
+  if(arrow==size_t(-1)) {
+    visual.pose().clearAim();
+    return;
+    }
+  const auto from = visual.mapBone(arrow);
+
+  Tempest::Vec3 dir;
+  if(const auto aim = isPlayer() && owner.script().freeAim() ? owner.freeAimPoint() : std::nullopt) {
+    // as in World::shootBullet, a point the bow has already reached is moved ahead
+    const float ahead = Tempest::Vec3::dotProduct(aim->point-from, aim->forward);
+    dir = aim->point + aim->forward*std::max(0.f,30.f-ahead) - from;
+    }
+  else if(currentTarget!=nullptr) {
+    dir = arcTo(from,currentTarget->collosionCenter());
+    }
+  else if(bowMark!=nullptr) {
+    dir = arcTo(from,bowMark->position());
+    }
+  else {
+    const float a = rotationRad();
+    dir = Tempest::Vec3(std::cos(a),0,std::sin(a));
+    }
+  visual.pose().setAim(visual.findAnim(ws==WeaponState::Bow ? "S_BOWAIM" : "S_CBOWAIM"), dir, arrow);
+  }
+
+bool Npc::aimBow(const Interactive* focus) {
+  bowMark = focus;
   auto active=invent.activeWeapon();
   if(active==nullptr)
     return false;
@@ -6976,6 +7021,7 @@ void Npc::updateAnimation(uint64_t dt, bool force) {
     durtyTranform = 0;
     }
 
+  tickAimPose();
   bool syncAtt = visual.updateAnimation(this,nullptr,owner,dt,force);
   if(syncAtt)
     visual.syncAttaches();

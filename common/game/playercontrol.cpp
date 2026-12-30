@@ -1723,7 +1723,7 @@ void PlayerControl::implMove(uint64_t dt) {
       else if(currentFocus.interactive!=nullptr && !freeAim) {
         auto dp = currentFocus.interactive->position()-pl.position();
         pl.turnTo(dp.x,dp.z,false,dt);
-        pl.aimBow();
+        pl.aimBow(currentFocus.interactive);
         }
       else {
         pl.aimBow();

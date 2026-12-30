@@ -60,6 +60,11 @@ class Pose final {
     void               setObjectMatrix(const Tempest::Matrix4x4& obj, bool sync);
     bool               update(uint64_t tickCount, bool force);
 
+    // Bow and crossbow: the nine combined poses of `sq` are mixed so that the bone `arrow`, along whose -x the arrow
+    // lies, points in the direction `dir` of the world. Held until clearAim, taken over and let go in AimBlendTime
+    void               setAim(const Animation::Sequence* sq, const Tempest::Vec3& dir, size_t arrow);
+    void               clearAim() { aimWanted = false; }
+
     void               processLayers(AnimationSolver &solver, uint64_t tickCount);
     bool               processEvents(uint64_t& barrier, uint64_t now, Animation::EvCount &ev) const;
 
@@ -146,6 +151,9 @@ class Pose final {
     void mkSkeleton(const Tempest::Matrix4x4 &mt);
     void implMkSkeleton(const Tempest::Matrix4x4 &mt);
     void implMkSkeleton(const Tempest::Matrix4x4 &mt, size_t parent);
+    auto localMatrix(size_t id, const zenkit::AnimationSample& s) const -> Tempest::Matrix4x4;
+    bool tickAim(uint64_t modelTime);
+    static constexpr float AimBlendTime = 200.f; // ms
 
     bool updateFrame(const Animation::Sequence &s, BodyState bs, uint64_t sBlend, uint64_t barrier, uint64_t sTime, uint64_t now);
 
@@ -184,4 +192,15 @@ class Pose final {
     // the target of the animation before the cross fade into base, for PoseDisplay only; not saved
     zenkit::AnimationSample         raw       [Resources::MAX_NUM_SKELETAL_NODES] = {};
     Tempest::Matrix4x4              pos;
+
+    // aiming with bow or crossbow; not saved
+    const Animation::Sequence*      aimSq     = nullptr;
+    Tempest::Vec3                   aimDir;
+    size_t                          aimArrow  = 0;
+    bool                            aimWanted = false;
+    float                           aimU = 0, aimV = 0, aimWeight = 0;
+    uint64_t                        aimTime   = 0;
+    // turn of a bone against the pose straight ahead
+    zenkit::Quat                    aimTurn[Resources::MAX_NUM_SKELETAL_NODES] = {};
+    bool                            aimBone[Resources::MAX_NUM_SKELETAL_NODES] = {};
   };

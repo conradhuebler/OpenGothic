@@ -9,6 +9,7 @@
 #include "game/serialize.h"
 #include "skeleton.h"
 #include "animmath.h"
+#include "aimsolve.h"
 
 #include <cmath>
 #include <algorithm>
@@ -209,6 +210,10 @@ void Pose::setSkeleton(const Skeleton* sk) {
     }
   for(auto& i:hasSamples)
     i = S_None;
+  aimSq     = nullptr;
+  aimWanted = false;
+  aimWeight = 0;
+  std::fill(std::begin(aimBone),std::end(aimBone),false);
   trY          = skeleton!=nullptr ? skeleton->rootTr.y : 0;
   needToUpdate = true;
   if(lay.size()>0) //TODO
@@ -412,7 +417,8 @@ bool Pose::update(uint64_t tickCount, bool force) {
   if(lastUpdate!=tickCount || force) {
     for(auto& i:lay) {
       const Animation::Sequence* seq = i.seq;
-      if(0<i.comb && i.comb<=i.seq->comb.size()) {
+      // while aiming the mixture of the poses is done in localMatrix, on top of the pose straight ahead
+      if(0<i.comb && i.comb<=i.seq->comb.size() && i.seq!=aimSq) {
         if(auto sx = i.seq->comb[size_t(i.comb-1)])
           seq = sx;
         }
@@ -424,6 +430,7 @@ bool Pose::update(uint64_t tickCount, bool force) {
 
       needMkSkeleton |= updateFrame(*seq,i.bs,i.sBlend,lastUpdate,i.sAnim,tickCount);
       }
+    needMkSkeleton |= tickAim(tickCount);
     lastUpdate   = tickCount;
     needToUpdate = needMkSkeleton;
     }
@@ -528,7 +535,7 @@ void Pose::implMkSkeleton(const Matrix4x4 &mt) {
   auto  BIP01_HEAD = skeleton->BIP01_HEAD;
   for(size_t i=0; i<nodes.size(); ++i) {
     size_t parent = nodes[i].parent;
-    auto   mat    = hasSamples[i] ? mkMatrix(base[i]) : nodes[i].tr;
+    auto   mat    = hasSamples[i] ? localMatrix(i,base[i]) : nodes[i].tr;
 
     if(parent<Resources::MAX_NUM_SKELETAL_NODES)
       tr[i] = tr[parent]*mat; else
@@ -549,10 +556,144 @@ void Pose::implMkSkeleton(const Tempest::Matrix4x4 &mt, size_t parent) {
   for(size_t i=0;i<nodes.size();++i){
     if(nodes[i].parent!=parent)
       continue;
-    auto mat = hasSamples[i] ? mkMatrix(base[i]) : nodes[i].tr;
+    auto mat = hasSamples[i] ? localMatrix(i,base[i]) : nodes[i].tr;
     tr[i] = mt*mat;
     implMkSkeleton(tr[i],i);
     }
+  }
+
+static zenkit::Quat mulQuat(const zenkit::Quat& a, const zenkit::Quat& b) {
+  return zenkit::Quat(a.w*b.w - a.x*b.x - a.y*b.y - a.z*b.z,
+                      a.w*b.x + a.x*b.w + a.y*b.z - a.z*b.y,
+                      a.w*b.y - a.x*b.z + a.y*b.w + a.z*b.x,
+                      a.w*b.z + a.x*b.y - a.y*b.x + a.z*b.w);
+  }
+
+void Pose::setAim(const Animation::Sequence* sq, const Vec3& dir, size_t arrow) {
+  if(sq==nullptr || sq->comb.size()!=9 || skeleton==nullptr || arrow>=skeleton->nodes.size()) {
+    aimWanted = false;
+    return;
+    }
+  for(auto* i:sq->comb)
+    if(i==nullptr || i->data==nullptr || i->data->nodeIndex.empty() || i->data->samples.size()<i->data->nodeIndex.size()) {
+      aimWanted = false;
+      return;
+      }
+  aimSq     = sq;
+  aimDir    = dir;
+  aimArrow  = arrow;
+  aimWanted = true;
+  }
+
+Matrix4x4 Pose::localMatrix(size_t id, const zenkit::AnimationSample& s) const {
+  if(aimSq==nullptr || id>=Resources::MAX_NUM_SKELETAL_NODES || !aimBone[id])
+    return mkMatrix(s);
+  auto turned = s;
+  turned.rotation = mulQuat(s.rotation,aimTurn[id]);
+  return mkMatrix(turned);
+  }
+
+bool Pose::tickAim(uint64_t tickCount) {
+  if(aimSq==nullptr)
+    return false;
+  const float dt = float(std::min<uint64_t>(tickCount>=aimTime ? tickCount-aimTime : 0, uint64_t(AimBlendTime)));
+  aimTime = tickCount;
+
+  // only the animations of standing with the drawn weapon carry the aim, the draw and putting it away do not
+  bool aiming = false;
+  for(auto& i:lay) {
+    const std::string_view n = i.seq->name;
+    aiming |= n=="S_BOWAIM" || n=="S_BOWSHOOT" || n=="T_BOWRELOAD" ||
+              n=="S_CBOWAIM" || n=="S_CBOWSHOOT" || n=="T_CBOWRELOAD";
+    }
+  aiming &= aimWanted && skeleton!=nullptr;
+
+  aimWeight = std::clamp(aimWeight + (aiming ? dt : -dt)/AimBlendTime, 0.f, 1.f);
+  if(aimWeight<=0.f && !aiming) {
+    aimSq = nullptr;
+    aimU  = 0;
+    aimV  = 0;
+    std::fill(std::begin(aimBone),std::end(aimBone),false);
+    return true;
+    }
+  if(skeleton==nullptr)
+    return false;
+
+  // rows of the poses from the top, columns in the order of their numbers
+  auto&  center = *aimSq->comb[4]->data;
+  auto&  nodes  = skeleton->nodes;
+  size_t slot[Resources::MAX_NUM_SKELETAL_NODES];
+  std::fill(std::begin(slot),std::end(slot),size_t(-1));
+  for(size_t i=0; i<center.nodeIndex.size(); ++i)
+    if(center.nodeIndex[i]<Resources::MAX_NUM_SKELETAL_NODES)
+      slot[center.nodeIndex[i]] = i;
+
+  auto blend = [&](size_t i, float u, float v) {
+    const int   col = u<0 ? 0 : 1, row = v<0 ? 0 : 1;
+    const float a   = u<0 ? u+1.f : u, b = v<0 ? v+1.f : v;
+    auto at = [&](int c, int r) -> const zenkit::AnimationSample& {
+      auto& d = *aimSq->comb[size_t(r*3+c)]->data;
+      return i<d.nodeIndex.size() ? d.samples[i] : center.samples[i];
+      };
+    const auto top = slerp(at(col,row  ).rotation, at(col+1,row  ).rotation, a);
+    const auto low = slerp(at(col,row+1).rotation, at(col+1,row+1).rotation, a);
+    return slerp(top,low,b);
+    };
+
+  if(aiming) {
+    size_t chain[64];
+    size_t len = 0;
+    for(size_t id=aimArrow; id<nodes.size() && len<std::size(chain); id=nodes[id].parent)
+      chain[len++] = id;
+
+    auto point = [&](float u, float v) {
+      Matrix4x4 m;
+      m.identity();
+      for(size_t i=len; i>0; --i) {
+        const size_t id = chain[i-1];
+        if(id<Resources::MAX_NUM_SKELETAL_NODES && slot[id]!=size_t(-1)) {
+          auto s = center.samples[slot[id]];
+          if(hasSamples[id])
+            s.position = base[id].position;
+          s.rotation = blend(slot[id],u,v);
+          m.mul(mkMatrix(s));
+          } else {
+          m.mul(id<Resources::MAX_NUM_SKELETAL_NODES && hasSamples[id] ? mkMatrix(base[id]) : nodes[id].tr);
+          }
+        }
+      Vec3 from = {0,0,0}, to = {-1,0,0};
+      m.project(from);
+      m.project(to);
+      return to-from;
+      };
+
+    // the wanted direction as the model sees it
+    Vec3 o = {0,0,0}, axis[3] = {{1,0,0},{0,1,0},{0,0,1}};
+    pos.project(o);
+    Vec3 dir;
+    float* part[3] = {&dir.x,&dir.y,&dir.z};
+    for(int i=0; i<3; ++i) {
+      pos.project(axis[i]);
+      *part[i] = Vec3::dotProduct(Vec3::normalize(axis[i]-o),aimDir);
+      }
+    // the poses reach about 70 degrees up and down; beyond, the nearest mixture would swing to the side
+    const float flat = std::sqrt(dir.x*dir.x+dir.z*dir.z);
+    dir.y = std::clamp(dir.y, -flat*2.75f, flat*2.75f);
+    AimSolve::solve(point,dir,aimU,aimV);
+    }
+
+  const zenkit::Quat one(1,0,0,0);
+  std::fill(std::begin(aimBone),std::end(aimBone),false);
+  for(size_t i=0; i<center.nodeIndex.size(); ++i) {
+    const size_t id = center.nodeIndex[i];
+    if(id>=Resources::MAX_NUM_SKELETAL_NODES)
+      continue;
+    const auto c = center.samples[i].rotation;
+    const auto d = mulQuat(zenkit::Quat(c.w,-c.x,-c.y,-c.z), blend(i,aimU,aimV));
+    aimTurn[id] = slerp(one,d,aimWeight);
+    aimBone[id] = true;
+    }
+  return true;
   }
 
 const Animation::Sequence* Pose::solveNext(const AnimationSolver &solver, const Layer& lay) {
