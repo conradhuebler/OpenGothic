@@ -1,9 +1,11 @@
 # AppImage of this fork: OpenGothic and the mod starter in one file, see packaging/appimage/.
-# A tag fork-v* builds it and attaches it to a draft release of the repository the tag was pushed to.
+# A tag fork-v* builds it and attaches it to a draft release of the repository the tag was pushed to; a push to the branch
+# ci-builds only builds it, as an artifact of the run.
 name: AppImage
 
 on:
   push:
+    branches: [ci-builds]
     tags: ['fork-v*']
   workflow_dispatch:
 
