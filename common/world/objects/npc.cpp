@@ -911,20 +911,23 @@ void Npc::onNoHealth(bool death, HitSound sndMask) {
   // on a body, so the hearts Xardas asks for could not be taken
   if(death && isMonster())
     invent.unequipRunes(*this);
+  // B_RemoveNpc queues AI_Teleport to TOT and kills the character in the same call. He is not dying, he leaves the game:
+  // nothing falls from his hands, or the militia crossbows of Velaya's plague guards were left in the street to take
+  const bool removed = death && !isPlayer() && aiQueue.hasTeleport(owner.deadPoint());
   // CoM: in some scenes the hero keeps the weapon when he falls unconscious
-  if(death || !owner.script().dmaDropUnconscious(*this))
+  if(!removed && (death || !owner.script().dmaDropUnconscious(*this)))
     visual.dropWeapon(*this);
-  visual.dropShield(*this);
-  dropTorch();
+  if(!removed)
+    visual.dropShield(*this);
+  dropTorch(false,removed);
   clearProps();
   visual.setToFightMode(WeaponState::NoWeapon);
   updateWeaponSkeleton();
 
   setOther(lastHit);
-  // B_RemoveNpc queues AI_Teleport to TOT and kills the character in the same call: his body belongs there, not where he stood
-  const bool removed = death && !isPlayer() && aiQueue.hasTeleport(owner.deadPoint());
   clearAiQueue();
   attachToPoint(nullptr);
+  // his body belongs to TOT as well, not where he stood
   if(removed)
     setPosition(owner.deadPoint().position());
 
@@ -1362,7 +1365,7 @@ const std::shared_ptr<zenkit::IItem>& Npc::torchItem() const {
   return visual.torchItem();
   }
 
-void Npc::dropTorch(bool burnout) {
+void Npc::dropTorch(bool burnout, bool vanish) {
   auto sk = visual.visualSkeleton();
   if(sk==nullptr)
     return;
@@ -1373,7 +1376,7 @@ void Npc::dropTorch(bool burnout) {
   string_frm overlay(visual.visualSkeletonScheme(), humansTorchOverlay);
   visual.setTorch(false,owner);
   delOverlay(overlay);
-  if(nightTorch) {
+  if(nightTorch || vanish) {
     nightTorch = false;
     return;
     }
