@@ -77,6 +77,8 @@ jobs:
             exit 1
           fi
           "$deploy" --release --no-compiler-runtime "$dist/opengothic-modstarter.exe"
+          # the debug symbols are most of the size: half a gigabyte for the game alone
+          find "$dist" -maxdepth 1 -name '*.exe' -o -maxdepth 1 -name '*.dll' | xargs strip
 
       - name: Archive
         shell: pwsh
@@ -130,6 +132,7 @@ jobs:
             "$macdeployqt" "$dist/opengothic-modstarter" -always-overwrite
             codesign --force --sign - "$dist/opengothic-modstarter"
           fi
+          strip -x "$dist/Gothic2Notr" "$dist/Spacer"
           codesign --force --sign - "$dist/Gothic2Notr" "$dist/Spacer"
 
       - name: Archive
