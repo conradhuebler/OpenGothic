@@ -1,8 +1,8 @@
 # OpenGothic als AppImage (Linux)
 
 **Stand:** KI-erstellt, nicht von einem Menschen getestet. Am 30.12.2026 von der KI auf dem Baurechner (Manjaro) geprüft (Stand `1ef53e64`):
-mit leeren Einstellungen Ordner hinzugefügt, Velaya bis ins Hauptmenü und ein Spielstand geladen. Auf keinem anderen
-Linux-System ausprobiert. Dies ist ein Build des Forks
+mit leeren Einstellungen Ordner hinzugefügt, Velaya bis ins Hauptmenü und ein Spielstand geladen. Vom Nutzer am 30.12.2026 auf einem zweiten Rechner
+mit integrierter AMD-Grafik gestartet: läuft, erwartungsgemäß langsamer als mit eigener Grafikkarte. Dies ist ein Build des Forks
 `conradhuebler/OpenGothic`, keine offizielle OpenGothic-Version.
 
 Eine Datei enthält die Engine (`Gothic2Notr`) und den Modstarter. Spieldaten sind **nicht** enthalten.
