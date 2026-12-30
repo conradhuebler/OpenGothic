@@ -18,6 +18,7 @@
 #include "footprints.h"
 #include "heathaze.h"
 #include "realfire.h"
+#include "lanternglow.h"
 #include "windowglass.h"
 #include "shaders.h"
 #include "fsr2.h"
@@ -212,6 +213,7 @@ class Renderer final {
     Footprints                footprints;
     HeatHaze                  heatHaze;
     RealFire                  realFire;
+    LanternGlow       lanternGlow;
     WindowGlass               windowGlass;
     WindowGlass::FigureLayer  windowFigures;
 
@@ -247,6 +249,7 @@ class Renderer final {
       bool           sunShafts          = false; // screen-space sun rays, untested on mobile GPUs
       float          heatHaze           = 1;     // [PATCHES] heatHaze: hot air over fires, 0 for none
       int            realFire           = 0;     // [PATCHES] realFire: 0 sprites, 1 volumes, 2 volumes with simulated flow
+      bool             lanternGlow        = true;
       float          stainedGlass       = 1;     // [PATCHES] stainedGlass: glow and light of real glass, 0 for none
       bool           realWindows        = false; // [PATCHES] realWindows: painted windows behave as windows
       float          windowRange        = 120.f;  // [PATCHES] windowRange, in m

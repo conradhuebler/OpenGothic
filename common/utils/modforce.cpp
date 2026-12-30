@@ -70,6 +70,7 @@ static const ModForce::Key allowed[] = {
   {"flameLightLarge", 0, 300},
   {"campfiresRest", 0, 1},
   {"lampsAtNight", 0, 1},
+  {"lanternGlow", 0, 1},
   {"lightReach", 50, 200},
   {"fireRadius", 0, 100},
   {"heatHaze", 0, 200},

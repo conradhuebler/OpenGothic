@@ -120,6 +120,10 @@ class WorldView {
     void drawFigures(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const std::vector<uint32_t>& figures) {
       visuals.drawFigures(cmd, figures);
       }
+    void findLanterns(std::vector<VisualObjects::Lantern>& out) const { visuals.findLanterns(out); }
+    void drawLantern (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint32_t id, uint32_t params) {
+      visuals.drawLantern(cmd, id, params);
+      }
     bool replaceTexture(const Tempest::Texture2d& source, const Tempest::Texture2d& replacement);
 
     void updateFrustrum (const Frustrum fr[]);

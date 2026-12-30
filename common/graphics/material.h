@@ -37,6 +37,13 @@ class Material final {
     bool                      cameraObstruction = false;
     bool                      snow             = false; // by the material group: footprints are left in it
     bool                      carried          = false; // worn or held by a character: no graupel on it
+    // [PATCHES] lanternGlow: the glass of a lantern, by the name of its texture (LanternGlow)
+    enum Lantern : uint8_t {
+      NoLantern,
+      LanternOpenwork, // fret work with holes, the glass behind them is not part of the mesh
+      LanternPane,     // a glass of its own
+      };
+    Lantern                   lantern          = NoLantern;
 
     bool operator == (const Material& other) const;
 

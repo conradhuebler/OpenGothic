@@ -435,6 +435,28 @@ void Shaders::compileShaders() noexcept {
     sh      = shaderSource("beacon.frag.sprv");
     auto fs = device.shader(sh.data,sh.len);
     beacon = device.pipeline(Triangles,state,vs,fs);
+    sh      = shaderSource("lantern_far.vert.sprv");
+    auto vsFar = device.shader(sh.data,sh.len);
+    sh         = shaderSource("lantern_far.frag.sprv");
+    auto fsFar = device.shader(sh.data,sh.len);
+    lanternFar = device.pipeline(Triangles,state,vsFar,fsFar);
+  }
+  {
+    // the glass of a lit lantern (LanternGlow), premultiplied over the picture. Both sides of its panes are drawn
+    RenderState state;
+    state.setZTestMode    (RenderState::ZTestMode::LEqual);
+    state.setZWriteEnabled(true);
+    state.setCullFaceMode (RenderState::CullMode::NoCull);
+    state.setBlendSource  (RenderState::BlendMode::One);
+    state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
+    auto sh = shaderSource("lantern_glass.vert.sprv");
+    auto vs = device.shader(sh.data,sh.len);
+    sh      = shaderSource("lantern_glass.frag.sprv");
+    auto fs = device.shader(sh.data,sh.len);
+    lanternGlass = device.pipeline(Triangles,state,vs,fs);
+    sh      = shaderSource("lantern_pane.frag.sprv");
+    fs      = device.shader(sh.data,sh.len);
+    lanternPane = device.pipeline(Triangles,state,vs,fs);
   }
   {
     // boxes around columns of hot air; their far sides, so that the camera may stand inside

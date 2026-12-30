@@ -395,6 +395,26 @@ und für Welten, deren Skripte gar nichts schalten (Legend of Ahssûn: dort blie
 wirkt auf diese Pfähle nicht. Eine Fackelflamme ohne jedes Licht in der Nähe (ebenfalls Ahssûn, an der Kneipe)
 bekommt eines. **Von keinem Menschen gesehen.**
 
+## Leuchtende Laternen (`lanternGlow`, an) 🤖
+
+Brennt eine Laterne, glüht ihr Glas warm und flackert mit ihrem Licht; ist sie aus, sieht sie aus wie vorher. Seite
+*Licht, Feuer und Nacht → Fackeln bei Nacht*. Von der KI an Nachtbildern in Velaya geprüft, **nicht von Menschen
+getestet**.
+
+- **Welche:** die Straßen- und Wandlaternen (`FIREPLACE_NW_LAMP_01`, `NW_CITY_STREETLAMP_01`) und die Öllampe
+  (`NW_CITY_OILLAMP_01`) von Gothic II, auch in Velaya, und jedes andere Modell mit denselben Texturen. Kerzen und
+  Fackeln bleiben, wie sie sind.
+- **Wie das Glas gefunden wird:** nach dem Texturnamen. Die Laternen haben gar kein Glas, nur Gitterwerk
+  (`OBJ_CITY_STREETLAMP_02`): gefüllt werden dessen Löcher. Die Öllampe hat ein eigenes Glas
+  (`NW_MISC_OILLAMP_02`), dessen aufgemalte Helligkeit sagt, wo es leuchtet.
+- **Brennen:** Eine Laterne brennt, wenn eine Flamme der Welt höchstens 1,5 m von ihrem Glas entfernt brennt. Damit
+  folgt sie dem Schalten der Laternen und den Regeln der Feuer und verlischt weich mit dem Licht. Die Straßenlaternen
+  geben ihr Licht wie eine getragene Fackel aus; ein solches zählt nur bis 40 cm, damit eine vorbeigetragene Fackel
+  keine erloschene Laterne anzündet.
+- **Fern:** ab 30 bis 70 m kommt ein kleiner warmer Punkt dazu, der nie kleiner als etwa drei Pixel wird.
+- **Kosten:** je Laterne im Blick ein kleiner Zeichenaufruf, kein zusätzliches Licht und kein Schatten. Eine Flamme
+  *in* der Laterne (`realFire`) gibt es nicht; die Flamme ist ins Glas gemalt und verdeckt das Flammenbildchen dahinter.
+
 ## Ecken abkürzen (`pathShortcuts`, aus) 🤖
 
 Seite *Held und Leute → Leute*. Figuren, die auf dem Wegnetz laufen, lassen den nächsten Wegpunkt aus, wenn der gerade Weg zum

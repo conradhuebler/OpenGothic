@@ -392,6 +392,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "npcPeaceRadius", 10);
   // lamps and lanterns out of doors are lit from sunset to shortly before sunrise
   defaults->set("PATCHES", "lampsAtNight",   1);
+  // the glass of a lit lantern glows (LanternGlow)
+  defaults->set("PATCHES", "lanternGlow",    1);
   // camp fires without a kettle or a spit only glow and smoke by day
   defaults->set("PATCHES", "campfiresRest",  1);
   // minutes before sunrise at which the torches of the night are put away

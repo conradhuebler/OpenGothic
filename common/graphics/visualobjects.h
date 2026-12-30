@@ -100,6 +100,15 @@ class VisualObjects final {
                      const std::function<bool(const Tempest::Vec3&, float)>& wanted) const;
     void drawFigures(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const std::vector<uint32_t>& figures);
 
+    // [PATCHES] lanternGlow: the glasses of the lanterns of the world (LanternGlow), and drawing one of them again
+    struct Lantern {
+      uint32_t      id     = 0; // of the object
+      Tempest::Vec3 pos;        // middle of the glass
+      float         radius = 0;
+      };
+    void findLanterns(std::vector<Lantern>& out) const;
+    void drawLantern (Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint32_t id, uint32_t params);
+
     bool updateRtScene(RtScene& out);
     bool replaceTexture(const Tempest::Texture2d& source, const Tempest::Texture2d& replacement);
 
@@ -145,6 +154,7 @@ class VisualObjects final {
       };
 
     void     preFrameUpdateMorph();
+    void     bindObject(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const Object& obj);
 
     size_t   implAlloc();
     void     free(size_t id);
@@ -173,6 +183,7 @@ class VisualObjects final {
 
     std::vector<Object>        objects;
     std::unordered_set<size_t> objectsMorph;
+    std::unordered_set<size_t> objectsLantern;
     std::unordered_set<size_t> objectsFree;
     uint32_t                   staticRev = 0;
 

@@ -332,6 +332,16 @@ float LightGroup::flameFlicker(uint32_t id) const {
   return flickerOf(flames[size_t(l.flame())].flicker, t, uint32_t(id)*7919u);
   }
 
+float LightGroup::flameLevel(uint32_t id) const {
+  std::lock_guard<std::mutex> guard(sync);
+  if(id>=lightSourceDesc.size() || lightSourceData[id].range<=0)
+    return 0.f;
+  const auto& l = lightSourceDesc[id];
+  if(l.flame()==LightSource::Flame::None || l.flame()==LightSource::Flame::Baked)
+    return 0.f;
+  return std::clamp(l.dim(), 0.f, 1.f);
+  }
+
 void LightGroup::dbgLights(DbgPainter& p) const {
   static bool ddraw=false;
   if(!ddraw)

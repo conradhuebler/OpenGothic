@@ -19,6 +19,17 @@ StaticMesh::StaticMesh(const PackedMesh& mesh) {
     sub[i].material  = Resources::loadMaterial(mesh.subMeshes[i].material,mesh.isUsingAlphaTest);
     sub[i].iboOffset = mesh.subMeshes[i].iboOffset;
     sub[i].iboLength = mesh.subMeshes[i].iboLength;
+    if(sub[i].material.lantern!=Material::NoLantern && sub[i].iboLength>0) {
+      Tempest::Vec3 lo( 1e9f,  1e9f,  1e9f);
+      Tempest::Vec3 hi(-1e9f, -1e9f, -1e9f);
+      for(size_t r=sub[i].iboOffset; r<sub[i].iboOffset+sub[i].iboLength; ++r) {
+        const float* p = mesh.vertices[mesh.indices[r]].pos;
+        lo = Tempest::Vec3(std::min(lo.x,p[0]), std::min(lo.y,p[1]), std::min(lo.z,p[2]));
+        hi = Tempest::Vec3(std::max(hi.x,p[0]), std::max(hi.y,p[1]), std::max(hi.z,p[2]));
+        }
+      sub[i].center = (lo+hi)*0.5f;
+      sub[i].radius = (hi-lo).length()*0.5f;
+      }
     // Progressive edge collapse destroys disconnected cutout cards (foliage/needles)
     if(sub[i].material.alpha!=Material::AlphaTest) {
       for(size_t l=0; l<MaxLods; ++l) {

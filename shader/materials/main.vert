@@ -253,6 +253,12 @@ void vertexShader(const uvec4 task) {
   Varyings var;
   vec4 pos = processVertex(var, instanceId, meshletId, bucketId, idx);
   gl_Position = pos;
+#if defined(DEPTH_NUDGE)
+  // drawn again over itself (LanternGlow): a little before it, so that it does not fight with itself for depth
+  const vec3  toEye = scene.camPos - var.pos;
+  const float eye   = max(length(toEye), 1.0);
+  gl_Position = scene.viewProject*vec4(var.pos + toEye*(max(0.7, eye*0.0015)/eye), 1.0);
+#endif
 #if defined(MAT_VARYINGS) && defined(FLAT_VARYINGS)
 #if defined(MAT_UV)
   shUvOut     = var.uv;

@@ -211,6 +211,7 @@ void Renderer::setupSettings() {
   settings.lowFog             = Gothic::settingsGetI("PATCHES","groundFog")>0 || Gothic::settingsGetI("PATCHES","lowClouds")>0;
   settings.heatHaze           = float(std::clamp(Gothic::settingsGetI("PATCHES","heatHaze"),0,200))*0.01f;
   settings.realFire           = std::clamp(Gothic::settingsGetI("PATCHES","realFire"),0,2);
+  settings.lanternGlow        = Gothic::settingsGetI("PATCHES","lanternGlow")!=0;
 #if !defined(__ANDROID__)
   settings.sunRays            = settings.zFogRadial ? float(std::clamp(Gothic::settingsGetI("PATCHES","sunRays"),0,300))*0.01f : 0.f;
   settings.sunShafts          = settings.sunRays>0;
@@ -1124,6 +1125,10 @@ void Renderer::draw(Attachment& result, Encoder<CommandBuffer>& cmd, uint8_t fId
   const bool flamesInPanes = hasRealRooms() && !windowGlass.isEmpty();
   if(flamesInPanes)
     prepareFire(cmd, fId);
+  if(settings.lanternGlow) {
+    cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
+    lanternGlow.draw(cmd, wview, frustrum[SceneGlobals::V_Main], camera.originLwc(), Gothic::inst().world()->tickCount());
+    }
   cmd.setFramebuffer({{sceneLinear, Tempest::Preserve, Tempest::Preserve}}, {zbuffer, Tempest::Preserve, Tempest::Preserve});
   cmd.setDebugMarker("Sun&Moon");
   drawSunMoon(cmd, wview);

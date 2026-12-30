@@ -1,6 +1,8 @@
 #include "material.h"
 #include "cameraobstruction.h"
 
+#include <cctype>
+
 #include "utils/parser.h"
 #include "resources.h"
 
@@ -23,6 +25,15 @@ Material::Material(const zenkit::Material& m, bool enableAlphaTest) {
     }
 
   loadFrames(m);
+
+  // The street and wall lanterns of Gothic II have no glass, only fret work; the oil lamps have a glass
+  std::string name = m.texture;
+  for(auto& c:name)
+    c = char(std::toupper(static_cast<unsigned char>(c)));
+  if(name.starts_with("OBJ_CITY_STREETLAMP_02"))
+    lantern = LanternOpenwork;
+  else if(name.starts_with("NW_MISC_OILLAMP_02"))
+    lantern = LanternPane;
 
   alpha = loadAlphaFunc(m.alpha_func,m.group,m.color.a,tex,enableAlphaTest);
   cameraObstruction = CameraObstruction::foliageTexture(m.texture);
@@ -80,6 +91,7 @@ bool Material::operator ==(const Material& other) const {
          cameraObstruction==other.cameraObstruction &&
          snow==other.snow &&
          carried==other.carried &&
+         lantern==other.lantern &&
          waveMaxAmplitude==other.waveMaxAmplitude &&
          envMapping==other.envMapping;
   }

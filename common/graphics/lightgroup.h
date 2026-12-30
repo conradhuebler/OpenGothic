@@ -94,6 +94,9 @@ class LightGroup final {
     // flame that is drawn rises and sinks with its light)
     float  flameFlicker(uint32_t id) const;
 
+    // How much of a flame burns in a light, 0 for one that is out or no flame (LanternGlow)
+    float  flameLevel(uint32_t id) const;
+
   private:
     using Vertex = Resources::VertexL;
 

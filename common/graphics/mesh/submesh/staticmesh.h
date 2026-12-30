@@ -35,6 +35,9 @@ class StaticMesh {
       size_t                         iboLength = 0;
       Lod                            lod[MaxLods];
       std::string                    texName;
+      // middle and size of a lantern glass in the mesh, see LanternGlow
+      Tempest::Vec3                  center;
+      float                          radius = 0;
       Tempest::AccelerationStructure blas;
       };
 

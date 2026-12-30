@@ -289,6 +289,8 @@ VisualObjects::Item VisualObjects::get(const StaticMesh& mesh, const Material& m
 
   if(obj.isEmpty())
     return Item(); // null command
+  if(mat.lantern!=Material::NoLantern && type!=DrawCommands::Morph)
+    objectsLantern.insert(id);
 
   obj.objInstance = instanceMem.alloc(sizeof(InstanceDesc));
   clustersMem[obj.clusterId].instanceId = obj.objInstance.offsetId<InstanceDesc>();
@@ -400,6 +402,7 @@ void VisualObjects::free(size_t id) {
 
   if(obj.type==DrawCommands::Morph)
     objectsMorph.erase(id);
+  objectsLantern.erase(id);
 
   obj = Object();
   while(objects.size()>0) {
@@ -681,32 +684,35 @@ void VisualObjects::findFigures(std::vector<uint32_t>& out, const Vec3& near, fl
     }
   }
 
+void VisualObjects::bindObject(Encoder<CommandBuffer>& cmd, const Object& obj) {
+  auto& bx = *const_cast<Object&>(obj).bucketId;
+    // bindings as shader/materials/main.vert has them
+  cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
+  cmd.setBinding(1, clustersMem.ssbo()); // unused: the object is told by the push constant
+  cmd.setBinding(2, instanceMem.ssbo());
+  cmd.setBinding(3, bucketsMem.ssbo());
+  if(bx.staticMesh!=nullptr) {
+    cmd.setBinding(4, bx.staticMesh->ibo8);
+    cmd.setBinding(5, bx.staticMesh->vbo);
+    } else {
+    cmd.setBinding(4, bx.animMesh->ibo8);
+    cmd.setBinding(5, bx.animMesh->vbo);
+    }
+  if(bx.mat.hasFrameAnimation())
+    cmd.setBinding(6, *bx.mat.frames[size_t(scene.tickCount/bx.mat.texAniFPSInv)%bx.mat.frames.size()]); else
+    cmd.setBinding(6, *bx.mat.tex);
+  cmd.setBinding(7, Sampler::anisotrophy());
+  if(obj.type==DrawCommands::Morph) {
+    cmd.setBinding(10, *bx.staticMesh->morph.index);
+    cmd.setBinding(11, *bx.staticMesh->morph.samples);
+    }
+  }
+
 void VisualObjects::drawFigures(Encoder<CommandBuffer>& cmd, const std::vector<uint32_t>& figures) {
   auto& shaders = Shaders::inst();
   for(auto id:figures) {
     auto& obj = objects[id];
-    auto& bx  = *obj.bucketId;
-
-    // bindings as shader/materials/main.vert has them
-    cmd.setBinding(0, scene.uboGlobal[SceneGlobals::V_Main]);
-    cmd.setBinding(1, clustersMem.ssbo()); // unused: the object is told by the push constant
-    cmd.setBinding(2, instanceMem.ssbo());
-    cmd.setBinding(3, bucketsMem.ssbo());
-    if(bx.staticMesh!=nullptr) {
-      cmd.setBinding(4, bx.staticMesh->ibo8);
-      cmd.setBinding(5, bx.staticMesh->vbo);
-      } else {
-      cmd.setBinding(4, bx.animMesh->ibo8);
-      cmd.setBinding(5, bx.animMesh->vbo);
-      }
-    if(bx.mat.hasFrameAnimation())
-      cmd.setBinding(6, *bx.mat.frames[size_t(scene.tickCount/bx.mat.texAniFPSInv)%bx.mat.frames.size()]); else
-      cmd.setBinding(6, *bx.mat.tex);
-    cmd.setBinding(7, Sampler::anisotrophy());
-    if(obj.type==DrawCommands::Morph) {
-      cmd.setBinding(10, *bx.staticMesh->morph.index);
-      cmd.setBinding(11, *bx.staticMesh->morph.samples);
-      }
+    bindObject(cmd, obj);
 
     struct Push {
       uint32_t instanceId;
@@ -719,6 +725,40 @@ void VisualObjects::drawFigures(Encoder<CommandBuffer>& cmd, const std::vector<u
                     obj.type==DrawCommands::Morph    ? shaders.windowFigureMorph : shaders.windowFigure);
     cmd.draw(nullptr, 0, PackedMesh::MaxInd, obj.iboOff/PackedMesh::MaxInd, obj.iboLen/PackedMesh::MaxInd);
     }
+  }
+
+void VisualObjects::findLanterns(std::vector<Lantern>& out) const {
+  out.clear();
+  for(auto id:objectsLantern) {
+    auto& obj  = objects[id];
+    auto* mesh = const_cast<Object&>(obj).bucketId->staticMesh;
+    if(obj.isEmpty() || mesh==nullptr || obj.isGhost)
+      continue;
+    for(auto& s:mesh->sub) {
+      if(s.iboOffset!=obj.iboOff || s.iboLength!=obj.iboLen)
+        continue;
+      Vec3 at = s.center;
+      obj.pos.project(at);
+      out.push_back({uint32_t(id), at, s.radius});
+      break;
+      }
+    }
+  }
+
+void VisualObjects::drawLantern(Encoder<CommandBuffer>& cmd, uint32_t id, uint32_t params) {
+  auto& obj = objects[id];
+  bindObject(cmd, obj);
+
+  struct Push {
+    uint32_t instanceId;
+    uint32_t params;
+    } push;
+  push.instanceId = uint32_t(obj.objInstance.offsetId<InstanceDesc>());
+  push.params     = params;
+  cmd.setPushData(push);
+  auto& shaders = Shaders::inst();
+  cmd.setPipeline(obj.bucketId->mat.lantern==Material::LanternPane ? shaders.lanternPane : shaders.lanternGlass);
+  cmd.draw(nullptr, 0, PackedMesh::MaxInd, obj.iboOff/PackedMesh::MaxInd, obj.iboLen/PackedMesh::MaxInd);
   }
 
 bool VisualObjects::updateRtScene(RtScene& out) {

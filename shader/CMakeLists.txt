@@ -359,6 +359,11 @@ add_shader(heat_ground.frag          heat_ground.frag)
 
 add_shader(beacon.vert               beacon/beacon.vert)
 add_shader(beacon.frag               beacon/beacon.frag)
+add_shader(lantern_glass.vert        materials/main.vert -S vert -DWINDOW_FIGURE -DFORWARD -DMESH_TYPE=1 -DDEPTH_NUDGE)
+add_shader(lantern_glass.frag        lantern/lantern_glass.frag)
+add_shader(lantern_pane.frag         lantern/lantern_glass.frag -DPANE)
+add_shader(lantern_far.vert          lantern/lantern_far.vert)
+add_shader(lantern_far.frag          lantern/lantern_far.frag)
 
 add_shader(fire.vert                 fire/fire.vert)
 add_shader(fire.frag                 fire/fire.frag)
