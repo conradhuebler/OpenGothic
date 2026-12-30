@@ -196,9 +196,10 @@ Much of it is checked in test runs only, not in long play.
   off, coloured by Planck's law and brighter than white in the core; on request a simulated flow bends and trails the
   hero's torch and stirs the nearest camp fires. Windows with a real room show the flames behind them (`realFire`, off
   by default; checked by the AI in scripted runs, not tested by a person; [docs/comfort.md](docs/comfort.md#echtes-feuer-realfire-aus-)).
-- **Glowing lanterns:** the glass of a lit street, wall or oil lamp glows warm and flickers with its light, far off as
-  a small warm point (`lanternGlow`, on; AI-written, checked by the AI in scripted stills, not tested by a person;
-  [docs/comfort.md](docs/comfort.md#leuchtende-laternen-lanternglow-an-)).
+- **Flames in lanterns:** street and wall lanterns stay see-through at night, with a small flickering flame inside
+  (computed with `realFire`); the closed glass of oil lamps glows, far off a small warm point stands for each lit lamp
+  (`lanternGlow`, on; AI-written, checked by the AI in scripted stills, not tested by a person;
+  [docs/comfort.md](docs/comfort.md#flammen-in-laternen-lanternglow-an-)).
 - **Gaps in distant mountains:** two options, both off and taking effect when a save is loaded. `rimBackFaces` draws the
   natural rock from behind as well, `rimSlopes` hangs slopes from open mountain edges far from any way (AI-written, not
   tested by a person, never seen in the game yet, see [docs/mountain-rim.md](docs/mountain-rim.md)).

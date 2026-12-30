@@ -17,6 +17,7 @@ class World;
 // fires (shader/fire/fire_sim.comp): the flow carries the flame of the torch, which trails and curls behind a hand
 // that moves, and it stirs a fire of logs. Far flames keep their sprites, and so do the flames of spells.
 // The flames are also what the windows show of them (WindowGlass, shader/window/window_pane.frag), at any level.
+// In an open lantern ([PATCHES] lanternGlow, LanternGlow) the flame is small, fitted to the cage and out of the wind.
 class RealFire final {
   public:
     static constexpr size_t MaxFlames = 48;

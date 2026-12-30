@@ -739,7 +739,7 @@ void VisualObjects::findLanterns(std::vector<Lantern>& out) const {
         continue;
       Vec3 at = s.center;
       obj.pos.project(at);
-      out.push_back({uint32_t(id), at, s.radius});
+      out.push_back({uint32_t(id), at, s.radius, s.half, const_cast<Object&>(obj).bucketId->mat.lantern==Material::LanternOpenwork});
       break;
       }
     }
@@ -757,7 +757,7 @@ void VisualObjects::drawLantern(Encoder<CommandBuffer>& cmd, uint32_t id, uint32
   push.params     = params;
   cmd.setPushData(push);
   auto& shaders = Shaders::inst();
-  cmd.setPipeline(obj.bucketId->mat.lantern==Material::LanternPane ? shaders.lanternPane : shaders.lanternGlass);
+  cmd.setPipeline(shaders.lanternPane);
   cmd.draw(nullptr, 0, PackedMesh::MaxInd, obj.iboOff/PackedMesh::MaxInd, obj.iboLen/PackedMesh::MaxInd);
   }
 

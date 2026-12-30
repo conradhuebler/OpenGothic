@@ -39,6 +39,7 @@ class StaticMesh {
       // middle and size of a lantern glass in the mesh, see LanternGlow
       Tempest::Vec3                  center;
       float                          radius = 0;
+      Tempest::Vec3                  half;   // half of its extent along each axis
       Tempest::AccelerationStructure blas;
       };
 

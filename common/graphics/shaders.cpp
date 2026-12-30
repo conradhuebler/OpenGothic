@@ -451,11 +451,8 @@ void Shaders::compileShaders() noexcept {
     state.setBlendDest    (RenderState::BlendMode::OneMinusSrcAlpha);
     auto sh = shaderSource("lantern_glass.vert.sprv");
     auto vs = device.shader(sh.data,sh.len);
-    sh      = shaderSource("lantern_glass.frag.sprv");
-    auto fs = device.shader(sh.data,sh.len);
-    lanternGlass = device.pipeline(Triangles,state,vs,fs);
     sh      = shaderSource("lantern_pane.frag.sprv");
-    fs      = device.shader(sh.data,sh.len);
+    auto fs = device.shader(sh.data,sh.len);
     lanternPane = device.pipeline(Triangles,state,vs,fs);
   }
   {

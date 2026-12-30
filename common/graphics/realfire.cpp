@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "game/gamesession.h"
+#include "graphics/visualobjects.h"
 #include "graphics/worldview.h"
 #include "physics/dynamicworld.h"
 #include "world/objects/npc.h"
@@ -15,12 +16,19 @@ using namespace Tempest;
 using Kind = PfxObjects::FlameKind;
 
 namespace {
+// the flame of an open lantern, against the half extent of its fret work: where its foot stands below the middle,
+// how high and how wide it is
+const float LampFoot   = 0.80f;
+const float LampHeight = 0.95f;
+const float LampRadius = 0.20f;
+
 // farther flames keep their sprites; the last quarter of the way fades from one to the other
 float maxDistOf(Kind k) {
   switch(k) {
     case Kind::Candle: return 800.f;
     case Kind::Torch:  return 3000.f;
     case Kind::Fire:   return 4500.f;
+    case Kind::Large:  return 3000.f;
     case Kind::Smoke:  break;
     case Kind::None:   break;
     }
@@ -35,6 +43,7 @@ struct Candidate {
   float             smoke  = 0;   // how much smoke of the game rises over it
   int               head   = -1;  // the flame this one is a part of
   int               sim    = -1;
+  int               lamp   = -1;  // the open lantern it burns in
   };
 }
 
@@ -75,6 +84,13 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
       smokes.push_back(f);
   std::erase_if(flames, [](const PfxObjects::Flame& f) { return f.kind==Kind::Smoke; });
 
+  static std::vector<VisualObjects::Lantern> lamps;
+  lamps.clear();
+  if(Gothic::settingsGetI("PATCHES","lanternGlow")!=0) {
+    view.findLanterns(lamps);
+    std::erase_if(lamps, [](const VisualObjects::Lantern& l) { return !l.open; });
+    }
+
   std::vector<Candidate> items;
   items.reserve(flames.size());
   for(auto& f:flames) {
@@ -82,6 +98,16 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     c.src    = f;
     c.dist   = (f.pos-camera).length();
     c.radius = f.radius;
+    for(size_t l=0; l<lamps.size(); ++l) {
+      const auto& g = lamps[l];
+      const Vec3  d = f.pos-g.pos;
+      if(d.x*d.x+d.z*d.z<g.radius*g.radius && std::abs(d.y)<g.half.y+30.f) {
+        c.lamp = int(l);
+        break;
+        }
+      }
+    if(f.kind==Kind::Large && c.lamp<0)
+      continue;
     const float far = maxDistOf(f.kind);
     c.weight = std::clamp((far-c.dist)/(0.25f*far), 0.f, 1.f);
     items.push_back(c);
@@ -99,6 +125,13 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
       auto&       k = items[size_t(h)];
       const Vec3  d = c.src.pos-k.src.pos;
       const float r = 0.8f*k.src.radius + 0.3f*c.src.radius;
+      // one flame in one lantern
+      if(c.lamp>=0 || k.lamp>=0) {
+        if(c.lamp!=k.lamp)
+          continue;
+        c.head = h;
+        break;
+        }
       if(d.x*d.x+d.z*d.z<r*r && std::abs(d.y)<0.5f*k.src.height) {
         c.head   = h;
         k.radius = std::max(k.radius, std::min(1.4f*k.src.radius, std::sqrt(d.x*d.x+d.z*d.z)+0.7f*c.src.radius));
@@ -121,7 +154,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
       float best = 200.f*200.f;
       for(int h:heads) {
         const float d = (items[size_t(h)].src.pos-hero).quadLength();
-        if(items[size_t(h)].src.kind==Kind::Torch && d<best) {
+        if(items[size_t(h)].src.kind==Kind::Torch && items[size_t(h)].lamp<0 && d<best) {
           best      = d;
           wanted[0] = h;
           }
@@ -131,7 +164,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     for(int h:heads) {
       const auto& c = items[size_t(h)];
       float       d = (c.src.pos-hero).length();
-      if(c.src.kind!=Kind::Fire || d>1500.f)
+      if(c.src.kind!=Kind::Fire || c.lamp>=0 || d>1500.f)
         continue;
       for(auto& s:sim)
         if(s.active && s.id==c.src.id)
@@ -184,7 +217,7 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     float best = -1;
     for(int h:heads) {
       const auto& k = items[size_t(h)];
-      if(k.src.kind==Kind::Candle)
+      if(k.src.kind==Kind::Candle || k.lamp>=0)
         continue;
       const Vec3  d  = smokes[i].pos-k.src.pos;
       const float r  = 1.5f*k.radius+25.f;
@@ -243,6 +276,16 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
     i.seed      = float((src.id*2654435761u)%997u)/997.f;
     i.kind      = src.kind==Kind::Candle ? 0.f : (src.kind==Kind::Torch ? 1.f : 2.f);
     i.smoke     = std::min(1.f, c.smoke*1.5f);
+    if(c.lamp>=0) {
+      // In a lantern a small ragged flame stands on the floor of the cage, whatever effect the game has there
+      const auto& g = lamps[size_t(c.lamp)];
+      const float w = std::min(g.half.x, g.half.z);
+      i.pos    = Vec3(g.pos.x, g.pos.y - LampFoot*g.half.y, g.pos.z);
+      i.radius = LampRadius*w*(0.6f+0.4f*grow);
+      i.height = LampHeight*g.half.y*grow;
+      i.kind   = 1.f;
+      i.smoke  = 0;
+      }
 
     // the flame rises and sinks with the light that it throws
     if(st.light<0 || frame-st.lightAt>120u) {
@@ -264,6 +307,9 @@ void RealFire::update(World& world, WorldView& view, const Vec3& camera, int lev
 
     // the air as the flame feels it; the flame rises with about that speed
     Vec3        air  = wind - st.velocity*(src.kind==Kind::Candle ? 0.f : 0.8f);
+    // the lantern keeps the wind off its flame
+    if(c.lamp>=0)
+      air = Vec3();
     const float rise = src.kind==Kind::Fire ? 190.f : (src.kind==Kind::Torch ? 140.f : 60.f);
     Vec3        lean = air*(i.height/rise);
     const float len  = std::sqrt(lean.x*lean.x+lean.z*lean.z);

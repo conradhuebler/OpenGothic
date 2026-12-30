@@ -356,7 +356,7 @@ const QVector<Page>& Options::pages() {
         {"npcTorchDusk",    Kind::Range,  T("An nach Untergang"), T("So lange nach Sonnenuntergang werden Fackeln und Laternen angezündet."), nullptr, {0,15,30,45,60,75,90,120}, T(" min")},
         {"npcTorchShadowRadius", Kind::Range, T("Fackelschatten"), T("So nahe Fackeln werfen Schatten, fernere leuchten nur."), nullptr, {0,5,10,15,20,30,40,60}, T(" m")},
         {"npcTorchLightDistance", Kind::Range, T("Nicht am Licht"), T("So nah an einem Licht keine Fackel; bis 2,5-mal so weit tragen manche eine; 0: Lichter egal."), nullptr, {0,4,6,8,10,15,20,30}, T(" m")},
-        {"lanternGlow",     Kind::Switch, T("Leuchtende Laternen"), T("Das Glas einer brennenden Straßen-, Wand- oder Öllaterne glüht warm.")},
+        {"lanternGlow",     Kind::Switch, T("Flammen in Laternen"), T("In brennenden Straßen- und Wandlaternen flackert eine kleine Flamme; das geschlossene Glas der Öllampen glüht.")},
         }},
       }},
     {"sky", T("Himmel und Wetter"), T("Sonne, Wolken und Wetter."), {

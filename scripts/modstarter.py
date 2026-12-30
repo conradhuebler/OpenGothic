@@ -246,7 +246,7 @@ TITLES = {
     "fireDamage": "Feuer brennt", "heatHaze": "Hitzeflimmern", "torchInFight": "Fackel im Kampf", "spellGlow": "Licht von Zaubern in der Hand", "mageLight": "Licht der Magier und Paladine",
     "npcTorches": "Fackeln bei Nacht", "npcTorchDawn": "Aus vor Aufgang",
     "npcTorchDusk": "An nach Untergang", "npcTorchShadowRadius": "Fackelschatten",
-    "npcTorchLightDistance": "Nicht am Licht", "lanternGlow": "Leuchtende Laternen", "hazeStrength": "Dunst in der Ferne",
+    "npcTorchLightDistance": "Nicht am Licht", "lanternGlow": "Flammen in Laternen", "hazeStrength": "Dunst in der Ferne",
     "fogStrength": "Nebeldichte", "groundFog": "Bodennebel", "sunRays": "Sonnenstrahlen",
     "sunRayStep": "Strahlenschritt", "localFog": "Nebel bleibt am Ort", "cloudsFromSky": "Spielwolken", "clouds3d": "3D-Wolken",
     "cloudShadowExact": "Genaue Schatten", "cloudsCoarse": "Grobe Schritte",

@@ -100,8 +100,8 @@ class Shaders {
     Tempest::RenderPipeline  windowPane, windowPaneRq, windowLight, windowLightRq;
     Tempest::RenderPipeline  windowFigure, windowFigureSkin, windowFigureMorph;
     Tempest::RenderPipeline  beacon;
-    // [PATCHES] lanternGlow (LanternGlow): a glass drawn over the lantern, and the point far off
-    Tempest::RenderPipeline  lanternGlass, lanternPane, lanternFar;
+    // [PATCHES] lanternGlow (LanternGlow): a closed glass drawn over its lamp, and the point far off
+    Tempest::RenderPipeline  lanternPane, lanternFar;
     Tempest::RenderPipeline  heatHaze;
     Tempest::RenderPipeline  heatGround;
     // [PATCHES] realFire
