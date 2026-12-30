@@ -735,6 +735,7 @@ Wolfsfell 1 von 3“. Drei Stufen (*Mod-Optionen → Spielhilfen und Inventar �
   vier und mehr Gegenständen wurden vorher als zu verzweigt verworfen (Velaya: „Der Trommler“, „Heiltrank gegen die
   Blattern“). Offline gegen die Skripte von Velaya und Gothic II verglichen: nur Zeilen hinzugekommen, keine
   weggefallen. **Nicht von einem Menschen getestet.**
+  Vom Nutzer im Spiel gesehen (30.12.): die Markierung für Thorbens Werkzeug klappt.
 - *nur Erwähntes*: Der Name des Gegenstands (Mehrzahlendungen und Umlaute egal) steht in einem Eintrag dieser Quest oder
   in einem gehörten Dialog, der sie betrifft. „Feuerrune“ gilt dabei nicht als „Jacks Rune“. „Mana Elixier“ zählt auch
   als „Manaelixiere“, ein Name aus mehreren Wörtern auch, wenn alle längeren davon in einer Zeile stehen.
