@@ -245,3 +245,13 @@ Gemeldet am 30.12.2026. Am Spielstand belegt, die Behebung ist **nicht im Spiel 
 - **Behoben.** Für Tote gilt dieselbe Höhengrenze wie für das Schiff, sie verschwinden mit ihm. Was sie bei sich haben
   und nicht geplündert ist, ist damit verloren, wie alles andere an Bord. Außerdem fallen Tote jetzt, wenn der Boden
   unter ihnen verschwindet; bisher blieben sie dort liegen, wo er gewesen war.
+
+## Nach dem Schlafen plötzlich auf der Dracheninsel 🤖
+
+Gemeldet am 30.12.2026. Am Log und an den Moddaten belegt, die Behebung ist **nicht im Spiel geprüft**.
+
+- **Ablauf.** Ist Thorbens Termin für das Haus erreicht, stößt das Skript (`B_RefreshArmor`, aus der Dauerschleife
+  `VEL_SCHLEIFE_025`) die Triggerliste `THORBENS_HAUS_EINRICHTEN` an. Sie hat einen leeren Eintrag.
+- **Engine-Fehler.** Ein Ereignis mit leerem Ziel erreichte alle Objekte ohne Namen, darunter den namenlosen
+  Levelwechsel auf dem Schiff der Paladine (nach `DragonIsland.zen`). Jetzt erreicht es niemanden.
+- **Spielstände** von vor dem Termin brauchen nichts weiter: Mit der Behebung wird zum Termin nur das Haus eingerichtet.

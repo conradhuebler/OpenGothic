@@ -889,6 +889,11 @@ void World::execTriggerEvent(const TriggerEvent& e) {
     return;
     }
 
+  // An empty target names nobody. Without this it reached every unnamed vob: an empty entry in a trigger list of Velaya
+  // (THORBENS_HAUS_EINRICHTEN) sent the hero to the dragon island, as the level change there has no name either
+  if(e.target.empty())
+    return;
+
   // every vob of that name gets it: a sound may be named like the trigger next to it
   bool emitted = wobj.execTriggerEvent(e);
   emitted |= wsound.execTriggerEvent(e);
