@@ -191,6 +191,7 @@ Verzeichnis liegen in `common/`.
 | Levelwechsel nur, wo der Spieler ihn auslösen darf | Velaya (gesperrter Übergang) | `world/triggers/zonetrigger.cpp` | — | nein | alle |
 | Verzögerter Auslöser ohne Ziel feuert trotzdem | The Golden Gate, New Adventure | `world/triggers/abstracttrigger.cpp:240` | — | nein | alle |
 | Kein offenes Meer in Schiffs- und Bootsrümpfen, auch in später ankommenden | Velaya (Totenschiff) | `graphics/hullmap.cpp`, `hulltracker.cpp`, `shader/water/hull.glsl` | — | nein | jede Welt mit Schiffen |
+| Auf GPUs ohne BC-Texturformate laden große Texturen halb so groß | Archolos auf Telefonen mit 8 GB | `resources.cpp:989` | — | nein | jedes Spiel auf solchen GPUs |
 | Unsichtbare Mover bleiben unsichtbar; Mover aus Partikeln werden gezeichnet | Velaya (Schild, Teleportlicht) | `world/triggers/movetrigger.cpp:26`, `159` | — | nein | alle |
 | Geräusche wandern mit dem Objekt, an dem sie hängen | Velaya (Fliegen) | `world/objects/vob.cpp:32` | — | nein | alle |
 | Blattwerk ohne `noCollDet` ist keine Wand | L'Hiver (Tannen) | `graphics/mesh/foliage.cpp` | — | nein | alle Pflanzen mit ausgestanzten Texturen |
