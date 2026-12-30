@@ -396,6 +396,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("PATCHES", "lanternGlow",    1);
   // camp fires without a kettle or a spit only glow and smoke by day
   defaults->set("PATCHES", "campfiresRest",  1);
+  // the fires of a house that is the hero's own burn at night, its hearths from the evening on, with nobody there
+  defaults->set("PATCHES", "homeLights",     1);
   // minutes before sunrise at which the torches of the night are put away
   defaults->set("PATCHES", "npcTorchDawn",   60);
   // minutes after sunset at which they are lit

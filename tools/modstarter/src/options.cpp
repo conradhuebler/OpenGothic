@@ -151,6 +151,7 @@ const QVector<Default>& Options::values() {
     {"lampsAtNight",         1       },
     {"lanternGlow",          1       },
     {"campfiresRest",        1       },
+    {"homeLights",           1       },
     {"flameLightLarge",      100     },
     {"fireRadius",           0       },
     {"npcTorches",           1       },
@@ -323,6 +324,7 @@ const QVector<Page>& Options::pages() {
         {"skipUnseenWalk", Kind::Switch, T("Wege vorspulen"), T("Wen man nicht sieht, der wird auf seinem Weg ein Stück vorgerückt.")},
         {"npcPeaceRadius",  Kind::Range,  T("Friedensradius"), T("Leute lassen fernere Tiere in Ruhe, die niemanden angreifen; 0 wie im Spiel."), nullptr, {0,5,8,10,15,20,30,50}, T(" m")},
         {"darkSight",       Kind::Range,  T("Verstecken im Dunkeln"), T("Gegner und Zeugen sehen im Dunkeln weniger weit; 0 wie im Spiel."), nullptr, {0,25,50,75,100}, T(" %")},
+        {"homeLights",      Kind::Switch, T("Licht im eigenen Haus"), T("Im eigenen Haus des Helden brennen nachts die Lampen, der Herd ab dem Abend.")},
         }},
       }},
     {"light", T("Licht, Feuer und Nacht"), T("Dunkelheit, Mond, Flammen und Fackeln."), {

@@ -638,6 +638,16 @@ Spätere Builds ändern sie nicht. Die bisherige Kopie bleibt als „Gothic2Notr
         <translation>Hiding in the dark</translation>
     </message>
     <message>
+        <location filename="../src/options.cpp" line="327"/>
+        <source>Licht im eigenen Haus</source>
+        <translation>Lights at home</translation>
+    </message>
+    <message>
+        <location filename="../src/options.cpp" line="327"/>
+        <source>Im eigenen Haus des Helden brennen nachts die Lampen, der Herd ab dem Abend.</source>
+        <translation>In a house of the hero's own the lamps burn at night, the hearth from the evening on.</translation>
+    </message>
+    <message>
         <location filename="../src/options.cpp" line="83"/>
         <source>Anzeige</source>
         <translation type="unfinished"></translation>

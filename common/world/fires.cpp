@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 
 #include <Tempest/Log>
 
@@ -34,6 +35,20 @@ static const uint64_t interval  = 500;  // ms between two looks for people
 static const float    fadeTime  = 1500; // ms
 // a fire left alone does not go out with the last man: it burns on for an hour of the game
 static const int64_t  burnDown  = gtime(1,0).toInt();
+// the hearths of a house of the hero's own are lit from this hour on
+static const int64_t  homeHearth = gtime(17,0).toInt();
+// windows are in the outer face of the walls, the box of a house may end at the inner one
+static const float    homeWall   = 150;  // cm
+// Houses of the hero that neither a room of the level nor an owner of its things tells to be his: only a variable of the
+// scripts does. Gothic.ini [HOME], else [OPENGOTHIC_HOME] of the ini of the mod, replaces them for a level:
+// <level>=<variable> <value> <x y z> <x y z>, any number of times
+static const struct {
+  const char* level;
+  const char* homes;
+  } builtInHomes[] = {
+  // Velaya: the house with the tower in her fief, furnished and handed over by Thorben
+  {"VELAYA", "MIS_VELAYA_HOUSE 2 64600 2500 -25900 66200 4600 -23500"},
+  };
 // in the saved time of tending: the fire was only glowing then (campfiresRest)
 static const uint64_t restingBit = uint64_t(1)<<63;
 
@@ -236,6 +251,42 @@ void Fires::resolveGuilds() {
     }
   }
 
+void Fires::resolveHomes() {
+  if(homesKnown)
+    return;
+  homesKnown = true;
+
+  auto stem = upper(world.name());
+  if(auto at = stem.find('.'); at!=std::string::npos)
+    stem.resize(at);
+  std::string text(Gothic::settingsGetS("HOME",stem));
+  if(text.empty())
+    text = std::string(Gothic::modSettingsGetS("OPENGOTHIC_HOME",stem));
+  if(text.empty())
+    for(auto& i:builtInHomes)
+      if(stem==i.level)
+        text = i.homes;
+
+  for(size_t at=0; at<text.size(); ) {
+    char symbol[128] = {};
+    Home h;
+    int  used = 0;
+    if(std::sscanf(text.c_str()+at, "%127s %d %f %f %f %f %f %f%n", symbol, &h.value,
+                   &h.min.x, &h.min.y, &h.min.z, &h.max.x, &h.max.y, &h.max.z, &used)!=8)
+      break;
+    at += size_t(used);
+    h.symbol = symbol;
+    homes.push_back(std::move(h));
+    }
+  }
+
+bool Fires::isHome(const Vec3& at, float margin) const {
+  return std::any_of(owned.begin(), owned.end(), [&at,margin](const Home& h) {
+    return at.x>=h.min.x-margin && at.x<=h.max.x+margin && at.y>=h.min.y-margin && at.y<=h.max.y+margin &&
+           at.z>=h.min.z-margin && at.z<=h.max.z+margin;
+    });
+  }
+
 bool Fires::isPerson(const Npc& npc) const {
   if(npc.isDead() || npc.isParked())
     return false;
@@ -247,6 +298,9 @@ bool Fires::isPerson(const Npc& npc) const {
   }
 
 bool Fires::isInhabited(const Vec3& window, const Vec3& normal, float maxDist) {
+  // the windows of the hero's own house are lit at night, whoever is in
+  if(homeNight && isHome(window,homeWall))
+    return true;
   resolveGuilds();
   bool ret = false;
   world.detectNpc(window, maxDist, [&](Npc& npc) {
@@ -334,6 +388,17 @@ void Fires::decide(float r) {
     }
 
   const bool  night = world.isLampNight();
+  // the houses that are the hero's by now
+  resolveHomes();
+  owned.clear();
+  if(Gothic::settingsGetI("PATCHES","homeLights")!=0)
+    for(auto& h:homes) {
+      auto* s = world.script().findSymbol(h.symbol);
+      if(s!=nullptr && s->type()==zenkit::DaedalusDataType::INT && s->get_int()==h.value)
+        owned.push_back(h);
+      }
+  homeNight = night && !owned.empty();
+  const bool evening = night || world.time().timeInDay().toInt()>=homeHearth;
   // the lights of a house burn for who is at home, not for somebody at the other end of the land
   static const float indoorReach = 2000.f;
   // a pan or spit left alone is cold unless somebody stands about it; the hero who cooks there lights it
@@ -441,16 +506,20 @@ void Fires::decide(float r) {
       f.tended = gameNow;
     const bool fried = f.cooked>now;
     burns |= fried;
+    // at home: lamps and candles burn through the night, hearths from the evening on, with nobody there
+    const bool hearth = f.cooks!=0 || std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; });
+    const bool home   = (hearth ? evening : night) && isHome(at,0);
+    burns |= home;
     bool rests = false;
     if(rest && !night && openSky &&
        std::any_of(f.parts.begin(), f.parts.end(), [](const Part& p) { return p.camp; })) {
       // whoever sits down at it wants the blaze, and it burns on for a while after they have got up and gone
       if(std::any_of(sitting.begin(), sitting.end(), [&at](const Vec3& a) { return (a-at).quadLength()<=seatReach*seatReach; }))
         f.sat = gameNow;
-      rests = f.cooks==0 && !fried && !(f.sat>=0 && gameNow-f.sat<burnDown);
+      rests = f.cooks==0 && !fried && !home && !(f.sat>=0 && gameNow-f.sat<burnDown);
       }
     // left alone it stays as it was: what blazed does not sink to the glow of the day, what glowed does not flare up
-    if(rest && lingers && !fried)
+    if(rest && lingers && !fried && !home)
       rests = f.rests;
     if(f.burns==burns && f.rests==rests && !f.fresh)
       continue;

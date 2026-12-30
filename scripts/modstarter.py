@@ -154,7 +154,7 @@ VALUES = {"diveAngle": 65, "diveByLook": 0, "sprintStrength": 40, "logColor": "F
           "grassDensity": 0, "flowerDensity": 0, "grassDistance": 40, "grassThinning": 100,
           "wetnessStrength": 100, "steam": 100,
           # percent of the light of candles and lamps, of torches and fires; light every surface gets at least
-          "flameLightSmall": 100, "lightReach": 100, "lampsAtNight": 1, "lanternGlow": 1, "campfiresRest": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "windowRange": 120, "lampShadowRange": 60, "sunShadowRange": 300, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
+          "flameLightSmall": 100, "lightReach": 100, "lampsAtNight": 1, "lanternGlow": 1, "campfiresRest": 1, "homeLights": 1, "flameLightLarge": 100, "fireRadius": 0, "npcTorches": 1, "torchInFight": 1, "spellGlow": 1, "mageLight": 1, "sprintLeftShift": 1, "npcPeaceRadius": 10, "npcTorchDawn": 60, "npcTorchDusk": 45, "npcTorchShadowRadius": 15, "npcTorchLightDistance": 8, "heatHaze": 100, "darkSight": 0, "darkCaves": 0, "skyLight": 0, "realFire": 0, "realWindowsMode": 0, "windowRange": 120, "lampShadowRange": 60, "sunShadowRange": 300, "farView": 5, "distantLandsDetail": 1, "distantLandsHaze": 100, "stainedGlass": 100, "minBrightness": 0, "nightBrightness": 100,
           # percent of the usual size, items side by side, percent of the height of the screen
           "interfaceSize": 100, "inventoryScale": 100, "invMaxColumns": 5, "itemPreviewSize": 50,
           # the marks of the things nearby: kind, colors, size and opacity in percent, range in meters
@@ -180,7 +180,7 @@ GROUPS = {
         "Nahkampf": ["noFriendlyFire", "attackBuffer", "meleeReach", "dodgeByDistance", "backParry", "splash", "splashEnemies",
                      "splashDistance"],
         "Bogen und Armbrust": ["freeAimAll", "aimSpread", "holdToShoot"],
-        "Leute": ["muteSmalltalk", "lookAtPeople", "drawInTalk", "followDirect", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight"],
+        "Leute": ["muteSmalltalk", "lookAtPeople", "drawInTalk", "followDirect", "pathShortcuts", "skipUnseenWalk", "npcPeaceRadius", "darkSight", "homeLights"],
     },
     "Licht, Feuer und Nacht": {
         "Licht und Dunkelheit": ["nightBrightness", "minBrightness", "darkCaves", "skyLight", "moonPhases",
@@ -237,7 +237,7 @@ TITLES = {
     "splashDistance": "Hieb-Reichweite", "freeAimAll": "Freies Zielen", "aimSpread": "Streuung",
     "holdToShoot": "Dauerschuss", "lookAtPeople": "Blickkontakt", "drawInTalk": "Waffe im Gespräch", "followDirect": "Folgen ohne Umwege", "pathShortcuts": "Ecken abkürzen",
     "skipUnseenWalk": "Wege vorspulen", "npcPeaceRadius": "Friedensradius",
-    "darkSight": "Verstecken im Dunkeln", "nightBrightness": "Nachthelligkeit", "minBrightness": "Mindesthelligkeit",
+    "darkSight": "Verstecken im Dunkeln", "homeLights": "Licht im eigenen Haus", "nightBrightness": "Nachthelligkeit", "minBrightness": "Mindesthelligkeit",
     "darkCaves": "Dunkle Höhlen", "skyLight": "Berechnetes Himmelslicht", "moonPhases": "Mondphasen",
     "moonLight": "Mondlicht", "dayLength": "Tageslänge", "duskLength": "Dauer der Dämmerung",
     "realFire": "Echtes Feuer", "flameLightSmall": "Kerzen und Lampen", "flameLightLarge": "Fackeln und Feuer",

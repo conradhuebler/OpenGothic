@@ -621,6 +621,23 @@ diese Änderung auf, eine Ursache im Feuer ist nicht belegt.
 
 Geister (`NPC_FLAG_GHOST`) zählen bei „Feuer nur bei Leuten“ nicht mehr als Bewohner. **Nicht getestet.**
 
+## Licht im eigenen Haus (`homeLights`, an) 🤖
+
+In einem Haus, das dem Helden gehört, brennen mit „Feuer nur bei Leuten“ die Lampen und Kerzen von Sonnenuntergang bis
+Sonnenaufgang und die Herd- und Kaminfeuer ab 17 Uhr, auch wenn niemand da ist und der Held weit weg ist. Gemalte
+Fenster des Hauses gelten nachts als erleuchtet. **Nicht im Spiel geprüft.**
+
+- **Was als eigenes Haus gilt.** Weder Raumzuweisungen noch Besitzerfelder sagen das verlässlich. Deshalb steht je Haus
+  ein Eintrag aus Skriptvariable, Wert und Kasten. Eingebaut ist nur Velayas Haus mit dem Turm
+  (`MIS_VELAYA_HOUSE` = 2, also nach Thorbens Übergabe).
+- **Weitere Häuser** ohne Programmänderung: in der `Gothic.ini` unter `[HOME]`, oder in der ini einer Mod unter
+  `[OPENGOTHIC_HOME]`, eine Zeile je Level. Sie ersetzt den eingebauten Eintrag.
+
+```ini
+[OPENGOTHIC_HOME]
+VELAYA=MIS_VELAYA_HOUSE 2 64600 2500 -25900 66200 4600 -23500
+```
+
 ## Lagerfeuer ruhen tags (`campfiresRest`, an) 🤖
 
 Lagerfeuer im Freien ohne Kessel oder Spieß haben von Sonnenaufgang (mit dem Vorlauf der Fackeln) bis Sonnenuntergang

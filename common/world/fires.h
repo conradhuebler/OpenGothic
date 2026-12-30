@@ -3,6 +3,7 @@
 #include <Tempest/Vec>
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -15,6 +16,8 @@ class Serialize;
 // Flames, their light, glow and sound register here and are put together to fires by their place.
 // A large fire that stands high above the land all around is a beacon (a lighthouse): it burns while somebody who
 // does not mean harm to the hero is in its tower, however far off the hero is, and is seen from anywhere.
+// The fires of a house that is the hero's own ([PATCHES] homeLights) burn at night and its hearths from the evening on,
+// also with nobody there.
 // Only when a fire was last tended is saved: it burns on for a while after its people are gone.
 class Fires final {
   public:
@@ -89,6 +92,12 @@ class Fires final {
       bool          rests  = false;
       };
 
+    struct Home {           // a property of the hero, his once the variable of the scripts has the value
+      std::string   symbol;
+      int           value = 0;
+      Tempest::Vec3 min, max; // the box of the house
+      };
+
     struct Blaze {
       Vob*  vob    = nullptr;
       float radius = 0;
@@ -103,6 +112,8 @@ class Fires final {
     void          decide(float radius);
     bool          isPerson(const Npc& npc) const;
     void          resolveGuilds();
+    void          resolveHomes();
+    bool          isHome(const Tempest::Vec3& at, float margin) const;
     const Part*   beaconFlame(const Fire& f) const;
     bool          isBeacon(const Fire& f) const;
     bool          hasKeeper(const Tempest::Vec3& at);
@@ -119,6 +130,11 @@ class Fires final {
     bool               lamps   = false; // lampsAtNight
     bool               rest    = false; // campfiresRest
     uint64_t           timeOut = 0;
+
+    std::vector<Home>  homes;
+    std::vector<Home>  owned;           // those that are the hero's now
+    bool               homesKnown = false;
+    bool               homeNight  = false; // the windows of an owned house are lit
 
     bool               guildsKnown = false;
     uint32_t           sepHuman    = 0;

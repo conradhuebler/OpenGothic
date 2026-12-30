@@ -204,6 +204,7 @@ const std::vector<Page>& ModOptions::pages() {
                           {0,5,8,10,15,20,30,50}, " m"},
       {"darkSight",       P, Kind::Range,  "Hiding in the dark", "Enemies and witnesses see less far into the dark; 0 as in the game.",
                           {0,25,50,75,100}, " %"},
+      {"homeLights",      P, Kind::Switch, "Lights at home",    "In a house of the hero's own the lamps burn at night, the hearth from the evening on."},
       }},
     // everything that says how light or dark the world is without a lamp; the lamps are on the page of the fires
     {"OPENGOTHIC_MODOPTIONS_LIGHT", 2, "Light and darkness", "Nights, moonlight, indirect light and the length of the day.", {

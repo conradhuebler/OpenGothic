@@ -284,6 +284,9 @@ Much of it is checked in test runs only, not in long play.
 - **Fires only near people:** camp fires, hearths, torches, lamps and candles burn only while a person, orc or goblin
   is close (`fireRadius`, off; checked by scripted runs, not by a person,
   [docs/comfort.md](docs/comfort.md#feuer-nur-bei-leuten-fireradius-aus)).
+- **Lights at home:** in a house of the hero's own (so far Velaya's) lamps burn at night and hearths from the evening
+  on, with nobody there (`homeLights`, on; not tested in the game,
+  [docs/comfort.md](docs/comfort.md#licht-im-eigenen-haus-homelights-an-)).
 - **Dodging:** a backstep only escapes a blow by getting out of reach (`dodgeByDistance`; not tested in the game,
   [docs/comfort.md](docs/comfort.md#ausweichen-nur-durch-abstand-dodgebydistance-an)).
 - **Loot and inventory:** quick loot including dropped weapons that never takes somebody's property, adjustable item

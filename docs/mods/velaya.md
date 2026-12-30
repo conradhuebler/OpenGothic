@@ -271,3 +271,10 @@ Schützen blieben ohne die Behebung zwei Militärarmbrüste liegen (dieselben wi
 - **Alte Spielstände.** Bereits liegende Armbrüste bleiben liegen: Am Spielstand ist nicht zu unterscheiden, ob sie
   beim Abzug oder früher nach einem Niederschlag gefallen sind. Ein Spielstand von vor dem Gespräch mit Lord Andre
   zeigt das Problem nicht mehr.
+
+## Licht in Velayas Haus 🤖
+
+Sobald das Haus fertig ist (`MIS_VELAYA_HOUSE` = 2), brennen dort nachts Kerzen und Fackeln und ab 17 Uhr die Kamine,
+auch ohne jemanden im Haus (`homeLights`, siehe [Komfort](../comfort.md#licht-im-eigenen-haus-homelights-an-)). Die Mod
+weist dem Helden keinen Raum zu, das Haus hat im Level keinen Portalraum, und kein Ding darin nennt einen Besitzer.
+**Nicht im Spiel geprüft.**
