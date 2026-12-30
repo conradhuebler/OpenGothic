@@ -210,3 +210,27 @@ Gemeldet am 30.12.2026 (Kapitel 3, nach Ausbruch der Blattern). **Nicht im Spiel
 - **Behoben.** Eine Zustandsschleife läuft jetzt mindestens einmal je Sekunde (gilt für alle Spiele und Mods; die
   Wahrnehmungen selbst sind unverändert). Wie oft das Original sie ausführt, ist nicht geprüft. Wer rennt, kann den
   Streifen auch bei 1 s noch überspringen.
+
+## Der Kapitän des Totenschiffs greift nach dem Gespräch nicht an 🤖
+
+Gemeldet am 30.12.2026. **Nicht im Spiel geprüft**, aus Skripten und Spielständen erschlossen.
+
+- **Laut Skript** (`DIA_VEL_OBERZOMBI_234_INFO`) endet das Gespräch mit `B_Attack(..., AR_KILL, ...)`.
+- **Engine-Fehler.** `ZS_Attack_End` ruft `AI_RemoveWeapon`. `Zombie.mds` hat keine Animation zum Wegstecken der Fäuste,
+  der Befehl wartete deshalb für immer, und der Kapitän kehrte nie in seine Routine zurück. Jetzt stecken Monster ihre
+  Waffe ohne Animation weg.
+- **Lücke im Mod-Skript.** `ZS_Attack` bricht sofort ab, wenn `AIV_FightDistCancel` 0 ist, und
+  `B_SetVisuals_Zombie_Captain` setzt den Wert nicht. Die Engine setzt beim Start von `ZS_Attack` für ein Monster ohne
+  Wert `FIGHT_DIST_CANCEL` ein. Das geht über das Verhalten nach den Skriptdaten hinaus; wie das Original sich hier
+  verhält, ist nicht geprüft.
+
+## Zombieleichen bleiben in der Luft, wenn das Totenschiff verschwindet 🤖
+
+Gemeldet am 30.12.2026. Am Spielstand belegt, die Behebung ist **nicht im Spiel geprüft**.
+
+- **Ursache.** Das Schiff fährt als Schieber zurück an seinen Parkplatz im Himmel und nimmt die Leichen an Deck mit
+  (in den Spielständen um genau den Weg des Schiffs angehoben). Das Schiff wird dort nicht gezeichnet, die Leichen
+  wurden es. Die Skripte der Mod entfernen sie nicht, und die Engine entfernt von sich aus keine Leichen.
+- **Behoben.** Für Tote gilt dieselbe Höhengrenze wie für das Schiff, sie verschwinden mit ihm. Was sie bei sich haben
+  und nicht geplündert ist, ist damit verloren, wie alles andere an Bord. Außerdem fallen Tote jetzt, wenn der Boden
+  unter ihnen verschwindet; bisher blieben sie dort liegen, wo er gewesen war.

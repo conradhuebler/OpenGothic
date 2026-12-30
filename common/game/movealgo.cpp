@@ -806,7 +806,12 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       }
 
     const bool lowHeight = (dY < falldownHeight()*0.75f);
-    if((walk || swim) && !(lowHeight && !npc.isPlayer())) {
+    // a dead body has no walk mode and no animation to fall with: without this it stayed where its ground had been
+    if(dead && gValid && !dive) {
+      setState(InAir);
+      return true;
+      }
+    if((walk || swim) && !dead && !(lowHeight && !npc.isPlayer())) {
       npc.setPosition(pos0);
 
       info.normal  = dp;
@@ -873,7 +878,8 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
   // no longer in air - ground code
   if(state==InAir || state==Falling) {
     // attach to ground
-    npc.takeFallDamage(fall.speed, fallTop-npc.position().y);
+    if(!dead)
+      npc.takeFallDamage(fall.speed, fallTop-npc.position().y);
     setState(Run);
     }
 

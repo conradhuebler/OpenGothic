@@ -10,6 +10,7 @@
 
 class World;
 class Serialize;
+class WorldView;
 
 class Vob {
   public:
@@ -44,6 +45,8 @@ class Vob {
     /// Where to draw the visual. Levels park things high above the land until a mover brings them down (the ship of the
     /// dead and two work tables of Velaya), the original does not see that far. Those are drawn far below instead
     auto          viewTransform() const -> Tempest::Matrix4x4;
+    /// above everything of the land: what a level parks there is not drawn
+    static bool   isAboveLand(const WorldView& view, float y);
 
     auto          localTransform() const -> const Tempest::Matrix4x4& { return local; }
     void          setLocalTransform(const Tempest::Matrix4x4& p);

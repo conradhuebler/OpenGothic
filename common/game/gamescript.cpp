@@ -4322,6 +4322,19 @@ void GameScript::ai_startstate(std::shared_ptr<zenkit::INpc> selfRef, int func, 
     // B_ValidateOther then sets the target to nothing (the ghosts of the battle in Velaya, ZS_ATTACK_ORK_01)
     if(oth==nullptr && (st.funcIni==ZS_Attack || st.funcIni==ZS_MM_Attack))
       oth = self->target();
+    // ZS_Attack is left at once by a character whose AIV_FightDistCancel is 0: humans get it with their visuals, the
+    // captain of the ship of the dead of Velaya (B_SetVisuals_Zombie_Captain) never does, so B_Attack at the end of his
+    // talk did nothing
+    if(st.funcIni==ZS_Attack && self->isMonster()) {
+      auto* id   = vm.find_symbol_by_name("AIV_FIGHTDISTCANCEL");
+      auto* dist = vm.find_symbol_by_name("FIGHT_DIST_CANCEL");
+      if(id!=nullptr && dist!=nullptr) {
+        const auto i = size_t(id->get_int());
+        auto&      h = self->handle();
+        if(i<std::size(h.aivar) && h.aivar[i]==0)
+          h.aivar[i] = dist->get_int();
+        }
+      }
     self->aiPush(AiQueue::aiStartState(st.funcIni,state,oth,vic,wp));
     }
   }
