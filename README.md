@@ -6,6 +6,14 @@
 |---|---|
 | ![Velaya: far view over the sea at sunset](docs/screenshots/56-velaya-far-view.jpg) | ![Velaya: low sun over a meadow](docs/screenshots/57-velaya-evening-sun.jpg) |
 
+## ⬇️ [Download the test build](https://github.com/conradhuebler/OpenGothic/releases/tag/pre-2026-12-31)
+
+[**Linux** (AppImage)](https://github.com/conradhuebler/OpenGothic/releases/download/pre-2026-12-31/OpenGothic-huebler-fork-8c1dcbdd-x86_64.AppImage)
+· [**Windows** (zip)](https://github.com/conradhuebler/OpenGothic/releases/download/pre-2026-12-31/OpenGothic-fork-8c1dcbdd-windows-x64.zip)
+
+A pre-release of this fork, not an official OpenGothic release. You need your own copy of Gothic II: Night of the Raven.
+The Windows build has not been tested on Windows itself. There is no macOS build yet.
+
 🤖 **AI disclaimer:** what this fork adds on its branch `mods`, code and documentation, is written by AI (mostly Claude,
 small parts by other models). A person plays it and reports what goes wrong; much of it has not been confirmed in play.
 
