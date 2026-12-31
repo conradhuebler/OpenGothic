@@ -640,7 +640,7 @@ void WorldObjects::tickNightTorches(const Npc& pl) {
       if(nearest<lit*lit)
         want = false;
       else if(nearest<lit*lit*6.25f) {
-        const uint32_t h = (npc.handle().id*2654435761u + uint32_t(nightNo)*40503u) >> 13;
+        const uint32_t h = (uint32_t(npc.handle().id)*2654435761u + uint32_t(nightNo)*40503u) >> 13;
         want = (h & 1u)!=0;
         }
       }
